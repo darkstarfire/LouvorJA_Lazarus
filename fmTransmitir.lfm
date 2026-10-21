@@ -15,6 +15,9 @@ object fTransmitir: TfTransmitir
   OnActivate = FormActivate
   OnKeyUp = FormKeyUp
   PixelsPerInch = 96
+  Color = clBtnFace
+  ClientWidth = 628
+  ClientHeight = 373
   object GridPanel77: TPanel
     Left = 0
     Top = 0
@@ -28,9 +31,7 @@ object fTransmitir: TfTransmitir
       Top = 0
       Width = 378
       Height = 45
-      Align = alClient
       BevelOuter = bvNone
-      Caption = 'Panel2'
       ShowCaption = False
       TabOrder = 0
       object bsSkinStdLabel142: TLabel
@@ -70,9 +71,7 @@ object fTransmitir: TfTransmitir
       Top = 0
       Width = 100
       Height = 45
-      Align = alClient
       BevelOuter = bvNone
-      Caption = 'Panel2'
       ShowCaption = False
       TabOrder = 1
       object bsSkinStdLabel143: TLabel
@@ -111,9 +110,7 @@ object fTransmitir: TfTransmitir
       Top = 0
       Width = 150
       Height = 45
-      Align = alClient
       BevelOuter = bvNone
-      Caption = 'Panel2'
       ShowCaption = False
       TabOrder = 2
       object bsSkinStdLabel1: TLabel
@@ -156,7 +153,6 @@ object fTransmitir: TfTransmitir
     Height = 54
     TabOrder = 1
     BorderStyle = bsNone
-    Caption = 'bsSkinPanel10'
     Align = alTop
     object ckSrvConectar: TCheckBox
       AlignWithMargins = True
@@ -198,7 +194,6 @@ object fTransmitir: TfTransmitir
     Height = 24
     TabOrder = 2
     BorderStyle = bsNone
-    Caption = 'bsSkinPanel10'
     Align = alTop
     object bsSkinLabel1: TLabel
       AlignWithMargins = True
@@ -230,7 +225,6 @@ object fTransmitir: TfTransmitir
     Height = 24
     TabOrder = 3
     BorderStyle = bsNone
-    Caption = 'bsSkinPanel10'
     Align = alTop
     object lblLinkMus1: TLabel
       AlignWithMargins = True
@@ -265,6 +259,10 @@ object fTransmitir: TfTransmitir
       Align = alRight
       Spacing = 1
       OnClick = btQRCodeClick
+      Margin = 5
+      Down = False
+      ImageIndex = -1
+      Images = DM.ico_16x16
     end
     object btCopLinkMus1: TSpeedButton
       Left = 537
@@ -282,6 +280,10 @@ object fTransmitir: TfTransmitir
       OnClick = btCopLinkMus1Click
       ExplicitLeft = 491
       ExplicitTop = -3
+      Margin = 5
+      Down = False
+      ImageIndex = 54
+      Images = DM.ico_16x16
     end
     object bsSkinLabel2: TLabel
       AlignWithMargins = True
@@ -302,7 +304,6 @@ object fTransmitir: TfTransmitir
     Height = 24
     TabOrder = 5
     BorderStyle = bsNone
-    Caption = 'bsSkinPanel10'
     Align = alTop
     object lblLinkMus2: TLabel
       AlignWithMargins = True
@@ -337,6 +338,10 @@ object fTransmitir: TfTransmitir
       Align = alRight
       Spacing = 1
       OnClick = btQRCodeClick
+      Margin = 5
+      Down = False
+      ImageIndex = -1
+      Images = DM.ico_16x16
     end
     object btCopLinkMus2: TSpeedButton
       Left = 537
@@ -353,6 +358,10 @@ object fTransmitir: TfTransmitir
       Spacing = 1
       OnClick = btCopLinkMus2Click
       ExplicitLeft = 488
+      Margin = 5
+      Down = False
+      ImageIndex = 54
+      Images = DM.ico_16x16
     end
     object bsSkinLabel3: TLabel
       AlignWithMargins = True
@@ -373,7 +382,6 @@ object fTransmitir: TfTransmitir
     Height = 24
     TabOrder = 6
     BorderStyle = bsNone
-    Caption = 'bsSkinPanel10'
     Align = alTop
     object bsSkinLabel4: TLabel
       AlignWithMargins = True
@@ -394,7 +402,6 @@ object fTransmitir: TfTransmitir
     Height = 24
     TabOrder = 7
     BorderStyle = bsNone
-    Caption = 'bsSkinPanel10'
     Align = alTop
     object bsSkinLabel5: TLabel
       AlignWithMargins = True
@@ -415,7 +422,6 @@ object fTransmitir: TfTransmitir
     Height = 24
     TabOrder = 8
     BorderStyle = bsNone
-    Caption = 'bsSkinPanel10'
     Align = alTop
     object lblLinkBib1: TLabel
       AlignWithMargins = True
@@ -450,6 +456,10 @@ object fTransmitir: TfTransmitir
       Align = alRight
       Spacing = 1
       OnClick = btQRCodeClick
+      Margin = 5
+      Down = False
+      ImageIndex = -1
+      Images = DM.ico_16x16
     end
     object btCopLinkBib1: TSpeedButton
       Left = 537
@@ -467,6 +477,10 @@ object fTransmitir: TfTransmitir
       OnClick = btCopLinkBib1Click
       ExplicitLeft = 491
       ExplicitTop = -3
+      Margin = 5
+      Down = False
+      ImageIndex = 54
+      Images = DM.ico_16x16
     end
     object bsSkinLabel6: TLabel
       AlignWithMargins = True
@@ -487,7 +501,6 @@ object fTransmitir: TfTransmitir
     Height = 42
     TabOrder = 9
     BorderStyle = bsNone
-    Caption = 'bsSkinPanel1'
     Align = alBottom
     object bsSkinButton2: TButton
       AlignWithMargins = True
@@ -509,7 +522,6 @@ object fTransmitir: TfTransmitir
     Height = 36
     TabOrder = 10
     BorderStyle = bsNone
-    Caption = 'bsSkinPanel8'
     Align = alTop
     object btServidor: TSpeedButton
       AlignWithMargins = True
@@ -527,6 +539,10 @@ object fTransmitir: TfTransmitir
       Spacing = 1
       OnClick = btServidorClick
       ExplicitLeft = 424
+      Margin = 5
+      Down = False
+      ImageIndex = 8
+      Images = DM.ico_24x24
     end
     object btIPRede: TSpeedButton
       AlignWithMargins = True
@@ -543,6 +559,9 @@ object fTransmitir: TfTransmitir
       Align = alRight
       Spacing = 1
       OnClick = btIPRedeClick
+      Margin = 5
+      Down = False
+      ImageIndex = 0
     end
     object bsSkinSpeedButton1: TSpeedButton
       AlignWithMargins = True
@@ -560,6 +579,9 @@ object fTransmitir: TfTransmitir
       Spacing = 1
       OnClick = bsSkinSpeedButton1Click
       ExplicitLeft = 248
+      Margin = 5
+      Down = False
+      ImageIndex = 0
     end
   end
   object bsSkinPanel9: TPanel
@@ -569,7 +591,6 @@ object fTransmitir: TfTransmitir
     Height = 24
     TabOrder = 11
     BorderStyle = bsNone
-    Caption = 'bsSkinPanel10'
     Align = alTop
     object btQRCode: TSpeedButton
       Left = 446
@@ -585,6 +606,10 @@ object fTransmitir: TfTransmitir
       Align = alRight
       Spacing = 1
       OnClick = btQRCodeClick
+      Margin = 5
+      Down = False
+      ImageIndex = -1
+      Images = DM.ico_16x16
     end
     object btCopLink: TSpeedButton
       Left = 537
@@ -602,6 +627,10 @@ object fTransmitir: TfTransmitir
       OnClick = btCopLinkClick
       ExplicitLeft = 491
       ExplicitTop = -3
+      Margin = 5
+      Down = False
+      ImageIndex = 54
+      Images = DM.ico_16x16
     end
     object lblLink: TLabel
       AlignWithMargins = True
@@ -683,3 +712,4 @@ object fTransmitir: TfTransmitir
     Transaction = DM.trDados
   end
 end
+

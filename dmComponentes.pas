@@ -6,7 +6,8 @@ interface
 
 uses
   SysUtils, Classes, Controls, DB, BufDataset, sqldb, sqlite3conn, ExtCtrls,
-  Forms, Dialogs, extdlgs, LCLType, LCLIntf, IdHTTP, IdCoderMIME;
+  Forms, Dialogs, extdlgs, LCLType, LCLIntf, IdHTTP, IdCoderMIME,
+  Graphics, ImgList;
 
 type
   { Stub do dialogo de senha do bsSkin (bsPasswordDialog). }
@@ -58,6 +59,65 @@ type
     property LabelCaption: string read FLabelCaption write FLabelCaption;
     property Value: Integer read FValue write FValue;
     property MaxValue: Integer read FMaxValue write FMaxValue;
+  end;
+
+  { TbsPngImageList do AlphaSkins: TImageList cujos PNGs vem do DFM na
+    colecao PngImages (item com Name + PngImage.Data em hex).
+    PngWidth/PngHeight sao lidos ANTES de PngImages para a lista ja ter
+    o tamanho certo; o ultimo item fecha a colecao com 'end>'. }
+  TbsPngBinary = class;
+
+  TbsPngDataNotify = procedure(const ADados: TBytes) of object;
+
+  TbsPngBinary = class(TPersistent)
+  private
+    FData: TBytes;
+    FOnData: TbsPngDataNotify;
+    procedure ReadData(AStream: TStream);
+    procedure WriteData(AStream: TStream);
+  public
+    procedure DefineProperties(Filer: TFiler); override;
+    property OnData: TbsPngDataNotify read FOnData write FOnData;
+  end;
+
+  TbsPngImageItem = class(TCollectionItem)
+  private
+    FName: string;
+    FPng: TbsPngBinary;
+    procedure CarregaPng(const ADados: TBytes);
+  public
+    constructor Create(ACollection: TCollection); override;
+    destructor Destroy; override;
+  published
+    property Name: string read FName write FName;
+    property PngImage: TbsPngBinary read FPng write FPng;
+  end;
+
+  TbsPngImages = class(TOwnedCollection)
+  private
+    FLista: TPersistent;
+    function GetItem(Index: Integer): TbsPngImageItem;
+    procedure SetItem(Index: Integer; AValue: TbsPngImageItem);
+  public
+    constructor Create(ALista: TPersistent);
+    property Items[Index: Integer]: TbsPngImageItem read GetItem
+      write SetItem; default;
+  end;
+
+  TbsPngImageList = class(TImageList)
+  private
+    FPngImages: TbsPngImages;
+    FPngWidth: Integer;
+    FPngHeight: Integer;
+    procedure SetPngWidth(AValue: Integer);
+    procedure SetPngHeight(AValue: Integer);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+  published
+    property PngImages: TbsPngImages read FPngImages write FPngImages;
+    property PngWidth: Integer read FPngWidth write SetPngWidth;
+    property PngHeight: Integer read FPngHeight write SetPngHeight;
   end;
 
   TDM = class(TDataModule)
@@ -226,12 +286,22 @@ type
     ico_on_videos: TImageList;
     ico_janela_clk: TImageList;
     ico_janela_hot: TImageList;
-    ico_16x16: TImageList;
+    ico_16x16: TbsPngImageList;
+    ico_24x24: TbsPngImageList;
+    ico_40x40: TbsPngImageList;
+    ico_64x64: TbsPngImageList;
+    ico_flags: TbsPngImageList;
     bsSkinData1: TbsSkinDataStub;
     procedure tmrRelogioTimer(Sender: TObject);
     procedure tmrSairTimer(Sender: TObject);
     procedure ClientDataSetSaveToFile(DataSet: TDataSet);
     procedure tmrBuscaTimer(Sender: TObject);
+    procedure tmrCronoTimer(Sender: TObject);
+    procedure tmrMediaPlayerTimer(Sender: TObject);
+    procedure tmrPlayerTimer(Sender: TObject);
+    procedure tmrSortearTimer(Sender: TObject);
+    procedure tmrSorteioTimer(Sender: TObject);
+    procedure tmrVersaoTimer(Sender: TObject);
     procedure DataModuleCreate(Sender: TObject);
   private
     procedure CriaDataSet(cds: TBufDataset);
@@ -244,10 +314,136 @@ var
 
 implementation
 
+{ fmMenu/fmIniciando/fmTransmitir entram so na implementacao: as units
+  tambem usam dmComponentes (ciclo legal, todos no nivel da implementacao).
+  Com isso os timers do DM acionam o fmIndex REAL (fmMenu.fmIndex), nao o
+  TfmIndexStub do fmStubs (este continua para fVideoOn/fMonitor*/fHelp/...). }
 uses
-  fmStubs, xmldatapacketreader;
+  fmStubs, fmMenu, fmIniciando, fmTransmitir, xmldatapacketreader;
 
 {$R *.lfm}
+
+{ TbsPngBinary }
+
+procedure TbsPngBinary.ReadData(AStream: TStream);
+var
+  n: Integer;
+begin
+  n := AStream.Size - AStream.Position;
+  SetLength(FData, n);
+  if n > 0 then
+    AStream.ReadBuffer(FData[0], n);
+  if Assigned(FOnData) then
+    FOnData(FData);
+end;
+
+procedure TbsPngBinary.WriteData(AStream: TStream);
+begin
+  if Length(FData) > 0 then
+    AStream.WriteBuffer(FData[0], Length(FData));
+end;
+
+procedure TbsPngBinary.DefineProperties(Filer: TFiler);
+begin
+  inherited DefineProperties(Filer);
+  Filer.DefineBinaryProperty('Data', @ReadData, @WriteData, True);
+end;
+
+{ TbsPngImageItem }
+
+constructor TbsPngImageItem.Create(ACollection: TCollection);
+begin
+  inherited Create(ACollection);
+  FPng := TbsPngBinary.Create;
+  FPng.OnData := @CarregaPng;
+end;
+
+destructor TbsPngImageItem.Destroy;
+begin
+  FPng.Free;
+  inherited Destroy;
+end;
+
+procedure TbsPngImageItem.CarregaPng(const ADados: TBytes);
+var
+  lista: TbsPngImageList;
+  ms: TMemoryStream;
+  png: TPortableNetworkGraphic;
+  bmp: TBitmap;
+begin
+  if (Length(ADados) = 0) or (Collection = nil) then
+    Exit;
+  lista := TbsPngImageList(TbsPngImages(Collection).FLista);
+  if lista = nil then
+    Exit;
+  ms := TMemoryStream.Create;
+  png := TPortableNetworkGraphic.Create;
+  bmp := TBitmap.Create;
+  try
+    ms.WriteBuffer(ADados[0], Length(ADados));
+    ms.Position := 0;
+    png.LoadFromStream(ms);
+    // PngWidth/PngHeight vem antes no LFM; se faltar, usa a propria PNG.
+    if (lista.Count = 0) and ((lista.Width <> png.Width) or
+      (lista.Height <> png.Height)) then
+    begin
+      lista.Width := png.Width;
+      lista.Height := png.Height;
+    end;
+    bmp.LoadFromIntfImage(png.CreateIntfImage);
+    lista.Add(bmp, nil);
+  finally
+    bmp.Free;
+    png.Free;
+    ms.Free;
+  end;
+end;
+
+{ TbsPngImages }
+
+constructor TbsPngImages.Create(ALista: TPersistent);
+begin
+  inherited Create(ALista, TbsPngImageItem);
+  FLista := ALista;
+end;
+
+function TbsPngImages.GetItem(Index: Integer): TbsPngImageItem;
+begin
+  Result := TbsPngImageItem(inherited Items[Index]);
+end;
+
+procedure TbsPngImages.SetItem(Index: Integer; AValue: TbsPngImageItem);
+begin
+  inherited Items[Index] := AValue;
+end;
+
+{ TbsPngImageList }
+
+constructor TbsPngImageList.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FPngImages := TbsPngImages.Create(Self);
+end;
+
+destructor TbsPngImageList.Destroy;
+begin
+  FPngImages.Free;
+  inherited Destroy;
+end;
+
+procedure TbsPngImageList.SetPngWidth(AValue: Integer);
+begin
+  FPngWidth := AValue;
+  if AValue > 0 then
+    Width := AValue;
+end;
+
+procedure TbsPngImageList.SetPngHeight(AValue: Integer);
+begin
+  FPngHeight := AValue;
+  if AValue > 0 then
+    Height := AValue;
+end;
 
 procedure TDM.CriaDataSet(cds: TBufDataset);
 begin
@@ -300,7 +496,7 @@ end;
 
 procedure TDM.tmrRelogioTimer(Sender: TObject);
 begin
-  with fmIndex do
+  with fmMenu.fmIndex do
   begin
     spData.Caption := formatdatetime('dd/mm/yyyy', now());
     spRelogio.Caption := formatdatetime('hh:mm:ss', now());
@@ -365,7 +561,6 @@ begin
   ico_on_videos := TImageList.Create(Self);
   ico_janela_clk := TImageList.Create(Self);
   ico_janela_hot := TImageList.Create(Self);
-  ico_16x16 := TImageList.Create(Self);
   bsSkinData1 := TbsSkinDataStub.Create;
   CriaDataSet(cdsVideosOnPerso);
   CriaDataSet(cdsFavoritos);
@@ -387,15 +582,15 @@ var
 begin
   nome := DataSet.Name;
   if nome = 'cdsCategoriasItensAgendados'
-    then arquivo := fmIndex.dir_dados + 'itensAgendadosCategorias.xml'
+    then arquivo := fmMenu.fmIndex.dir_dados + 'itensAgendadosCategorias.xml'
   else if nome = 'cdsItensAgendados'
-    then arquivo := fmIndex.dir_dados + 'itensAgendados.xml'
+    then arquivo := fmMenu.fmIndex.dir_dados + 'itensAgendados.xml'
   else if nome = 'cdsCOLETANEAS_PERSO'
-    then arquivo := fmIndex.dir_dados + 'coletaneasUsuario.xml'
+    then arquivo := fmMenu.fmIndex.dir_dados + 'coletaneasUsuario.xml'
   else if nome = 'cdsFavoritos'
-    then arquivo := fmIndex.dir_dados + 'favoritos.xml'
+    then arquivo := fmMenu.fmIndex.dir_dados + 'favoritos.xml'
   else if nome = 'cdsVideosOnPerso'
-    then arquivo := fmIndex.dir_dados + 'videosOnUsuario.xml';
+    then arquivo := fmMenu.fmIndex.dir_dados + 'videosOnUsuario.xml';
 
   TBufDataset(FindComponent(nome)).MergeChangeLog;
   TBufDataset(FindComponent(nome)).SaveToFile(arquivo, dfXML);
@@ -407,12 +602,283 @@ end;
 procedure TDM.tmrBuscaTimer(Sender: TObject);
 begin
   tmrBusca.Enabled := False;
-  fmIndex.buscaMusicas();
+  fmMenu.fmIndex.buscaMusicas();
 end;
 
 procedure TDM.tmrSairTimer(Sender: TObject);
 begin
   Application.Terminate;
 end;
+
+procedure TDM.tmrCronoTimer(Sender: TObject);
+var
+  MyHora, MyMinuto, MySegundo, MyMiliSegundo: Word;
+  Segundos: integer;
+begin
+  with fmMenu.fmIndex do
+  begin
+    if rbDirecao.ItemIndex = 0 then
+    begin
+      tCronoT := tCrono + Now - tCronoOld;
+      lmdCrono.Caption := FormatDateTime(cbFormatoTempoCrono.Items[cbFormatoTempoCrono.ItemIndex], tCrono + Now - tCronoOld);
+      if (gCrono.Max <= 1) then
+        gCrono.Max := 1000;
+      gCrono.Position := gCrono.Position + 1;
+      gCrono.Max := gCrono.Max + 2;
+      if fMonitorCronometro <> nil then
+      begin
+        fMonitorCronometro.lmdCrono.Caption := lmdCrono.Caption;
+        fMonitorCronometro.gCrono.Position := gCrono.Position;
+        fMonitorCronometro.gCrono.Max := gCrono.Max;
+        fMonitorCronometro.pnlCrono.DoubleBuffered := pnlCrono.DoubleBuffered;
+      end;
+    end
+    else
+    begin
+      tCronoT := tCrono - (Now - tCronoOld);
+      lmdCrono.Caption := FormatDateTime(cbFormatoTempoCrono.Items[cbFormatoTempoCrono.ItemIndex], tCrono - (Now - tCronoOld));
+
+      DecodeTime(tCrono - (Now - tCronoOld), MyHora, MyMinuto, MySegundo, MyMiliSegundo);
+      Segundos := MyMiliSegundo + (MySegundo * 1000) + (MyMinuto * 60000) + (MyHora * 3600000);
+      if (Segundos > gCrono.Max) then
+        gCrono.Max := Segundos;
+      gCrono.Position := Segundos;
+
+      if fMonitorCronometro <> nil then
+      begin
+        fMonitorCronometro.lmdCrono.Caption := lmdCrono.Caption;
+        fMonitorCronometro.gCrono.Position := gCrono.Position;
+        fMonitorCronometro.gCrono.Max := gCrono.Max;
+        fMonitorCronometro.pnlCrono.DoubleBuffered := pnlCrono.DoubleBuffered;
+      end;
+
+      if tCronoT <= 0 then
+      begin
+        tmrCrono.Enabled := false;
+        lmdCrono.Caption := FormatDateTime(cbFormatoTempoCrono.Items[cbFormatoTempoCrono.ItemIndex], StrToTime('00:00:00'));
+        if fMonitorCronometro <> nil then
+          fMonitorCronometro.lmdCrono.Caption := lmdCrono.Caption;
+        if tsCronometro.TabVisible = false then
+          abrePagina(tsCronometro);
+        PageControl1.ActivePage := tsCronometro;
+        //application.messagebox('Tempo esgotado!', PChar(TITULO + ' - Cronometro'), mb_ok + mb_iconinformation);
+        btZerarCrono.Tag := 1;
+        //Sender aqui e o proprio tmrCrono; a rotina espera o botao
+        btZerarCronoClick(btZerarCrono);
+      end;
+    end;
+  end;
+end;
+
+procedure TDM.tmrMediaPlayerTimer(Sender: TObject);
+begin
+  with fmMenu.fmIndex do
+  begin
+    try
+      if (mpMusica.Position >= mpMusica.Length) then
+      begin
+        mpMusica.Stop;
+        btOuvir.Caption := 'Ouvir';
+        btOuvir.Down := False;
+        btOuvir.ImageIndex := 7;
+        tmrMediaPlayer.Enabled := false;
+      end;
+    except
+      btOuvir.Caption := 'Ouvir';
+      btOuvir.Down := False;
+      btOuvir.ImageIndex := 7;
+      tmrMediaPlayer.Enabled := false;
+    end;
+  end;
+end;
+
+procedure TDM.tmrPlayerTimer(Sender: TObject);
+begin
+  //Video online: o estado vem do navegador e chega de forma assincrona, entao
+  //aqui se le o ultimo valor recebido e se pede o proximo
+  if (fmMenu.fmIndex.origemPlayer = 'YOUTUBE') then
+  begin
+    if (fVideoOn = nil) or (not fVideoOn.Visible) then
+    begin
+      fmMenu.fmIndex.btplFecharClick(Sender);
+      Exit;
+    end;
+
+    {
+      So atribui o que mudou de fato. Estes controles repintam a cada
+      atribuicao, mesmo recebendo o valor que ja tinham, e este timer roda
+      quatro vezes por segundo - era isso que fazia os botoes piscarem.
+    }
+    if (fVideoOn.duracao > 0) then
+    begin
+      if (fmMenu.fmIndex.pbPlayer.Max <> Round(fVideoOn.duracao * 1000)) then
+        fmMenu.fmIndex.pbPlayer.Max := Round(fVideoOn.duracao * 1000);
+      if (fmMenu.fmIndex.pbPlayer.Position <> Round(fVideoOn.tempoAtual * 1000)) then
+        fmMenu.fmIndex.pbPlayer.Position := Round(fVideoOn.tempoAtual * 1000);
+    end;
+
+    //Os botoes acompanham o que o operador fizer pelo proprio video, mas so
+    //depois de o navegador informar algum estado: antes disso o estado e -1 e
+    //os botoes piscariam para "pausado" logo na abertura
+    if (fVideoOn.estado >= 0) then
+    begin
+      //O SetDown da biblioteca repinta sempre e, em botao agrupado, ainda
+      //manda os vizinhos do painel repintarem junto
+      if (fmMenu.fmIndex.btplPlay.Down <> fVideoOn.tocando) then
+        fmMenu.fmIndex.btplPlay.Down := fVideoOn.tocando;
+      if (fmMenu.fmIndex.btplPause.Down = fVideoOn.tocando) then
+        fmMenu.fmIndex.btplPause.Down := not fVideoOn.tocando;
+    end;
+
+    if fVideoOn.terminou then
+      fmMenu.fmIndex.btplFecharClick(Sender)
+    else
+      fVideoOn.consultaEstado;
+
+    Exit;
+  end;
+
+  if (fmMenu.fmIndex.origemPlayer = 'BASS') then
+  begin
+    fmMenu.fmIndex.playerBassTick(Sender);
+    Exit;
+  end;
+
+  fmMenu.fmIndex.pbPlayer.Position := fmMenu.fmIndex.MediaPlayer1.Position;
+  if fmMenu.fmIndex.MediaPlayer1.Position >= fmMenu.fmIndex.MediaPlayer1.Length
+    then fmMenu.fmIndex.btplFecharClick(Sender);
+end;
+
+procedure TDM.tmrSortearTimer(Sender: TObject);
+var
+  sorteado: string;
+begin
+  with fmMenu.fmIndex do
+  begin
+    if vSorteioAnimFim <= Now then
+    begin
+      pnlSorteio.DoubleBuffered := False;
+      tmrSortear.Enabled := false;
+
+      btLimpaSorteio.Enabled := true;
+      btSortear.Enabled := true;
+      btLimpaSorteioReinicia.Enabled := true;
+      btLimpaSorteioLimpa.Enabled := true;
+      btAddSorteio.Enabled := true;
+
+      sorteado := opNumSorteado.Text;
+      lmdSorteio.Caption := sorteado;
+
+      lbSorteio.ItemIndex := StrToInt(vlSorteio.Strings.Values[sorteado]);
+      lbSorteio.Checked[lbSorteio.ItemIndex] := True;
+      lbSorteioItemCheckClick(Sender);
+
+      lbSorteado.Items.Insert(0, sorteado);
+
+      SorteioContador();
+      gSorteio.Position := gSorteio.Max;
+
+      if fMonitorSorteio <> nil then
+      begin
+        fMonitorSorteio.lmdSorteio.Caption := lmdSorteio.Caption;
+        fMonitorSorteio.lbSorteio.Items := lbSorteio.Items;
+        fMonitorSorteio.lbSorteio.ItemIndex := lbSorteio.ItemIndex;
+        fMonitorSorteio.lbSorteado.Items := lbSorteado.Items;
+        fMonitorSorteio.lbSorteado.ItemIndex := lbSorteado.ItemIndex;
+        fMonitorSorteio.gSorteio.Max := gSorteio.Max;
+        fMonitorSorteio.gSorteio.Min := gSorteio.Min;
+        fMonitorSorteio.gSorteio.Position := gSorteio.Position;
+        fMonitorSorteio.pnlSorteio.DoubleBuffered := pnlSorteio.DoubleBuffered;
+      end;
+    end
+    else
+    begin
+      btLimpaSorteio.Enabled := false;
+      btSortear.Enabled := false;
+      btLimpaSorteioReinicia.Enabled := false;
+      btLimpaSorteioLimpa.Enabled := false;
+      btAddSorteio.Enabled := false;
+
+      lmdSorteio.Caption := opNumSorteado.Text;
+      gSorteio.Position := Integer(Trunc(now * 10000000000));
+
+      if fMonitorSorteio <> nil then
+      begin
+        fMonitorSorteio.lmdSorteio.Caption := lmdSorteio.Caption;
+        fMonitorSorteio.gSorteio.Max := gSorteio.Max;
+        fMonitorSorteio.gSorteio.Min := gSorteio.Min;
+        fMonitorSorteio.gSorteio.Position := gSorteio.Position;
+        fMonitorSorteio.pnlSorteio.DoubleBuffered := pnlSorteio.DoubleBuffered;
+      end;
+    end;
+  end;
+end;
+
+procedure TDM.tmrSorteioTimer(Sender: TObject);
+var
+  Rnd: integer;
+begin
+  with fmMenu.fmIndex do
+  begin
+    if vlSorteio.Strings.Count > 0 then
+    begin
+      Rnd := 0 + Random(vlSorteio.Strings.Count);
+      opNumSorteado.Text := vlSorteio.Cells[0, Rnd + 1];
+      opNumIndice.Text := IntToStr(Rnd);
+    end;
+  end;
+end;
+
+procedure TDM.tmrVersaoTimer(Sender: TObject);
+var
+  versao_atu: TStringList;
+  versao_hlp: TStringList;
+begin
+  with fmMenu.fmIndex do
+  begin
+    tmrVersao.Enabled := False;
+    verVersao();
+
+    if (tmrSair.Enabled) then
+      Exit;
+
+    if lerParam('Config', 'AbreHelp', '0') <> lblVersao.Caption then
+    begin
+      atualizaIgnoreAlbum;
+      DM.qrALBUM_ATIV.Close;
+      DM.qrALBUM_ATIV.Open;
+      DM.qrALBUM_INATIV.Close;
+      DM.qrALBUM_INATIV.Open;
+
+      fIniciando.AppCreateForm(TfArquivosFalta, fArquivosFalta);
+      fArquivosFalta.ShowModal;
+
+      versao_atu := TStringList.Create;
+      versao_atu.Delimiter := '.';
+      versao_atu.DelimitedText := VersaoExe;
+
+      versao_hlp := TStringList.Create;
+      versao_hlp.Delimiter := '.';
+      versao_hlp.DelimitedText := lerParam('Config', 'AbreHelp', '0.0.0.0');
+
+      if (versao_atu[0] <> versao_hlp[0])
+        or (versao_atu[1] <> versao_hlp[1]) then
+      begin
+        fIniciando.AppCreateForm(TfHelp, fHelp);
+        fHelp.tabPage := '';
+        fHelp.ShowModal;
+      end;
+
+      gravaParam('Config', 'AbreHelp', lblVersao.Caption);
+    end;
+
+    if (fTransmitir.ckSrvConectar.Checked) then
+      if (fTransmitir.btServidor.ImageIndex = 8) then
+        fTransmitir.btServidorClick(Sender);
+  end;
+end;
+
+initialization
+  RegisterClasses([TbsPngImageList]);
 
 end.

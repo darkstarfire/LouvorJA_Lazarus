@@ -233,7 +233,7 @@ implementation
 {$R *.lfm}
 
 uses
-  fmStubs, fmQRCode, dmComponentes, SyncObjs, StrUtils, IdURI, IdGlobal, IdStack,
+  fmMenu, fmStubs, fmQRCode, dmComponentes, SyncObjs, StrUtils, IdURI, IdGlobal, IdStack,
   IdHTTP, md5, Process, Types, IdSSLOpenSSL;
 
 // ---------------------------------------------------------------------------
@@ -635,7 +635,7 @@ begin
   Interfaces := EnumerarInterfaces;
   if Length(Interfaces) = 0 then
   begin
-    seSrvUrl.Text := fmIndex.GetIP;
+    seSrvUrl.Text := fmMenu.fmIndex.GetIP;
     Exit;
   end;
 
@@ -667,7 +667,7 @@ end;
 procedure TfTransmitir.bsSkinSpeedButton1Click(Sender: TObject);
 begin
   seSrvToken.Text := geraToken();
-  fmIndex.gravaParam('Servidor', 'Token', seSrvToken.Text);
+  fmMenu.fmIndex.gravaParam('Servidor', 'Token', seSrvToken.Text);
 end;
 
 procedure TfTransmitir.btCopLinkBib1Click(Sender: TObject);
@@ -712,7 +712,7 @@ begin
   if (Trim(endereco) = '') then
   begin
     Application.MessageBox('Inicie o servidor para gerar o QR Code.',
-      PChar(fmIndex.TITULO), mb_ok + mb_iconinformation);
+      PChar(fmMenu.fmIndex.TITULO), mb_ok + mb_iconinformation);
     Exit;
   end;
 
@@ -746,7 +746,7 @@ begin
   seSrvPorta.Enabled := True;
   seSrvToken.Enabled := True;
   btIPRede.Enabled := True;
-  fmIndex.spServer.Caption := '';
+  fmMenu.fmIndex.spServer.Caption := '';
   btServidor.Enabled := False;
   IdHTTPServer1.Active := False;
   IdHTTPServer1.Bindings.Clear;
@@ -767,7 +767,7 @@ begin
   else
   begin
     if (trim(seSrvUrl.Text) = '')
-      then seSrvUrl.Text := fmIndex.GetIP;
+      then seSrvUrl.Text := fmMenu.fmIndex.GetIP;
     if (trim(seSrvPorta.Text) = '')
       then seSrvPorta.Text := '7070';
     if (StrToInt(seSrvPorta.Text) <= 0)
@@ -801,12 +801,12 @@ begin
       seSrvPorta.Enabled := False;
       seSrvToken.Enabled := False;
       btIPRede.Enabled := False;
-      fmIndex.gravaParam('Servidor', 'URL', seSrvUrl.Text);
-      fmIndex.gravaParam('Servidor', 'Porta', seSrvPorta.Text);
-      fmIndex.gravaParam('Servidor', 'Token', seSrvToken.Text);
+      fmMenu.fmIndex.gravaParam('Servidor', 'URL', seSrvUrl.Text);
+      fmMenu.fmIndex.gravaParam('Servidor', 'Porta', seSrvPorta.Text);
+      fmMenu.fmIndex.gravaParam('Servidor', 'Token', seSrvToken.Text);
 
       url := 'http://'+seSrvUrl.Text+':'+seSrvPorta.Text;
-      fmIndex.spServer.Caption := url;
+      fmMenu.fmIndex.spServer.Caption := url;
       lblStatus.Caption := 'Conectado';
 
       //O controle remoto leva o token na URL para já abrir conectado. A
@@ -817,7 +817,7 @@ begin
       lblLinkMus2.Caption := url+'/musica?retorno';
       lblLinkBib1.Caption := url+'/biblia?transmissao';
 
-      memo1.lines.savetofile(fmIndex.dir_config+'server/file/file.ja');
+      memo1.lines.savetofile(fmMenu.fmIndex.dir_config+'server/file/file.ja');
     except
       IdHTTPServer1.Active := False;
       IdHTTPServer1.Bindings.Clear;
@@ -825,9 +825,9 @@ begin
 
       if tentativaConexao < 3 then
       begin
-        if (seSrvUrl.Text <> fmIndex.GetIP) then
+        if (seSrvUrl.Text <> fmMenu.fmIndex.GetIP) then
         begin
-          seSrvUrl.Text := fmIndex.GetIP;
+          seSrvUrl.Text := fmMenu.fmIndex.GetIP;
           btServidorClick(Sender);
         end
         else
@@ -839,7 +839,7 @@ begin
       else
       begin
         tentativaConexao := 0;
-        Application.MessageBox(PChar('Erro ao iniciar servidor!'),fmIndex.TITULO,mb_ok+mb_iconerror);
+        Application.MessageBox(PChar('Erro ao iniciar servidor!'),fmMenu.fmIndex.TITULO,mb_ok+mb_iconerror);
       end;
     end;
   end;
@@ -848,17 +848,17 @@ end;
 procedure TfTransmitir.ckSrvAltIPPortaClick(Sender: TObject);
 begin
   if ckSrvAltIPPorta.Checked then
-    fmIndex.gravaParam('Servidor', 'AltPortaIP', '1')
+    fmMenu.fmIndex.gravaParam('Servidor', 'AltPortaIP', '1')
   else
-    fmIndex.gravaParam('Servidor', 'AltPortaIP', '0');
+    fmMenu.fmIndex.gravaParam('Servidor', 'AltPortaIP', '0');
 end;
 
 procedure TfTransmitir.ckSrvConectarClick(Sender: TObject);
 begin
   if ckSrvConectar.Checked then
-    fmIndex.gravaParam('Servidor', 'Conectar', '1')
+    fmMenu.fmIndex.gravaParam('Servidor', 'Conectar', '1')
   else
-    fmIndex.gravaParam('Servidor', 'Conectar', '0');
+    fmMenu.fmIndex.gravaParam('Servidor', 'Conectar', '0');
 end;
 
 procedure TfTransmitir.FormActivate(Sender: TObject);
@@ -869,7 +869,7 @@ end;
 procedure TfTransmitir.FormKeyUp(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
-  fmIndex.FormKeyUp(Sender, Key, Shift);
+  fmMenu.fmIndex.FormKeyUp(Sender, Key, Shift);
 end;
 
 function TfTransmitir.geraToken: string;
@@ -1018,7 +1018,7 @@ end;
 
 function TfTransmitir.ExternalCacheDir: string;
 begin
-  Result := fmIndex.dir_temp + 'open_ext_cache' + PathDelim;
+  Result := fmMenu.fmIndex.dir_temp + 'open_ext_cache' + PathDelim;
   if not DirectoryExists(Result) then
     ForceDirectories(Result);
 end;
@@ -1140,7 +1140,7 @@ begin
     // Validação de token (somente se não for localhost)
     if (not isLocalRequest) and
       (ARequestInfo.Params.Values['token'] <>
-        fmIndex.lerParam('Servidor', 'Token','')) then
+        fmMenu.fmIndex.lerParam('Servidor', 'Token','')) then
     begin
       AResponseInfo.ResponseNo := 401;
       AResponseInfo.ContentText :=
@@ -1305,9 +1305,9 @@ begin
 
         while (attemptCount < 3) do
         begin
-          if (fmIndex.btSortear.Enabled) then
+          if (fmMenu.fmIndex.btSortear.Enabled) then
           begin
-            messageDraw := fmIndex.lmdSorteio.Caption;
+            messageDraw := fmMenu.fmIndex.lmdSorteio.Caption;
             AResponseInfo.ContentText := '{"status":"ok","action":"get-last","message":"' + messageDraw + '"}';
             success := True;
             Break;
@@ -1329,7 +1329,7 @@ begin
       else if (ARequestInfo.Params.Values['action'] = 'draw') then
       begin
 
-        if fmIndex.lbSorteio.Items.Count = 0 then
+        if fmMenu.fmIndex.lbSorteio.Items.Count = 0 then
         begin
           AResponseInfo.ResponseNo := 400;
           AResponseInfo.ContentText :=
@@ -1337,7 +1337,7 @@ begin
           Exit;
         end;
 
-        fmIndex.btSortearClick(fmIndex.btSortear);
+        fmMenu.fmIndex.btSortearClick(fmMenu.fmIndex.btSortear);
 
         AResponseInfo.ContentText :=
           '{"status":"ok","message":"Sorteando número"}';
@@ -1349,12 +1349,12 @@ begin
 
         messageDraw := '';
 
-        for I := 0 to fmIndex.lbSorteio.Items.Count - 1 do
+        for I := 0 to fmMenu.fmIndex.lbSorteio.Items.Count - 1 do
         begin
           if messageDraw <> '' then
             messageDraw := messageDraw + ', ';
 
-          messageDraw := messageDraw + fmIndex.lbSorteio.Items[I];
+          messageDraw := messageDraw + fmMenu.fmIndex.lbSorteio.Items[I];
         end;
 
         AResponseInfo.ContentText := '{"status":"ok","action":"participants","message":"' + StringReplace(messageDraw, '"', '\"', [rfReplaceAll]) +'"}';
@@ -1375,26 +1375,26 @@ begin
     begin
       if (ARequestInfo.Params.Values['action'] = 'get-time') then
       begin
-        messageStopwatch := fmIndex.lmdCrono.Caption;
+        messageStopwatch := fmMenu.fmIndex.lmdCrono.Caption;
         AResponseInfo.ContentText := '{"status":"ok","action":"get-time","message":"' + messageStopwatch + '"}';
         // success := True;
         Exit;
       end
       else if (ARequestInfo.Params.Values['action'] = 'start') then
       begin
-        fmIndex.btIniciarCronoClick(fmIndex.btIniciarCrono);
+        fmMenu.fmIndex.btIniciarCronoClick(fmMenu.fmIndex.btIniciarCrono);
         AResponseInfo.ContentText := '{"status":"ok","action":"start","message":"Iniciando cronÃ´metro"}';
         Exit;
       end
       else if (ARequestInfo.Params.Values['action'] = 'stop') then
       begin
-        fmIndex.btZerarCronoClick(fmIndex.btZerarCrono);
+        fmMenu.fmIndex.btZerarCronoClick(fmMenu.fmIndex.btZerarCrono);
         AResponseInfo.ContentText := '{"status":"ok","action":"stop","message":"Parando e zerando cronÃ´metro"}';
         Exit;
       end
       else if (ARequestInfo.Params.Values['action'] = 'note') then
       begin
-        fmIndex.btAnotTempoClick(fmIndex.btAnotTempo);
+        fmMenu.fmIndex.btAnotTempoClick(fmMenu.fmIndex.btAnotTempo);
         AResponseInfo.ContentText := '{"status":"ok","action":"note","message":"Anotando tempo"}';
         Exit;
       end
@@ -1426,7 +1426,7 @@ begin
         end;
 
         qrBUSCA.Close;
-        qrBUSCA.ParamByName('VALOR').AsString := fmIndex.termo_busca(searchTerm);
+        qrBUSCA.ParamByName('VALOR').AsString := fmMenu.fmIndex.termo_busca(searchTerm);
         qrBUSCA.Open;
 
         jsonResult := '{"status":"ok","musicas":[';
@@ -1554,11 +1554,11 @@ begin
   if (arq = '/musica') or (arq = '/biblia') then
     arq := '/mirror.html';
 
-  url := fmIndex.dir_config+'server'+arq;
+  url := fmMenu.fmIndex.dir_config+'server'+arq;
   if not FileExists(url) then
   begin
     arq := '/404.html';
-    url := fmIndex.dir_config+'server'+arq;
+    url := fmMenu.fmIndex.dir_config+'server'+arq;
   end;
   txt := TStringList.Create;
   try
@@ -1571,7 +1571,7 @@ end;
 
 procedure TfTransmitir.seSrvTokenExit(Sender: TObject);
 begin
-  fmIndex.gravaParam('Servidor', 'Token', seSrvToken.Text);
+  fmMenu.fmIndex.gravaParam('Servidor', 'Token', seSrvToken.Text);
 end;
 
 procedure TfTransmitir.seSrvUrlExit(Sender: TObject);
@@ -1703,7 +1703,7 @@ var
   tmp: string;
   ok: Boolean;
 begin
-  if not Assigned(fmIndex) then
+  if not Assigned(fmMenu.fmIndex) then
     Exit;
 
   FDest := fTransmitir.CacheFileForUrl(FExternalUrl);
@@ -1734,8 +1734,8 @@ end;
 
 procedure TThreadDownloadExt.AbreNaUi;
 begin
-  if Assigned(fmIndex) and FileExists(FDest) then
-    fmIndex.processaArquivo(FDest);
+  if Assigned(fmMenu.fmIndex) and FileExists(FDest) then
+    fmMenu.fmIndex.processaArquivo(FDest);
 end;
 
 constructor TExecucaoInterface.Create;
@@ -1946,7 +1946,7 @@ begin
   else
     informado := Trim(v2Param(ARequestInfo, 'token'));
 
-  esperado := Trim(fmIndex.lerParam('Servidor', 'Token', ''));
+  esperado := Trim(fmMenu.fmIndex.lerParam('Servidor', 'Token', ''));
 
   //Sem token configurado não há como autenticar: o acesso pela rede fica
   //fechado, em vez de liberado para qualquer um
@@ -2567,7 +2567,7 @@ begin
   if not v2ExigeMetodo(ARequestInfo, AResponseInfo, acao, 'GET') then
     Exit;
 
-  caminho := fmIndex.dir_config + 'server/api-v2.html';
+  caminho := fmMenu.fmIndex.dir_config + 'server/api-v2.html';
 
   if not FileExists(caminho) then
   begin
@@ -2834,11 +2834,11 @@ function TfTransmitir.versaoBiblia: string;
 var
   consulta: TSQLQuery;
 begin
-  Result := Trim(fmIndex.loadCol.Strings.Values['BIBLIA_VERSAO']);
+  Result := Trim(fmMenu.fmIndex.loadCol.Strings.Values['BIBLIA_VERSAO']);
   if (Result <> '') then
     Exit;
 
-  Result := Trim(fmIndex.lerParam('Biblia', 'Versão', ''));
+  Result := Trim(fmMenu.fmIndex.lerParam('Biblia', 'Versão', ''));
   if (Result <> '') then
     Exit;
 
@@ -3187,7 +3187,7 @@ begin
     for dia := 1 to 7 do
     begin
       lista.DelimitedText :=
-        fmIndex.lerParam('Geral', IntToStr(dia), '', fmIndex.arq_liturgia);
+        fmMenu.fmIndex.lerParam('Geral', IntToStr(dia), '', fmMenu.fmIndex.arq_liturgia);
       for i := 0 to lista.Count - 1 do
         if SameText(Trim(lista[i]), chave) then
           Exit(dia);
@@ -3313,25 +3313,25 @@ var
   i: Integer;
   item: string;
 begin
-  fmIndex.vlSorteio.Strings.Clear;
-  fmIndex.vlSorteados.Strings.Clear;
+  fmMenu.fmIndex.vlSorteio.Strings.Clear;
+  fmMenu.fmIndex.vlSorteados.Strings.Clear;
 
-  for i := 0 to fmIndex.lbSorteio.Items.Count - 1 do
+  for i := 0 to fmMenu.fmIndex.lbSorteio.Items.Count - 1 do
   begin
-    item := fmIndex.lbSorteio.Items[i];
+    item := fmMenu.fmIndex.lbSorteio.Items[i];
     //Marcado quer dizer já sorteado
-    if fmIndex.lbSorteio.Checked[i] then
-      fmIndex.vlSorteados.Strings.Values[item] := IntToStr(i)
+    if fmMenu.fmIndex.lbSorteio.Checked[i] then
+      fmMenu.fmIndex.vlSorteados.Strings.Values[item] := IntToStr(i)
     else
-      fmIndex.vlSorteio.Strings.Values[item] := IntToStr(i);
+      fmMenu.fmIndex.vlSorteio.Strings.Values[item] := IntToStr(i);
   end;
 
-  fmIndex.SorteioContador;
+  fmMenu.fmIndex.SorteioContador;
 
   if (fMonitorSorteio <> nil) then
   begin
-    fMonitorSorteio.lbSorteio.Items := fmIndex.lbSorteio.Items;
-    fMonitorSorteio.lbSorteio.ItemIndex := fmIndex.lbSorteio.ItemIndex;
+    fMonitorSorteio.lbSorteio.Items := fmMenu.fmIndex.lbSorteio.Items;
+    fMonitorSorteio.lbSorteio.ItemIndex := fmMenu.fmIndex.lbSorteio.ItemIndex;
   end;
 end;
 
@@ -3874,7 +3874,7 @@ begin
     if not v2ExigeMetodo(ARequestInfo, AResponseInfo, acao, 'GET') then
       Exit;
     respondeV2Ok(AResponseInfo, acao, 'PONG', '',
-      '"app":"LouvorJA","version":"' + escapaJson(fmIndex.VersaoExe) + '"');
+      '"app":"LouvorJA","version":"' + escapaJson(fmMenu.fmIndex.VersaoExe) + '"');
     Exit;
   end;
 
@@ -3964,9 +3964,9 @@ begin
           begin
             TrazParaFrente(fMusica.Handle);
           end
-          else if (fmIndex <> nil) and (fmIndex.HandleAllocated) then
+          else if (fmMenu.fmIndex <> nil) and (fmMenu.fmIndex.HandleAllocated) then
           begin
-            TrazParaFrente(fmIndex.Handle);
+            TrazParaFrente(fmMenu.fmIndex.Handle);
           end;
 
           // envia a tecla
@@ -3982,8 +3982,8 @@ procedure TJob_IdHTTPServer1CommandGet_2.Executar;
 begin
   try
 
-            if Assigned(fmIndex) then
-              fmIndex.abreLetraMusica('BD', txtModo, songId, tocarAudio);
+            if Assigned(fmMenu.fmIndex) then
+              fmMenu.fmIndex.abreLetraMusica('BD', txtModo, songId, tocarAudio);
                 finally
       if LiberarAoTerminar then
         Free;
@@ -3998,11 +3998,11 @@ var
 begin
   try
 
-            if not Assigned(fmIndex) then
+            if not Assigned(fmMenu.fmIndex) then
               Exit;
             dest := fTransmitir.CacheFileForUrl(externalUrl);
             if FileExists(dest) then
-              fmIndex.processaArquivo(dest);
+              fmMenu.fmIndex.processaArquivo(dest);
                 finally
       if LiberarAoTerminar then
         Free;
@@ -4064,21 +4064,21 @@ begin
   try
 
       rodando := DM.tmrCrono.Enabled;
-      tempo := fmIndex.lmdCrono.Caption;
+      tempo := fmMenu.fmIndex.lmdCrono.Caption;
 
-      if (fmIndex.rbDirecao.ItemIndex = 0) then
+      if (fmMenu.fmIndex.rbDirecao.ItemIndex = 0) then
         modo := 'countup'
       else
       begin
         modo := 'countdown';
-        alvo := fmIndex.txtDecr.Text;
+        alvo := fmMenu.fmIndex.txtDecr.Text;
       end;
 
-      for i := 0 to fmIndex.lbCrono.Items.Count - 1 do
+      for i := 0 to fmMenu.fmIndex.lbCrono.Items.Count - 1 do
       begin
         if (voltas <> '') then
           voltas := voltas + ',';
-        voltas := voltas + '"' + fTransmitir.escapaJson(fmIndex.lbCrono.Items[i]) + '"';
+        voltas := voltas + '"' + fTransmitir.escapaJson(fmMenu.fmIndex.lbCrono.Items[i]) + '"';
       end;
           finally
       if LiberarAoTerminar then
@@ -4091,32 +4091,32 @@ procedure TJob_v2StopwatchModo_1.Executar;
 begin
   try
 
-      if (fmIndex.cbFormatoTempoCrono.ItemIndex < 0) then
-        fmIndex.carregaConfiguracoes('CRONO');
+      if (fmMenu.fmIndex.cbFormatoTempoCrono.ItemIndex < 0) then
+        fmMenu.fmIndex.carregaConfiguracoes('CRONO');
 
       if regressivo then
-        fmIndex.rbDirecao.ItemIndex := 1
+        fmMenu.fmIndex.rbDirecao.ItemIndex := 1
       else
-        fmIndex.rbDirecao.ItemIndex := 0;
+        fmMenu.fmIndex.rbDirecao.ItemIndex := 0;
 
-      fmIndex.txtDecr.Enabled := regressivo;
+      fmMenu.fmIndex.txtDecr.Enabled := regressivo;
 
       if regressivo then
       begin
-        fmIndex.txtDecr.Text := alvo;
-        fmIndex.gravaParam('Cronometro', 'Tempo Decrescente', alvo);
+        fmMenu.fmIndex.txtDecr.Text := alvo;
+        fmMenu.fmIndex.gravaParam('Cronometro', 'Tempo Decrescente', alvo);
       end;
 
-      fmIndex.gravaParam('Cronometro', 'Direcao',
-        IntToStr(fmIndex.rbDirecao.ItemIndex));
+      fmMenu.fmIndex.gravaParam('Cronometro', 'Direcao',
+        IntToStr(fmMenu.fmIndex.rbDirecao.ItemIndex));
 
       //Zera para a troca valer já na próxima largada. Também é o que
       //acontece quando o operador troca o modo pela tela.
-      if fmIndex.btZerarCrono.Enabled then
-        fmIndex.btZerarCronoClick(fmIndex.btZerarCrono);
+      if fmMenu.fmIndex.btZerarCrono.Enabled then
+        fmMenu.fmIndex.btZerarCronoClick(fmMenu.fmIndex.btZerarCrono);
 
       rodando := DM.tmrCrono.Enabled;
-      tempo := fmIndex.lmdCrono.Caption;
+      tempo := fmMenu.fmIndex.lmdCrono.Caption;
           finally
       if LiberarAoTerminar then
         Free;
@@ -4133,8 +4133,8 @@ begin
       //-1, e o timer estoura ao formatar a legenda. Comandar pela API não
       //pode depender de alguém ter aberto a aba antes, então a mesma rotina
       //que o programa usa é chamada aqui quando ainda não rodou.
-      if (fmIndex.cbFormatoTempoCrono.ItemIndex < 0) then
-        fmIndex.carregaConfiguracoes('CRONO');
+      if (fmMenu.fmIndex.cbFormatoTempoCrono.ItemIndex < 0) then
+        fmMenu.fmIndex.carregaConfiguracoes('CRONO');
 
       rodandoAntes := DM.tmrCrono.Enabled;
 
@@ -4142,43 +4142,43 @@ begin
       begin
         //O botão fica desabilitado quando o tempo regressivo digitado é
         //inválido; clicar nele não faria nada e a resposta mentiria
-        habilitado := fmIndex.btIniciarCrono.Enabled;
+        habilitado := fmMenu.fmIndex.btIniciarCrono.Enabled;
         if not habilitado then
           Exit;
 
         //Só clica se o estado atual for diferente do pedido
         if (acaoPedida = 'start') and (not rodandoAntes) then
         begin
-          fmIndex.btIniciarCronoClick(fmIndex.btIniciarCrono);
+          fmMenu.fmIndex.btIniciarCronoClick(fmMenu.fmIndex.btIniciarCrono);
           agiu := True;
         end
         else if (acaoPedida = 'pause') and rodandoAntes then
         begin
-          fmIndex.btIniciarCronoClick(fmIndex.btIniciarCrono);
+          fmMenu.fmIndex.btIniciarCronoClick(fmMenu.fmIndex.btIniciarCrono);
           agiu := True;
         end;
       end
       else if (acaoPedida = 'reset') then
       begin
-        habilitado := fmIndex.btZerarCrono.Enabled;
+        habilitado := fmMenu.fmIndex.btZerarCrono.Enabled;
         if not habilitado then
           Exit;
-        fmIndex.btZerarCronoClick(fmIndex.btZerarCrono);
+        fmMenu.fmIndex.btZerarCronoClick(fmMenu.fmIndex.btZerarCrono);
         agiu := True;
       end
       else if (acaoPedida = 'lap') then
       begin
-        habilitado := fmIndex.btAnotTempo.Enabled;
+        habilitado := fmMenu.fmIndex.btAnotTempo.Enabled;
         if not habilitado then
           Exit;
-        fmIndex.btAnotTempoClick(fmIndex.btAnotTempo);
+        fmMenu.fmIndex.btAnotTempoClick(fmMenu.fmIndex.btAnotTempo);
         agiu := True;
-        if (fmIndex.lbCrono.Items.Count > 0) then
+        if (fmMenu.fmIndex.lbCrono.Items.Count > 0) then
           ultimaVolta :=
-            fmIndex.lbCrono.Items[fmIndex.lbCrono.Items.Count - 1];
+            fmMenu.fmIndex.lbCrono.Items[fmMenu.fmIndex.lbCrono.Items.Count - 1];
       end;
 
-      tempo := fmIndex.lmdCrono.Caption;
+      tempo := fmMenu.fmIndex.lmdCrono.Caption;
           finally
       if LiberarAoTerminar then
         Free;
@@ -4196,24 +4196,24 @@ begin
       //tmrSortear roda durante a animação do sorteio e se desliga sozinho
       //ao final, quando o número sai
       sorteando := DM.tmrSortear.Enabled;
-      ultimo := fmIndex.lmdSorteio.Caption;
-      totalParticipantes := fmIndex.lbSorteio.Items.Count;
+      ultimo := fmMenu.fmIndex.lmdSorteio.Caption;
+      totalParticipantes := fmMenu.fmIndex.lbSorteio.Items.Count;
 
       if (acaoPedida = 'participants') then
-        for i := 0 to fmIndex.lbSorteio.Items.Count - 1 do
+        for i := 0 to fmMenu.fmIndex.lbSorteio.Items.Count - 1 do
         begin
           if (participantes <> '') then
             participantes := participantes + ',';
           participantes := participantes +
-            '"' + fTransmitir.escapaJson(fmIndex.lbSorteio.Items[i]) + '"';
+            '"' + fTransmitir.escapaJson(fmMenu.fmIndex.lbSorteio.Items[i]) + '"';
         end;
 
-      for i := 0 to fmIndex.lbSorteado.Items.Count - 1 do
+      for i := 0 to fmMenu.fmIndex.lbSorteado.Items.Count - 1 do
       begin
         if (sorteados <> '') then
           sorteados := sorteados + ',';
         sorteados := sorteados +
-          '"' + fTransmitir.escapaJson(fmIndex.lbSorteado.Items[i]) + '"';
+          '"' + fTransmitir.escapaJson(fmMenu.fmIndex.lbSorteado.Items[i]) + '"';
       end;
           finally
       if LiberarAoTerminar then
@@ -4228,23 +4228,23 @@ begin
 
       //O painel visível é o que indica haver reprodução em curso; origemPlayer
       //diz se quem toca é o arquivo local ou o vídeo online
-      ehYoutube := (fmIndex.origemPlayer = 'YOUTUBE');
-      ativo := fmIndex.pnlPlayer.Visible;
+      ehYoutube := (fmMenu.fmIndex.origemPlayer = 'YOUTUBE');
+      ativo := fmMenu.fmIndex.pnlPlayer.Visible;
 
       if ativo and (acaoPedida <> 'status') then
       begin
         if (acaoPedida = 'play') then
         begin
-          fmIndex.btplPlay.Down := True;
-          fmIndex.btplPlayClick(nil);
+          fmMenu.fmIndex.btplPlay.Down := True;
+          fmMenu.fmIndex.btplPlayClick(nil);
         end
         else if (acaoPedida = 'pause') then
         begin
-          fmIndex.btplPause.Down := True;
-          fmIndex.btplPauseClick(nil);
+          fmMenu.fmIndex.btplPause.Down := True;
+          fmMenu.fmIndex.btplPauseClick(nil);
         end
         else if (acaoPedida = 'close') then
-          fmIndex.btplFecharClick(nil)
+          fmMenu.fmIndex.btplFecharClick(nil)
         else
         begin
           //Mesma sequência do clique na barra de progresso
@@ -4254,24 +4254,24 @@ begin
             if (fVideoOn <> nil) then
             begin
               fVideoOn.buscaSegundos(destino / 1000);
-              if fmIndex.btplPlay.Down then
+              if fmMenu.fmIndex.btplPlay.Down then
                 fVideoOn.reproduz;
             end;
           end
           else
           begin
-            fmIndex.MediaPlayer1.Position := destino;
-            if fmIndex.btplPlay.Down then
-              fmIndex.MediaPlayer1.Play;
+            fmMenu.fmIndex.MediaPlayer1.Position := destino;
+            if fmMenu.fmIndex.btplPlay.Down then
+              fmMenu.fmIndex.MediaPlayer1.Play;
           end;
           DM.tmrPlayer.Enabled := True;
         end;
       end;
 
-      ativo := fmIndex.pnlPlayer.Visible;
+      ativo := fmMenu.fmIndex.pnlPlayer.Visible;
       if ativo then
       begin
-        arquivo := fmIndex.lblPlayer.Caption;
+        arquivo := fmMenu.fmIndex.lblPlayer.Caption;
         //Vídeo online: estado e tempo vêm do navegador, em segundos; o player
         //de arquivos responde em milissegundos
         if ehYoutube and (fVideoOn <> nil) then
@@ -4282,9 +4282,9 @@ begin
         end
         else
         begin
-          tocando := (fmIndex.MediaPlayer1.Mode = mpPlaying);
-          posicao := fmIndex.MediaPlayer1.Position;
-          duracao := fmIndex.MediaPlayer1.Length;
+          tocando := (fmMenu.fmIndex.MediaPlayer1.Mode = mpPlaying);
+          posicao := fmMenu.fmIndex.MediaPlayer1.Position;
+          duracao := fmMenu.fmIndex.MediaPlayer1.Length;
         end;
       end;
           finally
@@ -4325,7 +4325,7 @@ begin
         else
           achou := True;
 
-        fmIndex.abreVideoOn(video, titulo);
+        fmMenu.fmIndex.abreVideoOn(video, titulo);
             finally
       if LiberarAoTerminar then
         Free;
@@ -4414,15 +4414,15 @@ begin
       begin
         dados :=
           '"version":"' + fTransmitir.escapaJson(fTransmitir.versaoBiblia) + '"' +
-          ',"book":' + StrToIntDef(fmIndex.loadCol.Strings.Values['BIBLIA_LIVRO'], 0).ToString +
-          ',"book_name":"' + fTransmitir.escapaJson(fmIndex.loadCol.Strings.Values['BIBLIA_LIVRO_NOME']) + '"' +
-          ',"chapter":' + StrToIntDef(fmIndex.loadCol.Strings.Values['BIBLIA_CAPITULO'], 0).ToString +
-          ',"verse":' + StrToIntDef(fmIndex.loadCol.Strings.Values['BIBLIA_VERSICULO'], 0).ToString +
-          ',"text":"' + fTransmitir.escapaJson(fmIndex.lmdBibliaTxt.Caption) + '"' +
-          ',"reference":"' + fTransmitir.escapaJson(fmIndex.lmdBibliaInfo.Caption) + '"' +
+          ',"book":' + StrToIntDef(fmMenu.fmIndex.loadCol.Strings.Values['BIBLIA_LIVRO'], 0).ToString +
+          ',"book_name":"' + fTransmitir.escapaJson(fmMenu.fmIndex.loadCol.Strings.Values['BIBLIA_LIVRO_NOME']) + '"' +
+          ',"chapter":' + StrToIntDef(fmMenu.fmIndex.loadCol.Strings.Values['BIBLIA_CAPITULO'], 0).ToString +
+          ',"verse":' + StrToIntDef(fmMenu.fmIndex.loadCol.Strings.Values['BIBLIA_VERSICULO'], 0).ToString +
+          ',"text":"' + fTransmitir.escapaJson(fmMenu.fmIndex.lmdBibliaTxt.Caption) + '"' +
+          ',"reference":"' + fTransmitir.escapaJson(fmMenu.fmIndex.lmdBibliaInfo.Caption) + '"' +
           //Enquanto a aba não foi aberta o programa ainda não escolheu versão
           ',"ready":' + IfThen(
-            fmIndex.loadCol.Strings.Values['BIBLIA_F'] = 'okf', 'true', 'false');
+            fmMenu.fmIndex.loadCol.Strings.Values['BIBLIA_F'] = 'okf', 'true', 'false');
         Exit;
       end;
 
@@ -4476,7 +4476,7 @@ begin
             lista := lista +
               '{"versiculo":' + consulta.FieldByName('VERSICULO').AsString +
               ',"texto":"' + fTransmitir.escapaJson(
-                fmIndex.removeTagsHTML(consulta.FieldByName('PASSAGEM').AsString)) + '"}';
+                fmMenu.fmIndex.removeTagsHTML(consulta.FieldByName('PASSAGEM').AsString)) + '"}';
 
           consulta.Next;
         end;
@@ -4505,19 +4505,19 @@ procedure TJob_v2BibleExibe_1.Executar;
 begin
   try
 
-      if (fmIndex.loadCol.Strings.Values['BIBLIA_F'] <> 'okf') then
+      if (fmMenu.fmIndex.loadCol.Strings.Values['BIBLIA_F'] <> 'okf') then
         //Só o estado: tsBibliaShow também troca a aba visível do programa, e
         //a API não deve mexer no que o operador está vendo
-        fmIndex.inicializaBiblia;
+        fmMenu.fmIndex.inicializaBiblia;
 
-      fmIndex.carregaBiblia('LIV');
+      fmMenu.fmIndex.carregaBiblia('LIV');
       achouLivro := DM.qrBIBLIA_LIVROS.Locate('ID', livro, []);
       if not achouLivro then
         Exit;
 
       //O clique no livro já carrega os capítulos e clica no capítulo indicado
-      fmIndex.loadCol.Strings.Values['BIBLIA_CAPITULO'] := IntToStr(capitulo);
-      fmIndex.DBCtrlGridBibliaLivroClick(nil);
+      fmMenu.fmIndex.loadCol.Strings.Values['BIBLIA_CAPITULO'] := IntToStr(capitulo);
+      fmMenu.fmIndex.DBCtrlGridBibliaLivroClick(nil);
 
       achouCap := DM.qrBIBLIA_CAPITULOS.Locate('CAPITULO', capitulo, []);
       if not achouCap then
@@ -4527,10 +4527,10 @@ begin
       if not achouVers then
         Exit;
 
-      fmIndex.DBCtrlGridBibliaVersiculoClick(nil);
+      fmMenu.fmIndex.DBCtrlGridBibliaVersiculoClick(nil);
 
-      referencia := fmIndex.lmdBibliaInfo.Caption;
-      texto := fmIndex.lmdBibliaTxt.Caption;
+      referencia := fmMenu.fmIndex.lmdBibliaInfo.Caption;
+      texto := fmMenu.fmIndex.lmdBibliaTxt.Caption;
           finally
       if LiberarAoTerminar then
         Free;
@@ -4543,18 +4543,18 @@ begin
   try
 
       //Sem um versículo exibido antes não há de onde avançar
-      pronto := (fmIndex.loadCol.Strings.Values['BIBLIA_F'] = 'okf') and
-                (Trim(fmIndex.loadCol.Strings.Values['BIBLIA_P_VERSICULO']) <> '');
+      pronto := (fmMenu.fmIndex.loadCol.Strings.Values['BIBLIA_F'] = 'okf') and
+                (Trim(fmMenu.fmIndex.loadCol.Strings.Values['BIBLIA_P_VERSICULO']) <> '');
       if not pronto then
         Exit;
 
       if (acaoPedida = 'next') then
-        fmIndex.btBibVersSegClick(nil)
+        fmMenu.fmIndex.btBibVersSegClick(nil)
       else
-        fmIndex.btBibVersAntClick(nil);
+        fmMenu.fmIndex.btBibVersAntClick(nil);
 
-      referencia := fmIndex.lmdBibliaInfo.Caption;
-      texto := fmIndex.lmdBibliaTxt.Caption;
+      referencia := fmMenu.fmIndex.lmdBibliaInfo.Caption;
+      texto := fmMenu.fmIndex.lmdBibliaTxt.Caption;
           finally
       if LiberarAoTerminar then
         Free;
@@ -4577,7 +4577,7 @@ begin
       if (semana = 0) then
       begin
         semana := StrToIntDef(
-          fmIndex.loadCol.Strings.Values['LITURGIA:SEMANA'], 0);
+          fmMenu.fmIndex.loadCol.Strings.Values['LITURGIA:SEMANA'], 0);
         if (semana < 1) or (semana > 7) then
           semana := DayOfWeek(Now);
       end;
@@ -4587,7 +4587,7 @@ begin
         lista.Delimiter := ';';
         lista.StrictDelimiter := True;
         lista.DelimitedText :=
-          fmIndex.lerParam('Geral', IntToStr(semana), '', fmIndex.arq_liturgia);
+          fmMenu.fmIndex.lerParam('Geral', IntToStr(semana), '', fmMenu.fmIndex.arq_liturgia);
 
         for i := 0 to lista.Count - 1 do
         begin
@@ -4595,17 +4595,17 @@ begin
           if (chave = '') then
             Continue;
 
-          tipo := fmIndex.lerParam(chave, 'tipo', '', fmIndex.arq_liturgia);
+          tipo := fmMenu.fmIndex.lerParam(chave, 'tipo', '', fmMenu.fmIndex.arq_liturgia);
           //O programa marca a conclusão gravando a data do dia
-          marcado := fmIndex.lerParam(chave, 'checked', '', fmIndex.arq_liturgia);
+          marcado := fmMenu.fmIndex.lerParam(chave, 'checked', '', fmMenu.fmIndex.arq_liturgia);
 
           extra := '';
           if (tipo = 'musica') then
           begin
             idMusica := StrToIntDef(
-              fmIndex.lerParam(chave, 'musica', '0', fmIndex.arq_liturgia), 0);
+              fmMenu.fmIndex.lerParam(chave, 'musica', '0', fmMenu.fmIndex.arq_liturgia), 0);
             //escolha=1: o item não fixa a música, ela é escolhida ao abrir
-            escolhe := (fmIndex.lerParam(chave, 'escolha', '0', fmIndex.arq_liturgia) = '1');
+            escolhe := (fmMenu.fmIndex.lerParam(chave, 'escolha', '0', fmMenu.fmIndex.arq_liturgia) = '1');
 
             {
               Mesma regra que o programa usa para decidir se mostra o ícone de
@@ -4646,9 +4646,9 @@ begin
             '{"id":"' + fTransmitir.escapaJson(chave) + '"' +
             ',"type":"' + fTransmitir.escapaJson(tipo) + '"' +
             ',"title":"' + fTransmitir.escapaJson(
-              fmIndex.lerParam(chave, 'item', '', fmIndex.arq_liturgia)) + '"' +
+              fmMenu.fmIndex.lerParam(chave, 'item', '', fmMenu.fmIndex.arq_liturgia)) + '"' +
             ',"subtitle":"' + fTransmitir.escapaJson(
-              fmIndex.lerParam(chave, 'subitem', '', fmIndex.arq_liturgia)) + '"' +
+              fmMenu.fmIndex.lerParam(chave, 'subitem', '', fmMenu.fmIndex.arq_liturgia)) + '"' +
             ',"done":' + IfThen(
               marcado = FormatDateTime('dd/mm/yyyy', Now), 'true', 'false') +
             extra +
@@ -4674,7 +4674,7 @@ var
 begin
   try
 
-      tipo := fmIndex.lerParam(chave, 'tipo', '', fmIndex.arq_liturgia);
+      tipo := fmMenu.fmIndex.lerParam(chave, 'tipo', '', fmMenu.fmIndex.arq_liturgia);
       ehCategoria := (tipo = 'categoria');
       if (tipo = '') or ehCategoria then
         Exit;
@@ -4688,17 +4688,17 @@ begin
         outro dia sem painel. O dia é descoberto procurando a chave nas listas
         de 1 a 7 do próprio arquivo.
       }
-      if (fmIndex.FindComponent(chave + '_texto') = nil) then
+      if (fmMenu.fmIndex.FindComponent(chave + '_texto') = nil) then
       begin
         diaItem := fTransmitir.v2LiturgyDiaDoItem(chave);
         if (diaItem > 0) then
         begin
-          fmIndex.loadCol.Strings.Values['LITURGIA:SEMANA'] := IntToStr(diaItem);
-          fmIndex.carregaLiturgia(diaItem);
+          fmMenu.fmIndex.loadCol.Strings.Values['LITURGIA:SEMANA'] := IntToStr(diaItem);
+          fmMenu.fmIndex.carregaLiturgia(diaItem);
         end;
       end;
 
-      alvo := fmIndex.FindComponent(chave + '_texto');
+      alvo := fmMenu.fmIndex.FindComponent(chave + '_texto');
       if (alvo = nil) then
         Exit;
 
@@ -4707,7 +4707,7 @@ begin
       tagOriginal := TComponent(alvo).Tag;
       try
         TComponent(alvo).Tag := marca;
-        fmIndex.lit_modItem_textoClick(alvo);
+        fmMenu.fmIndex.lit_modItem_textoClick(alvo);
       finally
         TComponent(alvo).Tag := tagOriginal;
       end;
@@ -4722,21 +4722,21 @@ procedure TJob_v2DrawAdd_1.Executar;
 begin
   try
 
-      antes := fmIndex.lbSorteio.Items.Count;
+      antes := fmMenu.fmIndex.lbSorteio.Items.Count;
 
       if (item <> '') then
       begin
-        fmIndex.opSort_Nm.Text := item;
-        fmIndex.btAddSorteioNMClick(nil);
+        fmMenu.fmIndex.opSort_Nm.Text := item;
+        fmMenu.fmIndex.btAddSorteioNMClick(nil);
       end
       else
       begin
-        fmIndex.opSort_Ini.Text := IntToStr(de);
-        fmIndex.opSort_Fin.Text := IntToStr(ate);
-        fmIndex.btAddSorteioClick(nil);
+        fmMenu.fmIndex.opSort_Ini.Text := IntToStr(de);
+        fmMenu.fmIndex.opSort_Fin.Text := IntToStr(ate);
+        fmMenu.fmIndex.btAddSorteioClick(nil);
       end;
 
-      depois := fmIndex.lbSorteio.Items.Count;
+      depois := fmMenu.fmIndex.lbSorteio.Items.Count;
           finally
       if LiberarAoTerminar then
         Free;
@@ -4751,17 +4751,17 @@ var
 begin
   try
 
-      for i := fmIndex.lbSorteio.Items.Count - 1 downto 0 do
-        if SameText(Trim(fmIndex.lbSorteio.Items[i]), item) then
+      for i := fmMenu.fmIndex.lbSorteio.Items.Count - 1 downto 0 do
+        if SameText(Trim(fmMenu.fmIndex.lbSorteio.Items[i]), item) then
         begin
-          fmIndex.lbSorteio.Items.Delete(i);
+          fmMenu.fmIndex.lbSorteio.Items.Delete(i);
           achou := True;
         end;
 
       if achou then
         fTransmitir.refazMapaSorteio;
 
-      restantes := fmIndex.lbSorteio.Items.Count;
+      restantes := fmMenu.fmIndex.lbSorteio.Items.Count;
           finally
       if LiberarAoTerminar then
         Free;
@@ -4777,24 +4777,24 @@ begin
   try
 
       if (acaoPedida = 'clear') then
-        fmIndex.lbSorteio.Items.Clear
+        fmMenu.fmIndex.lbSorteio.Items.Clear
       else
         //restart: nada é apagado, só deixa de estar sorteado
-        for i := 0 to fmIndex.lbSorteio.Items.Count - 1 do
-          fmIndex.lbSorteio.Checked[i] := False;
+        for i := 0 to fmMenu.fmIndex.lbSorteio.Items.Count - 1 do
+          fmMenu.fmIndex.lbSorteio.Checked[i] := False;
 
-      fmIndex.lbSorteado.Items.Clear;
-      fmIndex.lmdSorteio.Caption := '----';
+      fmMenu.fmIndex.lbSorteado.Items.Clear;
+      fmMenu.fmIndex.lmdSorteio.Caption := '----';
 
       fTransmitir.refazMapaSorteio;
 
       if (fMonitorSorteio <> nil) then
       begin
         fMonitorSorteio.lbSorteado.Items.Clear;
-        fMonitorSorteio.lmdSorteio.Caption := fmIndex.lmdSorteio.Caption;
+        fMonitorSorteio.lmdSorteio.Caption := fmMenu.fmIndex.lmdSorteio.Caption;
       end;
 
-      restantes := fmIndex.lbSorteio.Items.Count;
+      restantes := fmMenu.fmIndex.lbSorteio.Items.Count;
           finally
       if LiberarAoTerminar then
         Free;
@@ -4813,17 +4813,17 @@ begin
 
       //A faixa inicial/final também alimenta a lista, então lista vazia só
       //impede de fato quando os dois campos de faixa estão vazios
-      semParticipantes := (fmIndex.lbSorteio.Items.Count = 0) and
-                          (Trim(fmIndex.opSort_Ini.Text) = '') and
-                          (Trim(fmIndex.opSort_Fin.Text) = '');
+      semParticipantes := (fmMenu.fmIndex.lbSorteio.Items.Count = 0) and
+                          (Trim(fmMenu.fmIndex.opSort_Ini.Text) = '') and
+                          (Trim(fmMenu.fmIndex.opSort_Fin.Text) = '');
       if semParticipantes then
         Exit;
 
-      habilitado := fmIndex.btSortear.Enabled;
+      habilitado := fmMenu.fmIndex.btSortear.Enabled;
       if not habilitado then
         Exit;
 
-      fmIndex.btSortearClick(fmIndex.btSortear);
+      fmMenu.fmIndex.btSortearClick(fmMenu.fmIndex.btSortear);
           finally
       if LiberarAoTerminar then
         Free;
@@ -4837,8 +4837,8 @@ begin
 
       if (fMusica <> nil) and fMusica.Visible and fMusica.HandleAllocated then
         TrazParaFrente(fMusica.Handle)
-      else if (fmIndex <> nil) and fmIndex.HandleAllocated then
-        TrazParaFrente(fmIndex.Handle);
+      else if (fmMenu.fmIndex <> nil) and fmMenu.fmIndex.HandleAllocated then
+        TrazParaFrente(fmMenu.fmIndex.Handle);
 
       EnviaTecla(tecla);
           finally
@@ -4852,8 +4852,8 @@ procedure TJob_v2OpenSong_1.Executar;
 begin
   try
 
-      if Assigned(fmIndex) then
-        fmIndex.abreLetraMusica('BD', txtModo, idMusica, tocarAudio);
+      if Assigned(fmMenu.fmIndex) then
+        fmMenu.fmIndex.abreLetraMusica('BD', txtModo, idMusica, tocarAudio);
           finally
       if LiberarAoTerminar then
         Free;
@@ -4873,7 +4873,7 @@ begin
         consulta.Database := DM.ADO;
         consulta.Transaction := DM.trDados;
         consulta.SQL.Text := fTransmitir.qrBUSCA.SQL.Text;
-        consulta.ParamByName('VALOR').AsString := fmIndex.termo_busca(termo);
+        consulta.ParamByName('VALOR').AsString := fmMenu.fmIndex.termo_busca(termo);
         consulta.Open;
 
         while not consulta.Eof do

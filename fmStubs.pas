@@ -364,6 +364,7 @@ type
   TfArquivosFalta = class(TForm)
   public
     constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
+    procedure AoExibir(Sender: TObject);
   end;
 
   TfArquivosExcesso = class(TForm)
@@ -450,6 +451,9 @@ var
   fCopiaLiturgiaDia: TfCopiaLiturgiaDia;
 
 implementation
+
+uses
+  fmIniciando;
 
 type
   TObjPtr = ^TObject;
@@ -642,7 +646,7 @@ var
 begin
   Result := Valor;
   if Arquivo = '' then
-    Arquivo := 'config.ja';
+    Arquivo := 'config' + fIniciando.LANG + '.ja';
   if Trim(Diretorio) <> '' then
     dir := Diretorio
   else
@@ -664,7 +668,7 @@ var
   ArqIni: TCustomIniFile;
 begin
   if Arquivo = '' then
-    Arquivo := 'config.ja';
+    Arquivo := 'config' + fIniciando.LANG + '.ja';
   try
     ArqIni := TIniFile.Create(dir_dados + Arquivo);
     try
@@ -1116,9 +1120,18 @@ begin
   inherited CreateNew(AOwner, Num);
 end;
 
+{ TESTE: o form real (lista de arquivos faltantes) sera portado na fase de
+  forms futuros. Enquanto isso o stub nao tem botao e o ShowModal do
+  tmrVersaoTimer travaria o teste; fecha sozinho ao ser exibido. }
+procedure TfArquivosFalta.AoExibir(Sender: TObject);
+begin
+  ModalResult := mrOk;
+end;
+
 constructor TfArquivosFalta.CreateNew(AOwner: TComponent; Num: Integer);
 begin
   inherited CreateNew(AOwner, Num);
+  OnShow := @AoExibir;
 end;
 
 constructor TfArquivosExcesso.CreateNew(AOwner: TComponent; Num: Integer);

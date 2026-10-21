@@ -5050,6 +5050,7 @@ begin
 
   ShellExecute(0, 'open', PChar(ExeName), PChar(Params), nil, SW_SHOWNORMAL);
 
+
   DM.tmrSair.enabled := true;
   Halt;
 end;

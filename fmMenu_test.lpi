@@ -34,5 +34,6 @@
       <OtherUnitFiles Value=".;/home/logan/fpcupdeluxe/lazarus/components/Indy10/lib/x86_64-linux"/>
       <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
     </SearchPaths>
+    <CustomOptions Value="-gl"/>
   </CompilerOptions>
 </CONFIG>

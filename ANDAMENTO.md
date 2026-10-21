@@ -1,0 +1,176 @@
+Objective
+- Portar o LouvorJA (app Delphi 10.2/VCL Windows-only) para Free Pascal/Lazarus, tornando-o multiplataforma (Linux nativo + Windows no mesmo código), via edição in-place com {$IFDEF}. UI pode mudar (LCL nativo, widgetset qt6). O usuário programa o port.
+Important Details
+- Ambiente: Slackware 16.0; FPC 3.2.2 + Lazarus 4.4 em /home/logan/fpcupdeluxe (bin: /home/logan/fpcupdeluxe/fpc/bin/x86_64-linux/ppcx64/fpc, /home/logan/fpcupdeluxe/lazarus/lazbuild). Config primária Lazarus: /home/logan/fpcupdeluxe/config_lazarus. DISPLAY=:0 disponível (X, sem Wayland).
+- Build: lazbuild --ws=qt6 --lazarusdir=/home/logan/fpcupdeluxe/lazarus --primary-config-path=/home/logan/fpcupdeluxe/config_lazarus <lpi>.
+- FPC não resolve nomes longos Delphi (System.SysUtils, Vcl.Forms, Winapi.Windows) — usar nomes curtos. Units Indy exigem case exato (IdHTTPServer).
+- Gotchas FPC/LCL confirmados empiricamente:
+- FPC 3.2.2 NÃO tem procedures anônimos; @método OBRIGATÓRIO para atribuição de métodos (sem @ → "Wrong number of parameters"); TStringHelper tem EndsWith/Split/StartsWith/Substring/CharInSet e Split retorna algo compatível com array of string.
+- FPC NÃO permite parâmetro com mesmo nome de campo ("Duplicate identifier") — units Delphi de terceiros: usar {$mode Delphi} (testado: resolve sem renomear).
+- FPC exige type keyword em declarações de tipo no nível de unit (implementation).
+- FPC aceita BOM UTF-8 mas saída gravada sem BOM.
+- LCL não tem TLinkLabel (nenhuma classe link no LCL); MB_OK/MB_ICONERROR/MB_ICONINFORMATION existem em LCLType; ExtractStrings é global em Classes.
+- TCheckListBox em unit CheckLst; LCL Items[i] = string, Checked[i] = Boolean indexado.
+- TClientDataSet→TBufDataset; FireDAC→SQLdb (queries locais precisam Database + Transaction); cthreads primeiro no .lpr (Indy); uses Interfaces no .lpr.
+- Indy lib .ppu em /home/logan/fpcupdeluxe/lazarus/components/Indy10/lib/x86_64-linux — precisa OtherUnitFiles no .lpi.
+- Delphi 10.3+ TFormatSettings.Invariant não existe em FPC — substituído por unit var fsInvariante (inicializada em initialization com DecimalSeparator='.').
+- Paths Windows com \ em strings quebram no Linux ('server\api-v2.html', 'open_ext_cache\' já corrigidos).
+- Decisões de refator (Fase B) — padrão UNIFORME TJob_<método>_<n> = class (um objeto por invocação, sem corrida):
+- Campos públicos com nomes idênticos aos locais capturados; LiberarAoTerminar: Boolean; procedure Executar (corpo do anônimo preservado, com try..finally if LiberarAoTerminar then Free).
+- Sync (executaNaInterface): job1 := Create; job1.x := x; _v2exec := executaNaInterface(@job1.Executar, TIMEOUT_X); if _v2exec then begin x := job1.x; job1.Free; end; if not _v2exec then <then-part original> — leak aceito em timeout/exceção; _v2exec: Boolean + jobN declarados no enclosing (inseridos na linha do begin do corpo).
+- Async (TThread.Queue): copy-in + LiberarAoTerminar := True + TThread.Queue(nil, @job1.Executar); sem copy-out.
+- Refs a membros do form dentro de corpos de job → prefixadas fTransmitir.<membro> (private visível: mesmo unit).
+- TFilaExecucao (Execucao: IExecucaoInterface; Rotina: TProc; Executar libera Self) substitui o anônimo interno de executaNaInterface.
+- TThreadDownloadExt = class(TThread) (ctor Create(True) + campos + FreeOnTerminate + Start; Synchronize(@AbreNaUi)) substitui CreateAnonymousThread+Synchronize aninhados.
+- v2Lock DESCARTADO (não necessário — jobs por-invocação já resolvem corrida).
+- CacheFileForUrl/DownloadExternalSlja movidos para public (usados via fTransmitir.*).
+- Decisões de rewrite WinAPI (todas aplicadas): WinInet→TIdHTTP (HandleRedirects := False, TIdSSLIOHandlerSocketOpenSSL p/ https, cap via OnWork+DownloadWork+FDownloadLimite); iphlpapi→EnumerarInterfaces POSIX via TProcess (ip -o -4 addr show, filtrar 127./169.254., strip ':'); btIPRedeClick→TPopupMenu LCL + btIPRedeItemClick + FMenuRede/FItensRede; SetForegroundWindow→TrazParaFrente (no-op TODO); keybd_event→EnviaTecla (no-op TODO); THashMD5→MD5Print(MD5String()) (unit md5); TFile.ReadAllText→LeArquivoUtf8; .Items[i].Caption→.Items[i]; .Items[i].Checked→.Checked[i].
+- Token/API: v1 /api/* local (127.0.0.1) sem token; v2 exige ?token= ou Bearer via v2TokenValido lendo fmIndex.lerParam('Servidor','Token','') (config.ja em dir_dados, gravado ao iniciar servidor). Rotas v2 em v2Despacha (ex.: /api/v2/ping, /api/v2/clock, /api/v2/docs).
+- Ambiente de teste: env vars LOUVORJA_DIR_CONFIG/LOUVORJA_DIR_DADOS; servidores de teste em /tmp/opencode/ljatest/ (server/*.html copiados de /home/logan/Downloads/src/desktop/server/); app deve rodar com setsid ... </dev/null >log 2>&1 & disown (senão é morto quando a shell expira).
+- Branch git: port/lazarus, repo /home/logan/Downloads/src/desktop, port em port_lazarus/.
+- Gotchas LCL/LFM descobertos na pratica (fmMenu.lfm):
+- LFM nao aceita valor vazio (`Caption = ` quebrava o parser -> `Caption = ''`).
+- .lfm do port fica em port_lazarus/lib/x86_64-linux/ (copia); o resource step falha se a copia nao existir — nao apagar, mexer no fonte e rebuildar.
+- TComboBox.Style aceita so csDropDown/csDropDownList; valores bsSkin (bscbFixedStyle/bscbEditStyle) precisam ser traduzidos.
+- TSpinEdit (LCL) tem Increment/Value: Integer (nao aceita '1.000...'); fracao exige TFloatSpinEdit.
+- TPanel.BevelOuter nao tem bvFrame (-> bvRaised); TScrollBox.BorderStyle nao aceita bvNone (-> bsNone).
+- TScrollBar do LCL valida Max >= Min ('ScrollBar property out of range').
+- TCalendar (LCL): .Date e String (!), usar .DateTime; nao tem BoldDays (dias em negrito perdidos, TODO).
+- TFileNameEdit herda de TCustomAbstractGroupedEdit (unit groupededit), NAO de TCustomEdit -> overloads em verificaURL.
+- TSpeedButton usa .Images (nao .ImageList).
+- LCL nao tem FindText em TMemo (busca manual com Pos).
+- Excecao nao tratada durante streaming/ativação vira dialogo modal "Press OK to ignore"; StringToColor('') do layout de skins (bsSkin removido) quebrava focoAplicacao -> helper CorOu(s, padrao).
+- Gotchas LCL/LFM novos (fase fmIniciando, confirmados em runtime):
+- TControlScrollBar.SetPosition grava FPosition ANTES de chamar ScrollBy; 'TWinControl.ScrollBy_WS: Handle not allocated' e inofensiva nesse caminho (scrollbar nasce zerado) -> try/except no ZeraScroll.
+- Qt6: Application.CreateForm(TfIniciando) do MainForm faz HandleNeeded->ShowDummyWidget->processEvents e entrega timers ANTES de Application.Run -> Timer do splash desligado no FormCreate e religado no FormShow; LCL Run mostra FMainForm (FShowMainForm).
+- TWinControl.HandleNeeded no form NAO cria handles dos filhos; filho CreateWnd chama Parent.HandleNeeded (wincontrol.inc:60).
+- TCustomListBox.SetItemIndex levanta EListError se Index >= Count (VCL aceitava); -1 permitido (= sem selecao).
+- Form sem .lfm com RequireDerivedFormResource -> EResNotFound no Create; AppCreateForm com try..except EResNotFound faz fallback CreateNew(Application).
+- TApplication.CreateForm usa 'out Reference' (zerado em falha); UpdateMainForm so seta MainForm se FMainForm=nil.
+- SQLdb autocomete transacao (TSQLTransaction.MaybeStartTransaction, salvo stoExplicitStart) -> StartTransaction manual desnecessario.
+- TApplication.MessageBox(Text, Caption: PChar; Flags) existe em LCL (via MessageBoxFunction); MB_YESNO/IDYES(=6) em LCLType.
+- SysUtils NAO tem GetHomeDir -> GetEnvironmentVariable('HOME'); campo PChar (ex.: TITULO) so aceita literal (buffer literal e imortal; string local dangling).
+- LFM aceita binario `*.Data = { hex }` (ex.: Glyph.Data/Icon.Data em .lfm de exemplo do Lazarus; TPicture.ReadData nao acha 'TPngImage' registrado e cai na deteccao de magica PNG -> LoadFromStream) — viabiliza restaurar os blocos descartados (ver Active).
+- Gotchas LFM/injecao (fase icones, confirmados em build+runtime):
+- GRAMATICA LFM: props/binarios de um objeto DEVEM vir ANTES dos filos (object/inline); injetar depois do ultimo filho gera "Wrong token symbol: INLINE expected but Color found (at ..., stream offset ...)" no ProcessObject de lresources.pp. Injetar na posicao do PRIMEIRO filho (ou na linha de 'end' se nao tiver filos).
+- lazbuild NAO recompila quando so o .lfm mudou (o resource e embutido no .ppu) -> `touch` nos .pas do form antes do build (senao binario velho + LFM novo = estado inconsistente).
+- `pkill -f <padrao>` casa com o PROPRIO shell se o padrao aparecer na string do comando (ex.: pkill no mesmo comando que depois roda ./fmMenu_test) -> shell se mata, timeout sem output; rodar pkill em chamada separada (ou usar [f]mMenu_test E sem o exe na mesma linha).
+- LCL NAO tem TGridPanel (nem extctrls); TGridPanel.* -> TPanel + colecoes descartadas; TODOS os filos diretos trazem `Align = alClient` (nao, eram varios al*) que no Delphi valia relativo a CELULA da grid -> na LCL sobreponham os irmaos (texto 'Playback' duplicado). fix_lfm_layout.py remove Align dos filos: geometria Left/Top/Width/Height gravada no DFM = posicao da celula (todos os filos reais tem as4 props).
+- LCL TPanel/TGroupBox/TRadioGroup/TCheckGroup pintam Caption e NAO tem ShowCaption -> 'CaptionMode = False'/'ShowCaption = False' do DFM (escondido no Delphi) virava texto-lixo ('bsSkinPanel1'); TGridPanel Caption = nome de designer ('GridPanel55'). fix_lfm_layout.py (e o conversor) removem nesses casos.
+- TCustomImage.Paint usa DestRect com Center (recorte central, igual ao Delphi): Image1 do splash = arte 1000x1000 em controle 144x117 -> faixa central (comportamento fiel); se a arte tem o disco centralizado, a faixa mostra o disco inteiro.
+- Captura do splash: so fica IsViewable ~2s; import -window em janela IsUnMapped da BadMatch/BadWindow (antes achava-se bug) -> pollar xwininfo Map State e capturar enquanto viewable. Ffmpeg x11grab funciona (`:0`, sem libx264: gravar PNG/image2).
+- Matar instancia com pkill no meio da transacao deixa .louvorja.lock + database.db-journal; proximo run pode nascer com AMBAS janelas IsUnMapped e ficar ocioso no event loop (intermitente) -> `rm -f .louvorja.lock database.db-journal` antes de relancar (uInstanciaUnica usa fpFlock: lock libera na morte, o journal que confunde). ATENCAO: com LOUVORJA_DIR_CONFIG apontando para fora do port_lazarus, o journal que confunde e o do dir_config (ex.: /tmp/opencode/ljcfg2/database.db-journal) — e uma instancia zumbi viva segura o DB e gera 'ESQLDatabaseError: ADO : database is locked' no arranque de outra. Sempre: pkill -x fmMenu_test; rm -f .louvorja.lock <dir_config>/database.db-journal.
+- Gotchas da fase timers/API (confirmados em runtime):
+- FPC: DumpExceptionBackTrace(StdErr) (System) da backtrace util com -gl; HexStr exige QWord/PtrUInt (HexStr(PtrUInt(ExceptAddr),16)). ExceptContext nao existe em FPC 3.2.2.
+- Injecao de WriteLn antes de `if x then <stmt>` SEM begin altera a SEMANTICA (o WriteLn vira o corpo do if e o stmt original vira incondicional) — aconteceu em processaArquivo(sairSeInvalido); ao remover instrumentacao, apagar APENAS a linha do WriteLn restaura o if corretamente. Regra: so injetar marcadores entre begin/end, nunca como corpo de if.
+- pkill -f 'fmMenu_test' casa com o PROPRIO shell se o padrao aparecer no comando (mesma linha com pgrep/ls) -> shell morre, timeout sem output; usar pkill -x fmMenu_test (casa so o nome do processo).
+- LCL TCustomForm.ShowModal: se Application.Terminate roda com modal aberto (pkill nao, so terminate real), o loop do ShowModal sai (ModalResult<>0) e o form fecha — por isso auto-encerrar o modal eh viavel como harness.
+- Config: o fmTransmitir do Delphi salvava [Servidor] em 'config.ja'; o arranque (fmIniciando) faz RenameFile('config.ja' -> 'config'+LANG+'.ja') a cada boot, SOBRESCREVENDO o configPT.ja real (AbreHelp e secoes perdidos a cada run). No Delphi isso nao acontecia porque o TfmIndex real gravava em config+LANG.ja desde o inicio; o stub fmIndexStub usava default 'config.ja' — CORRIGIDO em fmStubs (lerParam/gravaParam default 'config'+fIniciando.LANG+'.ja').
+- fiação da API: fmTransmitir referencia `fmIndex` — sem fmMenu no uses de implementacao, o nome resolve para fmStubs.fmIndex (TfmIndexStub com TODOS os membros no-op) e a API remota inteira nao aciona o programa. CORRIGIDO: uses + ~197 referencias qualificadas `fmMenu.fmIndex.` (os membros existem no TfmIndex real — o original Delphi usava o global de fmMenu). fMusica/fVideoOn/fMonitorSorteio continuam stubs (forms futuros) por enquanto.
+- API v2 usada na validacao: /api/v2/ping|stopwatch(action=start&mode=countup|status)|drawing-number(action=add&item=X|draw|status)|online-videos(action=channels|playlists&channel=|videos&playlist=|open&id=&title= POST)|search-songs(q=)|open-song(id=|modo=)|media(status|pause|play|close)|keyboard(send&key=). Erros comuns: stopwatch sem mode=countdown cai num countdown de 0 e para na hora; search usa q (nao termo); draw add usa item (nao name).
+- EnviaTecla segue no-op (TODO xdotool) — a action keyboard devolve KEY_SENT mas nao digita; so ha gatilho real de tmrBusca/tmrMediaPlayer via UI (validados com selftest temporario, ja removido).
+- Fechamento via WM (xdotool windowclose / WM_DELETE_WINDOW) destroi a janela do fmIndex SEM disparar OnClose/FormClose no qt6 (janela some, app segue vivo sem janela; nenhuma mensagem de log). Observacao nao reproduzida com clique real; a saida canonica do programa e o botao FECHAR (btwsCloseClick -> Application.Terminate) e o FormClose -> tmrSair, ambos validados indirettamente (tmrSair via selftest: MARK SAIR -> Application.Terminate -> ExitCode=0).
+- Sorteio via API: TJob_v2Draw_1 -> btSortearClick(btSortear) -> liga tmrSorteio E tmrSortear; estado 'drawing' da status = DM.tmrSortear.Enabled (desliga so no fim em dmComponentes). tmrCrono: status do stopwatch e alimentada por ele; countup avanca ~1s/s.
+Work State
+Completed
+- uInstanciaUnica.pas portado ({$IFDEF} POSIX com fpFlock); detecção de 2ª instância validada.
+- dmComponentes portado e funcional (dmComponentes.lfm 105 componentes; dmComponentes_test roda, MAX_ID=1).
+- Indy instalado/validado (indy_test com TIdHTTPServer, porta 18765).
+- port_lazarus/fmTransmitir.lfm gerado e validado (50 objetos, conversor /tmp/opencode/parse_dfm.py + validação /tmp/opencode/lfm2pas.py).
+- port_lazarus/fmStubs.pas validado: TfmIndexStub.CreateNew + CriaControles; GetIP (GStack), lerParam/gravaParam (TIniFile config.ja), RemoveAcento, termo_busca, removeTagsHTML (RegExpr), VersaoExe='0.0.0-port'; dir_config/dir_dados/dir_temp(=GetTempDir); vars globais fmIndex/fMusica/fVideoOn/fMonitorSorteio.
+- port_lazarus/uMediaPlayer.pas (TMediaPlayer/TMPMode stub, mpPlaying).
+- port_lazarus/fmQRCode.pas portado (uses LCL + {$mode objfpc}{$H+}, DelphiZXingQRCode).
+- port_lazarus/DelphiZXingQRCode.pas copiado de components/DelphiZXingQRCode/ com {$mode delphi}{$H+} inserido (resolve "Duplicate identifier" de parâmetros = campos); components/ removido do -Fu.
+- port_lazarus/fmTransmitir.pas COMPILOU E LINKOU COMPLETO (4897 linhas, binário 39MB qt6):
+- Fase A aplicada via /tmp/opencode/port_phase_a.py (re-executável do original): mode objfpc; uses interface/implementation novos (incl. Menus, LCLType, SQLdb, uMediaPlayer, fmStubs, fmQRCode, IdHTTP, md5, Process, Types, IdSSLOpenSSL); tipos TInterfaceInfo/TInterfaceInfoArray/TProc antes de TfTransmitir; private fields FMenuRede/FItensRede/FDownloadLimite + métodos DownloadWork/btIPRedeItemClick (após todos os fields); mapa de campos bs→LCL; {$R *.lfm}; helpers TrazParaFrente/EnviaTecla/LeArquivoUtf8 inseridos APÓS o uses de implementation (erro corrigido: {$R} vem ANTES do uses neste arquivo); bloco iphlpapi→POSIX; btIPRedeClick reescrito; .URL removido×8; btQRCodeClick distingue lblLink por prefixo de Nome; @ em OnCommandOther/OnParseAuthentication; DownloadExternalSlja→TIdHTTP; TFDQuery→TSQLQuery×13 + .Connection:=DM.ADO→Database+Transaction:=DM.trDados×6; TArray<string>→array of string.
+- Fase B aplicada via /tmp/opencode/port_phase_b.py (com --report): 24 sites (21 executaNaInterface + 3 Queue), 0 anônimos restantes; jobs gerados (TJob_IdHTTPServer1CommandGet_1..3, TJob_v2SongSlides_1/2, etc.); TFilaExecucao; TThreadDownloadExt; decls jobN/_v2exec inseridos no enclosing. Corpos devem ser gerados ANTES das edições (offsets).
+- Correções pós-build: CacheFileForUrl removida da private (duplicada com public); type keyword no bloco de jobs; .Items[i].Checked→.Checked[i]×2; .Items[i].Caption→.Items[i]×7; TFormatSettings.Invariant→fsInvariante×3 + var fsInvariante + initialization; 'server\api-v2.html'→'server/api-v2.html'; 'open_ext_cache\'→'open_ext_cache' + PathDelim.
+- Projeto de teste port_lazarus/fmTransmitir_test.lpr/.lpi criado: cthreads+Interfaces+Forms; DM := TDM.Create(nil) antes do form (LFM usa DM.ADO no streaming); fTransmitir := Transmitir (jobs referenciam); Transmitir.btServidorClick(nil) auto-start; OtherUnitFiles=Indy lib dir; Units=lpr,fmTransmitir,dmComponentes,fmStubs,uMediaPlayer,fmQRCode.
+- Smoke test da API PASSOU (app em /tmp/opencode/ljatest/, pid via setsid, token y5bdu em config.ja, URL=192.168.100.192:7070):
+- GET /api/ping → {"status":"ok","app":"LouvorJA"} ✓ (v1 local sem token)
+- GET /api/v2/ping?token= → {"status":"ok","action":"ping","code":"PONG","app":"LouvorJA","version":"0.0.0-port"} ✓
+- GET /api/v2/clock?token= → JSON date/time ✓
+- GET /api/v2/docs?token= → HTTP 200, Content-Type text/html, Content-Length 16995 (= api-v2.html exato) ✓ (headers confirmados via curl -v)
+- GET / static → 200 ✓
+- port_lazarus/fmMenu.pas (17.2k linhas) + fmMenu.lfm (19.2k linhas) COMPILAM, LINKAM E A UI ABRE NO QT6:
+- Projeto port_lazarus/fmMenu_test.lpr/.lpi (DM := TDM.Create antes do form; LOUVORJA_AUTOEXIT=1 encerra sozinho apos 4s; FREEAPP/DESTROYQAPP testam teardown; try/except no .lpr loga excecao).
+- Correcoes aplicadas nesta fase: shims GetCommandLine/GetCursorPos(var)/GetWindowRect(var)/CopyFile ({$IFNDEF MSWINDOWS}); DownloadArquivo WinInet->TIdHTTP; Localizar FindText->Pos manual; GetComputerNameFunc->HOSTNAME; GetEnvVarValue->SysUtils; TPNGImage->TPortableNetworkGraphic; GetTableNames(SQLdb); .ImageList->.Images; exportarMusica param->ppar (header/impl); Tag/param/DBGrid locais renomeados; MonthCalendar1.Date->.DateTime (TCalendar.Date e String) + BoldDays comentado; RichEdit.SelAttributes->.Font; verificaURL com overload TCustomEdit/TCustomAbstractGroupedEdit + verificaURLBase; stubs fmStubs ganharam pnlSorteioE/D, gSorteio (TProgressBar), rotulo/detalhes.
+- LFM: Caption vazio, Style bscb*, Increment float, Value float, BevelOuter bvFrame, BorderStyle bvNone em TScrollBox, TScrollBar Min>Max (detalhes no bloco Gotchas).
+- Runtime: com fIniciando ainda stub, o form fica invisivel (AlphaBlendValue=0 vem do LFM; o fIniciando real faz fadeJanela(fmIndex,255)) — o .lpr de teste força AlphaBlendValue:=255 e bsRibbon1.Visible:=True; screenshot /tmp/opencode/tela3.png mostra ribbon e grupos renderizados.
+- Exit code: sem flags de teardown o app roda e encerra com 0; com LOUVORJA_FREEAPP/LOUVORJA_DESTROYQAPP ha AV em REMOVEASYNCCALLS/TCustomForm.Destroy (teardown manual do Application no LCL+qt6) -> exit 217; nao usar essas flags (LCL finalization cuida disso). Avisos Qt "No such slot QComboBox::_q_returnPressed()" sao ruido do widgetset.
+- Erro 'StringToColor('')' em focoAplicacao (layoutValue vazio sem bsSkin) corrigido com helper CorOu(s, padrao).
+- fmIniciando.pas + .lfm PORTADO E FUNCIONANDO (startup real completo no qt6; EXIT=0 ~4.5s com LOUVORJA_AUTOEXIT):
+- Conversao DFM->LFM inline; logica final dos blocos binarios: fecha quando a linha TERMINA com '}'; 'ColWidths = (' fecha na linha que termina com ')'; blocos *.Data descartados (ver Active).
+- Port: FormCreate (desabilita Timer1, OnShow:=@FormShow), Timer1Timer (dirs LOUVORJA_DIR_*/XDG/APPDATA, rename config.ja, cria fmIndex via AppCreateForm, checagem/download do DB com stub fAtualiza, DM.ADO.DatabaseName:='database.db', ConectadoInternet WinINet/True POSIX, CorDe try/except, skins comentados + guard cbLayout.Items.Count, params, fTransmitir+seSrv*, ZeraScroll aninhado, branch externo/else, Show+fadeJanela), Translate/TranslateForm (RTTI Caption + PageControl/PopupMenu/DBGrid/RadioGroup/CheckListBox/TabControl), AppCreateForm com fallback CreateNew em EResNotFound; qualificado fmMenu.fmIndex.* (ambiguidade com o stub).
+- Stub TfIniciando removido de fmStubs.pas (classe, metodos, var, initialization/finalization); fmMenu.pas ganhou fmIniciando no uses de implementacao; Unit9 no .lpi; GetHomeDir -> GetEnvironmentVariable('HOME').
+- fmMenu_test.lpr reescrito p/ espelhar o .dpr: IniciaInstanciaUnica/try-finally, CreateForm(TDM) antes, CreateForm(TfIniciando) como MainForm, OnException->ExitCode:=1, autoexit via Application.Terminate.
+- 3 fixes de runtime: (1) ZeraScroll com try/except ignorando 'Handle not allocated'; (2) timer do splash deferido p/ FormShow (Qt6 processEvents aninhado no CreateForm do MainForm disparava o timer antes do Run); (3) marcaAbaAberta: ogFavoritos.ItemIndex com Min(., Items.Count-1) + guards bsPopupMenuFavoritos.Items.Count (LCL levanta EListError; VCL aceitava).
+- Test env: /tmp/opencode/ljcfg2 (database.db 99MB + server/ extraidos do instalador v27.0 com innoextract em /tmp/opencode/ljinst/), /tmp/opencode/ljdados2, /tmp/opencode/ljtmp2. configPT.ja gravado (VersaoExe=0.0.0.0, UltimaConexao=ERR) prova que Show+gravaParam+carregaParams rodaram.
+- Screenshot da janela "Louvor JA" (1200x765, capturar com `import -window <id>` achar via xwininfo -root -tree, pois o KDE tem kscreenlocker por cima): ribbon/abas/status bar OK; centro escuro = pnlImagemCapa (Color=RGB 11,61,98) vazio POR DESIGN (capa carregada em runtime); pnlPlayer Visible=False por design.
+- FASE 1 (icones dmComponentes) e FASE 2 (injecao fmMenu/fmIniciando/fmTransmitir + layout grid) CONCLUIDAS com verificacao visual (detalhes abaixo):282 PNGs no LFM,365+45+4 props/binarios restaurados, ribbon com icones, splash completo, Transmissao completa; EXIT=0 nos runs.
+- Detalhes da FASE 1: dmComponentes.pas com stub TbsPngImageList = class(TImageList) (TbsPngBinary/TbsPngImageItem/TbsPngImages=TOwnedCollection; CarregaPng: TPortableNetworkGraphic->LoadFromIntfImage->TImageList.Add(bmp,nil); PngWidth/Height setam Size + fallback dims do PNG) + RegisterClasses no initialization; campos ico_24x24/ico_40x40/ico_64x64/ico_flags + ico_16x16 convertido; inject_dm_lfm.py injetou os5 objetos no .lfm (282 itens: 109+109+57+5+2; PngWidth/PngHeight ANTES de PngImages; Bitmap/Left/Top excluidos).
+- Detalhes da FASE 2: inject_fm.py (por NOME, whitelist de tipos, posicao=antes do1o filho, idempotente): fmMenu365 insercoes (163 ImageList->Images, 90 PngImageList->Images em TImage, 35 ParentBackground, 29 ColorValue, 25 Margin, 9 TfmColorButton,5 TPopupMenu Images,2 TPageControl Images, Icon.Data +3 Picture.Data); fmIniciando4 BIN; fmTransmitir45 (11 ImageIndex,11 Down,11 Margin,9 Images, ClientHeight/ClientWidth/Color da raiz). Pullados de proposito: ImageList em TButton (LCL sem Images), AppButtonImageList/ButtonsImageList do TbsRibbon, Margins.*, ImageIndex em TPanel/TCheckBox. fix_lfm_layout.py: Align de filos de TGridPanel (217+3) + Caption oculto/junk (219+13). Verificacao visual: tela_grid.png/crop_ribbon2x.png (ribbon com TODOS os icones), splash_real.png, tela_transmitir.png.
+- Conversores futuros atualizados: conv_fmMenu.py (KEEP_ROOTS+=ImageList/Images/HotImages/DisabledImages/PngImageList/ParentBackground/ColorValue/Margin; PROP_RENAME ImageList/PngImageList->Images p/ TSpeedButton/TfmColorButton/TImage; PER_TYPE_DROP TButton+=ImageList/Images; regra de Caption generalizada + TGridPanel; doc do pipeline no header) e conv_transmitir.py (keep_props+renames+header).
+- FASE 3 (itens 1-3 do Next Move anterior): handlers de timer portados + API religada + validacao completa em runtime:
+- Os 6 handlers faltantes do dmComponentes original portados e religados: tmrRelogio/Tick(tmRelogio->tmrRelogioTimer), tmrVersao, tmrCrono, tmrSortear, tmrSorteio, tmrPlayer, tmrBusca, tmrMediaPlayer, tmrSair (declaracoes + OnTimer no dmComponentes.lfm, se o LFM ja nao tinha). Todos com corpo fiel ao Delphi (comparado regiao a regiao) e qualificacao fmMenu.fmIndex onde preciso.
+- FIX1 (config default do stub): fmStubs.lerParam/gravaParam default 'config'+fIniciando.LANG+'.ja' + implementation uses fmIniciando — resolve o clobber do rename do arranque (ver Gotchas). Validado: run1 grava AbreHelp=0.0.185 e run2+ le [0.0.185] (V3 abrehelp persiste, V4 pulado).
+- FIX3 (fiação da API): fmTransmitir com fmMenu no uses de implementacao + 197 refs fmIndex. -> fmMenu.fmIndex. — API v2 inteira passa a acionar o programa real (antes: stub no-op silencioso).
+- Harness de validacao (instrumentacao com timestamps, TODA REMOVIDA antes do commit): marcadores V1-V13/R1-R3/SAIR/enable/FormClose/abrePagina/ogFavoritos, wrappers EXC nos8 handlers, UNHANDLED+EXCEPTADDR+DumpExceptionBackTrace no .lpr, selftest temporario no fmIniciando (LOUVORJA_SELFTEST=1 ligava txtBusca/tmrMediaPlayer; =sair ligava tmrSair). Auto-encerrar do modal TfArquivosFalta (fmStubs.AoExibir) MANTIDO como harness (form ainda e stub, comentado com TESTE).
+- Matriz de validacao final (todos os7 handlers executaram sem EXC/UNHANDLED):
+- tmrVersao: V1->V13 completo ~100ms (cache quente; V7 = modal stub do fArquivosFalta auto-fechando; V12 fTransmitir nil=FALSE; V13 sobe servidor em 192.168.100.192+127.0.0.1:7070).
+- tmrRelogio: R1 a cada1s por ate800+ ticks, sem erro.
+- tmrCrono: stopwatch countup da API avancou 00:00:04.010 / 00:00:05.488.
+- tmrSortear+tmrSorteio: drawing-number add+draw -> DRAWING_STARTED -> drawing=false com 'last' preenchido (job -> btSortearClick -> liga ambos).
+- tmrPlayer: online-videos open -> VIDEO_OPENED (abreVideoOn) -> media status active:true (btplPlay.Down, pnlPlayer.Visible, tmrPlayer.Interval:=250).
+- tmrBusca+tmrMediaPlayer: selftest (removido) com marcador de execucao: ambos tickaram, EXC=0 (buscaMusicas e uMediaPlayer.Position/Stop OK).
+- tmrSair: selftest modo sair -> 'SAIR disparado' -> Application.Terminate -> 'after run, ExitCode=0', processo morre sozinho.
+- Validacao pos-limpeza (sem instrumentacao): build OK; run limpo com5/5 na API (ping/crono/sorteio/video/busca), stderr SO ruido Qt, janelas: fmIndex 'Louvor JA'1200x765 + janela de video; stopwatch correndo.
+- Bugs descobertos e NAO reproduzidos (misterios das runs de16h): ciclismo de abas pos-V13, saida limpa ~2-3s, modal fechando sozinho ~6s, EListError 'List index (-1)' — teoria: interacao humana (cliques) nos runs antigos; candidato de crash real: ogFavoritosItemClick com favoritos.xml inexistente (cdsFavoritos vazio, RecNo:=0 -> FieldByName em registro invalido) — handler sem guard, NAO disparou em runs atuais.
+Active
+- FASE 1+2+3 commitadas nesta revisao (esta fase = handlers de timer + fixes da API/config + instrumentacao removida + pipeline versionado; identidade usada: git -c user.name=darkstarfire -c user.email=darkstarfirefox@gmail.com commit ...; port_lazarus/database.db coberto pelo .gitignore e fora do commit):
+- Itens do pedido "1,2 e3": (1) CONCLUIDO (devtools/ + ANDAMENTO.md + commit); (2) CONCLUIDO (handlers religados e validados, ver Completed); (3) PROXIMO PASSO = forms futuros pelo pipeline (ja pronto).
+- Instrumentacao REMOVIDA por completo e reconstruido: varredura `WriteLn(StdErr|MARK |EXC tmr|UNHANDLED|EXCEPTADDR|SELFTEST` = limpa em todos os .pas/.lpr; .lpr mantem so OnException compacto (DumpExceptionBackTrace + ExitCode=1, sem texto — dialogo do Qt6 continuou evitado) + 'after run' + AutoExit/instancia unica originais.
+- Enviavel no commit: dmComponentes.pas/.lfm (icones +6/7 timers + OnTimer), fmMenu.pas/.lfm (injecao icones/layout + marcadores removidos + fix do if sairSeInvalido), fmIniciando.pas/.lfm (injecao + selftest removido), fmTransmitir.pas/.lfm (injecao + FIX3), fmStubs.pas (FIX1 + auto-close do modal), fmMenu_test.lpr/.lpi (OnException/harness), .gitignore (database.db), port_lazarus/devtools/ (scripts+README), port_lazarus/ANDAMENTO.md.
+- Pendencias menores ja conhecidas (nao bloqueantes): layout blGlyphTop+Spacing, alinhamentos de grid fixos, Margins.* LCL.
+- Observacao: `?? port_lazarus/database.db` deixa de ser risco apos .gitignore.
+Blocked
+- (none)
+Next Move
+1. Item 3: forms futuros pelo pipeline (conversor -> inject_fm -> fix_lfm_layout -> touch .pas -> build -> run/screenshot): ordem sugerida fmFavoritos (resolve o candidato do EListError de favoritos vazios) -> fmArquivosFalta (tira o auto-close do harness) -> fmLetra/fmListaMusica/fmMonitorSorteio/fmHelp -> resto da lista em fmIniciando/AppCreateForm; fmEditorSlides por ultimo.
+2. Depois dos forms: reaproveitar a API v2 para exercitar os fluxos que hoje so dao via UI (EnviaTecla/xdotool, btOuvir) e investigar o fechamento por WM sem FormClose no qt6 (ver Gotchas) — se reproduzir com clique real, eh bug de porta; se nao, so xdotool/WM sintetico.
+3. Avaliar: ico_janela/ico_janela_dis/ico_albuns + conteudo Bitmap VCL dos ico_janela_clk/hot (conversao DIB->TImageList; janela de botoes min/max vazia); margens Delphi (limitacao LCL).
+4. TODOs conhecidos no codigo: SelAttributes/rich text em TMemo, Paragraph.Alignment, BoldDays do calendario, AddFontResource (fonte din-condensed), DragAcceptFiles (usar AllowDropFiles), EnviaTecla/keybd_event via xdotool, limitacao TButton sem icones; guard em ogFavoritosItemClick p/ cdsFavoritos vazio (candidato a EListError).
+Relevant Files
+- /home/logan/Downloads/src/desktop/ — raiz do projeto (repo git, branch port/lazarus).
+- /home/logan/Downloads/src/desktop/port_lazarus/fmTransmitir.pas — port COMPLETO e compilando (4897 linhas; Fase A+B aplicadas; correções pós-build aplicadas diretamente — se re-executar os scripts, re-aplicar as correções manuais: type do bloco jobs, remoção de CacheFileForUrl da private, Items[].Checked/Caption, fsInvariante+initialization, backslashes).
+- /home/logan/Downloads/src/desktop/port_lazarus/fmTransmitir.lfm — LFM validado (50 objetos).
+- /tmp/opencode/port_phase_a.py — conversão mecânica Delphi→Lazarus (re-executável do original /home/logan/Downloads/src/desktop/fmTransmitir.pas).
+- /tmp/opencode/port_phase_b.py — refator de anônimos (tem --report; gera jobs ANTES de editar offsets).
+- /home/logan/Downloads/src/desktop/port_lazarus/fmTransmitir_test.lpr/.lpi — projeto de teste (auto-start servidor, DM+fTransmitir).
+- /home/logan/Downloads/src/desktop/port_lazarus/fmStubs.pas — stubs (fmIndex/fMusica/fVideoOn/fMonitorSorteio; dir_config/dir_dados/dir_temp; lerParam/gravaParam).
+- /home/logan/Downloads/src/desktop/port_lazarus/dmComponentes.pas/.lfm — camada de dados (ADO:TSQLite3Connection, trDados:TSQLTransaction, tmrPlayer/tmrCrono/tmrSortear Enabled=False no LFM).
+- /home/logan/Downloads/src/desktop/port_lazarus/fmQRCode.pas, DelphiZXingQRCode.pas ({$mode delphi}), uMediaPlayer.pas.
+- /home/logan/Downloads/src/desktop/server/ — api-v2.html, index.html, mirror.html, 404.html (servidos pela API; copiados para /tmp/opencode/ljatest/server/ nos testes).
+- /tmp/opencode/ljatest/ — ambiente de teste (config.ja com Token, app.log, server/).
+- /home/logan/Downloads/src/desktop/fmTransmitir.pas (4053 linhas)/fmTransmitir.dfm — fonte Delphi original.
+- /home/logan/Downloads/src/desktop/fmMenu.pas — TfmIndex real (fonte Delphi original).
+- /home/logan/Downloads/src/desktop/port_lazarus/fmMenu.pas + .lfm — port compilando e com UI renderizando no qt6 (17.2k/19.2k linhas).
+- /home/logan/Downloads/src/desktop/port_lazarus/fmMenu_test.lpr/.lpi — projeto de teste do form principal (auto-exit, log de excecoes).
+- /home/logan/Downloads/src/desktop/port_lazarus/fmStubs.pas — stubs (inclui membros extras p/ fMonitorSorteio/fIdentificaMonitores usados por fmMenu).
+- /home/logan/Andamento_port — este arquivo (notas do port).
+- /home/logan/fpcupdeluxe/lazarus/components/Indy10/lib/x86_64-linux — .ppu Indy (OtherUnitFiles).
+- /home/logan/Downloads/src/desktop/port_lazarus/fmIniciando.pas + .lfm — port do splash/arranque (funcionando; {$R *.lfm}).
+- /home/logan/Downloads/src/desktop/fmIniciando.pas/.dfm e LouvorJA.dpr — originais (ordem real do startup: TDM, TfIniciando, TfPlayer, TfTransmitir; TfPlayer e stub criado sob demanda).
+- /tmp/opencode/ljcfg2, ljdados2, ljtmp2 — ambiente de teste (database.db 99MB extraido do instalador v27.0 via innoextract em /tmp/opencode/ljinst/; env LOUVORJA_DIR_CONFIG/LOUVORJA_DIR_DADOS/LOUVORJA_DIR_TEMP/LOUVORJA_AUTOEXIT).
+- /tmp/opencode/tela_louvorja.png, run_inic*.log — evidencias do run de validacao do startup.
+- /tmp/opencode/inject_dm_lfm.py — injecao dos5 TbsPngImageList no dmComponentes.lfm (idempotente).
+- /tmp/opencode/inject_fm.py — injetor DFM->LFM por NOME de objeto (CONFIGS p/ fmMenu/fmIniciando/fmTransmitir; prop_pos = antes do1o filho; idempotente; reutilizavel p/ forms futuros).
+- /tmp/opencode/fix_lfm_layout.py — pos-processamento: Align de filhos de TGridPanel + Caption oculta/junk (idempotente).
+- /tmp/opencode/conv_fmMenu.py, conv_transmitir.py — conversores com tabelas ja atualizadas (pipeline: conversor -> inject_fm -> fix_lfm_layout).
+- /tmp/opencode/loss_report.py, loss_report.txt — inventario de perdas DFM->LFM.
+- /tmp/opencode/tela_grid.png, crop_ribbon2x.png, splash_real.png, tela_transmitir.png — evidencias visuais desta fase.
+- port_lazarus/devtools/ — pipeline versionado (conv_*.py, inject_*.py, fix_lfm_layout.py, loss_report.py/txt, port_phase_a/b.py, parse_dfm.py, lfm2pas.py, crashloop.sh, README.md).
+- port_lazarus/ANDAMENTO.md — copia deste arquivo versionada no repo (atualizar os dois juntos).
+- /tmp/opencode/crashloop.sh — loop de runs (RUNS=N) p/ estabilidade; logs /tmp/opencode/crashloop_*.log.
+- /tmp/opencode/api_drive2.log, selftest*.log, final_clean.log — evidencias da validacao da fase timers/API (pos-limpeza: final_clean.log5/5 + stderr vazio).
+- /home/logan/Downloads/src/desktop/port_lazarus/fmStubs.pas: FIX1 (default config+LANG.ja) + TfArquivosFalta.AoExibir (auto-close do modal, harness TESTE) + TfArquivosFalta declarada com OnShow no CreateNew.

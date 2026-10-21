@@ -35,7 +35,7 @@ procedure TAutoExit.OnException(Sender: TObject; E: Exception);
 begin
   // Excecoes fora do try/except principal (ex.: dentro do OnTimer do
   // arranque) viram dialogo no Qt6 e travam o teste.
-  WriteLn(StdErr, 'UNHANDLED: ', E.ClassName, ': ', E.Message);
+  DumpExceptionBackTrace(StdErr);
   ExitCode := 1;
 end;
 
@@ -79,8 +79,8 @@ begin
   except
     on E: Exception do
     begin
-      WriteLn(StdErr, 'UNHANDLED: ', E.ClassName, ': ', E.Message);
       ExitCode := 1;
+      DumpExceptionBackTrace(StdErr);
     end;
   end;
 end.

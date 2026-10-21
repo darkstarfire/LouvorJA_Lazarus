@@ -572,6 +572,7 @@ begin
 
   fIniciando.Visible := False;
 
+
   if DM.tmrSair.Enabled = True then
     Exit;
   { O original fazia aqui Timer1.Destroy; no LCL destruir o timer dentro do
