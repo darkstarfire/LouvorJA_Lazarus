@@ -2260,7 +2260,7 @@ implementation
 
 uses
   StrUtils, Math, LCLType, RegExpr,
-  fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir;
+  fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando;
 
 {$IFNDEF MSWINDOWS}
 { Compat: shims da API Win usada pelo form. Verificado no port:
@@ -7707,15 +7707,24 @@ begin
 
     if (DM.cdsFavoritos.Locate('NOME_ABA', TabSheet.Name, [])) then
     begin
-      ogFavoritos.ItemIndex := DM.cdsFavoritos.recno-1;
-      bsPopupMenuFavoritos.Items[DM.cdsFavoritos.recno-1].Checked := True;
+      { Port LCL: ItemIndex >= Count levanta EListError (o VCL aceitava e
+        tratava como "sem selecao"); o recno vem do dataset e o tamanho da
+        lista vem do listbox/popup. }
+      ogFavoritos.ItemIndex := Min(DM.cdsFavoritos.recno - 1,
+        ogFavoritos.Items.Count - 1);
+      if (DM.cdsFavoritos.recno - 1 < bsPopupMenuFavoritos.Items.Count) then
+        bsPopupMenuFavoritos.Items[DM.cdsFavoritos.recno - 1].Checked := True;
       botoesFavoritos('del');
     end
     else
     begin
-      ogFavoritos.ItemIndex := DM.cdsFavoritos.RecordCount;
-      bsPopupMenuFavoritos.Items[0].Checked := True;
-      bsPopupMenuFavoritos.Items[0].Checked := False;
+      ogFavoritos.ItemIndex := Min(DM.cdsFavoritos.RecordCount,
+        ogFavoritos.Items.Count - 1);
+      if bsPopupMenuFavoritos.Items.Count > 0 then
+      begin
+        bsPopupMenuFavoritos.Items[0].Checked := True;
+        bsPopupMenuFavoritos.Items[0].Checked := False;
+      end;
       botoesFavoritos('add');
     end;
 

@@ -1,0 +1,673 @@
+unit fmIniciando;
+{ Port de TfIniciando (Delphi/VCL) para Lazarus/LCL.
+
+  Arranque do programa (era o Application.MainForm do Delphi): monta os
+  diretorios, cria o fmIndex, abre o banco, aplica as parametrizacoes e faz
+  o fade-in da tela principal.
+
+  Diferencas do port:
+  - diretorios: APPDATA/TEMP no Windows, XDG_DATA_HOME/GetTempDir no POSIX;
+    LOUVORJA_DIR_CONFIG/DADOS/TEMP sobrescrevem (usados nos testes);
+  - InternetGetConnectedState (WinINet) nao existe fora do Windows:
+    ConectadoInternet devolve True (o download falha com a propria mensagem);
+  - DM.bsCompressedSkinList1 (bsPack) nao portado: o preenchimento do
+    cbLayout fica comentado e o ItemIndex so e aplicado com itens;
+  - banco: TSQLite3Connection ja e SQLite3 (sem DriverName) e o SQLdb
+    autocomete a transacao na primeira consulta;
+  - Timer1.Destroy dentro do OnTimer vira Enabled := False (destruir o timer
+    no proprio OnTimer derruba o app no LCL);
+  - TranslateForm: RTTI generico para Caption + tipos LCL; o original
+    iterava fmIndex.ComponentCount e indexava Form.Components (bug). }
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
+  StdCtrls, ExtCtrls, ComCtrls, ValEdit;
+
+type
+  TfIniciando = class(TForm)
+    Timer1: TTimer;
+    Panel2: TPanel;
+    Panel1: TPanel;
+    lblInfo: TLabel;
+    Image1: TImage;
+    vLang: TValueListEditor;
+    paramexec: TValueListEditor;
+    ImagePT: TImage;
+    ImageES: TImage;
+    procedure Timer1Timer(Sender: TObject);
+    procedure AppCreateForm(InstanceClass: TComponentClass; var Reference);
+    procedure TranslateForm(Form: TForm);
+    function Translate(txt: string): string;
+    procedure FormCreate(Sender: TObject);
+    procedure FormShow(Sender: TObject);
+  private
+  const
+    arq_liturgia = 'liturgia.ja';
+    senha_bd = 'bddbuscacdja';
+    function ConectadoInternet: Boolean;
+    function CorDe(const Valor, Padrao: string): TColor;
+  public
+    LANG: string;
+    dir_dados: string;
+    dir_temp: string;
+    dir_config: string;
+    url_params: string;
+    api_token: string;
+  end;
+
+var
+  fIniciando: TfIniciando;
+
+implementation
+
+{$R *.lfm}
+
+uses
+  LCLType, Menus, DBGrids, CheckLst, TypInfo,
+{$IFDEF MSWINDOWS}
+  WinInet,
+{$ENDIF}
+  fmMenu, fmStubs, dmComponentes, fmTransmitir;
+
+function TfIniciando.ConectadoInternet: Boolean;
+{$IFDEF MSWINDOWS}
+var
+  Flags: Cardinal;
+begin
+  Result := InternetGetConnectedState(@Flags, 0);
+end;
+{$ELSE}
+begin
+  { TODO(port): sem WinINet; assume conectado e deixa o proprio download
+    acusar a falha com a mensagem de "nao foi possivel conectar". }
+  Result := True;
+end;
+{$ENDIF}
+
+function TfIniciando.CorDe(const Valor, Padrao: string): TColor;
+begin
+  try
+    Result := StringToColor(Valor);
+  except
+    Result := StringToColor(Padrao);
+  end;
+end;
+
+procedure TfIniciando.AppCreateForm(InstanceClass: TComponentClass;
+  var Reference);
+var
+  p: PPointer;
+  inst: TComponent;
+begin
+  p := PPointer(@Reference);
+  if p^ <> nil then
+    Exit;
+  try
+    Application.CreateForm(InstanceClass, Reference);
+  except
+    on EResNotFound do
+    begin
+      { Stubs do port nao tem .lfm: cria via CreateNew, igual ao stub que
+        este metodo substitui. }
+      inst := TComponent(TCustomFormClass(InstanceClass).CreateNew(Application));
+      p^ := inst;
+    end;
+  end;
+  if (Trim(LANG) <> '') and (Trim(LANG) <> 'PT') and (p^ <> nil) then
+    TranslateForm(TForm(p^));
+end;
+
+procedure TfIniciando.FormCreate(Sender: TObject);
+var
+  arq: string;
+begin
+  try
+    DM.ADO.Connected := False;
+  except
+  end;
+
+  { No Qt6 o CreateForm do MainForm gera o handle com um processEvents
+    aninhado, que ja entrega o tick de 1ms do Timer1 e roda o arranque no
+    meio da criacao do form. Guarda o timer e religa no Show (o Run mostra
+    o splash), que e quando o Delphi comecava. }
+  Timer1.Enabled := False;
+  OnShow := @FormShow;
+
+  vLang.Strings.Clear;
+  LANG := 'PT';
+
+  arq := ExtractFilePath(Application.ExeName) + '.translate';
+  if FileExists(arq) then
+  begin
+    vLang.Strings.LoadFromFile(arq);
+    LANG := vLang.Strings.Values['_'];
+  end;
+end;
+
+procedure TfIniciando.FormShow(Sender: TObject);
+begin
+  Timer1.Enabled := True;
+end;
+
+procedure TfIniciando.Timer1Timer(Sender: TObject);
+var
+  i: integer;
+  lista: TStringList;
+  externo: Boolean;
+  TITULO: PChar;
+  v: string;
+
+  procedure ZeraScroll(ABox: TScrollBox);
+  begin
+    { O .lfm guarda posicoes de projeto (ex.: ScrollBox5 = 1175) e o
+      arranque zera tudo, como no Delphi. O SetPosition do LCL grava
+      FPosition e so entao chama ScrollBy_WS, que levanta
+      "Handle not allocated" antes do form existir; o valor ja fica
+      gravado, entao a excecao e ignorada e o scrollbar nasce zerado. }
+    try
+      ABox.VertScrollBar.Position := 0;
+    except
+      on E: Exception do
+        if Pos('Handle not allocated', E.Message) = 0 then
+          raise;
+    end;
+  end;
+
+begin
+  Timer1.Enabled := False;
+  externo := False;
+
+  paramexec.Strings.Text := StringReplace(ParamStr(2), ';', #13#10,
+    [rfIgnoreCase, rfReplaceAll]);
+
+  if (paramexec.Strings.Values['lang'] <> '') then
+  begin
+    vLang.Strings.LoadFromFile(ExtractFilePath(Application.ExeName) +
+      'lang' + PathDelim + paramexec.Strings.Values['lang'] + '.txt');
+    LANG := vLang.Strings.Values['_'];
+  end;
+
+  if LANG = 'ES' then
+  begin
+    TITULO := 'Loor JA';
+    ImagePT.Visible := False;
+    ImageES.Visible := True;
+  end
+  else
+    TITULO := 'Louvor JA';
+
+  lblInfo.Caption := Translate(lblInfo.Caption);
+  Application.ProcessMessages;
+
+  if (paramexec.Strings.Values['dir_config'] <> '') then
+    dir_config := ExtractFilePath(Application.ExeName) +
+      paramexec.Strings.Values['dir_config'] + PathDelim
+  else
+    dir_config := ExtractFilePath(Application.ExeName) + 'config' + PathDelim;
+
+  { Override p/ testes do port (mesma familia de LOUVORJA_DIR_DADOS/TEMP) }
+  v := GetEnvironmentVariable('LOUVORJA_DIR_CONFIG');
+  if v <> '' then
+    dir_config := IncludeTrailingPathDelimiter(v);
+
+  if FileExists(ParamStr(1)) then
+  begin
+    lblInfo.Caption := Translate('Abrindo arquivo...');
+    externo := True;
+    Application.ProcessMessages;
+  end;
+
+  //**CARREGA VARIAVEIS*********************************************************
+{$IFDEF MSWINDOWS}
+  dir_dados := GetEnvironmentVariable('APPDATA') + PathDelim + 'LouvorJA' +
+    PathDelim;
+  dir_temp := GetEnvironmentVariable('TEMP') + PathDelim + 'LouvorJA' +
+    PathDelim;
+{$ELSE}
+  v := GetEnvironmentVariable('XDG_DATA_HOME');
+  if v = '' then
+    v := IncludeTrailingPathDelimiter(GetEnvironmentVariable('HOME')) +
+      '.local' + PathDelim + 'share';
+  dir_dados := IncludeTrailingPathDelimiter(v) + 'LouvorJA' + PathDelim;
+  dir_temp := IncludeTrailingPathDelimiter(GetTempDir) + 'LouvorJA' +
+    PathDelim;
+{$ENDIF}
+  url_params := 'https://api.louvorja.com.br/params?type=env';
+  api_token := '02@v2nFB2Dc';
+
+  v := GetEnvironmentVariable('LOUVORJA_DIR_DADOS');
+  if v <> '' then
+    dir_dados := IncludeTrailingPathDelimiter(v);
+  v := GetEnvironmentVariable('LOUVORJA_DIR_TEMP');
+  if v <> '' then
+    dir_temp := IncludeTrailingPathDelimiter(v);
+
+  if not DirectoryExists(dir_dados) then
+    ForceDirectories(dir_dados);
+
+  if not DirectoryExists(dir_temp) then
+    ForceDirectories(dir_temp);
+
+  if not DirectoryExists(dir_temp) then
+    dir_temp := IncludeTrailingPathDelimiter(GetTempDir);
+
+  if FileExists(dir_dados + 'config.ja') then
+    RenameFile(dir_dados + 'config.ja', dir_dados + 'config' + LANG + '.ja');
+
+  //**ATIVANDO PROGRAMA*********************************************************
+  AppCreateForm(TfmIndex, fmMenu.fmIndex);
+
+  fmMenu.fmIndex.paramexec.Strings.Text := paramexec.Strings.Text;
+  DM.PasswordDialog.Password := paramexec.Strings.Values['pwd'];
+
+  fmMenu.fmIndex.TITULO := TITULO;
+  fmMenu.fmIndex.arq_liturgia := arq_liturgia;
+  fmMenu.fmIndex.senha_bd := senha_bd;
+  fmMenu.fmIndex.dir_dados := dir_dados;
+  fmMenu.fmIndex.dir_temp := dir_temp;
+  fmMenu.fmIndex.dir_config := dir_config;
+  fmMenu.fmIndex.externo := externo;
+  fmMenu.fmIndex.url_params := url_params;
+  fmMenu.fmIndex.api_token := api_token;
+
+  //**CARREGA BANCO DE DADOS****************************************************
+  if not FileExists(dir_config + 'database.db') then
+  begin
+    if Application.MessageBox(PChar(Translate(
+      'Banco de Dados não localizado! Deseja se conectar para fazer o ' +
+      'download do banco de dados?')), TITULO, MB_YESNO + MB_ICONERROR) <>
+      IDYES then
+    begin
+      Application.Terminate;
+      Exit;
+    end
+    else
+    begin
+      if not ConectadoInternet then
+      begin
+        Application.MessageBox(PChar(Translate(
+          'Não foi possível conectar à internet! Verifique sua conexão e ' +
+          'tente novamente.')), TITULO, MB_OK + MB_ICONERROR);
+        Application.Terminate;
+        Exit;
+      end;
+
+      lista := TStringList.Create;
+      lista.Add('config' + PathDelim + 'database.db');
+
+      AppCreateForm(TfAtualiza, fAtualiza);
+      fAtualiza.arquivos := lista;
+      fAtualiza.ShowModal;
+
+      if not FileExists(dir_config + 'database.db') then
+      begin
+        Application.MessageBox(PChar(Translate(
+          'Não foi possível baixar o Banco de Dados da internet. Favor, ' +
+          'instale seu programa novamente!')), TITULO, MB_OK + MB_ICONERROR);
+        Application.Terminate;
+        Exit;
+      end
+      else
+      begin
+        fmMenu.fmIndex.RestartApplication;
+        Exit;
+      end;
+    end;
+    Exit;
+  end;
+
+  DM.ADO.Connected := False;
+  DM.ADO.DatabaseName := dir_config + 'database.db';
+  try
+    DM.ADO.Connected := True;
+  except
+    on E: Exception do
+    begin
+      Application.MessageBox(PChar(Translate(
+        'Não foi possível conectar ao Banco de Dados.') + #13#10 + E.Message),
+        TITULO, MB_OK + MB_ICONERROR);
+      Application.Terminate;
+      { Port: o original seguia com o banco fechado e quebrava em seguida. }
+      Exit;
+    end;
+  end;
+
+  //DESATIVA RECURSOS "ES"
+  if (LANG = 'ES') then
+  begin
+    fmMenu.fmIndex.bsRibbonGroup7.Visible := False;
+    fmMenu.fmIndex.bsRibbonGroup9.Visible := False;
+    fmMenu.fmIndex.btAbreHinosN.Visible := False;
+    fmMenu.fmIndex.bsRibbonGroup21.Width := 110;
+
+    fmMenu.fmIndex.imgImagemCapaModel.Picture :=
+      fmMenu.fmIndex.imgImagemCapaModelES.Picture;
+  end;
+
+  fmMenu.fmIndex.desenvolvedor(paramexec.Strings.Values['des'] = '1');
+  fmMenu.fmIndex.usaFontes(True);
+
+  //**DETECTA MONITORES*********************************************************
+  fmMenu.fmIndex.monitores;
+
+  //**CARREGA SKIN**************************************************************
+  fmMenu.fmIndex.cbLayout.Items.Clear;
+  { TODO(port): DM.bsCompressedSkinList1 (bsPack) nao portado; sem lista de
+    skins o cbLayout fica vazio e o ItemIndex do config e ignorado. }
+  if fmMenu.fmIndex.cbLayout.Items.Count > 0 then
+    fmMenu.fmIndex.cbLayout.ItemIndex :=
+      StrToIntDef(fmMenu.fmIndex.lerParam('Config', 'Layout', '0'), 0);
+
+  //**CARREGA CONFIGURAÇÕES GLOBAIS*********************************************
+  fmMenu.fmIndex.ckMonitorJanela.Checked :=
+    (fmMenu.fmIndex.lerParam('Config', 'MonitorTelaCheia', '1') = '1');
+  fmMenu.fmIndex.ckFadeForm.Checked :=
+    (fmMenu.fmIndex.lerParam('Config', 'FadeForm', '1') = '1');
+  fmMenu.fmIndex.ckMesmaJanela.Checked := False;
+  fmMenu.fmIndex.ckMusicaJanela.Checked :=
+    (fmMenu.fmIndex.lerParam('Musicas', 'MonitorTelaCheia', '1') = '1');
+  fmMenu.fmIndex.ckMusicaTopo.Checked :=
+    (fmMenu.fmIndex.lerParam('Musicas', 'Topo', '1') = '1');
+  fmMenu.fmIndex.ckMusicaOperador.Checked :=
+    (fmMenu.fmIndex.lerParam('Musicas', 'ModoOperador', '1') = '1');
+  fmMenu.fmIndex.ckMusicaRetorno.Checked :=
+    (fmMenu.fmIndex.lerParam('Musicas', 'ModoRetorno', '0') = '1');
+  fmMenu.fmIndex.ckMusicaTituloSlide.Checked :=
+    (fmMenu.fmIndex.lerParam('Musicas', 'TituloSlide', '1') = '1');
+  fmMenu.fmIndex.ckMusicaNumeroHino.Checked :=
+    (fmMenu.fmIndex.lerParam('Musicas', 'NumeroHino', '1') = '1');
+  fmMenu.fmIndex.ckVideoOnJanela.Checked :=
+    (fmMenu.fmIndex.lerParam('Videos Online', 'MonitorTelaCheia', '1') = '1');
+  fmMenu.fmIndex.sbVideoOnAbreLiturgia.ItemIndex :=
+    StrToIntDef(fmMenu.fmIndex.lerParam('Videos Online', 'Player Liturgia',
+      '1'), 1);
+  fmMenu.fmIndex.sbAlinhMusica.ItemIndex :=
+    StrToIntDef(fmMenu.fmIndex.lerParam('Musicas', 'Alinhamento', '1'), 1);
+  fmMenu.fmIndex.ckPlayerTelaCheia.Checked :=
+    (fmMenu.fmIndex.lerParam('Player', 'MonitorTelaCheia', '1') = '1');
+  fmMenu.fmIndex.ckPlayerVideo.Checked :=
+    (fmMenu.fmIndex.lerParam('Player', 'Video', '0') = '1');
+  fmMenu.fmIndex.ckPlayerAudio.Checked :=
+    (fmMenu.fmIndex.lerParam('Player', 'Audio', '0') = '1');
+  fmMenu.fmIndex.ckSlideTxtFormatPerso.Checked :=
+    (fmMenu.fmIndex.lerParam('Musicas', 'TextoPersonalizado', '0') = '1');
+  fmMenu.fmIndex.ckSlideImgFormatPerso.Checked :=
+    (fmMenu.fmIndex.lerParam('Musicas', 'FundoPersonalizado', '0') = '1');
+  fmMenu.fmIndex.ckSlideFormatPersoExt.Checked :=
+    (fmMenu.fmIndex.lerParam('Musicas', 'ExternoPersonalizado', '1') = '1');
+  fmMenu.fmIndex.corFundoMusica.ColorValue :=
+    CorDe(fmMenu.fmIndex.lerParam('Musicas', 'Cor Fundo', '$0000000'),
+      '$0000000');
+  fmMenu.fmIndex.corTituloMusica.ColorValue :=
+    CorDe(fmMenu.fmIndex.lerParam('Musicas', 'Cor Titulo', '$000b4ef'),
+      '$000b4ef');
+  fmMenu.fmIndex.corTextoMusica.ColorValue :=
+    CorDe(fmMenu.fmIndex.lerParam('Musicas', 'Cor Texto', '$0FFFFFF'),
+      '$0FFFFFF');
+  fmMenu.fmIndex.corTextoRepetido.ColorValue :=
+    CorDe(fmMenu.fmIndex.lerParam('Musicas', 'Cor Texto Repetido',
+      '$000b4ef'), '$000b4ef');
+  fmMenu.fmIndex.corTextoAuxMusica.ColorValue :=
+    CorDe(fmMenu.fmIndex.lerParam('Musicas', 'Cor Texto Aux', '$000b4ef'),
+      '$000b4ef');
+  fmMenu.fmIndex.ckMusicaFundoTransparente.Checked :=
+    (fmMenu.fmIndex.lerParam('Musicas', 'FundoTransparente', '0') = '1');
+  fmMenu.fmIndex.ckFundoTransparente.Checked :=
+    (fmMenu.fmIndex.lerParam('Musicas', 'FundoTelaTransparente', '0') = '1');
+  fmMenu.fmIndex.bsFormatSlideImgPerso2.Visible :=
+    (not fmMenu.fmIndex.ckFundoTransparente.Checked);
+  fmMenu.fmIndex.seTamanhoTitulo.Text :=
+    fmMenu.fmIndex.lerParam('Musicas', 'Tamanho Titulo', '18');
+  fmMenu.fmIndex.seTamanhoTexto.Text :=
+    fmMenu.fmIndex.lerParam('Musicas', 'Tamanho Texto', '14');
+  fmMenu.fmIndex.seTamanhoTextoAux.Text :=
+    fmMenu.fmIndex.lerParam('Musicas', 'Tamanho Texto Aux', '10');
+  fmMenu.fmIndex.seTamanhoTextoRetorno.Text :=
+    fmMenu.fmIndex.lerParam('Musicas', 'Tamanho Texto Retorno', '17');
+  fmMenu.fmIndex.imgFundoMusica.Text :=
+    fmMenu.fmIndex.lerParam('Musicas', 'Imagem Fundo', '');
+  fmMenu.fmIndex.txtImgFundoMusicaInfo.Text :=
+    fmMenu.fmIndex.lerParam('Musicas', 'Imagem Fundo Info', '');
+  fmMenu.fmIndex.posicaoFundo.ItemIndex :=
+    StrToIntDef(fmMenu.fmIndex.lerParam('Musicas', 'Imagem Fundo Posicao',
+      '5'), 5) - 1;
+  if fmMenu.fmIndex.ckSlideTxtFormatPerso.Checked
+    then fmMenu.fmIndex.bsFormatSlPerso.Height := 72
+    else fmMenu.fmIndex.bsFormatSlPerso.Height := 24;
+  if fmMenu.fmIndex.ckSlideImgFormatPerso.Checked
+    then fmMenu.fmIndex.bsFormatSlImgPerso.Height := 48
+    else fmMenu.fmIndex.bsFormatSlImgPerso.Height := 24;
+  if fmMenu.fmIndex.ckMusicaRetorno.Checked
+    then fmMenu.fmIndex.bsFormatSlRetorno.Height := 48
+    else fmMenu.fmIndex.bsFormatSlRetorno.Height := 24;
+
+  //**SERVIDOR****************************************
+  AppCreateForm(TfTransmitir, fTransmitir);
+  fTransmitir.seSrvUrl.Text :=
+    fmMenu.fmIndex.lerParam('Servidor', 'URL', fmMenu.fmIndex.GetIP());
+  fTransmitir.seSrvPorta.Text :=
+    fmMenu.fmIndex.lerParam('Servidor', 'Porta', '7070');
+  fTransmitir.seSrvToken.Text :=
+    fmMenu.fmIndex.lerParam('Servidor', 'Token', fTransmitir.geraToken());
+  fTransmitir.seSrvToken.OnExit(nil);
+  fTransmitir.ckSrvConectar.Checked :=
+    (fmMenu.fmIndex.lerParam('Servidor', 'Conectar', '0') = '1');
+  fTransmitir.ckSrvAltIPPorta.Checked :=
+    (fmMenu.fmIndex.lerParam('Servidor', 'AltPortaIP', '1') = '1');
+
+  //**AJUSTA SCROLLBOX****************************************
+  ZeraScroll(fmMenu.fmIndex.ScrollBox1);
+  ZeraScroll(fmMenu.fmIndex.ScrollBox2);
+  ZeraScroll(fmMenu.fmIndex.ScrollBox3);
+  ZeraScroll(fmMenu.fmIndex.ScrollBox5);
+  ZeraScroll(fmMenu.fmIndex.ScrollBox6);
+  ZeraScroll(fmMenu.fmIndex.ScrollBox7);
+
+  if externo then
+  begin
+    //**SE ARQUIVO EXTERNO, ABRE ARQUIVO****************************************
+    fmMenu.fmIndex.processaArquivo(ParamStr(1), True);
+    fIniciando.Visible := False;
+  end
+  else
+  begin
+    //**BORDAS E TAMANHO DO FORM************************************************
+    fmMenu.fmIndex.carrega_opc := False;
+
+    fmMenu.fmIndex.BorderStyle := bsSizeable;
+    fmMenu.fmIndex.Width := Round(Screen.Width * 0.75);
+    fmMenu.fmIndex.Height := Round(Screen.Height * 0.85);
+    fmMenu.fmIndex.btwsMaximizedClick(Sender);
+    if fmMenu.fmIndex.lerParam('Desenvolvedor', 'Width', '') <> '' then
+      fmMenu.fmIndex.Width :=
+        StrToIntDef(fmMenu.fmIndex.lerParam('Desenvolvedor', 'Width', ''), 0);
+    if fmMenu.fmIndex.lerParam('Desenvolvedor', 'Height', '') <> '' then
+      fmMenu.fmIndex.Height :=
+        StrToIntDef(fmMenu.fmIndex.lerParam('Desenvolvedor', 'Height', ''), 0);
+
+    //**MENUS E ABAS************************************************************
+    fmMenu.fmIndex.bsAppMenu1.PageIndex := 0;
+    fmMenu.fmIndex.PaginaMenuAtiva(fmMenu.fmIndex.bsColetaneas);
+    fmMenu.fmIndex.PageControl5.ActivePageIndex := 0;
+    fmMenu.fmIndex.bsRibbon1.Visible := True;
+    fmMenu.fmIndex.ScrollBox2.Top := 0;
+
+    for i := 0 to fmMenu.fmIndex.PageControl1.PageCount - 1 do
+      fmMenu.fmIndex.PageControl1.Pages[i].TabVisible := False;
+
+    //**IMAGEM DE FUNDO*********************************************************
+    fmMenu.fmIndex.pnlImagemCapa.Color :=
+      CorDe(fmMenu.fmIndex.lerParam('Config', 'Cor Fundo',
+        ColorToString(fmMenu.fmIndex.pnlImagemCapaModel.Color)),
+        ColorToString(fmMenu.fmIndex.pnlImagemCapaModel.Color));
+    fmMenu.fmIndex.corCapaPrograma.ColorValue :=
+      fmMenu.fmIndex.pnlImagemCapa.Color;
+
+    fmMenu.fmIndex.cbAlinhamentoCapaPrograma.ItemIndex :=
+      StrToIntDef(fmMenu.fmIndex.lerParam('Config',
+        'Alinhamento Imagem Fundo', '0'), 0);
+    fmMenu.fmIndex.imgImagemCapa.Stretch :=
+      (fmMenu.fmIndex.cbAlinhamentoCapaPrograma.ItemIndex = 1);
+
+    fmMenu.fmIndex.imgCapaPrograma.Text :=
+      fmMenu.fmIndex.lerParam('Config', 'Imagem Fundo', '');
+    fmMenu.fmIndex.txtImgCapaProgramaInfo.Text :=
+      fmMenu.fmIndex.lerParam('Config', 'Imagem Fundo Info', '');
+    if Trim(fmMenu.fmIndex.imgCapaPrograma.Text) <> '' then
+    begin
+      try
+        fmMenu.fmIndex.imgImagemCapa.Picture.LoadFromFile(
+          fmMenu.fmIndex.imgCapaPrograma.Text);
+      except
+        fmMenu.fmIndex.imgImagemCapa.Picture :=
+          fmMenu.fmIndex.imgImagemCapaModel.Picture;
+      end;
+    end
+    else
+      fmMenu.fmIndex.imgImagemCapa.Picture :=
+        fmMenu.fmIndex.imgImagemCapaModel.Picture;
+
+    //**CARREGA PARAMETROS DA WEB***********************************************
+    fmMenu.fmIndex.carregaParams();
+
+    //**CARREGA TÍTULOS DO PROGRAMA
+    Application.Title := TITULO;
+    fmMenu.fmIndex.Caption := TITULO;
+    fmMenu.fmIndex.pnlTitForm.Caption := TITULO;
+
+    //**CARGA INICIAL DAS VARIÁVEIS
+    fmMenu.fmIndex.tCronoT := 0;
+
+    //**CARREGA INFORMAÇÕES DO COMPUTADOR E RELÓGIO*****************************
+    DM.tmrRelogio.Enabled := True;
+    fmMenu.fmIndex.paramtemp.Lines.Clear;
+    fmMenu.fmIndex.paramtemp.Text := fmMenu.fmIndex.GetComputerNameFunc;
+    if fmMenu.fmIndex.paramtemp.Lines.Count > 0 then
+      fmMenu.fmIndex.spNomePC.Caption :=
+        ' ' + Trim(fmMenu.fmIndex.paramtemp.Lines[0]);
+
+    //**ATUALIZA BD COM COLETANEAS ATIVAS/INATIVAS******************************
+    DM.qrALBUM_ATIV.Close;
+    DM.qrALBUM_ATIV.Open;
+    DM.qrALBUM_INATIV.Close;
+    DM.qrALBUM_INATIV.Open;
+
+    //**ATUALIZA COLETANEAS PERSONALIZADAS**************************************
+    fmMenu.fmIndex.importColetaneasPerso;
+
+    //**MOSTRA FORM*************************************************************
+    fmMenu.fmIndex.Show;
+    fmMenu.fmIndex.fadeJanela(fmMenu.fmIndex, 255);
+
+    //**CHECA VERSÃO E NOVAS VERSÕES********************************************
+    fmMenu.fmIndex.gravaParam('Config', 'VersaoExe', fmMenu.fmIndex.VersaoExe);
+    DM.tmrVersao.Enabled := True;
+
+    fmMenu.fmIndex.carrega_opc := True;
+  end;
+
+  fIniciando.Visible := False;
+
+  if DM.tmrSair.Enabled = True then
+    Exit;
+  { O original fazia aqui Timer1.Destroy; no LCL destruir o timer dentro do
+    proprio OnTimer derruba o programa. Ja esta desabilitado no inicio e o
+    form morre junto com o app. }
+end;
+
+function TfIniciando.Translate(txt: string): string;
+var
+  tra: string;
+begin
+  if Trim(LANG) = '' then
+  begin
+    Result := txt;
+    Exit;
+  end;
+
+  if (Trim(txt) <> '') then
+  begin
+    tra := vLang.Strings.Values[txt];
+    if (Trim(tra) <> '') then
+      Result := tra
+    else
+    begin
+      vLang.Strings.Values[txt] := txt;
+      Result := txt;
+      if (paramexec.Strings.Values['lang'] <> '') then
+      begin
+        if not DirectoryExists(ExtractFilePath(Application.ExeName) + 'lang' +
+          PathDelim) then
+          ForceDirectories(ExtractFilePath(Application.ExeName) + 'lang' +
+            PathDelim);
+        vLang.Strings.SaveToFile(ExtractFilePath(Application.ExeName) + 'lang' +
+          PathDelim + paramexec.Strings.Values['lang'] + '.txt');
+      end;
+    end;
+  end;
+end;
+
+procedure TfIniciando.TranslateForm(Form: TForm);
+var
+  i, j: integer;
+  pi: PPropInfo;
+  comp: TComponent;
+begin
+  Form.Caption := Translate(Form.Caption);
+  for i := Form.ComponentCount - 1 downto 0 do
+  begin
+    comp := Form.Components[i];
+    try
+      if comp is TPageControl then
+      begin
+        for j := 0 to TPageControl(comp).PageCount - 1 do
+          if Trim(TPageControl(comp).Pages[j].Caption) <> '' then
+            TPageControl(comp).Pages[j].Caption :=
+              Translate(TPageControl(comp).Pages[j].Caption);
+      end
+      else if comp is TPopupMenu then
+      begin
+        for j := 0 to TPopupMenu(comp).Items.Count - 1 do
+          TPopupMenu(comp).Items[j].Caption :=
+            Translate(TPopupMenu(comp).Items[j].Caption);
+      end
+      else if comp is TDBGrid then
+      begin
+        for j := 0 to TDBGrid(comp).Columns.Count - 1 do
+          TDBGrid(comp).Columns[j].Title.Caption :=
+            Translate(TDBGrid(comp).Columns[j].Title.Caption);
+      end
+      else if comp is TRadioGroup then
+      begin
+        for j := 0 to TRadioGroup(comp).Items.Count - 1 do
+          TRadioGroup(comp).Items[j] :=
+            Translate(TRadioGroup(comp).Items[j]);
+      end
+      else if comp is TCheckListBox then
+      begin
+        for j := 0 to TCheckListBox(comp).Items.Count - 1 do
+          TCheckListBox(comp).Items[j] :=
+            Translate(TCheckListBox(comp).Items[j]);
+      end
+      else if comp is TTabControl then
+      begin
+        for j := 0 to TTabControl(comp).Tabs.Count - 1 do
+          TTabControl(comp).Tabs[j] := Translate(TTabControl(comp).Tabs[j]);
+      end
+      else
+      begin
+        pi := GetPropInfo(comp.ClassInfo, 'Caption');
+        if (pi <> nil) and (Trim(GetStrProp(comp, pi)) <> '') then
+          SetStrProp(comp, pi, Translate(GetStrProp(comp, pi)));
+      end;
+    except
+      // componente sem a propriedade esperada: ignora (como no Delphi)
+    end;
+  end;
+end;
+
+end.

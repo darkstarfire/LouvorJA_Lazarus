@@ -1,0 +1,110 @@
+object fIniciando: TfIniciando
+  Left = 0
+  Top = 0
+  AlphaBlend = True
+  BorderStyle = bsNone
+  Caption = 'Louvor JA'
+  ClientHeight = 117
+  ClientWidth = 508
+  Color = 2955528
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  OldCreateOrder = False
+  Position = poScreenCenter
+  OnCreate = FormCreate
+  PixelsPerInch = 96
+  object Panel2: TPanel
+    Left = 0
+    Top = 0
+    Width = 508
+    Height = 117
+    Align = alClient
+    BevelOuter = bvNone
+    Color = 2955528
+    ParentBackground = False
+    TabOrder = 0
+    object Image1: TImage
+      Left = 0
+      Top = 0
+      Width = 144
+      Height = 117
+      Align = alLeft
+      Center = True
+      Proportional = True
+    end
+    object Panel1: TPanel
+      Left = 144
+      Top = 0
+      Width = 364
+      Height = 117
+      Align = alClient
+      BevelOuter = bvNone
+      Color = 2955528
+      ParentBackground = False
+      TabOrder = 0
+      object lblInfo: TLabel
+        Left = 30
+        Top = 161
+        Width = 331
+        Height = 32
+        Align = alClient
+        AutoSize = False
+        Caption = 'Inicializando programa...'
+        Color = clWhite
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWhite
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentColor = False
+        ParentFont = False
+      end
+      object ImagePT: TImage
+        Left = 3
+        Top = 85
+        Width = 358
+        Height = 70
+        Align = alTop
+        Center = True
+        Proportional = True
+      end
+      object ImageES: TImage
+        Left = 3
+        Top = 6
+        Width = 358
+        Height = 70
+        Align = alTop
+        Center = True
+        Proportional = True
+        Visible = False
+      end
+    end
+  end
+  object vLang: TValueListEditor
+    Left = 448
+    Top = 13
+    Width = 33
+    Height = 58
+    TabOrder = 1
+    Visible = False
+  end
+  object paramexec: TValueListEditor
+    Left = 416
+    Top = 59
+    Width = 65
+    Height = 34
+    Strings.Strings = (
+      '')
+    TabOrder = 2
+    Visible = False
+  end
+  object Timer1: TTimer
+    Interval = 1
+    OnTimer = Timer1Timer
+    Left = 313
+    Top = 40
+  end
+end

@@ -11,8 +11,9 @@ unit fmStubs;
     fIniciando.AppCreateForm(TfXxx, fXxx); os construtores criam os
     controles que o codigo do fmMenu toca, para o form nao estourar com
     nil quando uma janela stub e aberta.
-  - TfIniciando: LANG/Translate/paramexec + AppCreateForm (que no stub
-    usa CreateNew: nao ha .lfm por tras).
+  - TfIniciando ja foi portada (unit real fmIniciando): o arranque cria o
+    fmIndex de verdade e so usa os stubs de forms nao portados (fAtualiza,
+    fNovaVersao, ...).
 
   Substituir pelas units reais conforme o port avancar.
 }
@@ -130,17 +131,6 @@ type
     procedure btplPauseClick(Sender: TObject);
     procedure btplPlayClick(Sender: TObject);
     procedure lit_modItem_textoClick(Sender: TObject);
-  end;
-
-  // Splash/arranque: AppCreateForm e o truque do Delphi para criar forms
-  // depois do splash; aqui vira CreateForm generico sem resource LFM.
-  TfIniciando = class(TForm)
-  public
-    LANG: string;
-    paramexec: TValueListEditor;
-    constructor CreateNew(AOwner: TComponent); reintroduce;
-    function Translate(const texto: string): string;
-    procedure AppCreateForm(InstanceClass: TComponentClass; var Reference);
   end;
 
   TfMusica = class(TForm)
@@ -430,7 +420,6 @@ type
 
 var
   fmIndex: TfmIndexStub;
-  fIniciando: TfIniciando;
   fMusica: TfMusica;
   fVideoOn: TfVideoOn;
   fMusicaOperador: TfMusicaOperador;
@@ -826,40 +815,6 @@ end;
 
 procedure TfmIndexStub.lit_modItem_textoClick(Sender: TObject);
 begin
-end;
-
-// ---------------------------------------------------------------------------
-// fIniciando
-// ---------------------------------------------------------------------------
-
-constructor TfIniciando.CreateNew(AOwner: TComponent);
-begin
-  inherited CreateNew(AOwner, 0);
-  LANG := 'PT';
-  paramexec := TValueListEditor.Create(Self);
-  paramexec.Parent := Self;
-end;
-
-function TfIniciando.Translate(const texto: string): string;
-begin
-  { Sem recurso de traducao no stub: identidade }
-  Result := texto;
-end;
-
-procedure TfIniciando.AppCreateForm(InstanceClass: TComponentClass;
-  var Reference);
-var
-  p: TObjPtr;
-  inst: TComponent;
-begin
-  // Form stub nao tem .lfm: CreateNew evita a busca de resource LFM.
-  // 'var Reference' e sem tipo (igual ao CreateForm do Delphi): o endereco
-  // da variavel do chamador e usado para testar/atribuir via ponteiro.
-  p := TObjPtr(@Reference);
-  if p^ <> nil then
-    Exit;
-  inst := TComponent(TCustomFormClass(InstanceClass).CreateNew(Application));
-  p^ := inst;
 end;
 
 // ---------------------------------------------------------------------------
@@ -1270,10 +1225,8 @@ end;
 
 initialization
   fmIndex := TfmIndexStub.CreateNew(nil);
-  fIniciando := TfIniciando.CreateNew(nil);
 
 finalization
   FreeAndNil(fmIndex);
-  FreeAndNil(fIniciando);
 
 end.

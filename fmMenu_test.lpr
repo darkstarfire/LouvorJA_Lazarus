@@ -8,21 +8,35 @@ uses
   ExtCtrls,
   SysUtils,
   qt6,
+  uInstanciaUnica,
   fmStubs,
   dmComponentes,
   fmTransmitir,
-  fmMenu;
+  fmMenu,
+  fmIniciando;
 
 type
   TAutoExit = class
     procedure OnTimer(Sender: TObject);
+    procedure OnException(Sender: TObject; E: Exception);
   end;
 
 procedure TAutoExit.OnTimer(Sender: TObject);
 begin
   if Sender is TTimer then
     TTimer(Sender).Enabled := False;
-  fmMenu.fmIndex.Close;
+  // O arranque real esconde o fIniciando e mostra o fmIndex; fechar o
+  // fmIndex nao encerra o app (o MainForm continua sendo o fIniciando),
+  // entao o teste termina o loop direto.
+  Application.Terminate;
+end;
+
+procedure TAutoExit.OnException(Sender: TObject; E: Exception);
+begin
+  // Excecoes fora do try/except principal (ex.: dentro do OnTimer do
+  // arranque) viram dialogo no Qt6 e travam o teste.
+  WriteLn(StdErr, 'UNHANDLED: ', E.ClassName, ': ', E.Message);
+  ExitCode := 1;
 end;
 
 var
@@ -33,37 +47,35 @@ begin
   try
   RequireDerivedFormResource := True;
   Application.Initialize;
-  // DM precisa existir antes da criacao do form: o .lfm referencia DM.*
-  // durante o streaming (Connection = DM.ADO, DataSource = DM.dsX).
-  DM := TDM.Create(nil);
-  // fmIndex do stub (criado na initialization com os dirs do ambiente);
-  // o qualificado evita ambiguidade com o fmIndex do fmMenu.
-  DM.ADO.DatabaseName := fmStubs.fmIndex.dir_dados + 'louvorja.db';
-  // Variavel global da unit fmMenu e preenchida pelo CreateForm.
-  Application.CreateForm(TfmIndex, fmMenu.fmIndex);
-  // Teste: o fIniciando (ainda nao portado) faz configuracao inicial e o
-  // fade-in do form; aqui apenas deixamos a janela visivel para inspecao.
-  fmMenu.fmIndex.AlphaBlendValue := 255;
-  fmMenu.fmIndex.bsRibbon1.Visible := True;
-  fmMenu.fmIndex.Show;
-  // Teste: encerra sozinho apos 4s.
-  if GetEnvironmentVariable('LOUVORJA_AUTOEXIT') <> '' then
-  begin
-    AutoExit := TAutoExit.Create;
-    AutoExitTimer := TTimer.Create(nil);
-    AutoExitTimer.Interval := 4000;
-    AutoExitTimer.OnTimer := @AutoExit.OnTimer;
-    AutoExitTimer.Enabled := True;
+  AutoExit := TAutoExit.Create;
+  Application.OnException := @AutoExit.OnException;
+  // Mesma ordem do LouvorJA.dpr (DM, arranque e o resto criado pelo proprio
+  // fIniciando). O TfPlayer do .dpr e stub no port: o fmMenu o cria sob
+  // demanda via fIniciando.AppCreateForm.
+  if IniciaInstanciaUnica then
+  try
+    Application.CreateForm(TDM, DM);
+    Application.CreateForm(TfIniciando, fIniciando);
+    // Teste: encerra sozinho apos 4s.
+    if GetEnvironmentVariable('LOUVORJA_AUTOEXIT') <> '' then
+    begin
+      AutoExitTimer := TTimer.Create(nil);
+      AutoExitTimer.Interval := 4000;
+      AutoExitTimer.OnTimer := @AutoExit.OnTimer;
+      AutoExitTimer.Enabled := True;
+    end;
+    Application.Run;
+    WriteLn('after run, ExitCode=', ExitCode);
+    if GetEnvironmentVariable('LOUVORJA_FREEAPP') <> '' then
+    begin
+      Application.Free;
+      Application := nil;
+    end;
+    if GetEnvironmentVariable('LOUVORJA_DESTROYQAPP') <> '' then
+      QApplication_Destroy(QApplicationH(QCoreApplication_instance()));
+  finally
+    LiberaInstanciaUnica;
   end;
-  Application.Run;
-  WriteLn('after run, ExitCode=', ExitCode);
-  if GetEnvironmentVariable('LOUVORJA_FREEAPP') <> '' then
-  begin
-    Application.Free;
-    Application := nil;
-  end;
-  if GetEnvironmentVariable('LOUVORJA_DESTROYQAPP') <> '' then
-    QApplication_Destroy(QApplicationH(QCoreApplication_instance()));
   except
     on E: Exception do
     begin
