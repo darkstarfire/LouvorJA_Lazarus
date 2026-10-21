@@ -1,0 +1,1276 @@
+object DM: TDM
+  OldCreateOrder = False
+  OnCreate = DataModuleCreate
+  Height = 480
+  Width = 640
+  object trDados: TSQLTransaction
+    Active = False
+    Database = ADO
+    left = 320
+    top = 184
+  end
+  object tmrSortearNM: TTimer
+    Enabled = False
+    Interval = 1
+    Left = 712
+    Top = 424
+  end
+  object tmrSair: TTimer
+    Enabled = False
+    Interval = 1
+    OnTimer = tmrSairTimer
+    Left = 568
+    Top = 424
+  end
+  object tmrRelogio: TTimer
+    Enabled = False
+    Left = 520
+    Top = 424
+  end
+  object tmrVersao: TTimer
+    Enabled = False
+    Left = 472
+    Top = 424
+  end
+  object tmrSortear: TTimer
+    Enabled = False
+    Interval = 1
+    Left = 424
+    Top = 424
+  end
+  object tmrSorteio: TTimer
+    Enabled = False
+    Interval = 1
+    Left = 376
+    Top = 424
+  end
+  object tmrCrono: TTimer
+    Enabled = False
+    Interval = 1
+    Left = 88
+    Top = 472
+  end
+  object tmrMediaPlayer: TTimer
+    Enabled = False
+    Left = 40
+    Top = 472
+  end
+  object qrALBUNS: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM LISTA_COLETANEAS'
+      'WHERE '
+      'TIPO = :TIPO')
+  end
+  object qrMUSICA: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT NOME,ALBUM,URL,URL_INSTRUMENTAL FROM MUSICAS'
+      'WHERE ID = :ID')
+  end
+  object qrSEL_MUSICAS_IDMUS: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+        'SELECT ALBUM.URL AS URL_ALBUM,ALBUM.IMAGEM,MUSICA.* FROM MUSICA,' +
+        'ALBUM'
+      'WHERE MUSICA.ID = :ID    '
+      '      AND MUSICA.ALBUM = ALBUM.ID'
+      'ORDER BY MUSICA.FAIXA,MUSICA.NOME')
+  end
+  object qrONL_CANAIS: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM ONL_CANAIS'
+      'ORDER BY NOME')
+  end
+  object ADOQuery: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+  end
+  object qrLETRA_MUSICA: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM MUSICAS_LETRA'
+      'WHERE MUSICA = :MUSICA_ID'
+      'ORDER BY ORDEM')
+  end
+  object qrONL_PLAYLISTS_TUDO: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM ONL_PLAYLISTS'
+      'ORDER BY NOME')
+  end
+  object qrONL_VIDEOS_TUDO: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM ONL_VIDEOS'
+      'ORDER BY POSICAO,NOME')
+  end
+  object qrHINOS_LITURGIA: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    Filtered = True
+    SQL.Strings = (
+      'SELECT'
+      '    ID,'
+      '    NOME AS NOME_RES,'
+      '    NOME_COM AS NOME,'
+      '    FAIXA,'
+      '    ALBUM'
+      'FROM HINARIO_ADVENTISTA'
+      'WHERE FAIXA = :FAIXA')
+  end
+  object qrHINO_NUMERO: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT FAIXA FROM HINARIO_ADVENTISTA'
+      'WHERE ID = :ID')
+  end
+  object qrSEL_COLETANEAS_ID: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM ALBUM WHERE ID = :ID')
+  end
+  object qrVERSAO: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT VERSAO_BD FROM VERSAO ORDER BY ID DESC LIMIT 1')
+  end
+  object qrMUSICAS_INFANTIS: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT DISTINCT * FROM MUSICAS_INFANTIS')
+  end
+  object qrSLIDE_MUSICA_ALBUM: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT'
+      '  A.ID_ALBUM,'
+      '  A.FAIXA,'
+      '  A.FAIXA||" - "||M.NOME AS NOME_FAIXA,'
+      '  M.*'
+      'FROM'
+      '  MUSICAS M'
+      'LEFT JOIN'
+      '  ALBUM_MUSICAS A ON A.ID_MUSICA = M.ID'
+      'WHERE'
+      '  ID_ALBUM = :ID_ALBUM'
+      'ORDER BY A.FAIXA,M.NOME')
+  end
+  object qrONL_PLAYLISTS: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM ONL_PLAYLISTS'
+      'WHERE CANAL_ID=:CANAL_ID'
+      'ORDER BY NOME')
+  end
+  object qrBIBLIA_LIVROS: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM LIVRO ORDER BY ID')
+  end
+  object qrHINOS: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    Filtered = True
+    SQL.Strings = (
+      'SELECT * FROM HINARIO_ADVENTISTA'
+      'WHERE '
+      '    (CAST(:VALOR AS INTEGER) > 0 AND FAIXA = :VALOR) '
+      '    OR '
+        '    (CAST(:VALOR AS INTEGER) <= 0 AND NOME_SEMAC LIKE '#39'%'#39' || :VA' +
+        'LOR || '#39'%'#39')')
+  end
+  object qrBIBLIA_VERSAO: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT '
+      '    SIGLA,'
+      '    VERSAO,'
+      '    VERSAO || '#39' ('#39' || SIGLA || '#39')'#39' AS VERSAO_DESC'
+      'FROM VERSAO_BIBLICA'
+      'ORDER BY VERSAO;')
+  end
+  object qrDOXOLOGIA_CATE: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM DOXOLOGIA_ALBUNS')
+  end
+  object qrLETRA: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    Filtered = True
+    SQL.Strings = (
+      'SELECT ID,MUSICA,LETRA,LETRA_AUX FROM MUSICAS_LETRA'
+      'WHERE MUSICA = :MUSICA'
+      'ORDER BY ORDEM')
+  end
+  object qrBUSCA_MAX_CAPITULOS: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT ID,CAPITULOS FROM LIVRO'
+      'WHERE LIVRO = :LIVRO')
+  end
+  object qrSLIDE_MUSICA_GRAVA: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'UPDATE MUSICAS_LETRA'
+      'SET'
+      '  TEMPO = :TEMPO'
+      'WHERE ID = :MUSICA_ID')
+  end
+  object qrONL_VIDEOS: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM ONL_VIDEOS'
+      'WHERE PLAYLIST_ID=:PLAYLIST_ID'
+      'ORDER BY POSICAO,NOME')
+  end
+  object qrBUSCA_MAX_VERSOS: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT MAX(VERSICULO) AS MAX_VERSICULO'
+      'FROM BIBLIA'
+      'WHERE BIBLIA.LIVRO=:LIVRO AND BIBLIA.CAPITULO=:CAPITULO')
+  end
+  object qrBUSCA: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    Filtered = True
+    SQL.Strings = (
+        'SELECT '#39#39' AS ICONE1,'#39#39' AS ICONE2,'#39#39' AS ICONE3, LISTA_MUSICAS_TOD' +
+        'AS.*'
+      'FROM LISTA_MUSICAS_TODAS'
+      'WHERE  1=1'
+      '    AND '#39','#39' || :TIPO || '#39','#39' LIKE '#39'%,'#39' || TIPO || '#39',%'#39
+      ''
+      '    AND ('
+        '        (:OPC_NOME = '#39'S'#39' AND NOME_SEMAC LIKE '#39'%'#39' || :VALOR || '#39'%' +
+        #39' )'
+      '        OR'
+        '        (:OPC_LETRA = '#39'S'#39' AND LETRA_SEMAC LIKE '#39'%'#39' || :VALOR || ' +
+        #39'%'#39' )'
+      '        OR'
+        '        (:OPC_ALBUM = '#39'S'#39' AND NOME_ALBUM_COM_SEMAC LIKE '#39'%'#39' || :' +
+        'VALOR || '#39'%'#39' )'
+      '    )'
+      ''
+      '    AND NOME LIKE :INICIAL || '#39'%'#39
+      ''
+      'ORDER BY NOME')
+  end
+  object qrMUSICAS: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT DISTINCT'
+      '  A.ID_ALBUM AS ID_ALBUM,'
+      '  A.FAIXA AS FAIXA,'
+      '  A.FAIXA || '#39' - '#39' || M.NOME AS NOME_FAIXA,'
+      '  M.ID AS ID,'
+      '  M.ALBUM AS ALBUM,'
+      '  M.NOME AS NOME,'
+      '  M.IMAGEM AS IMAGEM,'
+      '  M.URL AS URL,'
+      '  M.URL_INSTRUMENTAL AS URL_INSTRUMENTAL,'
+      '  M.IDIOMA AS IDIOMA,'
+      '  M.TAMANHO_LETRA AS TAMANHO_LETRA,'
+      '  M.COR_LETRA AS COR_LETRA,'
+      '  M.FUNDO_LETRA AS FUNDO_LETRA,'
+      '  M.TAMANHO_IMAGEM AS TAMANHO_IMAGEM,'
+      '  M.TAMANHO_ARQUIVO AS TAMANHO_ARQUIVO,'
+      '  M.TAMANHO_ARQUIVO_PB AS TAMANHO_ARQUIVO_PB,'
+      '  M.LETRA AS LETRA'
+      'FROM'
+      '  MUSICAS M'
+      'LEFT JOIN'
+      '  ALBUM_MUSICAS A ON A.ID_MUSICA = M.ID'
+      'WHERE'
+      '  ID_ALBUM = :ID_ALBUM'
+      'ORDER BY A.FAIXA, M.NOME;')
+  end
+  object qrSLIDE_MUSICA_TEMPOS: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+        'SELECT MUSICAS_SLIDE.TEMPO,MUSICAS_SLIDE.TEMPO_PB,MUSICAS_SLIDE.' +
+        'IMAGEM FROM MUSICAS_SLIDE'
+      'WHERE MUSICA_ID = :MUSICA_ID'
+      'ORDER BY ORDEM')
+  end
+  object qrSLIDE_MUSICA: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT MUSICAS_SLIDE.* FROM MUSICAS_SLIDE'
+      'WHERE MUSICA_ID = :MUSICA_ID'
+      'ORDER BY ORDEM')
+  end
+  object ADO: TSQLite3Connection
+    Connected = False
+    LoginPrompt = False
+    KeepConnection = True
+    Transaction = trDados
+    DatabaseName = 'D:\OneDrive\Documentos\Delphi\Sistemas\LouvorJA\Softwar'
+    left = 376
+    top = 184
+  end
+  object cdsVideosOnPerso: TBufDataset
+    FieldDefs = <
+      item
+        Name = 'ID'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'NOME'
+        DataType = ftString
+        Size = 200
+      end
+      item
+        Name = 'URL'
+        DataType = ftString
+        Size = 200
+      end
+      item
+        Name = 'VIDEOID'
+        DataType = ftString
+        Size = 100
+      end>
+    AfterPost = ClientDataSetSaveToFile
+    AfterDelete = ClientDataSetSaveToFile
+    Left = 88
+    Top = 88
+    object StringField3: TStringField
+      FieldName = 'ID'
+    end
+    object StringField5: TStringField
+      FieldName = 'NOME'
+      Size = 200
+    end
+    object StringField7: TStringField
+      FieldName = 'URL'
+      Size = 200
+    end
+    object cdsVideosOnPersoVIDEOID: TStringField
+      FieldName = 'VIDEOID'
+      Size = 100
+    end
+  end
+  object cdsFavoritos: TBufDataset
+    FieldDefs = <>
+    AfterPost = ClientDataSetSaveToFile
+    AfterDelete = ClientDataSetSaveToFile
+    Left = 136
+    Top = 88
+    object StringField6: TStringField
+      FieldName = 'ID'
+    end
+    object cdsFavoritosNOME: TStringField
+      FieldName = 'NOME'
+      Size = 100
+    end
+    object cdsFavoritosNOME_ABA: TStringField
+      FieldName = 'NOME_ABA'
+      Size = 100
+    end
+    object cdsFavoritosIMAGEM: TIntegerField
+      FieldName = 'IMAGEM'
+    end
+    object cdsFavoritosORDEM: TIntegerField
+      FieldName = 'ORDEM'
+    end
+  end
+  object cdsSLIDE_MUSICA2: TBufDataset
+    FieldDefs = <
+      item
+        Name = 'LOCAL'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'TIPO'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'MUSICA_ID'
+        DataType = ftInteger
+      end
+      item
+        Name = 'LETRA_ID'
+        DataType = ftInteger
+      end
+      item
+        Name = 'URL_MUSICA'
+        DataType = ftMemo
+      end
+      item
+        Name = 'LETRA'
+        DataType = ftString
+        Size = 500
+      end
+      item
+        Name = 'LETRA_UCASE'
+        DataType = ftString
+        Size = 500
+      end
+      item
+        Name = 'ORDEM'
+        DataType = ftInteger
+      end
+      item
+        Name = 'IMAGEM'
+        DataType = ftMemo
+      end
+      item
+        Name = 'IMAGEM_POSICAO'
+        DataType = ftInteger
+      end
+      item
+        Name = 'COR_FUNDO'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'TEMPO'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'FUNDO_LETRA'
+        DataType = ftBoolean
+      end
+      item
+        Name = 'TAMANHO_LETRA'
+        DataType = ftInteger
+      end
+      item
+        Name = 'COR_LETRA'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'LETRA_AUX'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'TAMANHO_LETRA_AUX'
+        DataType = ftInteger
+      end
+      item
+        Name = 'COR_LETRA_AUX'
+        DataType = ftString
+        Size = 20
+      end>
+    IndexFieldNames = 'ORDEM'
+    Left = 184
+    Top = 88
+  end
+  object cdsItensAgendadosClone: TBufDataset
+    FieldDefs = <
+      item
+        Name = 'ID'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'CATEGORIA'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'DATA'
+        DataType = ftDate
+      end
+      item
+        Name = 'NOME'
+        DataType = ftString
+        Size = 200
+      end
+      item
+        Name = 'ARQUIVO'
+        DataType = ftMemo
+      end
+      item
+        Name = 'ARQUIVO_INFO'
+        DataType = ftString
+        Size = 20
+      end>
+    Left = 40
+    Top = 88
+  end
+  object cdsSLIDE_MUSICA: TBufDataset
+    FieldDefs = <
+      item
+        Name = 'LOCAL'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'TIPO'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'MUSICA_ID'
+        DataType = ftInteger
+      end
+      item
+        Name = 'LETRA_ID'
+        DataType = ftInteger
+      end
+      item
+        Name = 'URL_MUSICA'
+        DataType = ftMemo
+      end
+      item
+        Name = 'LETRA'
+        DataType = ftString
+        Size = 500
+      end
+      item
+        Name = 'LETRA_UCASE'
+        DataType = ftString
+        Size = 500
+      end
+      item
+        Name = 'ORDEM'
+        DataType = ftInteger
+      end
+      item
+        Name = 'IMAGEM'
+        DataType = ftMemo
+      end
+      item
+        Name = 'IMAGEM_POSICAO'
+        DataType = ftInteger
+      end
+      item
+        Name = 'COR_FUNDO'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'TEMPO'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'FUNDO_LETRA'
+        DataType = ftBoolean
+      end
+      item
+        Name = 'TAMANHO_LETRA'
+        DataType = ftInteger
+      end
+      item
+        Name = 'COR_LETRA'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'LETRA_AUX'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'TAMANHO_LETRA_AUX'
+        DataType = ftInteger
+      end
+      item
+        Name = 'COR_LETRA_AUX'
+        DataType = ftString
+        Size = 20
+      end>
+    Left = 712
+    Top = 40
+  end
+  object cdsItensAgendados: TBufDataset
+    FieldDefs = <
+      item
+        Name = 'ID'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'CATEGORIA'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'DATA'
+        DataType = ftDate
+      end
+      item
+        Name = 'NOME'
+        DataType = ftString
+        Size = 200
+      end
+      item
+        Name = 'ARQUIVO'
+        DataType = ftMemo
+      end
+      item
+        Name = 'ARQUIVO_INFO'
+        DataType = ftString
+        Size = 20
+      end>
+    AfterPost = ClientDataSetSaveToFile
+    AfterDelete = ClientDataSetSaveToFile
+    Left = 664
+    Top = 40
+  end
+  object cdsCategoriasItensAgendados: TBufDataset
+    FieldDefs = <
+      item
+        Name = 'ID'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'NOME'
+        DataType = ftString
+        Size = 250
+      end>
+    AfterPost = ClientDataSetSaveToFile
+    AfterDelete = ClientDataSetSaveToFile
+    Left = 424
+    Top = 88
+  end
+  object cdsCOLETANEAS_PERSO: TBufDataset
+    FieldDefs = <>
+    AfterPost = ClientDataSetSaveToFile
+    AfterDelete = ClientDataSetSaveToFile
+    Left = 328
+    Top = 88
+    object cdsCOLETANEAS_PERSOID: TStringField
+      FieldName = 'ID'
+    end
+    object cdsCOLETANEAS_PERSONOME: TStringField
+      FieldName = 'NOME'
+      Size = 200
+    end
+    object cdsCOLETANEAS_PERSOURL_INFO: TStringField
+      FieldName = 'URL_INFO'
+      Size = 1
+    end
+    object cdsCOLETANEAS_PERSOURL: TStringField
+      FieldName = 'URL'
+      Size = 200
+    end
+    object cdsCOLETANEAS_PERSOIMAGEM_INFO: TStringField
+      FieldName = 'IMAGEM_INFO'
+      Size = 1
+    end
+    object cdsCOLETANEAS_PERSOIMAGEM: TStringField
+      FieldName = 'IMAGEM'
+      Size = 200
+    end
+  end
+  object dsLETRA_MUSICA: TDataSource
+    DataSet = qrLETRA_MUSICA
+    Left = 232
+    Top = 184
+  end
+  object dsFavoritos: TDataSource
+    DataSet = cdsFavoritos
+    Left = 280
+    Top = 184
+  end
+  object dsMUSICAS: TDataSource
+    DataSet = qrMUSICAS
+    Left = 328
+    Top = 184
+  end
+  object dsSLIDE_MUSICA: TDataSource
+    DataSet = cdsSLIDE_MUSICA
+    Left = 136
+    Top = 184
+  end
+  object dsBIBLIA_LIVROS: TDataSource
+    DataSet = qrBIBLIA_LIVROS
+    Left = 88
+    Top = 136
+  end
+  object dsVideosOnPerso: TDataSource
+    DataSet = cdsVideosOnPerso
+    Left = 40
+    Top = 136
+  end
+  object dsMUSICAS_INFANTIS: TDataSource
+    DataSet = qrMUSICAS_INFANTIS
+    Left = 712
+    Top = 88
+  end
+  object dsItensAgendados: TDataSource
+    DataSet = cdsItensAgendados
+    Left = 664
+    Top = 88
+  end
+  object dsItensAgendadosClone: TDataSource
+    DataSet = cdsItensAgendadosClone
+    Left = 520
+    Top = 88
+  end
+  object dsBIBLIA_VERSAO: TDataSource
+    DataSet = qrBIBLIA_VERSAO
+    Left = 568
+    Top = 88
+  end
+  object dsCOLETANEAS_PERSO: TDataSource
+    DataSet = cdsCOLETANEAS_PERSO
+    Left = 616
+    Top = 88
+  end
+  object dsSLIDE_MUSICA2: TDataSource
+    DataSet = cdsSLIDE_MUSICA2
+    Left = 616
+    Top = 136
+  end
+  object dsHINOS: TDataSource
+    DataSet = qrHINOS
+    Left = 568
+    Top = 136
+  end
+  object dsHINOS_LITURGIA: TDataSource
+    DataSet = qrHINOS_LITURGIA
+    Left = 520
+    Top = 136
+  end
+  object dsBUSCA: TDataSource
+    DataSet = qrBUSCA
+    Left = 664
+    Top = 136
+  end
+  object dsCategoriasItensAgendados: TDataSource
+    DataSet = cdsCategoriasItensAgendados
+    Left = 88
+    Top = 184
+  end
+  object dsBD: TDataSource
+    DataSet = qrBD
+    Left = 40
+    Top = 184
+  end
+  object qrARQUIVOS_HELP_DELETE: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'DELETE FROM ARQUIVOS_HELP;')
+  end
+  object qrARQUIVOS_HELP: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+        'INSERT INTO ARQUIVOS_HELP (ID,ARQUIVO,URL) VALUES (:ID,:ARQUIVO,' +
+        ':URL)')
+  end
+  object qrBD: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+  end
+  object tmrBusca: TTimer
+    Enabled = False
+    OnTimer = tmrBuscaTimer
+    Left = 664
+    Top = 424
+  end
+  object qrBIBLIA_CAPITULOS: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT DISTINCT CAPITULO FROM BIBLIA'
+      'WHERE LIVRO = :LIVRO'
+      '      AND VERSAO = :VERSAO'
+      'ORDER BY CAPITULO')
+  end
+  object dsBIBLIA_CAPITULOS: TDataSource
+    DataSet = qrBIBLIA_CAPITULOS
+    Left = 328
+    Top = 136
+  end
+  object qrBIBLIA_VERSICULOS: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      '/***QUERY VIA PROGRAMA'#199#195'O***/')
+  end
+  object dsBIBLIA_VERSICULOS: TDataSource
+    DataSet = qrBIBLIA_VERSICULOS
+    Left = 376
+    Top = 136
+  end
+  object cdsBIBLIA_HISTORICO: TBufDataset
+    FieldDefs = <>
+    Left = 232
+    Top = 88
+    object cdsBIBLIA_HISTORICOID: TStringField
+      FieldName = 'ID'
+    end
+    object cdsBIBLIA_HISTORICOVERSAO: TStringField
+      FieldName = 'VERSAO'
+      Size = 200
+    end
+    object cdsBIBLIA_HISTORICOLIVRO: TIntegerField
+      FieldName = 'LIVRO'
+    end
+    object cdsBIBLIA_HISTORICOCAPITULO: TIntegerField
+      FieldName = 'CAPITULO'
+    end
+    object cdsBIBLIA_HISTORICOPASSAGEM: TStringField
+      FieldName = 'PASSAGEM'
+      Size = 1000
+    end
+    object cdsBIBLIA_HISTORICOVERSICULO: TStringField
+      FieldName = 'VERSICULO'
+    end
+    object cdsBIBLIA_HISTORICODATAHORA: TDateTimeField
+      FieldName = 'DATAHORA'
+    end
+    object cdsBIBLIA_HISTORICODESC_PASSAGEM: TStringField
+      FieldName = 'DESC_PASSAGEM'
+      Size = 300
+    end
+    object cdsBIBLIA_HISTORICOBRANCO: TStringField
+      FieldName = 'BRANCO'
+    end
+  end
+  object dsBIBLIA_HISTORICO: TDataSource
+    DataSet = cdsBIBLIA_HISTORICO
+    Left = 280
+    Top = 136
+  end
+  object qrBIBLIA_BUS_LIVROS: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT ID,ID_SECAO,TESTAMENTO,LIVRO FROM LIVRO ORDER BY ID')
+  end
+  object dsBIBLIA_BUSCA: TDataSource
+    DataSet = qrBIBLIA_BUSCA
+    Left = 136
+    Top = 136
+  end
+  object qrBIBLIA_BUSCA: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      '/***QUERY VIA PROGRAMA'#199#195'O***/')
+  end
+  object qrBIBLIA_VERSAO_2: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+        'SELECT SIGLA, VERSAO, SIGLA || '#39' ('#39' || VERSAO || '#39')'#39' AS VERSAO_D' +
+        'ESC'
+      'FROM VERSAO_BIBLICA'
+      'ORDER BY VERSAO')
+  end
+  object dsBIBLIA_VERSAO_2: TDataSource
+    DataSet = qrBIBLIA_VERSAO_2
+    Left = 472
+    Top = 136
+  end
+  object qrALBUM_ATIV: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM ALBUM'
+      'WHERE'
+      'PERMITE_DESATIVAR = '#39'S'#39' AND'
+      'ID NOT IN (SELECT ID FROM _ALBUM_IGNORAR)'
+      'ORDER BY NOME')
+  end
+  object dsALBUM_ATIV: TDataSource
+    DataSet = qrALBUM_ATIV
+    Left = 712
+    Top = 136
+  end
+  object qrDEL_ALBUM_IGNORAR: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'DELETE FROM _ALBUM_IGNORAR')
+  end
+  object qrADD_ALBUM_IGNORAR: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      '/***QUERY VIA PROGRAMA'#199#195'O***/')
+  end
+  object qrALBUM_INATIV: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM ALBUM'
+      'WHERE'
+      'PERMITE_DESATIVAR = '#39'S'#39' AND'
+      'ID IN (SELECT ID FROM _ALBUM_IGNORAR)'
+      'ORDER BY NOME')
+  end
+  object dsALBUM_INATIV: TDataSource
+    DataSet = qrALBUM_INATIV
+    Left = 424
+    Top = 136
+  end
+  object qrARQUIVOS_SISTEMA: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM ARQUIVOS_SISTEMA ORDER BY ARQUIVO')
+  end
+  object qrGRAVA_TAMANHO_ARQUIVO: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      '/**QUERY VIA SISTEMA**/')
+  end
+  object qrINSERE_LETRA_MUSICA: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'INSERT INTO MUSICAS_LETRA (MUSICA,LETRA,TEMPO,ORDEM,IMAGEM)'
+      'VALUES(:MUSICA,:LETRA,:TEMPO,:ORDEM,:IMAGEM)')
+  end
+  object cdsArquivos: TBufDataset
+    FieldDefs = <
+      item
+        Name = 'FAIXA'
+        DataType = ftInteger
+      end
+      item
+        Name = 'NOME'
+        DataType = ftString
+        Size = 250
+      end
+      item
+        Name = 'DIR'
+        DataType = ftMemo
+      end
+      item
+        Name = 'DIR_PB'
+        DataType = ftMemo
+      end
+      item
+        Name = 'TEM_AUDIO'
+        DataType = ftBoolean
+      end
+      item
+        Name = 'TEM_AUDIO_PB'
+        DataType = ftBoolean
+      end
+      item
+        Name = 'EH_SLIDE'
+        DataType = ftBoolean
+      end>
+    Left = 376
+    Top = 88
+  end
+  object dsArquivos: TDataSource
+    DataSet = cdsArquivos
+    Left = 184
+    Top = 136
+  end
+  object tmrPlayer: TTimer
+    Enabled = False
+    Interval = 1
+    Left = 616
+    Top = 424
+  end
+  object qrALTERA_LETRA_MUSICA: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'UPDATE MUSICAS_LETRA SET'
+      '  LETRA=:LETRA,'
+      '  TEMPO=:TEMPO'
+      'WHERE'
+      '  ID=:ID AND'
+      '  MUSICA=:MUSICA')
+  end
+  object qrSELECT_LETRA_MUSICA: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM MUSICAS_LETRA'
+      'WHERE'
+      '  MUSICA=:MUSICA AND'
+      '  EXIBE_SLIDE=TRUE'
+      'ORDER BY ORDEM')
+  end
+  object qrINSERE_MUSICA: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'INSERT INTO MUSICAS (NOME,IMAGEM)'
+      'VALUES(:NOME,:IMAGEM)')
+  end
+  object qrSELECT_MAX_MUSICA: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT MAX(ID) AS MAX_ID FROM MUSICAS')
+  end
+  object qrINSERE_MUSICA_ALBUM: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'INSERT INTO ALBUM_MUSICAS (ID_ALBUM,ID_MUSICA,FAIXA)'
+      'VALUES(:ID_ALBUM,:ID_MUSICA,:FAIXA)')
+  end
+  object qrHINOSN: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    Filtered = True
+    SQL.Strings = (
+      'SELECT * FROM HINARIO_ADVENTISTA_1996'
+      'WHERE '
+      '    (CAST(:VALOR AS INTEGER) > 0 AND FAIXA = :VALOR) '
+      '    OR '
+        '    (CAST(:VALOR AS INTEGER) <= 0 AND NOME_SEMAC LIKE '#39'%'#39' || :VA' +
+        'LOR || '#39'%'#39')')
+  end
+  object dsHINOSN: TDataSource
+    DataSet = qrHINOSN
+    Left = 232
+    Top = 136
+  end
+  object qrMUSICA_ATUALIZAR: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM MUSICAS'
+      'WHERE `_AJUSTADO` < 1')
+  end
+  object qrALBUM_IGNORAR: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM _ALBUM_IGNORAR'
+      'WHERE ID = :ID')
+  end
+  object cdsCOLETANEAS_PERSO_IMP: TBufDataset
+    FieldDefs = <>
+    AfterPost = ClientDataSetSaveToFile
+    AfterDelete = ClientDataSetSaveToFile
+    Left = 280
+    Top = 88
+    object StringField1: TStringField
+      FieldName = 'ID'
+    end
+    object StringField2: TStringField
+      FieldName = 'NOME'
+      Size = 200
+    end
+    object StringField4: TStringField
+      FieldName = 'URL_INFO'
+      Size = 1
+    end
+    object StringField8: TStringField
+      FieldName = 'URL'
+      Size = 200
+    end
+    object StringField9: TStringField
+      FieldName = 'IMAGEM_INFO'
+      Size = 1
+    end
+    object StringField10: TStringField
+      FieldName = 'IMAGEM'
+      Size = 200
+    end
+  end
+  object qrDEL_COLETANEAS_PERSO: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'DELETE FROM _COLETANEAS_PERSONALIZADAS')
+  end
+  object qrADD_COLETANEAS_PERSO: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    SQL.Strings = (
+      'INSERT INTO _COLETANEAS_PERSONALIZADAS (ID,NOME,URL)'
+      'VALUES(:ID,:NOME,:URL)')
+  end
+  object cdsMonitores: TBufDataset
+    FieldDefs = <>
+    Left = 616
+    Top = 40
+    object StringField11: TStringField
+      FieldName = 'ID'
+    end
+    object cdsMonitoresNUM: TIntegerField
+      FieldName = 'NUM'
+    end
+    object cdsMonitoresWIDTH: TIntegerField
+      FieldName = 'WIDTH'
+    end
+    object cdsMonitoresHEIGHT: TIntegerField
+      FieldName = 'HEIGHT'
+    end
+    object cdsMonitoresTOP: TIntegerField
+      FieldName = 'TOP'
+    end
+    object cdsMonitoresLEFT: TIntegerField
+      FieldName = 'LEFT'
+    end
+    object cdsMonitoresX: TStringField
+      FieldName = 'X'
+    end
+  end
+  object dsMonitores: TDataSource
+    DataSet = cdsMonitores
+    Left = 184
+    Top = 184
+  end
+  object qrBUSCA_VERSAO: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    Filtered = True
+    SQL.Strings = (
+      'SELECT * FROM VERSAO_BIBLICA WHERE SIGLA = :SIGLA')
+  end
+  object qrBUSCA_VERSAO_1: TSQLQuery
+    FieldDefs = <>
+    Database = ADO
+    Transaction = trDados
+    Params = <>
+    Filtered = True
+    SQL.Strings = (
+        'SELECT VERSAO_BIBLICA.SIGLA VERSAO,LIVRO.LIVRO LIVRO,LIVRO.SIGLA' +
+        ' SIGLA FROM VERSAO_BIBLICA,'
+      'LIVRO'
+      'WHERE LIVRO.ID=1'
+      'LIMIT 1')
+  end
+end

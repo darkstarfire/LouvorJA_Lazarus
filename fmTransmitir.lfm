@@ -1,0 +1,685 @@
+object fTransmitir: TfTransmitir
+  Left = 0
+  Top = 0
+  BorderIcons = []
+  Caption = 'Transmiss'#227'o'
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  OldCreateOrder = False
+  Position = poScreenCenter
+  Scaled = False
+  OnActivate = FormActivate
+  OnKeyUp = FormKeyUp
+  PixelsPerInch = 96
+  object GridPanel77: TPanel
+    Left = 0
+    Top = 0
+    Width = 628
+    Height = 45
+    Align = alTop
+    BevelOuter = bvNone
+    TabOrder = 0
+    object Panel58: TPanel
+      Left = 0
+      Top = 0
+      Width = 378
+      Height = 45
+      Align = alClient
+      BevelOuter = bvNone
+      Caption = 'Panel2'
+      ShowCaption = False
+      TabOrder = 0
+      object bsSkinStdLabel142: TLabel
+        AlignWithMargins = True
+        Left = 5
+        Top = 5
+        Width = 363
+        Height = 15
+        Align = alTop
+        AutoSize = False
+        Caption = 'IP:'
+        Layout = tlCenter
+        ExplicitLeft = 10
+        ExplicitTop = 13
+        ExplicitWidth = 105
+      end
+      object seSrvUrl: TEdit
+        AlignWithMargins = True
+        Left = 5
+        Top = 20
+        Width = 368
+        Height = 19
+        Text = ''
+        Align = alClient
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clBlack
+        Font.Height = 13
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 0
+        OnExit = seSrvUrlExit
+      end
+    end
+    object Panel59: TPanel
+      Left = 378
+      Top = 0
+      Width = 100
+      Height = 45
+      Align = alClient
+      BevelOuter = bvNone
+      Caption = 'Panel2'
+      ShowCaption = False
+      TabOrder = 1
+      object bsSkinStdLabel143: TLabel
+        AlignWithMargins = True
+        Left = 5
+        Top = 5
+        Width = 85
+        Height = 15
+        Align = alTop
+        AutoSize = False
+        Caption = 'Porta:'
+        Layout = tlCenter
+        ExplicitLeft = 10
+        ExplicitTop = 13
+        ExplicitWidth = 106
+      end
+      object seSrvPorta: TEdit
+        AlignWithMargins = True
+        Left = 5
+        Top = 20
+        Width = 90
+        Height = 19
+        Text = '0'
+        Align = alClient
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clBlack
+        Font.Height = 13
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 0
+      end
+    end
+    object Panel1: TPanel
+      Left = 478
+      Top = 0
+      Width = 150
+      Height = 45
+      Align = alClient
+      BevelOuter = bvNone
+      Caption = 'Panel2'
+      ShowCaption = False
+      TabOrder = 2
+      object bsSkinStdLabel1: TLabel
+        AlignWithMargins = True
+        Left = 5
+        Top = 5
+        Width = 135
+        Height = 15
+        Align = alTop
+        AutoSize = False
+        Caption = 'Token (conex'#227'o remota):'
+        Layout = tlCenter
+        ExplicitLeft = 10
+        ExplicitTop = 13
+        ExplicitWidth = 105
+      end
+      object seSrvToken: TEdit
+        AlignWithMargins = True
+        Left = 5
+        Top = 20
+        Width = 140
+        Height = 19
+        Text = ''
+        Align = alClient
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clBlack
+        Font.Height = 13
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 0
+        OnExit = seSrvTokenExit
+      end
+    end
+  end
+  object bsSkinPanel53: TPanel
+    Left = 0
+    Top = 81
+    Width = 628
+    Height = 54
+    TabOrder = 1
+    BorderStyle = bsNone
+    Caption = 'bsSkinPanel10'
+    Align = alTop
+    object ckSrvConectar: TCheckBox
+      AlignWithMargins = True
+      Left = 10
+      Top = 0
+      Width = 618
+      Height = 21
+      TabOrder = 0
+      WordWrap = True
+      AllowGrayed = False
+      State = cbUnchecked
+      TabStop = True
+      Checked = False
+      Caption = 'Conectar automaticamente ao iniciar programa'
+      OnClick = ckSrvConectarClick
+      Align = alClient
+    end
+    object ckSrvAltIPPorta: TCheckBox
+      AlignWithMargins = True
+      Left = 10
+      Top = 21
+      Width = 618
+      Height = 33
+      TabOrder = 1
+      WordWrap = True
+      AllowGrayed = False
+      State = cbUnchecked
+      TabStop = True
+      Checked = False
+      Caption = 'Alterar IP/Porta automaticamente em caso de falha na conex'#227'o'
+      OnClick = ckSrvAltIPPortaClick
+      Align = alBottom
+    end
+  end
+  object bsSkinPanel1: TPanel
+    Left = 0
+    Top = 147
+    Width = 628
+    Height = 24
+    TabOrder = 2
+    BorderStyle = bsNone
+    Caption = 'bsSkinPanel10'
+    Align = alTop
+    object bsSkinLabel1: TLabel
+      AlignWithMargins = True
+      Left = 5
+      Top = 3
+      Width = 42
+      Height = 18
+      Transparent = False
+      Align = alLeft
+      Caption = 'Status: '
+      AutoSize = True
+    end
+    object lblStatus: TLabel
+      AlignWithMargins = True
+      Left = 55
+      Top = 3
+      Width = 570
+      Height = 18
+      Transparent = False
+      Align = alClient
+      Caption = 'Desconectado'
+      AutoSize = True
+    end
+  end
+  object bsSkinPanel2: TPanel
+    Left = 0
+    Top = 219
+    Width = 628
+    Height = 24
+    TabOrder = 3
+    BorderStyle = bsNone
+    Caption = 'bsSkinPanel10'
+    Align = alTop
+    object lblLinkMus1: TLabel
+      AlignWithMargins = True
+      Left = 111
+      Top = 3
+      Width = 332
+      Height = 18
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = 13
+      Font.Name = 'Tahoma'
+      Font.Style = [fsUnderline]
+      Align = alClient
+      AutoSize = False
+      ParentFont = False
+      Layout = tlCenter
+      ExplicitLeft = 78
+      ExplicitWidth = 139
+      ExplicitHeight = 17
+    end
+    object btQRCodeMus1: TSpeedButton
+      Left = 446
+      Top = 0
+      Width = 91
+      Height = 24
+      Transparent = True
+      Flat = True
+      GroupIndex = 0
+      Caption = 'QR Code'
+      ShowCaption = True
+      NumGlyphs = 1
+      Align = alRight
+      Spacing = 1
+      OnClick = btQRCodeClick
+    end
+    object btCopLinkMus1: TSpeedButton
+      Left = 537
+      Top = 0
+      Width = 91
+      Height = 24
+      Transparent = True
+      Flat = True
+      GroupIndex = 0
+      Caption = 'Copiar Link'
+      ShowCaption = True
+      NumGlyphs = 1
+      Align = alRight
+      Spacing = 1
+      OnClick = btCopLinkMus1Click
+      ExplicitLeft = 491
+      ExplicitTop = -3
+    end
+    object bsSkinLabel2: TLabel
+      AlignWithMargins = True
+      Left = 5
+      Top = 3
+      Width = 98
+      Height = 18
+      Transparent = False
+      Align = alLeft
+      Caption = 'Link - Transmiss'#227'o: '
+      AutoSize = True
+    end
+  end
+  object bsSkinPanel3: TPanel
+    Left = 0
+    Top = 243
+    Width = 628
+    Height = 24
+    TabOrder = 5
+    BorderStyle = bsNone
+    Caption = 'bsSkinPanel10'
+    Align = alTop
+    object lblLinkMus2: TLabel
+      AlignWithMargins = True
+      Left = 129
+      Top = 3
+      Width = 314
+      Height = 18
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = 13
+      Font.Name = 'Tahoma'
+      Font.Style = [fsUnderline]
+      Align = alClient
+      AutoSize = False
+      ParentFont = False
+      Layout = tlCenter
+      ExplicitLeft = 78
+      ExplicitWidth = 139
+      ExplicitHeight = 17
+    end
+    object btQRCodeMus2: TSpeedButton
+      Left = 446
+      Top = 0
+      Width = 91
+      Height = 24
+      Transparent = True
+      Flat = True
+      GroupIndex = 0
+      Caption = 'QR Code'
+      ShowCaption = True
+      NumGlyphs = 1
+      Align = alRight
+      Spacing = 1
+      OnClick = btQRCodeClick
+    end
+    object btCopLinkMus2: TSpeedButton
+      Left = 537
+      Top = 0
+      Width = 91
+      Height = 24
+      Transparent = True
+      Flat = True
+      GroupIndex = 0
+      Caption = 'Copiar Link'
+      ShowCaption = True
+      NumGlyphs = 1
+      Align = alRight
+      Spacing = 1
+      OnClick = btCopLinkMus2Click
+      ExplicitLeft = 488
+    end
+    object bsSkinLabel3: TLabel
+      AlignWithMargins = True
+      Left = 5
+      Top = 3
+      Width = 116
+      Height = 18
+      Transparent = False
+      Align = alLeft
+      Caption = 'Link - Tela de Retorno: '
+      AutoSize = True
+    end
+  end
+  object bsSkinPanel4: TPanel
+    Left = 0
+    Top = 195
+    Width = 628
+    Height = 24
+    TabOrder = 6
+    BorderStyle = bsNone
+    Caption = 'bsSkinPanel10'
+    Align = alTop
+    object bsSkinLabel4: TLabel
+      AlignWithMargins = True
+      Left = 5
+      Top = 3
+      Width = 620
+      Height = 18
+      Transparent = False
+      Align = alClient
+      Caption = 'M'#250'sica'
+      AutoSize = True
+    end
+  end
+  object bsSkinPanel5: TPanel
+    Left = 0
+    Top = 267
+    Width = 628
+    Height = 24
+    TabOrder = 7
+    BorderStyle = bsNone
+    Caption = 'bsSkinPanel10'
+    Align = alTop
+    object bsSkinLabel5: TLabel
+      AlignWithMargins = True
+      Left = 5
+      Top = 3
+      Width = 620
+      Height = 18
+      Transparent = False
+      Align = alClient
+      Caption = 'B'#237'blia'
+      AutoSize = True
+    end
+  end
+  object bsSkinPanel6: TPanel
+    Left = 0
+    Top = 291
+    Width = 628
+    Height = 24
+    TabOrder = 8
+    BorderStyle = bsNone
+    Caption = 'bsSkinPanel10'
+    Align = alTop
+    object lblLinkBib1: TLabel
+      AlignWithMargins = True
+      Left = 111
+      Top = 3
+      Width = 332
+      Height = 18
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = 13
+      Font.Name = 'Tahoma'
+      Font.Style = [fsUnderline]
+      Align = alClient
+      AutoSize = False
+      ParentFont = False
+      Layout = tlCenter
+      ExplicitLeft = 78
+      ExplicitWidth = 139
+      ExplicitHeight = 17
+    end
+    object btQRCodeBib1: TSpeedButton
+      Left = 446
+      Top = 0
+      Width = 91
+      Height = 24
+      Transparent = True
+      Flat = True
+      GroupIndex = 0
+      Caption = 'QR Code'
+      ShowCaption = True
+      NumGlyphs = 1
+      Align = alRight
+      Spacing = 1
+      OnClick = btQRCodeClick
+    end
+    object btCopLinkBib1: TSpeedButton
+      Left = 537
+      Top = 0
+      Width = 91
+      Height = 24
+      Transparent = True
+      Flat = True
+      GroupIndex = 0
+      Caption = 'Copiar Link'
+      ShowCaption = True
+      NumGlyphs = 1
+      Align = alRight
+      Spacing = 1
+      OnClick = btCopLinkBib1Click
+      ExplicitLeft = 491
+      ExplicitTop = -3
+    end
+    object bsSkinLabel6: TLabel
+      AlignWithMargins = True
+      Left = 5
+      Top = 3
+      Width = 98
+      Height = 18
+      Transparent = False
+      Align = alLeft
+      Caption = 'Link - Transmiss'#227'o: '
+      AutoSize = True
+    end
+  end
+  object bsSkinPanel7: TPanel
+    Left = 0
+    Top = 331
+    Width = 628
+    Height = 42
+    TabOrder = 9
+    BorderStyle = bsNone
+    Caption = 'bsSkinPanel1'
+    Align = alBottom
+    object bsSkinButton2: TButton
+      AlignWithMargins = True
+      Left = 531
+      Top = 5
+      Width = 92
+      Height = 32
+      TabOrder = 0
+      TabStop = True
+      Caption = 'Fechar'
+      Align = alRight
+      OnClick = bsSkinButton2Click
+    end
+  end
+  object bsSkinPanel8: TPanel
+    Left = 0
+    Top = 45
+    Width = 628
+    Height = 36
+    TabOrder = 10
+    BorderStyle = bsNone
+    Caption = 'bsSkinPanel8'
+    Align = alTop
+    object btServidor: TSpeedButton
+      AlignWithMargins = True
+      Left = 473
+      Top = 5
+      Width = 150
+      Height = 26
+      Transparent = True
+      Flat = True
+      GroupIndex = 0
+      Caption = 'Iniciar Servidor'
+      ShowCaption = True
+      NumGlyphs = 1
+      Align = alRight
+      Spacing = 1
+      OnClick = btServidorClick
+      ExplicitLeft = 424
+    end
+    object btIPRede: TSpeedButton
+      AlignWithMargins = True
+      Left = 360
+      Top = 5
+      Width = 103
+      Height = 26
+      Transparent = True
+      Flat = True
+      GroupIndex = 0
+      Caption = 'Usar IP da Rede'
+      ShowCaption = True
+      NumGlyphs = 1
+      Align = alRight
+      Spacing = 1
+      OnClick = btIPRedeClick
+    end
+    object bsSkinSpeedButton1: TSpeedButton
+      AlignWithMargins = True
+      Left = 239
+      Top = 5
+      Width = 111
+      Height = 26
+      Transparent = True
+      Flat = True
+      GroupIndex = 0
+      Caption = 'Gerar Novo Token'
+      ShowCaption = True
+      NumGlyphs = 1
+      Align = alRight
+      Spacing = 1
+      OnClick = bsSkinSpeedButton1Click
+      ExplicitLeft = 248
+    end
+  end
+  object bsSkinPanel9: TPanel
+    Left = 0
+    Top = 171
+    Width = 628
+    Height = 24
+    TabOrder = 11
+    BorderStyle = bsNone
+    Caption = 'bsSkinPanel10'
+    Align = alTop
+    object btQRCode: TSpeedButton
+      Left = 446
+      Top = 0
+      Width = 91
+      Height = 24
+      Transparent = True
+      Flat = True
+      GroupIndex = 0
+      Caption = 'QR Code'
+      ShowCaption = True
+      NumGlyphs = 1
+      Align = alRight
+      Spacing = 1
+      OnClick = btQRCodeClick
+    end
+    object btCopLink: TSpeedButton
+      Left = 537
+      Top = 0
+      Width = 91
+      Height = 24
+      Transparent = True
+      Flat = True
+      GroupIndex = 0
+      Caption = 'Copiar Link'
+      ShowCaption = True
+      NumGlyphs = 1
+      Align = alRight
+      Spacing = 1
+      OnClick = btCopLinkClick
+      ExplicitLeft = 491
+      ExplicitTop = -3
+    end
+    object lblLink: TLabel
+      AlignWithMargins = True
+      Left = 105
+      Top = 3
+      Width = 338
+      Height = 18
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = 13
+      Font.Name = 'Tahoma'
+      Font.Style = [fsUnderline]
+      Align = alClient
+      AutoSize = False
+      ParentFont = False
+      Layout = tlCenter
+      ExplicitLeft = 78
+      ExplicitWidth = 139
+      ExplicitHeight = 17
+    end
+    object bsSkinLabel7: TLabel
+      AlignWithMargins = True
+      Left = 5
+      Top = 3
+      Width = 92
+      Height = 18
+      Transparent = False
+      Align = alLeft
+      Caption = 'Controle Remoto: '
+      AutoSize = True
+    end
+  end
+  object Memo1: TMemo
+    Left = 297
+    Top = 141
+    Width = 185
+    Height = 89
+    Lines.Strings = (
+    '[SERVER]')
+    TabOrder = 4
+    Visible = False
+  end
+  object IdHTTPServer1: TIdHTTPServer
+    Bindings = <>
+    OnCommandGet = IdHTTPServer1CommandGet
+    Left = 168
+    Top = 240
+  end
+  object qrBUSCA: TSQLQuery
+    Filtered = True
+    Database = DM.ADO
+    SQL.Strings = (
+
+    'SELECT DISTINCT '#39#39' AS ICONE1,'#39#39' AS ICONE2,'#39#39' AS ICONE3, M.ID ID,' +
+    ' M.ID_ALBUM ID_ALBUM, M.NOME_ALBUM NOME_ALBUM, M.NOME_ALBUM_COM ' +
+    'NOME_ALBUM_COM, M.FAIXA FAIXA, M.NOME NOME,'
+
+    '    M.NOME_COM NOME_COM, M.TIPO_HASD TIPO_HASD, M.TIPO_JA TIPO_J' +
+    'A, M.TIPO_BAIXADA TIPO_BAIXADA, M.TIPO_WEB TIPO_WEB, M.TIPO_PERS' +
+    'O TIPO_PERSO, M.TIPO TIPO, M.URL_ALBUM URL_ALBUM,'
+
+    '    M.ALBUM ALBUM, M.URL URL, M.URL_INSTRUMENTAL URL_INSTRUMENTA' +
+    'L,'
+
+    '    M.IDIOMA IDIOMA, M.LETRA LETRA, M.NOME_SEMAC NOME_SEMAC, M.N' +
+    'OME_ALBUM_COM_SEMAC NOME_ALBUM_COM_SEMAC'
+    'FROM LISTA_MUSICAS M'
+    'WHERE'
+
+    '    (CAST(:VALOR AS INTEGER) > 0 AND TIPO_HASD = '#39'S'#39' AND FAIXA =' +
+    ' :VALOR)'
+    '    OR'
+
+    '    (CAST(:VALOR AS INTEGER) <= 0 AND NOME_SEMAC LIKE '#39'%'#39' || :VA' +
+    'LOR || '#39'%'#39')'
+    '')
+    Left = 354
+    Top = 148
+    Transaction = DM.trDados
+  end
+end
