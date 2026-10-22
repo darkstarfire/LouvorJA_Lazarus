@@ -2259,7 +2259,7 @@ var
 implementation
 
 uses
-  StrUtils, Math, LCLType, RegExpr,
+  StrUtils, Math, LCLType, RegExpr, uHttpClient,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando,
   fmFavoritos, fmArquivosFalta, fmAtualiza;
 
@@ -4454,14 +4454,14 @@ begin
   DM.progressDialog.Value := 20;
 
   txt := TStringList.Create;
-  DM.IdHTTP1.Request.CustomHeaders.Values['Api-Token'] := api_token;
-
   try
-    sql := DM.IdHTTP1.Get(url_conexao + '?tipo=' + p + '&id=' + id + '&atualiza_playlist=1&lang=' + fIniciando.LANG);
+    sql := HttpGet(url_conexao + '?tipo=' + p + '&id=' + id +
+      '&atualiza_playlist=1&lang=' + fIniciando.LANG, api_token, 1);
   except
     try
       url_conexao := StringReplace(url_conexao, 'https://', 'http://', [rfIgnoreCase, rfReplaceAll]);
-      sql := DM.IdHTTP1.Get(url_conexao + '?tipo=' + p + '&id=' + id + '&atualiza_playlist=1');
+      sql := HttpGet(url_conexao + '?tipo=' + p + '&id=' + id +
+        '&atualiza_playlist=1', api_token, 1);
     except
       application.messagebox(PChar('O sistema não conseguiu se conectar ao servidor! Tente novamente mais tarde.'), TITULO, MB_OK + mb_iconerror);
       DM.progressDialog.MaxValue := 1;
@@ -13548,10 +13548,9 @@ begin
         gravaParam('Config', 'UltimaConexao', formatdatetime('yyyy-mm-dd', Now()));
 
         DM.progressDialog.MaxValue := StrToInt(lerParam('Config', 'Param Buffer', '100000'));
-        DM.IdHTTP1.Request.CustomHeaders.Values['Api-Token'] := api_token;
-
+        { Indy nao carrega OpenSSL 3 neste ambiente; TFPHTTPClient via uHttpClient. }
         try
-          LinkPag := DM.IdHTTP1.Get(url_params);
+          LinkPag := HttpGet(url_params, api_token, 2);
           //txt := ExtraiTexto(LinkPag, '<params>', '</params>');
           txt := LinkPag;
           txt := IfThen(trim(txt) = '', '=', txt);
@@ -13561,29 +13560,16 @@ begin
           Param.Strings.Values['download_params'] := '1';
           Param.Strings.Values['tentativas'] := '1';
         except
-          Sleep(2000);
-          try
-            LinkPag := DM.IdHTTP1.Get(url_params);
-            //txt := ExtraiTexto(LinkPag, '<params>', '</params>');
-            txt := LinkPag;
+          on E: Exception do
+          begin
+            txt := DM.IdDecoderMIME.DecodeString(lerParam('Config', 'Params', '='));
             txt := IfThen(trim(txt) = '', '=', txt);
             Param.Strings.Text := txt;
-            Param.Strings.SaveToFile(dir_dados + 'configweb.ja');
             Param.Strings.Values['internet_conexao'] := '1';
-            Param.Strings.Values['download_params'] := '1';
-            Param.Strings.Values['tentativas'] := '2';
-          except
-            on E: Exception do
-            begin
-              txt := DM.IdDecoderMIME.DecodeString(lerParam('Config', 'Params', '='));
-              txt := IfThen(trim(txt) = '', '=', txt);
-              Param.Strings.Text := txt;
-              Param.Strings.Values['internet_conexao'] := '1';
-              Param.Strings.Values['download_params'] := '0';
-              erro_log.Lines.Add(E.Message);
-              erro_log.Lines.Add(url_params);
-              gravaParam('Config', 'UltimaConexao', 'ERR');
-            end;
+            Param.Strings.Values['download_params'] := '0';
+            erro_log.Lines.Add(E.Message);
+            erro_log.Lines.Add(url_params);
+            gravaParam('Config', 'UltimaConexao', 'ERR');
           end;
         end;
 
@@ -13619,7 +13605,8 @@ begin
               paramtemp.Lines.Clear;
               paramtemp.Text := GetComputerNameFunc;
               lParams.Add('nome=' + trim(paramtemp.Lines[0]));
-              paramtemp.Text := DM.idHttp1.Post(Param.Strings.Values['formulario'], lParams);
+              paramtemp.Text := HttpPostForm(Param.Strings.Values['formulario'],
+                lParams, api_token, 1);
             except
             end;
             gravaParam('Config', 'EnviaAcesso', vers);
