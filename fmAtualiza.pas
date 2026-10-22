@@ -247,7 +247,15 @@ begin
         Continue;
       end;
 
-      destino := ExtractFilePath(Application.ExeName) + arquivos[i];
+      { lista no formato do banco (\\). Base: config\\... sob dir_config
+        (respeita override de teste); o resto sob a pasta do exe. }
+      destino := caminhoDoSistema(arquivos[i]);
+      if SameText(Copy(destino, 1, Length('config' + PathDelim)),
+        'config' + PathDelim) then
+        destino := IncludeTrailingPathDelimiter(fmMenu.fmIndex.dir_config) +
+          Copy(destino, Length('config' + PathDelim) + 1, MaxInt)
+      else
+        destino := ExtractFilePath(Application.ExeName) + destino;
       dir := ExtractFilePath(destino);
       if not DirectoryExists(dir) then
         ForceDirectories(dir);

@@ -10,6 +10,8 @@ uses
 function urlDoArquivo(const base, caminhoRemoto: string): string;
 function codificaCaminhoURL(const caminho: string): string;
 function codificaSegmentoURL(const texto: string): string;
+{ Converte caminho no formato do banco (\\) para o SO; no Windows no-op. }
+function caminhoDoSistema(const rel: string): string;
 
 implementation
 
@@ -81,6 +83,11 @@ begin
     Exit;
 
   Result := raiz + '/' + codificaCaminhoURL(caminho);
+end;
+
+function caminhoDoSistema(const rel: string): string;
+begin
+  Result := StringReplace(rel, '\', PathDelim, [rfReplaceAll]);
 end;
 
 end.

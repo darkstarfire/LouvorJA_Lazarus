@@ -54,7 +54,7 @@ implementation
 {$R *.lfm}
 
 uses
-  LCLType, fmMenu, dmComponentes, fmIniciando, fmAtualiza;
+  LCLType, fmMenu, dmComponentes, fmIniciando, fmAtualiza, uMensagens;
 
 {$IFNDEF MSWINDOWS}
 function InternetGetConnectedState(lpdwFlags: Pointer;
@@ -386,11 +386,11 @@ begin
   end
   else if (alerta) then
   begin
-    if (application.MessageBox(
-      PChar('Sua coletânea possui ' + IntToStr(a_nao) +
+    if PerguntaSimNao(
+      'Sua coletânea possui ' + IntToStr(a_nao) +
       ' arquivo(s) faltando ou danificado(s)!' + #13#10 +
-      'Deseja baixar estes arquivos agora? (necessário conexão com a internet)'),
-      fmMenu.fmIndex.titulo, mb_yesno + mb_iconquestion) = 6) then
+      'Deseja baixar estes arquivos agora? (necessário conexão com a internet)',
+      fmMenu.fmIndex.titulo) then
       btBaixaClick(nil);
   end;
 

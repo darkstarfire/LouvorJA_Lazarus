@@ -2259,7 +2259,7 @@ var
 implementation
 
 uses
-  StrUtils, Math, LCLType, RegExpr, uHttpClient,
+  StrUtils, Math, LCLType, RegExpr, uHttpClient, uMensagens, uArquivosWeb,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando,
   fmFavoritos, fmArquivosFalta, fmAtualiza;
 
@@ -3392,7 +3392,7 @@ end;
 
 procedure TfmIndex.abreArquivoMusica(musicaID: Integer; album, url: string);
 var
-  musica: string;
+  musica, rel: string;
   lista: TStringList;
 begin
   if (url = '') then
@@ -3404,22 +3404,26 @@ begin
     url := DM.qrMUSICA.FieldByName('URL').AsString;
     DM.qrMUSICA.Close;
   end;
-  musica := dir_config+'musicas\'+album+'\'+url;
+  { rel no formato do banco (\\ p/ Locate); musica no formato do SO }
+  rel := 'config\musicas\' + album + '\' + url;
+  musica := caminhoDoSistema(dir_config + 'musicas' + PathDelim + album +
+    PathDelim + url);
   musica := audioComAlternativaMp3(musica);
   if not (FileExists(musica)) then
   begin
-    if (application.MessageBox(PChar('Arquivo "'+musica+'" não encontrado! Deseja baixar este arquivo agora?'), fmIndex.titulo, mb_yesno + mb_iconerror) = 6) then
+    if PerguntaSimNao('Arquivo "' + musica + '" não encontrado! Deseja baixar este arquivo agora?', fmIndex.titulo) then
     begin
       lista := TStringList.Create;
       lista.Clear;
-      lista.Add('config\musicas\'+album+'\'+url);
+      lista.Add(rel);
 
       fIniciando.AppCreateForm(TfAtualiza, fAtualiza);
+      fAtualiza.cancela := False;
       fAtualiza.arquivos := lista;
       fAtualiza.ShowModal;
 
       if not (FileExists(musica))
-        then application.MessageBox(PChar('Não foi possível baixar o arquivo "'+ExtractFilePath(application.ExeName)+musica+'"!'), fmIndex.titulo, mb_ok + mb_iconerror)
+        then application.MessageBox(PChar('Não foi possível baixar o arquivo "'+musica+'"!'), fmIndex.titulo, mb_ok + mb_iconerror)
         else fmIndex.abrirArquivo(musica);
     end;
   end
@@ -5178,7 +5182,7 @@ begin
   begin
     nome_aba := DM.cdsFavoritos.FieldByName('NOME_ABA').AsString;
     nome := DM.cdsFavoritos.FieldByName('NOME').AsString;
-    if (application.MessageBox(PChar('Esta página não existe ou foi removida nesta versão! Deseja remover '''+nome+''' dos favoritos?'), titulo, mb_yesno + mb_iconquestion) = 6) then
+    if PerguntaSimNao('Esta página não existe ou foi removida nesta versão! Deseja remover ''' + nome + ''' dos favoritos?', titulo) then
     begin
       DM.cdsFavoritos.Locate('NOME_ABA', nome_aba, []);
       DM.cdsFavoritos.Delete;
@@ -5479,7 +5483,7 @@ begin
       end;
 
       if FileExists(arq) then
-        if application.messagebox(PChar('Já existe uma imagem com este nome neste diretório. Deseja substituir a imagem?'), TITULO, mb_yesno + mb_iconquestion) <> 6 then
+        if not PerguntaSimNao('Já existe uma imagem com este nome neste diretório. Deseja substituir a imagem?', TITULO) then
           arq := '';
 
       if arq <> '' then
@@ -5511,7 +5515,7 @@ begin
       end;
 
       if FileExists(arq) then
-        if application.messagebox(PChar('Já existe um arquivo com este nome neste diretório. Deseja substituir o arquivo?'), TITULO, mb_yesno + mb_iconquestion) <> 6 then
+        if not PerguntaSimNao('Já existe um arquivo com este nome neste diretório. Deseja substituir o arquivo?', TITULO) then
           arq := '';
 
       if arq <> '' then
@@ -5542,7 +5546,7 @@ begin
       end;
 
       if FileExists(arq) then
-        if application.messagebox(PChar('Já existe um arquivo com este nome neste diretório. Deseja substituir o arquivo?'), TITULO, mb_yesno + mb_iconquestion) <> 6 then
+        if not PerguntaSimNao('Já existe um arquivo com este nome neste diretório. Deseja substituir o arquivo?', TITULO) then
           arq := '';
 
       if arq <> '' then
@@ -6557,7 +6561,7 @@ end;
 
 procedure TfmIndex.btRestaurarCapaProgramaClick(Sender: TObject);
 begin
-  if (application.MessageBox(PChar('Deseja restaurar a imagem de fundo?'), titulo, mb_yesno + mb_iconquestion) <> 6) then
+  if (not PerguntaSimNao('Deseja restaurar a imagem de fundo?', titulo)) then
     Exit;
 
   pnlImagemCapa.Color := pnlImagemCapaModel.Color;
@@ -10073,7 +10077,7 @@ end;
 
 procedure TfmIndex.bsSkinButton2Click(Sender: TObject);
 begin
-  if (application.MessageBox(PChar('Deseja restaurar a formatação do texto?'), titulo, mb_yesno + mb_iconquestion) <> 6) then
+  if (not PerguntaSimNao('Deseja restaurar a formatação do texto?', titulo)) then
     Exit;
 
   apagaParam('Musicas', 'Cor Titulo');
@@ -10511,7 +10515,7 @@ end;
 
 procedure TfmIndex.bsSkinButton47Click(Sender: TObject);
 begin
-  if (application.MessageBox(PChar('Deseja restaurar a formatação do texto na tela de retorno?'), titulo, mb_yesno + mb_iconquestion) <> 6) then
+  if (not PerguntaSimNao('Deseja restaurar a formatação do texto na tela de retorno?', titulo)) then
     Exit;
 
   apagaParam('Musicas', 'Tamanho Texto Retorno');
@@ -11843,7 +11847,7 @@ procedure TfmIndex.btLimpaSorteioClick(Sender: TObject);
 var
   i: integer;
 begin
-  if application.messagebox(PChar('Deseja realmente reiniciar o sorteio?'), TITULO, mb_yesno + mb_iconquestion) <> 6 then
+  if not PerguntaSimNao('Deseja realmente reiniciar o sorteio?', TITULO) then
     exit;
 
   if DM.tmrSorteio.Enabled = false then
@@ -11886,7 +11890,7 @@ procedure TfmIndex.btLitClipBoardClick(Sender: TObject);
 var
   i: Integer;
 begin
-  if (application.MessageBox('Colar itens da área de transferência?', fmIndex.titulo, mb_yesno + mb_iconquestion) <> 6) then Exit;
+  if (not PerguntaSimNao('Colar itens da área de transferência?', fmIndex.titulo)) then Exit;
 
   for i := 0 to cboard.Items.Count-1 do
   begin
@@ -11957,7 +11961,7 @@ var
   i, linha: integer;
   item: string;
 begin
-  if application.messagebox(PChar('Deseja realmente zerar o sorteio?' + #13 + 'Todos os itens serão apagados!'), TITULO, mb_yesno + mb_iconquestion) <> 6 then
+  if not PerguntaSimNao('Deseja realmente zerar o sorteio?' + #13 + 'Todos os itens serão apagados!', TITULO) then
     exit;
 
   if DM.tmrSorteio.Enabled = false then
@@ -12210,7 +12214,7 @@ var
   ntag: Integer;
   RichEdit:TMemo;
 begin
-  if application.messagebox(PChar('Deseja realmente apagar o texto?'), TITULO, mb_yesno + mb_iconquestion) <> 6 then
+  if not PerguntaSimNao('Deseja realmente apagar o texto?', TITULO) then
     exit;
 
   ntag := TComboBox(Sender).Tag;
@@ -12314,7 +12318,7 @@ var
   item: string;
   checkbox: TCheckBox;
 begin
-  if application.messagebox(PChar('Deseja realmente apagar todos os itens marcados?'), TITULO, mb_yesno + mb_iconquestion) <> 6 then
+  if not PerguntaSimNao('Deseja realmente apagar todos os itens marcados?', TITULO) then
     Exit;
 
   for i := lbLiturgia.Items.Count-1 downto 0 do
@@ -12474,7 +12478,7 @@ end;
 
 procedure TfmIndex.bsSkinSpeedButton60Click(Sender: TObject);
 begin
-  if (application.MessageBox(PChar('A atualização de todos os vídeos pode demorar um pouco!' + #13 + #10 + 'Deseja continuar?'), titulo, mb_yesno + mb_iconquestion) <> 6) then
+  if not PerguntaSimNao('A atualização de todos os vídeos pode demorar um pouco!' + #13 + #10 + 'Deseja continuar?', titulo) then
     Exit;
   atualiza_coletaneas_web('tudo');
 end;
@@ -12784,7 +12788,7 @@ begin
   if pnlAltColPerso.Visible then exit;
   if txtBuscaColetPeso.Focused then Exit;
 
-  if (application.MessageBox('Colar itens da área de transferência?', fmIndex.titulo, mb_yesno + mb_iconquestion) <> 6) then Exit;
+  if (not PerguntaSimNao('Colar itens da área de transferência?', fmIndex.titulo)) then Exit;
 
   for i := 0 to cboard.Items.Count-1 do
   begin
@@ -12868,7 +12872,7 @@ end;
 
 procedure TfmIndex.bsSkinSpeedButton8Click(Sender: TObject);
 begin
-  if (application.MessageBox('Deseja realmente remover os itens anteriores a data de hoje?', titulo, mb_yesno + mb_iconquestion) <> 6)
+  if (not PerguntaSimNao('Deseja realmente remover os itens anteriores a data de hoje?', titulo))
     then Exit;
 
   removeItensAgendadosPassados;
@@ -13674,7 +13678,7 @@ begin
   id := Copy(mComponente, Pos('_', mComponente) + 1, Length(mComponente));
 
   DM.cdsCOLETANEAS_PERSO.Locate('ID', id, []);
-  if (application.messagebox(PChar('Deseja realmente remover a coletânea ''' + DM.cdsCOLETANEAS_PERSO.FieldByName('NOME').AsString + ''' do Menu?' + #13#10 + #13#10 + 'Nota: Isto não irá excluir os arquivos desta coletânea, somente o link que aponta para ela.'), fmIndex.TITULO, MB_YESNO + mb_iconquestion)) <> 6 then
+  if not PerguntaSimNao('Deseja realmente remover a coletânea ''' + DM.cdsCOLETANEAS_PERSO.FieldByName('NOME').AsString + ''' do Menu?' + #13#10 + #13#10 + 'Nota: Isto não irá excluir os arquivos desta coletânea, somente o link que aponta para ela.', fmIndex.TITULO) then
     exit;
 
   DM.cdsCOLETANEAS_PERSO.Locate('ID', id, []);
@@ -13697,7 +13701,7 @@ begin
     Exit;
   end;
 
-  if application.messagebox(PChar('Deseja realmente excluir este link?'), TITULO, mb_yesno + mb_iconquestion) <> 6 then
+  if not PerguntaSimNao('Deseja realmente excluir este link?', TITULO) then
     Exit;
 
   id := DM.cdsVideosOnPerso.FieldByName('ID').AsString;
@@ -13714,7 +13718,7 @@ end;
 
 procedure TfmIndex.ExcluirTodas1Click(Sender: TObject);
 begin
-  if application.messagebox(PChar('Deseja realmente excluir todas coletâneas personalizadas?' + #13#10 + #13#10 + 'Nota: Isto não irá excluir os arquivos destas coletâneas, somente os links que apontam para elas.'), TITULO, mb_yesno + mb_iconquestion) <> 6 then
+  if not PerguntaSimNao('Deseja realmente excluir todas coletâneas personalizadas?' + #13#10 + #13#10 + 'Nota: Isto não irá excluir os arquivos destas coletâneas, somente os links que apontam para elas.', TITULO) then
     Exit;
 
   if FileExists(dir_dados + 'coletaneasUsuario.xml') then
@@ -14576,7 +14580,7 @@ begin
     mon := strtoint(lerParam(item_config, 'Monitor', '2'));
     if (Screen.MonitorCount < mon) then
     begin
-      if (Application.MessageBox(PChar('Não foi possível localizar mon '+inttostr(mon)+'. Deseja abrir no mon principal?'), TITULO, mb_yesno + mb_iconquestion) <> 6) then
+      if not PerguntaSimNao('Não foi possível localizar mon ' + IntToStr(mon) + '. Deseja abrir no mon principal?', TITULO) then
         Exit;
 
       mon := 0;
@@ -16091,7 +16095,7 @@ begin
     exit;
   end;
 
-  if (application.MessageBox(PChar('Deseja restaurar as configurações?'), titulo, mb_yesno + mb_iconquestion) <> 6) then
+  if (not PerguntaSimNao('Deseja restaurar as configurações?', titulo)) then
     Exit;
 
   ntag := TComponent(Sender).tag;
@@ -17190,7 +17194,7 @@ begin
   if (ntag = 101) or (ntag = 111) or (ntag = 121) or
      (ntag = 131) or (ntag = 141) or (ntag = 151) or (ntag = 161) then
   begin
-    if (application.MessageBox('Atenção: O arquivo importado irá sobrepor os dados atuais do sistema. Deseja continuar?',fmIndex.TITULO,mb_yesno+MB_ICONQUESTION) = 6) then
+    if (PerguntaSimNao('Atenção: O arquivo importado irá sobrepor os dados atuais do sistema. Deseja continuar?', fmIndex.TITULO)) then
     begin
       arq := openDialog('arquivo', descricao+' ('+arquivo+')|'+arquivo, '',false,'','',arquivo);
       if arq <> '' then

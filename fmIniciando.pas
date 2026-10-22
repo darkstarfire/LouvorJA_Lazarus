@@ -71,7 +71,8 @@ uses
 {$IFDEF MSWINDOWS}
   WinInet,
 {$ENDIF}
-  fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza;
+  fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
+  uMensagens;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -277,10 +278,9 @@ begin
   //**CARREGA BANCO DE DADOS****************************************************
   if not FileExists(dir_config + 'database.db') then
   begin
-    if Application.MessageBox(PChar(Translate(
+    if not PerguntaSimNao(Translate(
       'Banco de Dados não localizado! Deseja se conectar para fazer o ' +
-      'download do banco de dados?')), TITULO, MB_YESNO + MB_ICONERROR) <>
-      IDYES then
+      'download do banco de dados?'), TITULO) then
     begin
       Application.Terminate;
       Exit;
@@ -562,6 +562,19 @@ begin
     //**MOSTRA FORM*************************************************************
     fmMenu.fmIndex.Show;
     fmMenu.fmIndex.fadeJanela(fmMenu.fmIndex, 255);
+
+    { ABERTURA INTERATIVA: checagem de arquivos em falta p/ escolha manual. }
+    if GetEnvironmentVariable('LOUVORJA_SELFTEST') = 'OPEN' then
+    begin
+      fIniciando.AppCreateForm(TfArquivosFalta, fArquivosFalta);
+      fArquivosFalta.Show;
+      while fArquivosFalta.Visible do
+      begin
+        Application.ProcessMessages;
+        Sleep(50);
+      end;
+      Application.Terminate;
+    end;
 
     //**CHECA VERSÃO E NOVAS VERSÕES********************************************
     fmMenu.fmIndex.gravaParam('Config', 'VersaoExe', fmMenu.fmIndex.VersaoExe);
