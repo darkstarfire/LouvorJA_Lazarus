@@ -545,6 +545,10 @@ TfmIndex = class(TForm)
     btwsspDownload: TBevel;
     btwsDownload: TSpeedButton;
     lblfmTituloRib: TLabel;
+    btAppMenu: TSpeedButton;
+    pnlAppMenu: TPanel;
+    pnlAppMenuColuna: TPanel;
+    btAppMenuVoltar: TSpeedButton;
     bsFavoritos: TTabSheet;
     bsRibbonGroup68: TGroupBox;
     ogFavoritos: TListBox;
@@ -2068,6 +2072,11 @@ TfmIndex = class(TForm)
     procedure bsAppMenu1Click(Sender: TObject);
     procedure bsAppMenu1Items1Click(Sender: TObject);
     procedure bsAppMenu1ChangePage(Sender: TObject);
+    procedure btAppMenuClick(Sender: TObject);
+    procedure btAppMenuVoltarClick(Sender: TObject);
+    procedure btAppMenuItemClick(Sender: TObject);
+    procedure btAppMenuItemEnter(Sender: TObject);
+    procedure btAppMenuItemLeave(Sender: TObject);
     procedure pbPlayerMouseUp(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
     procedure btplPlayClick(Sender: TObject);
@@ -2139,6 +2148,18 @@ TfmIndex = class(TForm)
     move: Boolean;
     FLogChamadas: Integer;  // contador para checagem de truncamento do louvorja.log
     arquivo_recebido: string;  // caminho enviado por outra instância (WM_COPYDATA)
+
+    { Menu do programa (port do bsAppMenu1: TbsAppMenu):
+      os 11 itens da coluna esquerda viram panels criados em runtime
+      (no Delphi eram a colecao Items pintada pelo controle). }
+    FAppMenuItens: array[0..10] of TPanel;
+    FAppMenuLbls: array[0..10] of TLabel;
+    FAppMenuPaginas: array[0..10] of TTabSheet;
+    FAppMenuItem: Integer;
+    procedure CriaAppMenuItens;
+    procedure EscondeAppMenu;
+    function ItemIndexDaPaginaAtiva: Integer;
+    procedure AplicaCorAppMenuItem(idx: Integer);
 
     { Port: TEdit e TFileNameEdit nao tem ancestral comum com Text;
       o nucleo de verificaURL opera sobre a string do "flag" I/E }
@@ -2239,6 +2260,16 @@ TfmIndex = class(TForm)
     senha_bd: string;
 
     externo: Boolean;
+
+    //Seleciona item do menu do programa (equivalente a TbsAppMenu.ItemIndex;
+    //o Delphi expoe ItemIndex publico - fmIniciando usa no arranque).
+    procedure SelecionaAppMenuItem(idx: Integer);
+
+    //Abre/posiciona o menu do programa no item indicado (-1 = item atual).
+    procedure MostraAppMenu(itemIndex: Integer);
+
+    //Diagnostico de posicionamento/pintura do btAppMenu (LOUVORJA_DEBUGZ=1).
+    procedure DumpAppButtonInfo(const etiq: string);
 
     //Suporte a arquivos .opus (add-on do BASS)
     procedure carregaPluginsBass;
@@ -2553,6 +2584,8 @@ begin
 end;
 
 procedure TfmIndex.FormCreate(Sender: TObject);
+var
+  i: Integer;
 begin
   Application.OnDeactivate := @ApplicationDeactivate;
   Application.OnActivate := @ApplicationActivate;
@@ -2566,6 +2599,22 @@ begin
   DragAcceptFiles(Self.Handle, True);
   FLitClipboard := TStringList.Create;
   FLitClipboardSemana := 0;
+
+  { Menu do programa (bsAppMenu1): as paginas (amp*) eram TbsAppMenuPage
+    diretas no controle; no port viraram TTabSheet de um TPageControl -
+    esconde as abas e move o PageControl do bsSkinTabSheet3 (pagina oculta
+    do PageControl1, onde o LFM o guardou) para o overlay pnlAppMenu,
+    como o ShowAppMenu do Delphi re-aponta o Parent para o form. }
+  for i := 0 to bsAppMenu1.PageCount - 1 do
+    bsAppMenu1.Pages[i].TabVisible := False;
+  bsAppMenu1.Parent := pnlAppMenu;
+  bsAppMenu1.Visible := True;
+  CriaAppMenuItens;
+  { btAppMenu agora nasce (LFM) DENTRO de pnlTitForm, junto com o painel que
+    ocupa a esquerda da barra de titulo - reparent em runtime nao fazia o
+    TSpeedButton ser pintado no Qt6 (ficava invisivel); como filho direto do
+    painel, no design-time, ele pinta junto com o fundo azul. }
+  DumpAppButtonInfo('create');
 end;
 
 procedure TfmIndex.FormDestroy(Sender: TObject);
@@ -2584,8 +2633,15 @@ var
 begin
   if (Key = VK_ESCAPE) then
   begin
-    { TODO UNIX: bsRibbon1.AppMenu (TPageControl sem AppMenu) }
-    if (Screen.ActiveForm.Name <> 'fmIndex') then
+    { ESC fecha o menu do programa antes de qualquer outra acao
+      (Delphi: TbsAppMenu.NewAppMessage via Application.OnMessage; aqui
+      KeyPreview + FormKeyUp, ja que TPanel nao consome ESC) }
+    if pnlAppMenu.Visible then
+    begin
+      EscondeAppMenu;
+      Key := 0;
+    end
+    else if (Screen.ActiveForm.Name <> 'fmIndex') then
       Screen.ActiveForm.Close
     else
     begin
@@ -5629,8 +5685,10 @@ begin
   if idx >= 0 then
   begin
     pnlTitForm.Align := alLeft;
-    { TODO UNIX: bsRibbon1.AppButtonWidth (botao AppMenu do ribbon) nao existe
-      em TPageControl; o espaco dele e considerado zero aqui. }
+    { O Delphi soma AppButtonWidth (botao do app menu do ribbon) aqui; no
+      port o botao (btAppMenu, filho de pnlTitForm) fica na barra de titulo,
+      fora do calculo das abas, e as tabs do TPageControl nao sao deslocadas
+      - por isso tl-2 em vez de tl+AppButtonWidth-2. }
     pnlTitForm.Width := tl-2;
 
     if tabvinc <> nil then lblfmTituloRib.Caption := tabvinc.Caption
@@ -5655,6 +5713,8 @@ begin
     pnlfmSubTituloRib.Tag := 0;
   end;
 
+  { btAppMenu e filho de pnlTitForm (ver FormCreate): acompanha o painel e nao
+    depende de z-order contra os paineis alinhados da barra de titulo. }
 end;
 
 procedure TfmIndex.PanelColorClick(Sender: TObject);
@@ -9774,6 +9834,266 @@ begin
 
 end;
 
+{==== Menu do programa (port do bsAppMenu1: TbsAppMenu) ========================
+  No Delphi o TbsAppMenu (bsRibbon.pas) e um controle proprietario que pinta
+  os itens da coluna esquerda (colecao Items) e hospeda as paginas
+  (TbsAppMenuPage = amp*) a direita; ao abrir faz Parent := Form e cobre o
+  form inteiro (GetPageBoundsRect: coluna 150px, pagina em
+  (152,25,W-177,H-50) = margens de 25px, PageOffset=2). Aqui a coluna sao 11
+  TPanels em runtime (CriaAppMenuItens) e as paginas continuam as TTabSheet
+  amp* dentro de bsAppMenu1 (TPageControl com TabVisible=False em todas).
+  Cores retiradas da skin Office2016_Blue extraida (appmenu.bmp +
+  PageItemRects): coluna/fundo #29569B, item hover/acao #15458C,
+  item de pagina ativa #3E6DB5, pagina #F1F1F1. }
+const
+  AppMenuItemCaptions: array[0..10] of string = (
+    'DESENVOLVEDOR', 'Sobre...', 'Opções', 'Transmitir', 'Importar/Exportar',
+    'Sincronizar Arquivos', 'Enviar Feedback', 'Procurar Atualizações',
+    'Ativar/Desativar Álbuns', 'Faça sua Doação', 'Sair');
+  AppMenuItemPaginas: array[0..10] of string = (
+    'ampDesenvolvedor', 'ampAbout', 'ampOpcoes', '', 'ampImpExp',
+    'ampSincroniza', '', '', 'ampAtivDesAlbum', 'ampDoe', '');
+
+procedure TfmIndex.CriaAppMenuItens;
+var
+  i: Integer;
+  lbl: TLabel;
+begin
+  FAppMenuItem := -1;
+  for i := 0 to 10 do
+  begin
+    if AppMenuItemPaginas[i] <> '' then
+      FAppMenuPaginas[i] := TTabSheet(FindComponent(AppMenuItemPaginas[i]))
+    else
+      FAppMenuPaginas[i] := nil;
+
+    FAppMenuItens[i] := TPanel.Create(Self);
+    with FAppMenuItens[i] do
+    begin
+      Parent := pnlAppMenuColuna;
+      SetBounds(0, 47 + 35 * i, 150, 35);
+      BevelOuter := bvNone;
+      BorderStyle := bsNone;
+      Caption := '';
+      Color := 10180137;
+      ParentColor := False;
+      Tag := i;
+      OnClick := @btAppMenuItemClick;
+      OnMouseEnter := @btAppMenuItemEnter;
+      OnMouseLeave := @btAppMenuItemLeave;
+    end;
+
+    lbl := TLabel.Create(Self);
+    with lbl do
+    begin
+      Parent := FAppMenuItens[i];
+      SetBounds(20, 0, 130, 35);
+      Caption := AppMenuItemCaptions[i];
+      Layout := tlCenter;
+      Transparent := True;
+      ParentFont := False;
+      Font.Name := 'Tahoma';
+      Font.Height := -13;
+      Font.Color := clWhite;
+      Tag := i;
+      OnClick := @btAppMenuItemClick;
+      OnMouseEnter := @btAppMenuItemEnter;
+      OnMouseLeave := @btAppMenuItemLeave;
+    end;
+    FAppMenuLbls[i] := lbl;
+  end;
+end;
+
+procedure TfmIndex.AplicaCorAppMenuItem(idx: Integer);
+begin
+  if (idx < 0) or (idx > 10) or (FAppMenuItens[idx] = nil) then Exit;
+  if idx = FAppMenuItem then
+    { DrawItem do Delphi: item selecionado com pagina usa PageItemActiveRect
+      (azul claro #3E6DB5); item de acao (sem pagina) usa ItemRect (#15458C) }
+    if FAppMenuPaginas[idx] <> nil then
+      FAppMenuItens[idx].Color := 11889982
+    else
+      FAppMenuItens[idx].Color := 9192725
+  else
+    FAppMenuItens[idx].Color := 10180137;
+end;
+
+procedure TfmIndex.SelecionaAppMenuItem(idx: Integer);
+var
+  i: Integer;
+begin
+  if (idx < 0) or (idx > 10) then Exit;
+  FAppMenuItem := idx;
+  for i := 0 to 10 do
+    AplicaCorAppMenuItem(i);
+  { troca de pagina dispara bsAppMenu1ChangePage ( igual Delphi
+    SetActivePage dentro de TbsAppMenu.SetItemIndex / Items1Click) }
+  if (FAppMenuPaginas[idx] <> nil) and
+     (bsAppMenu1.ActivePage <> FAppMenuPaginas[idx]) then
+    bsAppMenu1.ActivePage := FAppMenuPaginas[idx];
+end;
+
+function TfmIndex.ItemIndexDaPaginaAtiva: Integer;
+var
+  i: Integer;
+begin
+  Result := -1;
+  for i := 0 to 10 do
+    if (FAppMenuPaginas[i] <> nil) and
+       (FAppMenuPaginas[i] = bsAppMenu1.ActivePage) then
+      Exit(i);
+end;
+
+procedure TfmIndex.MostraAppMenu(itemIndex: Integer);
+begin
+  if not bsRibbon1.Visible then Exit;
+  if itemIndex < 0 then
+    itemIndex := ItemIndexDaPaginaAtiva;
+  { ShowAppMenu do Delphi cobre o form inteiro (a skin tem BackButtonRect) }
+  pnlAppMenu.SetBounds(0, 0, ClientWidth, ClientHeight);
+  bsAppMenu1.SetBounds(152, 25, ClientWidth - 177, ClientHeight - 50);
+  pnlAppMenu.Visible := True;
+  pnlAppMenu.BringToFront;
+  { FindNextItem: se o ItemIndex atual esta oculto (ex.: DESENVOLVEDOR
+    escondido em desenvolvedor(false)), avanca ate o proximo visivel }
+  while (itemIndex <= 10) and (FAppMenuItens[itemIndex] <> nil) and
+        (not FAppMenuItens[itemIndex].Visible) do
+    Inc(itemIndex);
+  if itemIndex > 10 then
+    itemIndex := 1;
+  SelecionaAppMenuItem(itemIndex);
+end;
+
+procedure TfmIndex.EscondeAppMenu;
+begin
+  { equivalente a TbsAppMenu.HideAppMenu (sem Items.OnClick - quem abre por
+    item e o proprio btAppMenuItemClick, que ja trata o clique) }
+  pnlAppMenu.Visible := False;
+end;
+
+procedure TfmIndex.DumpAppButtonInfo(const etiq: string);
+var
+  c, probe: TControl;
+  pc: TWinControl;
+  i: Integer;
+  sp: TPoint;
+begin
+  if GetEnvironmentVariable('LOUVORJA_DEBUGZ') <> '1' then Exit;
+  WriteLn('DBZ[', etiq, '] btn vis=', Ord(btAppMenu.Visible),
+          ' ena=', Ord(btAppMenu.Enabled),
+          ' bounds=', btAppMenu.Left, ',', btAppMenu.Top, ',',
+          btAppMenu.Width, 'x', btAppMenu.Height,
+          ' showcap=', Ord(btAppMenu.ShowCaption),
+          ' transp=', Ord(btAppMenu.Transparent),
+          ' flat=', Ord(btAppMenu.Flat));
+  sp := btAppMenu.ClientToScreen(Point(0, 0));
+  WriteLn('DBZ[', etiq, '] btn screen=', sp.X, ',', sp.Y);
+  c := btAppMenu;
+  while c <> nil do
+  begin
+    WriteLn('DBZ[', etiq, '] anc ', c.Name, '(', c.ClassName, ') L=', c.Left,
+            ' T=', c.Top, ' W=', c.Width, ' H=', c.Height,
+            ' vis=', Ord(c.Visible), ' color=', TColor(c.Color));
+    c := c.Parent;
+  end;
+  pc := btAppMenu.Parent as TWinControl;
+  if pc <> nil then
+  begin
+    WriteLn('DBZ[', etiq, '] pai=', pc.Name, ' idx=', pc.GetControlIndex(btAppMenu),
+            ' n=', pc.ControlCount);
+    for i := 0 to pc.ControlCount - 1 do
+    begin
+      c := pc.Controls[i];
+      WriteLn('DBZ[', etiq, ']   filho[', i, '] ', c.Name, '(', c.ClassName,
+              ') L=', c.Left, ' T=', c.Top, ' W=', c.Width, ' H=', c.Height,
+              ' vis=', Ord(c.Visible));
+    end;
+    probe := pc.ControlAtPos(Point(btAppMenu.Left + 5, btAppMenu.Top + 5), True);
+    if probe <> nil then
+      WriteLn('DBZ[', etiq, '] probe-pai=', probe.Name, '(', probe.ClassName, ')')
+    else
+      WriteLn('DBZ[', etiq, '] probe-pai=nil');
+  end;
+  { caminho do controle 'topmost' no ponto do botao }
+  c := Self;
+  Write('DBZ[', etiq, '] probe-root:');
+  while c is TWinControl do
+  begin
+    probe := TWinControl(c).ControlAtPos(
+      TWinControl(c).ScreenToClient(Point(sp.X + 5, sp.Y + 5)), True);
+    if probe = nil then Break;
+    Write(' >', probe.Name);
+    c := probe;
+  end;
+  WriteLn;
+end;
+
+procedure TfmIndex.btAppMenuClick(Sender: TObject);
+begin
+  if pnlAppMenu.Visible then
+    EscondeAppMenu
+  else
+    MostraAppMenu(-1);
+end;
+
+procedure TfmIndex.btAppMenuVoltarClick(Sender: TObject);
+begin
+  EscondeAppMenu;
+end;
+
+procedure TfmIndex.btAppMenuItemClick(Sender: TObject);
+var
+  idx: Integer;
+begin
+  if Sender is TControl then
+    idx := TControl(Sender).Tag
+  else
+    Exit;
+  if (idx < 0) or (idx > 10) then Exit;
+  if FAppMenuPaginas[idx] <> nil then
+    { item com pagina: seleciona e mantem o menu aberto (Delphi ShowAppMenu
+      em SetItemIndex) }
+    SelecionaAppMenuItem(idx)
+  else
+  begin
+    { item de acao: esconde o menu antes do handler, como
+      TbsRibbon.HideAppMenu que dispara Items.OnClick ao fechar }
+    EscondeAppMenu;
+    case idx of
+      3: bsAppMenu1Items3Click(Sender);
+      6: bsAppMenu1Items6Click(Sender);
+      7: bsAppMenu1Items7Click(Sender);
+      10: bsAppMenu1Items10Click(Sender);
+    end;
+  end;
+end;
+
+procedure TfmIndex.btAppMenuItemEnter(Sender: TObject);
+var
+  idx: Integer;
+begin
+  idx := TControl(Sender).Tag;
+  if (idx >= 0) and (idx <= 10) and (FAppMenuItens[idx] <> nil) and
+     (idx <> FAppMenuItem) then
+    FAppMenuItens[idx].Color := 9192725;  { ItemRect de hover }
+end;
+
+procedure TfmIndex.btAppMenuItemLeave(Sender: TObject);
+var
+  idx: Integer;
+  p: TPoint;
+begin
+  idx := TControl(Sender).Tag;
+  if (idx < 0) or (idx > 10) or (FAppMenuItens[idx] = nil) then Exit;
+  { label <-> faixa vazia do painel: continua sobre o item, mantem hover }
+  p := FAppMenuItens[idx].ScreenToClient(Mouse.CursorPos);
+  if (p.X >= 0) and (p.X < FAppMenuItens[idx].Width) and
+     (p.Y >= 0) and (p.Y < FAppMenuItens[idx].Height) then
+    Exit;
+  if idx <> FAppMenuItem then
+    FAppMenuItens[idx].Color := 10180137;
+end;
+
 procedure TfmIndex.bsknbtn1Click(Sender: TObject);
 begin
   ShellExecute(0, 'open', PChar('https://louvorja.com.br/doacao/'), nil, nil, SW_SHOWNORMAL);
@@ -9839,11 +10159,11 @@ end;
 
 procedure TfmIndex.bsRibbon1Buttons4Click(Sender: TObject);
 begin
-  { TODO UNIX: bsRibbon1.AppMenu (TbsAppMenu) virou TPageControl bsAppMenu1:
-    ItemIndex/ShowAppMenu nao existem; ativa a pagina e a traz para frente. }
-  bsAppMenu1.PageIndex := 1;
-  bsAppMenu1.Visible := True;
-  bsAppMenu1.BringToFront;
+  { Delphi: bsRibbon1.AppMenu.ItemIndex := 1; if not Visible then ShowAppMenu }
+  if pnlAppMenu.Visible then
+    SelecionaAppMenuItem(1)
+  else
+    MostraAppMenu(1);
 end;
 
 procedure TfmIndex.bsRibbon1Buttons5Click(Sender: TObject);
@@ -10154,16 +10474,16 @@ end;
 
 procedure TfmIndex.bsSkinButton36Click(Sender: TObject);
 begin
-  if bsAppMenu1.Visible then
-    bsAppMenu1.Visible := false;
+  if pnlAppMenu.Visible then
+    EscondeAppMenu;
   fIniciando.AppCreateForm(TfArquivosExcesso,fArquivosExcesso);
   fArquivosExcesso.showmodal;
 end;
 
 procedure TfmIndex.bsSkinButton38Click(Sender: TObject);
 begin
-  if bsAppMenu1.Visible then
-    bsAppMenu1.Visible := false;
+  if pnlAppMenu.Visible then
+    EscondeAppMenu;
   fIniciando.AppCreateForm(TfArquivosFalta,fArquivosFalta);
   fArquivosFalta.showmodal;
 end;
@@ -13027,8 +13347,11 @@ begin
     end;
   end;
 
-    if bsAppMenu1.PageCount > 0 then
-      bsAppMenu1.Pages[0].Visible := ativo;
+    { Delphi: bsAppMenu1.Items[0].Visible := ativo - o item DESENVOLVEDOR
+      da coluna (a pagina ampDesenvolvedor continua existindo e faz parte
+      do menu quando visivel) }
+    if FAppMenuItens[0] <> nil then
+      FAppMenuItens[0].Visible := ativo;
   pnlModDes.Visible := ativo;
   txtIDMusica.Visible := ativo;
   gpLiturgiaDes.Visible := ativo;
@@ -13349,6 +13672,13 @@ begin
     except
       //
     end;
+  end;
+
+  { menu do programa aberto: reposiciona o overlay e as paginas }
+  if pnlAppMenu.Visible then
+  begin
+    pnlAppMenu.SetBounds(0, 0, ClientWidth, ClientHeight);
+    bsAppMenu1.SetBounds(152, 25, ClientWidth - 177, ClientHeight - 50);
   end;
 end;
 

@@ -35,6 +35,8 @@ procedure TAutoExit.OnException(Sender: TObject; E: Exception);
 begin
   // Excecoes fora do try/except principal (ex.: dentro do OnTimer do
   // arranque) viram dialogo no Qt6 e travam o teste.
+  WriteLn(StdErr, 'EXCEPTION: ', E.ClassName, ': ', E.Message);
+  Flush(StdErr);
   DumpExceptionBackTrace(StdErr);
   ExitCode := 1;
 end;
@@ -42,6 +44,7 @@ end;
 var
   AutoExit: TAutoExit;
   AutoExitTimer: TTimer;
+  ms, c: Integer;
 
 begin
   try
@@ -56,11 +59,14 @@ begin
   try
     Application.CreateForm(TDM, DM);
     Application.CreateForm(TfIniciando, fIniciando);
-    // Teste: encerra sozinho apos 4s.
+    // Teste: encerra sozinho apos 4s (LOUVORJA_AUTOEXIT_MS sobrepoe).
     if GetEnvironmentVariable('LOUVORJA_AUTOEXIT') <> '' then
     begin
       AutoExitTimer := TTimer.Create(nil);
-      AutoExitTimer.Interval := 4000;
+      ms := 4000;
+      Val(GetEnvironmentVariable('LOUVORJA_AUTOEXIT_MS'), ms, c);
+      if c <> 0 then ms := 4000;
+      AutoExitTimer.Interval := ms;
       AutoExitTimer.OnTimer := @AutoExit.OnTimer;
       AutoExitTimer.Enabled := True;
     end;

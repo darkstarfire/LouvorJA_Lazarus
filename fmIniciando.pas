@@ -490,7 +490,10 @@ begin
         StrToIntDef(fmMenu.fmIndex.lerParam('Desenvolvedor', 'Height', ''), 0);
 
     //**MENUS E ABAS************************************************************
-    fmMenu.fmIndex.bsAppMenu1.PageIndex := 0;
+    // Delphi: bsAppMenu1.ItemIndex := 0 (pagina DESENVOLVEDOR selecionada
+    // antes de desenvolvedor(false) esconder o item - ao abrir, o menu
+    // avanca para o proximo item visivel: "Sobre...")
+    fmMenu.fmIndex.SelecionaAppMenuItem(0);
     fmMenu.fmIndex.PaginaMenuAtiva(fmMenu.fmIndex.bsColetaneas);
     fmMenu.fmIndex.PageControl5.ActivePageIndex := 0;
     fmMenu.fmIndex.bsRibbon1.Visible := True;
@@ -562,6 +565,13 @@ begin
     //**MOSTRA FORM*************************************************************
     fmMenu.fmIndex.Show;
     fmMenu.fmIndex.fadeJanela(fmMenu.fmIndex, 255);
+    fmMenu.fmIndex.DumpAppButtonInfo('shown');
+
+    { Diagnostico visual (LOUVORJA_DEBUGOPEN=1): abre o menu do programa sem
+      clique - o ponteiro sintetico (xdotool/XTEST) nao atravessa o bloqueio
+      de tela do ambiente de teste. }
+    if GetEnvironmentVariable('LOUVORJA_DEBUGOPEN') = '1' then
+      fmMenu.fmIndex.MostraAppMenu(1);
 
     { ABERTURA INTERATIVA: checagem de arquivos em falta p/ escolha manual. }
     if GetEnvironmentVariable('LOUVORJA_SELFTEST') = 'OPEN' then
