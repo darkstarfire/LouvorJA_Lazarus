@@ -1,0 +1,78 @@
+object fFavoritos: TfFavoritos
+  Left = 0
+  Top = 0
+  BorderIcons = [biSystemMenu]
+  BorderStyle = bsDialog
+  Caption = 'Alterar Ordem dos Favoritos'
+  ClientHeight = 371
+  ClientWidth = 394
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  OnKeyUp = FormKeyUp
+  Position = poScreenCenter
+  object dbFavoritos: TDBGrid
+    Left = 0
+    Top = 0
+    Width = 394
+    Height = 339
+    Align = alClient
+    Color = clWhite
+    DataSource = DM.dsFavoritos
+    Options = [dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs,
+      dgRowSelect, dgConfirmDelete, dgCancelOnExit, dgAlwaysShowSelection]
+    OptionsExtra = []
+    ParentColor = False
+    TabOrder = 0
+    Columns = <
+      item
+        FieldName = 'NOME'
+        Width = 340
+        Visible = True
+      end>
+  end
+  object pnlBotoes: TPanel
+    Left = 0
+    Top = 339
+    Width = 394
+    Height = 32
+    Align = alBottom
+    BevelOuter = bvNone
+    ParentBackground = False
+    TabOrder = 1
+    object Image1: TSpeedButton
+      Left = 360
+      Top = 4
+      Width = 26
+      Height = 23
+      Align = alRight
+      ImageIndex = 14
+      Images = DM.ico_16x16
+      OnClick = Image1Click
+    end
+    object imgFavBtDown: TSpeedButton
+      Left = 334
+      Top = 4
+      Width = 26
+      Height = 23
+      Align = alRight
+      ImageIndex = 18
+      Images = DM.ico_16x16
+      OnClick = imgFavBtDownClick
+    end
+    object imgFavBtUp: TSpeedButton
+      Left = 308
+      Top = 4
+      Width = 26
+      Height = 23
+      Align = alRight
+      ImageIndex = 17
+      Images = DM.ico_16x16
+      OnClick = imgFavBtUpClick
+    end
+  end
+end

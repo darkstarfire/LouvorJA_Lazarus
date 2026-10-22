@@ -356,11 +356,6 @@ type
     constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
   end;
 
-  TfFavoritos = class(TForm)
-  public
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-  end;
-
   TfArquivosFalta = class(TForm)
   public
     constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
@@ -442,7 +437,6 @@ var
   fLetra: TfLetra;
   fNovaVersao: TfNovaVersao;
   fHelp: TfHelp;
-  fFavoritos: TfFavoritos;
   fArquivosFalta: TfArquivosFalta;
   fArquivosExcesso: TfArquivosExcesso;
   fEditorSlides: TfEditorSlides;
@@ -1111,11 +1105,6 @@ begin
 end;
 
 constructor TfHelp.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-end;
-
-constructor TfFavoritos.CreateNew(AOwner: TComponent; Num: Integer);
 begin
   inherited CreateNew(AOwner, Num);
 end;

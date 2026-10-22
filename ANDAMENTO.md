@@ -127,19 +127,25 @@ Completed
 - Validacao pos-limpeza (sem instrumentacao): build OK; run limpo com5/5 na API (ping/crono/sorteio/video/busca), stderr SO ruido Qt, janelas: fmIndex 'Louvor JA'1200x765 + janela de video; stopwatch correndo.
 - Bugs descobertos e NAO reproduzidos (misterios das runs de16h): ciclismo de abas pos-V13, saida limpa ~2-3s, modal fechando sozinho ~6s, EListError 'List index (-1)' — teoria: interacao humana (cliques) nos runs antigos; candidato de crash real: ogFavoritosItemClick com favoritos.xml inexistente (cdsFavoritos vazio, RecNo:=0 -> FieldByName em registro invalido) — handler sem guard, NAO disparou em runs atuais.
 Active
-- FASE 1+2+3 commitadas nesta revisao (esta fase = handlers de timer + fixes da API/config + instrumentacao removida + pipeline versionado; identidade usada: git -c user.name=darkstarfire -c user.email=darkstarfirefox@gmail.com commit ...; port_lazarus/database.db coberto pelo .gitignore e fora do commit):
-- Itens do pedido "1,2 e3": (1) CONCLUIDO (devtools/ + ANDAMENTO.md + commit); (2) CONCLUIDO (handlers religados e validados, ver Completed); (3) PROXIMO PASSO = forms futuros pelo pipeline (ja pronto).
-- Instrumentacao REMOVIDA por completo e reconstruido: varredura `WriteLn(StdErr|MARK |EXC tmr|UNHANDLED|EXCEPTADDR|SELFTEST` = limpa em todos os .pas/.lpr; .lpr mantem so OnException compacto (DumpExceptionBackTrace + ExitCode=1, sem texto — dialogo do Qt6 continuou evitado) + 'after run' + AutoExit/instancia unica originais.
-- Enviavel no commit: dmComponentes.pas/.lfm (icones +6/7 timers + OnTimer), fmMenu.pas/.lfm (injecao icones/layout + marcadores removidos + fix do if sairSeInvalido), fmIniciando.pas/.lfm (injecao + selftest removido), fmTransmitir.pas/.lfm (injecao + FIX3), fmStubs.pas (FIX1 + auto-close do modal), fmMenu_test.lpr/.lpi (OnException/harness), .gitignore (database.db), port_lazarus/devtools/ (scripts+README), port_lazarus/ANDAMENTO.md.
+- FASE 4 (forms futuros) — fmFavoritos PORTADO E VALIDADO, pronto para commit:
+- port_lazarus/fmFavoritos.pas (114 linhas) + fmFavoritos.lfm (78 linhas): TDBGrid + TPanel com 3 TSpeedButton (Image1=remover, imgFavBtUp/imgFavBtDown=ordenar) + Images=DM.ico_16x16; handlers FormKeyUp/Image1Click/imgFavBtUpClick/imgFavBtDownClick fiéis ao original (guards de RecordCount/RecNo preservados).
+- Diferenças do Delphi: TbsSkinDBCtrlGrid->TDBGrid (LCL nao tem DBCtrlGrid); dbcFavoritosPaintPanel (icon+visibilidade dos botoes por linha) DESCARTADO — botoes fixos no pnlBotoes alBottom, sem icone por linha (TDBGrid nao pinta por-painel); skLitItem (TbsSkinDBText)->coluna unica FieldName=NOME; imFavIcon descartado; bsBusinessSkinForm1 descartado (form nativo LCL, BorderStyle=bsDialog, BorderIcons=[biSystemMenu] para casar com Position=poScreenCenter).
+- fmStubs.pas: stub TfFavoritos removido (classe, var fFavoritos, CreateNew); TfArquivosFalta mantida (auto-close do harness continua ate o form real).
+- fmMenu.pas: uses += fmFavoritos; carregaFavoritos reescrito: (1) guards de ogFavoritos.ItemIndex (Items.Count>0 no reset; (i>=0) and (i<Count) no final — i=RecordCount quando nenhuma NOME_ABA casa com a aba ativa); (2) branch RecordCount=0 com Close+LoadFromFile (TBufDataset exige Close antes; senao carrega 0 linhas em silencio) + try/except; (3) ogFavoritosItemClick com guards RecordCount<=0 / ItemIndex<0 / i>RecordCount (candidato a EListError eliminado).
+- fmIniciando.pas: uses NAO inclui fmFavoritos (so fmMenu referencia o form real); selftest FAV removido apos validacao.
+- fmMenu_test.lpi: Unit10=fmFavoritos.pas adicionado (Count=11).
+- dmComponentes.pas: uses de implementation ja tinha xmldatapacketreader (le o DATAPACKET do ClientDataSet original em favoritos.xml).
+- Validacao (selftest LOUVORJA_SELFTEST=FAV, instrumentacao removida antes do commit): build OK; RecordCount=3 do favoritos.xml CDS; imgFavBtUpClick/imgFavBtDownClick sem EXC; run limpo pos-limpeza ExitCode=0 (so ruido Qt); screenshot /tmp/opencode/fmFavoritos_shot.png (janela 'Alterar Ordem dos Favoritos' com grid + 3 botoes).
+- Gotcha TBufDataset descoberto: LoadFromFile em dataset Active com 0 registros carrega 0 linhas em silencio — Close obrigatorio antes; sem CreateDataSet previo o Load da EAccessViolation. Fluxo correto: (Close se Active) -> LoadFromFile (popula FieldDefs do XML) -> Open se necessario.
+- FASE 1+2+3 commitadas no commit anterior (adac86c): handlers de timer + fixes da API/config + pipeline versionado em port_lazarus/devtools/.
 - Pendencias menores ja conhecidas (nao bloqueantes): layout blGlyphTop+Spacing, alinhamentos de grid fixos, Margins.* LCL.
-- Observacao: `?? port_lazarus/database.db` deixa de ser risco apos .gitignore.
 Blocked
 - (none)
 Next Move
-1. Item 3: forms futuros pelo pipeline (conversor -> inject_fm -> fix_lfm_layout -> touch .pas -> build -> run/screenshot): ordem sugerida fmFavoritos (resolve o candidato do EListError de favoritos vazios) -> fmArquivosFalta (tira o auto-close do harness) -> fmLetra/fmListaMusica/fmMonitorSorteio/fmHelp -> resto da lista em fmIniciando/AppCreateForm; fmEditorSlides por ultimo.
+1. Form seguinte pelo pipeline (conversor -> inject_fm -> fix_lfm_layout -> touch .pas -> build -> run/screenshot): fmArquivosFalta (tira o auto-close do harness TfArquivosFalta.AoExibir em fmStubs) -> fmLetra/fmListaMusica/fmMonitorSorteio/fmHelp -> resto da lista em fmIniciando/AppCreateForm; fmEditorSlides por ultimo.
 2. Depois dos forms: reaproveitar a API v2 para exercitar os fluxos que hoje so dao via UI (EnviaTecla/xdotool, btOuvir) e investigar o fechamento por WM sem FormClose no qt6 (ver Gotchas) — se reproduzir com clique real, eh bug de porta; se nao, so xdotool/WM sintetico.
 3. Avaliar: ico_janela/ico_janela_dis/ico_albuns + conteudo Bitmap VCL dos ico_janela_clk/hot (conversao DIB->TImageList; janela de botoes min/max vazia); margens Delphi (limitacao LCL).
-4. TODOs conhecidos no codigo: SelAttributes/rich text em TMemo, Paragraph.Alignment, BoldDays do calendario, AddFontResource (fonte din-condensed), DragAcceptFiles (usar AllowDropFiles), EnviaTecla/keybd_event via xdotool, limitacao TButton sem icones; guard em ogFavoritosItemClick p/ cdsFavoritos vazio (candidato a EListError).
+4. TODOs conhecidos no codigo: SelAttributes/rich text em TMemo, Paragraph.Alignment, BoldDays do calendario, AddFontResource (fonte din-condensed), DragAcceptFiles (usar AllowDropFiles), EnviaTecla/keybd_event via xdotool, limitacao TButton sem icones.
 Relevant Files
 - /home/logan/Downloads/src/desktop/ — raiz do projeto (repo git, branch port/lazarus).
 - /home/logan/Downloads/src/desktop/port_lazarus/fmTransmitir.pas — port COMPLETO e compilando (4897 linhas; Fase A+B aplicadas; correções pós-build aplicadas diretamente — se re-executar os scripts, re-aplicar as correções manuais: type do bloco jobs, remoção de CacheFileForUrl da private, Items[].Checked/Caption, fsInvariante+initialization, backslashes).
@@ -156,7 +162,10 @@ Relevant Files
 - /home/logan/Downloads/src/desktop/fmMenu.pas — TfmIndex real (fonte Delphi original).
 - /home/logan/Downloads/src/desktop/port_lazarus/fmMenu.pas + .lfm — port compilando e com UI renderizando no qt6 (17.2k/19.2k linhas).
 - /home/logan/Downloads/src/desktop/port_lazarus/fmMenu_test.lpr/.lpi — projeto de teste do form principal (auto-exit, log de excecoes).
-- /home/logan/Downloads/src/desktop/port_lazarus/fmStubs.pas — stubs (inclui membros extras p/ fMonitorSorteio/fIdentificaMonitores usados por fmMenu).
+- /home/logan/Downloads/src/desktop/port_lazarus/fmStubs.pas — stubs (inclui membros extras p/ fMonitorSorteio/fIdentificaMonitores usados por fmMenu; TfFavoritos JA REMOVIDO — form real em fmFavoritos.pas; TfArquivosFalta ainda stub com auto-close TESTE).
+- /home/logan/Downloads/src/desktop/port_lazarus/fmFavoritos.pas + .lfm — port do form de ordenacao de favoritos (commitado nesta fase; TDBGrid + 3 TSpeedButton; carregaFavoritos com Close+LoadFromFile via xmldatapacketreader).
+- /tmp/opencode/fav_clicks.log — evidencia do selftest FAV (RecordCount=3, up/down OK, ExitCode=0).
+- /tmp/opencode/fmFavoritos_shot.png — screenshot da janela 'Alterar Ordem dos Favoritos'.
 - /home/logan/Andamento_port — este arquivo (notas do port).
 - /home/logan/fpcupdeluxe/lazarus/components/Indy10/lib/x86_64-linux — .ppu Indy (OtherUnitFiles).
 - /home/logan/Downloads/src/desktop/port_lazarus/fmIniciando.pas + .lfm — port do splash/arranque (funcionando; {$R *.lfm}).

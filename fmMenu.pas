@@ -2260,7 +2260,8 @@ implementation
 
 uses
   StrUtils, Math, LCLType, RegExpr,
-  fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando;
+  fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando,
+  fmFavoritos;
 
 {$IFNDEF MSWINDOWS}
 { Compat: shims da API Win usada pelo form. Verificado no port:
@@ -5160,7 +5161,14 @@ var
 begin
   if carrega_opc = true then Exit;
 
+  { Port LCL: sem este guard, ItemIndex=-1 (lista vazia / sem selecao)
+    gera RecNo=0 e FieldByName em registro invalido (candidato a EListError). }
+  if (DM.cdsFavoritos.RecordCount <= 0) or (ogFavoritos.ItemIndex < 0) then
+    Exit;
+
   i := ogFavoritos.ItemIndex+1;
+  if i > DM.cdsFavoritos.RecordCount then
+    Exit;
   DM.cdsFavoritos.RecNo := i;
 
   tabsheet := TTabSheet(FindComponent(DM.cdsFavoritos.FieldByName('NOME_ABA').AsString));
@@ -6242,14 +6250,35 @@ begin
     DM.cdsFavoritos.CreateDataSet;
     DM.cdsFavoritos.IndexName := '';
     DM.cdsFavoritos.IndexFieldNames := 'ORDEM';
+  end;
 
+  { Port: o DM ja cria cdsFavoritos (CriaDataSet, FieldDefs vazios + campos
+    persistentes) — sem este branch o LoadFromFile nunca rodaria (Active=True
+    com 0 registros). TBufDataset exige Close antes do LoadFromFile (senao
+    carrega 0 linhas em silencio); xmldatapacketreader le o DATAPACKET do
+    ClientDataSet original. }
+  if (DM.cdsFavoritos.RecordCount = 0) then
+  begin
     if (FileExists(dir_dados + 'favoritos.xml')) then
-      DM.cdsFavoritos.LoadFromFile(dir_dados + 'favoritos.xml');
-    DM.cdsFavoritos.Open;
+    begin
+      DM.cdsFavoritos.Close;
+      try
+        DM.cdsFavoritos.LoadFromFile(dir_dados + 'favoritos.xml');
+      except
+        { arquivo corrompido/incompativel: segue com dataset vazio }
+      end;
+    end;
+    if not DM.cdsFavoritos.Active then
+    begin
+      if DM.cdsFavoritos.FieldDefs.Count = 0 then
+        DM.cdsFavoritos.CreateDataSet;
+      DM.cdsFavoritos.Open;
+    end;
   end;
 
   carrega_opc := True;
-  ogFavoritos.ItemIndex := 0;
+  if ogFavoritos.Items.Count > 0 then
+    ogFavoritos.ItemIndex := 0;
   carrega_opc := False;
 
   ogFavoritos.Items.Clear;
@@ -6284,7 +6313,13 @@ begin
     DM.cdsFavoritos.Next;
   end;
 
-  ogFavoritos.ItemIndex := i;
+  { Port LCL: ItemIndex >= Count levanta EListError (o VCL aceitava e
+    tratava como "sem selecao"): i = RecordCount quando nenhuma NOME_ABA
+    casa com a aba ativa. }
+  if (i >= 0) and (i < ogFavoritos.Items.Count) then
+    ogFavoritos.ItemIndex := i
+  else
+    ogFavoritos.ItemIndex := -1;
 end;
 
 procedure TfmIndex.carregaItemLiturgia(item: string; ordem: integer);
