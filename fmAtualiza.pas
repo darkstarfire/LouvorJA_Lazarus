@@ -6,7 +6,7 @@ interface
 
 uses
   Classes, SysUtils, Controls, Forms, Dialogs, Graphics, ExtCtrls, ComCtrls,
-  StdCtrls, IdHTTP, IdComponent;
+  StdCtrls, IdComponent, fphttpclient, opensslsockets;
 
 type
   TfAtualiza = class(TForm)
@@ -27,10 +27,9 @@ type
     function urlParaCaminhoLocal(const caminhoLocal, base, urlBanco,
       idioma: string): string;
     function baixaArquivo(const url, destinoTemp: string): Boolean;
-    procedure httpWork(ASender: TObject; AWorkMode: TWorkMode;
-      AWorkCount: Int64);
-    procedure httpWorkBegin(ASender: TObject; AWorkMode: TWorkMode;
-      AWorkCountMax: Int64);
+    procedure httpWork(ASender: TObject; const ContentLength,
+      CurrentPos: Int64);
+    function getParametros(const url: string; out corpo: string): Boolean;
     procedure btCancelarClick(Sender: TObject);
     procedure tmrFechaTimer(Sender: TObject);
     procedure FormCreate(Sender: TObject);
@@ -109,7 +108,7 @@ end;
 function TfAtualiza.urlParaCaminhoLocal(const caminhoLocal, base, urlBanco,
   idioma: string): string;
 var
-  local, remoto: string;
+  local, remoto, localDb: string;
 begin
   Result := '';
 
@@ -129,8 +128,12 @@ begin
   if (not temUrlDownload) or (not DM.qrARQUIVOS_SISTEMA.Active) then
     Exit;
 
-  if not DM.qrARQUIVOS_SISTEMA.Locate('URL', local, [loCaseInsensitive]) then
-    Exit;
+  { O banco grava URLs com \ (Windows). A lista de download no Linux traz /
+    (PathDelim). Tenta os dois formatos no Locate. }
+  localDb := StringReplace(local, '/', '\', [rfReplaceAll]);
+  if not DM.qrARQUIVOS_SISTEMA.Locate('URL', localDb, [loCaseInsensitive]) then
+    if not DM.qrARQUIVOS_SISTEMA.Locate('URL', local, [loCaseInsensitive]) then
+      Exit;
 
   remoto := trim(DM.qrARQUIVOS_SISTEMA.FieldByName('URL_DOWNLOAD').AsString);
   if (remoto = '') then
@@ -273,17 +276,15 @@ end;
 function TfAtualiza.baixaArquivo(const url, destinoTemp: string): Boolean;
 var
   tentativa: Integer;
-  saida: TFileStream;
-  workAnterior: TWorkEvent;
-  workBeginAnterior: TWorkBeginEvent;
+  http: TFPHTTPClient;
 begin
   Result := False;
 
-  workAnterior := DM.IdHTTP1.OnWork;
-  workBeginAnterior := DM.IdHTTP1.OnWorkBegin;
-  DM.IdHTTP1.OnWork := @httpWork;
-  DM.IdHTTP1.OnWorkBegin := @httpWorkBegin;
+  http := TFPHTTPClient.Create(nil);
   try
+    http.AllowRedirect := True;
+    http.OnDataReceived := @httpWork;
+    http.AddHeader('User-Agent', 'Mozilla/3.0 (compatible; Indy Library)');
     for tentativa := 1 to 2 do
     begin
       if cancela or tmrFecha.Enabled then
@@ -300,13 +301,9 @@ begin
         if FileExists(destinoTemp) then
           DeleteFile(destinoTemp);
 
-        saida := TFileStream.Create(destinoTemp, fmCreate);
-        try
-          DM.IdHTTP1.Get(url, saida);
-          Result := saida.Size > 0;
-        finally
-          saida.Free;
-        end;
+        http.Get(url, destinoTemp);
+        Result := FileExists(destinoTemp) and
+          (fmMenu.fmIndex.FileSize(destinoTemp) > 0);
 
         if Result then
           Exit;
@@ -316,39 +313,58 @@ begin
       end;
     end;
   finally
-    DM.IdHTTP1.OnWork := workAnterior;
-    DM.IdHTTP1.OnWorkBegin := workBeginAnterior;
+    http.Free;
   end;
 end;
 
-procedure TfAtualiza.httpWorkBegin(ASender: TObject; AWorkMode: TWorkMode;
-  AWorkCountMax: Int64);
+procedure TfAtualiza.httpWork(ASender: TObject; const ContentLength,
+  CurrentPos: Int64);
 begin
-  if (tmrFecha.Enabled) then
+  if (tmrFecha.Enabled) or cancela then
     Exit;
 
-  pbProgresso.Position := 0;
-  pbProgresso.Max := AWorkCountMax;
-  if (pbProgresso.Max > 0) then
-    pbProgresso.Style := pbstNormal
-  else
-    pbProgresso.Style := pbstMarquee;
-end;
-
-procedure TfAtualiza.httpWork(ASender: TObject; AWorkMode: TWorkMode;
-  AWorkCount: Int64);
-begin
-  if (tmrFecha.Enabled) then
-    Exit;
-
-  if (pbProgresso.Max > 0) then
+  if (ContentLength > 0) then
   begin
-    pbProgresso.Position := AWorkCount;
-    sProgresso.Caption := IntToStr(AWorkCount div 1024) + ' KB / ' +
-      IntToStr(pbProgresso.Max div 1024) + ' KB';
+    if (pbProgresso.Max <> ContentLength) then
+    begin
+      pbProgresso.Position := 0;
+      pbProgresso.Max := ContentLength;
+      pbProgresso.Style := pbstNormal;
+    end;
+    pbProgresso.Position := CurrentPos;
+    sProgresso.Caption := IntToStr(CurrentPos div 1024) + ' KB / ' +
+      IntToStr(ContentLength div 1024) + ' KB';
   end
   else
-    sProgresso.Caption := IntToStr(AWorkCount div 1024) + ' KB';
+  begin
+    pbProgresso.Style := pbstMarquee;
+    sProgresso.Caption := IntToStr(CurrentPos div 1024) + ' KB';
+  end;
+end;
+
+{ TFPHTTPClient: OpenSSL 3 do sistema (Indy so carrega 1.0.x e o .so 1.0.0
+  e 32-bit neste Slackware). }
+function TfAtualiza.getParametros(const url: string; out corpo: string): Boolean;
+var
+  http: TFPHTTPClient;
+begin
+  Result := False;
+  corpo := '';
+  http := TFPHTTPClient.Create(nil);
+  try
+    http.AllowRedirect := True;
+    http.AddHeader('Api-Token', fmMenu.fmIndex.api_token);
+    http.AddHeader('User-Agent', 'Mozilla/3.0 (compatible; Indy Library)');
+    try
+      corpo := http.Get(url);
+      Result := True;
+    except
+      on E: Exception do
+        fmMenu.fmIndex.gravaLog('Falha ao obter params ' + url + ': ' + E.Message);
+    end;
+  finally
+    http.Free;
+  end;
 end;
 
 procedure TfAtualiza.tmrFechaTimer(Sender: TObject);
@@ -394,21 +410,25 @@ begin
 
   fmMenu.fmIndex.gravaLog('URL: ' + fmMenu.fmIndex.url_params);
 
-  DM.IdHTTP1.Request.CustomHeaders.Values['Api-Token'] :=
-    fmMenu.fmIndex.api_token;
   try
-    LinkPag := DM.IdHTTP1.Get(fmMenu.fmIndex.url_params);
-  except
-    EsperaComUI(2000);
-    try
-      LinkPag := DM.IdHTTP1.Get(fmMenu.fmIndex.url_params);
-    except
-      Application.MessageBox(PChar('Não foi possível se conectar!'),
-        fmMenu.fmIndex.TITULO, mb_ok + MB_ICONERROR);
-      tmrFecha.Enabled := True;
-      erro := True;
-      Exit;
+    if not getParametros(fmMenu.fmIndex.url_params, LinkPag) then
+    begin
+      EsperaComUI(2000);
+      if not getParametros(fmMenu.fmIndex.url_params, LinkPag) then
+      begin
+        Application.MessageBox(PChar('Não foi possível se conectar!'),
+          fmMenu.fmIndex.TITULO, mb_ok + MB_ICONERROR);
+        tmrFecha.Enabled := True;
+        erro := True;
+        Exit;
+      end;
     end;
+  except
+    Application.MessageBox(PChar('Não foi possível se conectar!'),
+      fmMenu.fmIndex.TITULO, mb_ok + MB_ICONERROR);
+    tmrFecha.Enabled := True;
+    erro := True;
+    Exit;
   end;
   txt := LinkPag;
   txt := IfThen(trim(txt) = '', '=', txt);
