@@ -6,7 +6,13 @@ interface
 
 uses
   Classes, SysUtils, Controls, Forms, Dialogs, Graphics, ExtCtrls, ComCtrls,
-  StdCtrls, Buttons;
+  StdCtrls, Buttons
+{$IFDEF MSWINDOWS}
+  , Windows
+{$ELSE}
+  , BaseUnix
+{$ENDIF}
+  ;
 
 type
   TfArquivosFalta = class(TForm)
@@ -36,6 +42,7 @@ type
     procedure btVerificaClick(Sender: TObject);
   private
     alerta: Boolean;
+    verificado: Boolean;
   public
   end;
 
@@ -47,7 +54,7 @@ implementation
 {$R *.lfm}
 
 uses
-  LCLType, fmMenu, dmComponentes, fmIniciando, fmStubs;
+  LCLType, fmMenu, dmComponentes, fmIniciando, fmAtualiza;
 
 {$IFNDEF MSWINDOWS}
 function InternetGetConnectedState(lpdwFlags: Pointer;
@@ -188,6 +195,13 @@ end;
 
 procedure TfArquivosFalta.FormActivate(Sender: TObject);
 begin
+  { OnActivate dispara toda vez que a janela reganha o foco, inclusive
+    quando o fAtualiza interno fecha. Sem esta trava a verificacao do
+    acervo inteiro recomeca sozinha. O botao Verifica chama direto. }
+  if verificado then
+    Exit;
+  verificado := True;
+
   { Harness de run automatizado (LOUVORJA_AUTOEXIT): o original stub
     auto-fechava; sem isto o MessageBox de verificaArquivos trava o
     ShowModal do tmrVersao e o run nunca termina. Producao nao seta a env. }
@@ -212,7 +226,48 @@ begin
   Close;
 end;
 
+{ Existencia e tamanho numa chamada so ao sistema de arquivos, em vez de um
+  FileExists seguido de um FileSize. Pasta nao conta como arquivo.
+
+  O tamanho vinha de fmIndex.FileSize(url), com o caminho RELATIVO, enquanto a
+  existencia era conferida no caminho absoluto. Fora da pasta do exe o relativo
+  nao resolvia, o tamanho voltava -1 e a checagem de arquivo danificado nunca
+  rodava: truncado passava por integro.
+
+  No FPC, FileExists ja e falso para diretorios; usa fpstat (um syscall) onde
+  disponivel, senao FileExists+FileSize. }
+{$IFDEF MSWINDOWS}
+function dadosDoArquivo(const caminho: string; out tamanho: Int64): Boolean;
+var
+  info: TWin32FileAttributeData;
+begin
+  tamanho := -1;
+  Result := GetFileAttributesEx(PChar(caminho), GetFileExInfoStandard, @info);
+  if not Result then
+    Exit;
+  Result := (info.dwFileAttributes and FILE_ATTRIBUTE_DIRECTORY) = 0;
+  if Result then
+    tamanho := Int64(info.nFileSizeHigh) shl 32 or Int64(info.nFileSizeLow);
+end;
+{$ELSE}
+function dadosDoArquivo(const caminho: string; out tamanho: Int64): Boolean;
+var
+  st: BaseUnix.Stat;
+begin
+  tamanho := -1;
+  Result := FpStat(caminho, st) = 0;
+  if not Result then
+    Exit;
+  Result := BaseUnix.FpS_ISREG(st.st_mode);
+  if Result then
+    tamanho := st.st_size;
+end;
+{$ENDIF}
+
 procedure TfArquivosFalta.verificaArquivos;
+const
+  { De quantos em quantos arquivos a tela acompanha a varredura. }
+  PASSO_INTERFACE = 100;
 var
   Item: TListItem;
   existe: Boolean;
@@ -220,6 +275,17 @@ var
   tamanho: Int64;
   url, completo: string;
   usa_mp3: Boolean;
+  lidos: Integer;
+
+  procedure mostraProgresso;
+  begin
+    lblStatus.Caption := 'Verificando... ' +
+      IntToStr(DM.qrARQUIVOS_SISTEMA.RecNo) + ' / ' +
+      IntToStr(DM.qrARQUIVOS_SISTEMA.RecordCount);
+    gProgresso.Position := DM.qrARQUIVOS_SISTEMA.RecNo;
+    Application.ProcessMessages;
+  end;
+
 begin
   gpBotoes.Visible := False;
 
@@ -229,6 +295,7 @@ begin
   lblStatus.Caption := '';
   a_sim := 0;
   a_nao := 0;
+  lidos := 0;
 
   DM.qrARQUIVOS_SISTEMA.Close;
   DM.qrARQUIVOS_SISTEMA.Open;
@@ -236,67 +303,76 @@ begin
   gProgresso.Max := DM.qrARQUIVOS_SISTEMA.RecordCount;
   btBaixa.Enabled := False;
   btVerifica.Enabled := False;
-  while not DM.qrARQUIVOS_SISTEMA.Eof do
-  begin
-    url := DM.qrARQUIVOS_SISTEMA.FieldByName('URL').AsString;
-    if (fIniciando.paramexec.Strings.Values['dir_config'] <> '') then
-      url := StringReplace(url, 'config' + PathDelim,
-        fIniciando.paramexec.Strings.Values['dir_config'] + PathDelim,
-        [rfIgnoreCase, rfReplaceAll]);
-    { O banco grava URLs com \ (estilo Windows); normaliza para o SO. }
-    url := StringReplace(url, '\', PathDelim, [rfReplaceAll]);
-    lblStatus.Caption := 'Verificando... ' +
-      IntToStr(DM.qrARQUIVOS_SISTEMA.RecNo) + ' / ' +
-      IntToStr(DM.qrARQUIVOS_SISTEMA.RecordCount);
-    completo := ExtractFilePath(Application.ExeName) + url;
-    existe := FileExists(completo);
 
-    { Transicao mp3 -> opus: quem ja tem o .mp3 de mesmo nome nao precisa
-      baixar o .opus. O TAMANHO do registro e o do opus, entao nesse caso
-      nao faz sentido conferir o tamanho do arquivo. }
-    usa_mp3 := False;
-    if not existe then
-    begin
-      usa_mp3 := (fmMenu.fmIndex.audioComAlternativaMp3(completo) <> completo);
-      existe := usa_mp3;
-    end;
+  mostraProgresso;
 
-    if not existe then
+  { Sem isto o ListView recalcula o layout e repinta a cada item inserido.
+    Numa instalacao nova, com milhares de arquivos em falta, e o que trava a
+    tela: assim ele desenha a lista uma vez, no fim. }
+  lvArquivos.Items.BeginUpdate;
+  try
+    while not DM.qrARQUIVOS_SISTEMA.Eof do
     begin
-      Item := lvArquivos.Items.Add;
-      Item.Checked := not existe;
-      Item.Caption := DM.qrARQUIVOS_SISTEMA.FieldByName('ARQUIVO').AsString;
-      Item.SubItems.Add(url);
-      a_nao := a_nao + 1;
-      Item.SubItems.Add('Não encontrado');
-    end
-    else if usa_mp3 then
-      a_sim := a_sim + 1
-    else if (DM.qrARQUIVOS_SISTEMA.FieldByName('TAMANHO').AsInteger > 0) then
-    begin
-      tamanho := fmMenu.fmIndex.FileSize(completo);
+      url := DM.qrARQUIVOS_SISTEMA.FieldByName('URL').AsString;
+      if (fIniciando.paramexec.Strings.Values['dir_config'] <> '') then
+        url := StringReplace(url, 'config' + PathDelim,
+          fIniciando.paramexec.Strings.Values['dir_config'] + PathDelim,
+          [rfIgnoreCase, rfReplaceAll]);
+      { O banco grava URLs com \ (estilo Windows); normaliza para o SO. }
+      url := StringReplace(url, '\', PathDelim, [rfReplaceAll]);
+      completo := ExtractFilePath(Application.ExeName) + url;
+      existe := dadosDoArquivo(completo, tamanho);
 
-      if (tamanho >= 0) and
-        (tamanho < DM.qrARQUIVOS_SISTEMA.FieldByName('TAMANHO').AsInteger) then
+      { Transicao mp3 -> opus: quem ja tem o .mp3 de mesmo nome nao precisa
+        baixar o .opus. O TAMANHO do registro e o do opus, entao nesse caso
+        nao faz sentido conferir o tamanho do arquivo. }
+      usa_mp3 := False;
+      if not existe then
+      begin
+        usa_mp3 := (fmMenu.fmIndex.audioComAlternativaMp3(completo) <> completo);
+        existe := usa_mp3;
+      end;
+
+      if not existe then
       begin
         Item := lvArquivos.Items.Add;
-        Item.Checked := True;
+        Item.Checked := not existe;
         Item.Caption := DM.qrARQUIVOS_SISTEMA.FieldByName('ARQUIVO').AsString;
         Item.SubItems.Add(url);
-        Item.SubItems.Add('Danificado');
         a_nao := a_nao + 1;
+        Item.SubItems.Add('Não encontrado');
+      end
+      else if usa_mp3 then
+        a_sim := a_sim + 1
+      else if (DM.qrARQUIVOS_SISTEMA.FieldByName('TAMANHO').AsInteger > 0) then
+      begin
+        if (tamanho >= 0) and
+          (tamanho < DM.qrARQUIVOS_SISTEMA.FieldByName('TAMANHO').AsInteger) then
+        begin
+          Item := lvArquivos.Items.Add;
+          Item.Checked := True;
+          Item.Caption := DM.qrARQUIVOS_SISTEMA.FieldByName('ARQUIVO').AsString;
+          Item.SubItems.Add(url);
+          Item.SubItems.Add('Danificado');
+          a_nao := a_nao + 1;
+        end
+        else
+          a_sim := a_sim + 1;
       end
       else
         a_sim := a_sim + 1;
-    end
-    else
-      a_sim := a_sim + 1;
 
-    gProgresso.Position := DM.qrARQUIVOS_SISTEMA.RecNo;
-    Application.ProcessMessages;
-    DM.qrARQUIVOS_SISTEMA.Next;
+      Inc(lidos);
+      if (lidos mod PASSO_INTERFACE = 0) then
+        mostraProgresso;
+
+      DM.qrARQUIVOS_SISTEMA.Next;
+    end;
+  finally
+    lvArquivos.Items.EndUpdate;
   end;
 
+  gProgresso.Position := gProgresso.Max;
   btBaixa.Enabled := True;
   btVerifica.Enabled := True;
   lblStatus.Caption := 'Encontrados: ' + IntToStr(a_sim) + #13#10 +

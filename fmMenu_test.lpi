@@ -13,7 +13,7 @@
     </General>
     <BuildModes Count="1"><Item1 Name="Default" Default="True"/></BuildModes>
     <RequiredPackages Count="1"><Item1><PackageName Value="LCL"/></Item1></RequiredPackages>
-    <Units Count="12">
+    <Units Count="14">
       <Unit0><Filename Value="fmMenu_test.lpr"/><IsPartOfProject Value="True"/></Unit0>
       <Unit1><Filename Value="fmMenu.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMenu"/></Unit1>
       <Unit2><Filename Value="dmComponentes.pas"/><IsPartOfProject Value="True"/><UnitName Value="dmComponentes"/></Unit2>
@@ -26,6 +26,8 @@
       <Unit9><Filename Value="fmIniciando.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmIniciando"/></Unit9>
       <Unit10><Filename Value="fmFavoritos.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmFavoritos"/></Unit10>
       <Unit11><Filename Value="fmArquivosFalta.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmArquivosFalta"/></Unit11>
+      <Unit12><Filename Value="fmAtualiza.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmAtualiza"/></Unit12>
+      <Unit13><Filename Value="uArquivosWeb.pas"/><IsPartOfProject Value="True"/><UnitName Value="uArquivosWeb"/></Unit13>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

@@ -71,7 +71,7 @@ uses
 {$IFDEF MSWINDOWS}
   WinInet,
 {$ENDIF}
-  fmMenu, fmStubs, dmComponentes, fmTransmitir;
+  fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}

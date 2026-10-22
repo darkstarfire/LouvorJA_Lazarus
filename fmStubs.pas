@@ -12,7 +12,7 @@ unit fmStubs;
     controles que o codigo do fmMenu toca, para o form nao estourar com
     nil quando uma janela stub e aberta.
   - TfIniciando ja foi portada (unit real fmIniciando): o arranque cria o
-    fmIndex de verdade e so usa os stubs de forms nao portados (fAtualiza,
+    fmIndex de verdade e so usa os stubs de forms nao portados (fBuscaMusica,
     fNovaVersao, ...).
 
   Substituir pelas units reais conforme o port avancar.
@@ -315,19 +315,6 @@ type
     procedure btAddClick(Sender: TObject);
   end;
 
-  { TODO UNIX: form real de download/FTP ainda nao portado; stub com os
-    campos que os chamadores (fmArquivosFalta/fmIniciando/fmMenu) acessam.
-    ShowModal fecha sozinho com cancela:=True (fluxo "operacao cancelada"). }
-  TfAtualiza = class(TForm)
-  public
-    arquivos: TStringList;
-    arquivos_falha: TStringList;
-    cancela: Boolean;
-    erro: Boolean;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-    procedure AoExibir(Sender: TObject);
-  end;
-
   TfBuscaMusica = class(TForm)
   public
     id: Integer;
@@ -431,7 +418,6 @@ var
   fMonitorMenuMusicas: TfMonitorMenuMusicas;
   fListaMusica: TfListaMusica;
   fLiturgia: TfLiturgia;
-  fAtualiza: TfAtualiza;
   fBuscaMusica: TfBuscaMusica;
   fItensAgendados: TfItensAgendados;
   fLetra: TfLetra;
@@ -1067,20 +1053,6 @@ end;
 
 procedure TfLiturgia.btAddClick(Sender: TObject);
 begin
-end;
-
-constructor TfAtualiza.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  arquivos := TStringList.Create;
-  arquivos_falha := TStringList.Create;
-  OnShow := @AoExibir;
-end;
-
-procedure TfAtualiza.AoExibir(Sender: TObject);
-begin
-  cancela := True;
-  ModalResult := mrOk;
 end;
 
 constructor TfBuscaMusica.CreateNew(AOwner: TComponent; Num: Integer);

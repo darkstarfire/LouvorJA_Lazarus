@@ -7,6 +7,7 @@ interface
 uses
   SysUtils, Classes, Controls, DB, BufDataset, sqldb, sqlite3conn, ExtCtrls,
   Forms, Dialogs, extdlgs, LCLType, LCLIntf, IdHTTP, IdCoderMIME,
+  IdSSLOpenSSL, IdComponent,
   Graphics, ImgList;
 
 type
@@ -278,6 +279,7 @@ type
     PasswordDialog: TPasswordDialogStub;
     pwd: TPasswordDialogStub;
     IdHTTP1: TIdHTTP;
+    IdSSLIOHandlerSocketOpenSSL1: TIdSSLIOHandlerSocketOpenSSL;
     IdDecoderMIME: TIdDecoderMIME;
     imCapas: TImageList;
     ico_doxologia: TImageList;
@@ -302,6 +304,10 @@ type
     procedure tmrSortearTimer(Sender: TObject);
     procedure tmrSorteioTimer(Sender: TObject);
     procedure tmrVersaoTimer(Sender: TObject);
+    procedure IdHTTP1Work(ASender: TObject; AWorkMode: TWorkMode;
+      AWorkCount: Int64);
+    procedure IdHTTP1WorkBegin(ASender: TObject; AWorkMode: TWorkMode;
+      AWorkCountMax: Int64);
     procedure DataModuleCreate(Sender: TObject);
   private
     procedure CriaDataSet(cds: TBufDataset);
@@ -320,7 +326,7 @@ implementation
   TfmIndexStub do fmStubs (este continua para fVideoOn/fMonitor*/fHelp/...). }
 uses
   fmStubs, fmMenu, fmIniciando, fmTransmitir, xmldatapacketreader,
-  fmArquivosFalta;
+  fmArquivosFalta, fmAtualiza;
 
 {$R *.lfm}
 
@@ -554,6 +560,12 @@ begin
   PasswordDialog := TPasswordDialogStub.Create(Self);
   pwd := TPasswordDialogStub.Create(Self);
   IdHTTP1 := TIdHTTP.Create(Self);
+  IdSSLIOHandlerSocketOpenSSL1 := TIdSSLIOHandlerSocketOpenSSL.Create(Self);
+  IdHTTP1.IOHandler := IdSSLIOHandlerSocketOpenSSL1;
+  IdHTTP1.OnWork := @IdHTTP1Work;
+  IdHTTP1.OnWorkBegin := @IdHTTP1WorkBegin;
+  IdHTTP1.HandleRedirects := True;
+  IdHTTP1.Request.UserAgent := 'Mozilla/3.0 (compatible; Indy Library)';
   IdDecoderMIME := TIdDecoderMIME.Create(Self);
   imCapas := TImageList.Create(Self);
   ico_doxologia := TImageList.Create(Self);
@@ -598,6 +610,23 @@ begin
 
   if nome = 'cdsItensAgendados'
     then cdsItensAgendadosClone.LoadFromFile(arquivo, dfXML);
+end;
+
+procedure TDM.IdHTTP1Work(ASender: TObject; AWorkMode: TWorkMode;
+  AWorkCount: Int64);
+begin
+  if AWorkCount >= progressDialog.MaxValue then
+    progressDialog.MaxValue := AWorkCount + 1;
+
+  progressDialog.Value := AWorkCount;
+  fmMenu.fmIndex.buffer := AWorkCount;
+end;
+
+procedure TDM.IdHTTP1WorkBegin(ASender: TObject; AWorkMode: TWorkMode;
+  AWorkCountMax: Int64);
+begin
+  if (AWorkCountMax > 0) then
+    progressDialog.MaxValue := AWorkCountMax;
 end;
 
 procedure TDM.tmrBuscaTimer(Sender: TObject);
