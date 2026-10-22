@@ -315,11 +315,17 @@ type
     procedure btAddClick(Sender: TObject);
   end;
 
+  { TODO UNIX: form real de download/FTP ainda nao portado; stub com os
+    campos que os chamadores (fmArquivosFalta/fmIniciando/fmMenu) acessam.
+    ShowModal fecha sozinho com cancela:=True (fluxo "operacao cancelada"). }
   TfAtualiza = class(TForm)
   public
-    arquivos: TStrings;
+    arquivos: TStringList;
+    arquivos_falha: TStringList;
     cancela: Boolean;
+    erro: Boolean;
     constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
+    procedure AoExibir(Sender: TObject);
   end;
 
   TfBuscaMusica = class(TForm)
@@ -354,12 +360,6 @@ type
   public
     tabPage: string;
     constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-  end;
-
-  TfArquivosFalta = class(TForm)
-  public
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-    procedure AoExibir(Sender: TObject);
   end;
 
   TfArquivosExcesso = class(TForm)
@@ -437,7 +437,6 @@ var
   fLetra: TfLetra;
   fNovaVersao: TfNovaVersao;
   fHelp: TfHelp;
-  fArquivosFalta: TfArquivosFalta;
   fArquivosExcesso: TfArquivosExcesso;
   fEditorSlides: TfEditorSlides;
   fPlayer: TfPlayer;
@@ -1074,6 +1073,14 @@ constructor TfAtualiza.CreateNew(AOwner: TComponent; Num: Integer);
 begin
   inherited CreateNew(AOwner, Num);
   arquivos := TStringList.Create;
+  arquivos_falha := TStringList.Create;
+  OnShow := @AoExibir;
+end;
+
+procedure TfAtualiza.AoExibir(Sender: TObject);
+begin
+  cancela := True;
+  ModalResult := mrOk;
 end;
 
 constructor TfBuscaMusica.CreateNew(AOwner: TComponent; Num: Integer);
@@ -1107,20 +1114,6 @@ end;
 constructor TfHelp.CreateNew(AOwner: TComponent; Num: Integer);
 begin
   inherited CreateNew(AOwner, Num);
-end;
-
-{ TESTE: o form real (lista de arquivos faltantes) sera portado na fase de
-  forms futuros. Enquanto isso o stub nao tem botao e o ShowModal do
-  tmrVersaoTimer travaria o teste; fecha sozinho ao ser exibido. }
-procedure TfArquivosFalta.AoExibir(Sender: TObject);
-begin
-  ModalResult := mrOk;
-end;
-
-constructor TfArquivosFalta.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  OnShow := @AoExibir;
 end;
 
 constructor TfArquivosExcesso.CreateNew(AOwner: TComponent; Num: Integer);

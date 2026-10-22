@@ -56,6 +56,8 @@ Important Details
 - lazbuild NAO recompila quando so o .lfm mudou (o resource e embutido no .ppu) -> `touch` nos .pas do form antes do build (senao binario velho + LFM novo = estado inconsistente).
 - `pkill -f <padrao>` casa com o PROPRIO shell se o padrao aparecer na string do comando (ex.: pkill no mesmo comando que depois roda ./fmMenu_test) -> shell se mata, timeout sem output; rodar pkill em chamada separada (ou usar [f]mMenu_test E sem o exe na mesma linha).
 - LCL NAO tem TGridPanel (nem extctrls); TGridPanel.* -> TPanel + colecoes descartadas; TODOS os filos diretos trazem `Align = alClient` (nao, eram varios al*) que no Delphi valia relativo a CELULA da grid -> na LCL sobreponham os irmaos (texto 'Playback' duplicado). fix_lfm_layout.py remove Align dos filos: geometria Left/Top/Width/Height gravada no DFM = posicao da celula (todos os filos reais tem as4 props).
+- TLabel.Alignment e TAlignment (taLeftJustify/taRightJustify/taCenter); TLabel.Layout e TTextLayout (tlTop/tlCenter/tlBottom). Usar `Alignment = tlCenter` gera EReadError 'Invalid value for property' no streaming da LFM. `Position = poScreenCenter` ok em forms de dialogo.
+- LFM embutido no .ppu: mexer so no .lfm nao recompila resource — `touch` no .pas do form antes do build (senao binario velho + LFM novo = erro antigo persiste no runtime).
 - LCL TPanel/TGroupBox/TRadioGroup/TCheckGroup pintam Caption e NAO tem ShowCaption -> 'CaptionMode = False'/'ShowCaption = False' do DFM (escondido no Delphi) virava texto-lixo ('bsSkinPanel1'); TGridPanel Caption = nome de designer ('GridPanel55'). fix_lfm_layout.py (e o conversor) removem nesses casos.
 - TCustomImage.Paint usa DestRect com Center (recorte central, igual ao Delphi): Image1 do splash = arte 1000x1000 em controle 144x117 -> faixa central (comportamento fiel); se a arte tem o disco centralizado, a faixa mostra o disco inteiro.
 - Captura do splash: so fica IsViewable ~2s; import -window em janela IsUnMapped da BadMatch/BadWindow (antes achava-se bug) -> pollar xwininfo Map State e capturar enquanto viewable. Ffmpeg x11grab funciona (`:0`, sem libx264: gravar PNG/image2).
@@ -127,22 +129,24 @@ Completed
 - Validacao pos-limpeza (sem instrumentacao): build OK; run limpo com5/5 na API (ping/crono/sorteio/video/busca), stderr SO ruido Qt, janelas: fmIndex 'Louvor JA'1200x765 + janela de video; stopwatch correndo.
 - Bugs descobertos e NAO reproduzidos (misterios das runs de16h): ciclismo de abas pos-V13, saida limpa ~2-3s, modal fechando sozinho ~6s, EListError 'List index (-1)' — teoria: interacao humana (cliques) nos runs antigos; candidato de crash real: ogFavoritosItemClick com favoritos.xml inexistente (cdsFavoritos vazio, RecNo:=0 -> FieldByName em registro invalido) — handler sem guard, NAO disparou em runs atuais.
 Active
-- FASE 4 (forms futuros) — fmFavoritos PORTADO E VALIDADO, pronto para commit:
-- port_lazarus/fmFavoritos.pas (114 linhas) + fmFavoritos.lfm (78 linhas): TDBGrid + TPanel com 3 TSpeedButton (Image1=remover, imgFavBtUp/imgFavBtDown=ordenar) + Images=DM.ico_16x16; handlers FormKeyUp/Image1Click/imgFavBtUpClick/imgFavBtDownClick fiéis ao original (guards de RecordCount/RecNo preservados).
-- Diferenças do Delphi: TbsSkinDBCtrlGrid->TDBGrid (LCL nao tem DBCtrlGrid); dbcFavoritosPaintPanel (icon+visibilidade dos botoes por linha) DESCARTADO — botoes fixos no pnlBotoes alBottom, sem icone por linha (TDBGrid nao pinta por-painel); skLitItem (TbsSkinDBText)->coluna unica FieldName=NOME; imFavIcon descartado; bsBusinessSkinForm1 descartado (form nativo LCL, BorderStyle=bsDialog, BorderIcons=[biSystemMenu] para casar com Position=poScreenCenter).
-- fmStubs.pas: stub TfFavoritos removido (classe, var fFavoritos, CreateNew); TfArquivosFalta mantida (auto-close do harness continua ate o form real).
-- fmMenu.pas: uses += fmFavoritos; carregaFavoritos reescrito: (1) guards de ogFavoritos.ItemIndex (Items.Count>0 no reset; (i>=0) and (i<Count) no final — i=RecordCount quando nenhuma NOME_ABA casa com a aba ativa); (2) branch RecordCount=0 com Close+LoadFromFile (TBufDataset exige Close antes; senao carrega 0 linhas em silencio) + try/except; (3) ogFavoritosItemClick com guards RecordCount<=0 / ItemIndex<0 / i>RecordCount (candidato a EListError eliminado).
-- fmIniciando.pas: uses NAO inclui fmFavoritos (so fmMenu referencia o form real); selftest FAV removido apos validacao.
-- fmMenu_test.lpi: Unit10=fmFavoritos.pas adicionado (Count=11).
-- dmComponentes.pas: uses de implementation ja tinha xmldatapacketreader (le o DATAPACKET do ClientDataSet original em favoritos.xml).
-- Validacao (selftest LOUVORJA_SELFTEST=FAV, instrumentacao removida antes do commit): build OK; RecordCount=3 do favoritos.xml CDS; imgFavBtUpClick/imgFavBtDownClick sem EXC; run limpo pos-limpeza ExitCode=0 (so ruido Qt); screenshot /tmp/opencode/fmFavoritos_shot.png (janela 'Alterar Ordem dos Favoritos' com grid + 3 botoes).
-- Gotcha TBufDataset descoberto: LoadFromFile em dataset Active com 0 registros carrega 0 linhas em silencio — Close obrigatorio antes; sem CreateDataSet previo o Load da EAccessViolation. Fluxo correto: (Close se Active) -> LoadFromFile (popula FieldDefs do XML) -> Open se necessario.
+- FASE 4 (forms futuros) — fmFavoritos E fmArquivosFalta PORTADOS E VALIDADOS:
+- fmFavoritos: commit anterior (TDBGrid + 3 TSpeedButton; carregaFavoritos com Close+LoadFromFile via xmldatapacketreader).
+- fmArquivosFalta: port_lazarus/fmArquivosFalta.pas + .lfm (hand-written):
+- Componentes: pnlTopo(TPanel) + lbl1(TLabel, Alignment=taCenter) + gpBotoes(TPanel) + btMarcarTodos/btDesmarcarTodos/btInverter (TSpeedButton, Images=DM.ico_24x24, indexes 68/69/70) + lvArquivos (TListView Checkboxes+vsReport, 3 colunas Arquivo/Diretorio/Status) + gProgresso (TProgressBar) + pnlBottom(TPanel) + lblStatus(TLabel) + btBaixa/btVerifica/btFechar (TButton; baixa/verifica Enabled=False) + tmrFecha (TTimer Enabled=False).
+- Mapeamentos Delphi->LCL: TbsSkinPanel->TPanel BevelOuter=bvNone; TbsSkinButton->TButton (LCL TButton sem Images — icones descartados, so Caption); TbsSkinSpeedButton->TSpeedButton (tem Images); TbsSkinListView->TListView (Columns item Caption/Width); TbsSkinGauge->TProgressBar (Max=1 Position=0); TbsSkinScrollBar8 descartado (TListView tem scrollbar proprio); bsBusinessSkinForm1 descartado (form nativo LCL).
+- Codigo: verificaArquivos (monta lista de ARQUIVOS_SISTEMA, verifica existencia/tamanho, marca faltantes no ListView, InternetGetConnectedState POSIX shim, normaliza `\`->PathDelim); btBaixaClick (TfAtualiza stub + auto-close); btVerificaClick/btFecharClick/tmrFechaTimer/marcar/desmarcar/inverter/FormActivate/FormKeyUp fiéis ao original; refs fmIndex qualificadas fmMenu.fmIndex (ambiguidade com stub).
+- FormActivate com harness LOUVORJA_AUTOEXIT=1: pula verificaArquivos e seta ModalResult:=mrOk — sem isto o MessageBox de 'arquivos em falta' trava o ShowModal do tmrVersao e o run AUTOEXIT nunca termina (producao nao seta a env).
+- fmStubs.pas: TfArquivosFalta removida (classe, var, constructor, AoExibir); TfAtualiza ganhou arquivos_falha: TStringList + erro: Boolean + OnShow:=@AoExibir com cancela:=True (stub de download, form real TfAtualiza e port futuro).
+- fmMenu.pas: uses += fmArquivosFalta (chamada fArquivosFalta.showmodal).
+- dmComponentes.pas: uses += fmArquivosFalta (tmrVersao AppCreateForm).
+- fmMenu_test.lpi: Unit11=fmArquivosFalta.pas (Count=12).
+- Validacao (selftest LOUVORJA_SELFTEST=AF removido apos; screenshot /tmp/opencode/fmArquivosFalta_shot.png): LFM stream OK (apos fix Alignment=tlCenter->taCenter + touch .pas); handlers marcar/desmarcar/inverter OK em lista vazia; run AUTOEXIT normal (sem selftest) ExitCode=0, forma criada via tmrVersao e auto-fechada pelo harness de FormActivate.
 - FASE 1+2+3 commitadas no commit anterior (adac86c): handlers de timer + fixes da API/config + pipeline versionado em port_lazarus/devtools/.
 - Pendencias menores ja conhecidas (nao bloqueantes): layout blGlyphTop+Spacing, alinhamentos de grid fixos, Margins.* LCL.
 Blocked
 - (none)
 Next Move
-1. Form seguinte pelo pipeline (conversor -> inject_fm -> fix_lfm_layout -> touch .pas -> build -> run/screenshot): fmArquivosFalta (tira o auto-close do harness TfArquivosFalta.AoExibir em fmStubs) -> fmLetra/fmListaMusica/fmMonitorSorteio/fmHelp -> resto da lista em fmIniciando/AppCreateForm; fmEditorSlides por ultimo.
+1. Form seguinte pelo pipeline (conversor -> inject_fm -> fix_lfm_layout -> touch .pas -> build -> run/screenshot): fmLetra/fmListaMusica/fmMonitorSorteio/fmHelp -> resto da lista em fmIniciando/AppCreateForm; fmEditorSlides por ultimo. TfAtualiza (form real de download FTP) apos os forms simples.
 2. Depois dos forms: reaproveitar a API v2 para exercitar os fluxos que hoje so dao via UI (EnviaTecla/xdotool, btOuvir) e investigar o fechamento por WM sem FormClose no qt6 (ver Gotchas) — se reproduzir com clique real, eh bug de porta; se nao, so xdotool/WM sintetico.
 3. Avaliar: ico_janela/ico_janela_dis/ico_albuns + conteudo Bitmap VCL dos ico_janela_clk/hot (conversao DIB->TImageList; janela de botoes min/max vazia); margens Delphi (limitacao LCL).
 4. TODOs conhecidos no codigo: SelAttributes/rich text em TMemo, Paragraph.Alignment, BoldDays do calendario, AddFontResource (fonte din-condensed), DragAcceptFiles (usar AllowDropFiles), EnviaTecla/keybd_event via xdotool, limitacao TButton sem icones.
@@ -162,10 +166,12 @@ Relevant Files
 - /home/logan/Downloads/src/desktop/fmMenu.pas — TfmIndex real (fonte Delphi original).
 - /home/logan/Downloads/src/desktop/port_lazarus/fmMenu.pas + .lfm — port compilando e com UI renderizando no qt6 (17.2k/19.2k linhas).
 - /home/logan/Downloads/src/desktop/port_lazarus/fmMenu_test.lpr/.lpi — projeto de teste do form principal (auto-exit, log de excecoes).
-- /home/logan/Downloads/src/desktop/port_lazarus/fmStubs.pas — stubs (inclui membros extras p/ fMonitorSorteio/fIdentificaMonitores usados por fmMenu; TfFavoritos JA REMOVIDO — form real em fmFavoritos.pas; TfArquivosFalta ainda stub com auto-close TESTE).
-- /home/logan/Downloads/src/desktop/port_lazarus/fmFavoritos.pas + .lfm — port do form de ordenacao de favoritos (commitado nesta fase; TDBGrid + 3 TSpeedButton; carregaFavoritos com Close+LoadFromFile via xmldatapacketreader).
+- /home/logan/Downloads/src/desktop/port_lazarus/fmStubs.pas — stubs (fmIndex/fMusica/fVideoOn/fMonitorSorteio; dir_config/dir_dados/dir_temp; lerParam/gravaParam; TfFavoritos e TfArquivosFalta JA REMOVIDOS — forms reais em fmFavoritos.pas e fmArquivosFalta.pas; TfAtualiza stub com arquivos_falha/erro + OnShow auto-close).
+- /home/logan/Downloads/src/desktop/port_lazarus/fmFavoritos.pas + .lfm — port do form de ordenacao de favoritos (commitado; TDBGrid + 3 TSpeedButton; carregaFavoritos com Close+LoadFromFile via xmldatapacketreader).
+- /home/logan/Downloads/src/desktop/port_lazarus/fmArquivosFalta.pas + .lfm — port do form de verificacao de arquivos faltantes (hand-written LFM; TListView+TPanel+TSpeedButton+TButton+TProgressBar; harness LOUVORJA_AUTOEXIT no FormActivate).
 - /tmp/opencode/fav_clicks.log — evidencia do selftest FAV (RecordCount=3, up/down OK, ExitCode=0).
 - /tmp/opencode/fmFavoritos_shot.png — screenshot da janela 'Alterar Ordem dos Favoritos'.
+- /tmp/opencode/af_selftest.log, fmArquivosFalta_shot.png — evidencias do selftest AF (handlers OK, screenshot, ExitCode=0).
 - /home/logan/Andamento_port — este arquivo (notas do port).
 - /home/logan/fpcupdeluxe/lazarus/components/Indy10/lib/x86_64-linux — .ppu Indy (OtherUnitFiles).
 - /home/logan/Downloads/src/desktop/port_lazarus/fmIniciando.pas + .lfm — port do splash/arranque (funcionando; {$R *.lfm}).
@@ -182,4 +188,4 @@ Relevant Files
 - port_lazarus/ANDAMENTO.md — copia deste arquivo versionada no repo (atualizar os dois juntos).
 - /tmp/opencode/crashloop.sh — loop de runs (RUNS=N) p/ estabilidade; logs /tmp/opencode/crashloop_*.log.
 - /tmp/opencode/api_drive2.log, selftest*.log, final_clean.log — evidencias da validacao da fase timers/API (pos-limpeza: final_clean.log5/5 + stderr vazio).
-- /home/logan/Downloads/src/desktop/port_lazarus/fmStubs.pas: FIX1 (default config+LANG.ja) + TfArquivosFalta.AoExibir (auto-close do modal, harness TESTE) + TfArquivosFalta declarada com OnShow no CreateNew.
+- /home/logan/Downloads/src/desktop/port_lazarus/fmStubs.pas: FIX1 (default config+LANG.ja) + TfAtualiza stub com arquivos_falha/erro + OnShow auto-close (cancela:=True).

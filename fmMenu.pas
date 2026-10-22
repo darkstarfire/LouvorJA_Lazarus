@@ -2261,7 +2261,7 @@ implementation
 uses
   StrUtils, Math, LCLType, RegExpr,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando,
-  fmFavoritos;
+  fmFavoritos, fmArquivosFalta;
 
 {$IFNDEF MSWINDOWS}
 { Compat: shims da API Win usada pelo form. Verificado no port:

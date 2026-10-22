@@ -1,0 +1,178 @@
+object fArquivosFalta: TfArquivosFalta
+  Left = 0
+  Top = 0
+  Caption = 'Verificar arquivos em falta'
+  ClientHeight = 316
+  ClientWidth = 673
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  Position = poScreenCenter
+  OnActivate = FormActivate
+  OnKeyUp = FormKeyUp
+  TextHeight = 13
+  object pnlTopo: TPanel
+    Left = 0
+    Top = 0
+    Width = 673
+    Height = 32
+    Align = alTop
+    BevelOuter = bvNone
+    Caption = ''
+    ParentBackground = False
+    TabOrder = 0
+    object lbl1: TLabel
+      Left = 10
+      Top = 0
+      Width = 283
+      Height = 32
+      Align = alClient
+      Alignment = taCenter
+      Caption = 'Verifica'#231#227'o de arquivos da colet'#226'nea:'
+      Layout = tlCenter
+      WordWrap = True
+    end
+    object gpBotoes: TPanel
+      Left = 296
+      Top = 0
+      Width = 377
+      Height = 32
+      Align = alRight
+      BevelOuter = bvNone
+      Caption = ''
+      ParentBackground = False
+      TabOrder = 0
+      object btMarcarTodos: TSpeedButton
+        Left = 3
+        Top = 3
+        Width = 119
+        Height = 26
+        Caption = 'Marcar Todos'
+        Images = DM.ico_24x24
+        ImageIndex = 68
+        OnClick = btMarcarTodosClick
+      end
+      object btDesmarcarTodos: TSpeedButton
+        Left = 128
+        Top = 3
+        Width = 119
+        Height = 26
+        Caption = 'Desmarcar Todos'
+        Images = DM.ico_24x24
+        ImageIndex = 70
+        OnClick = btDesmarcarTodosClick
+      end
+      object btInverter: TSpeedButton
+        Left = 253
+        Top = 3
+        Width = 121
+        Height = 26
+        Caption = 'Inverter Sele'#231#227'o'
+        Images = DM.ico_24x24
+        ImageIndex = 69
+        OnClick = btInverterClick
+      end
+    end
+  end
+  object lvArquivos: TListView
+    Left = 0
+    Top = 32
+    Width = 673
+    Height = 236
+    Align = alClient
+    Checkboxes = True
+    Columns = <
+      item
+        Caption = 'Arquivo'
+        Width = 200
+      end
+      item
+        Caption = 'Diret'#243'rio'
+        Width = 300
+      end
+      item
+        Caption = 'Status'
+        Width = 150
+      end>
+    ReadOnly = True
+    RowSelect = True
+    TabOrder = 1
+    ViewStyle = vsReport
+  end
+  object gProgresso: TProgressBar
+    Left = 0
+    Top = 268
+    Width = 673
+    Height = 6
+    Align = alBottom
+    Max = 1
+    Position = 0
+    Smooth = True
+    TabOrder = 2
+  end
+  object pnlBottom: TPanel
+    Left = 0
+    Top = 274
+    Width = 673
+    Height = 42
+    Align = alBottom
+    BevelOuter = bvNone
+    Caption = ''
+    ParentBackground = False
+    TabOrder = 3
+    object lblStatus: TLabel
+      Left = 10
+      Top = 3
+      Width = 204
+      Height = 36
+      Align = alClient
+      Alignment = taCenter
+      Caption = ''
+      Layout = tlCenter
+      WordWrap = True
+    end
+    object btBaixa: TButton
+      Left = 222
+      Top = 5
+      Width = 192
+      Height = 32
+      Align = alRight
+      Caption = ' Baixar Arquivos Selecionados'
+      Enabled = False
+      TabOrder = 0
+      OnClick = btBaixaClick
+    end
+    object btVerifica: TButton
+      Left = 424
+      Top = 5
+      Width = 142
+      Height = 32
+      Align = alRight
+      Caption = 'Verificar Novamente'
+      Enabled = False
+      TabOrder = 1
+      OnClick = btVerificaClick
+    end
+    object btFechar: TButton
+      Left = 576
+      Top = 5
+      Width = 92
+      Height = 32
+      Align = alRight
+      Caption = 'Fechar'
+      TabOrder = 2
+      OnClick = btFecharClick
+    end
+  end
+  object tmrFecha: TTimer
+    Enabled = False
+    Interval = 10
+    OnTimer = tmrFechaTimer
+    Left = 40
+    Top = 184
+  end
+end
