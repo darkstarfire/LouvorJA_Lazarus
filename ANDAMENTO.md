@@ -28,6 +28,7 @@ Important Details
 - Token/API: v1 /api/* local (127.0.0.1) sem token; v2 exige ?token= ou Bearer via v2TokenValido lendo fmIndex.lerParam('Servidor','Token','') (config.ja em dir_dados, gravado ao iniciar servidor). Rotas v2 em v2Despacha (ex.: /api/v2/ping, /api/v2/clock, /api/v2/docs).
 - Ambiente de teste: env vars LOUVORJA_DIR_CONFIG/LOUVORJA_DIR_DADOS; servidores de teste em /tmp/opencode/ljatest/ (server/*.html copiados de /home/logan/Downloads/src/desktop/server/); app deve rodar com setsid ... </dev/null >log 2>&1 & disown (senão é morto quando a shell expira).
 - Branch git: port/lazarus, repo /home/logan/Downloads/src/desktop, port em port_lazarus/.
+- Repo do usuario (push do port): https://github.com/darkstarfire/LouvorJA_Lazarus (privado) — contem SO o port, com o conteudo de port_lazarus/ NA RAIZ e a historia filtrada dos commits do port (git subtree split). Remoto local 'meu'; upstream 'origin' = github.com/louvorja/desktop (leitura/PRs). Autenticacao: gh CLI (~/.local/bin/gh, login via device flow) + 'gh auth setup-git' (credential helper p/ HTTPS). PUSH VIA ./devtools/push_port.sh (subtree split + push -f; NUNCA 'git push meu' direto da port/lazarus — histories nao-relacionadas, seria rejeitado).
 - Gotchas LCL/LFM descobertos na pratica (fmMenu.lfm):
 - LFM nao aceita valor vazio (`Caption = ` quebrava o parser -> `Caption = ''`).
 - .lfm do port fica em port_lazarus/lib/x86_64-linux/ (copia); o resource step falha se a copia nao existir — nao apagar, mexer no fonte e rebuildar.
@@ -238,7 +239,7 @@ Relevant Files
 - /tmp/opencode/conv_fmMenu.py, conv_transmitir.py — conversores com tabelas ja atualizadas (pipeline: conversor -> inject_fm -> fix_lfm_layout).
 - /tmp/opencode/loss_report.py, loss_report.txt — inventario de perdas DFM->LFM.
 - /tmp/opencode/tela_grid.png, crop_ribbon2x.png, splash_real.png, tela_transmitir.png — evidencias visuais desta fase.
-- port_lazarus/devtools/ — pipeline versionado (conv_*.py, inject_*.py, fix_lfm_layout.py, loss_report.py/txt, port_phase_a/b.py, parse_dfm.py, lfm2pas.py, crashloop.sh, README.md).
+- port_lazarus/devtools/ — pipeline versionado (conv_*.py, inject_*.py, fix_lfm_layout.py, loss_report.py/txt, port_phase_a/b.py, parse_dfm.py, lfm2pas.py, crashloop.sh, push_port.sh, README.md).
 - port_lazarus/ANDAMENTO.md — copia deste arquivo versionada no repo (atualizar os dois juntos).
 - /tmp/opencode/appmenu_final2.png, glyphfix.png, open2.png, final1_closed.png, final1.log — evidencias visuais/log da fase AppMenu (menu aberto, botao hamburguer fechado, menu aberto via DEBUGOPEN, regressao ExitCode=0).
 - /tmp/opencode/t_state/ — testes isolados do Qt6 (t_state.lpr/.lpi): WindowState assincrono em frameless, reset de estado ao trocar BorderStyle, SetBounds sincrono (rodar com --ws=qt6).
