@@ -2163,6 +2163,12 @@ TfmIndex = class(TForm)
     //Glyph ('x'=maximizar / 'r'=restaurar) do botao de maximizar da title bar,
     //usado porque a janela e frameless e os botoes sao os controles reais.
     FGlyphMaximizado: Char;
+    //Maximize/restaurar manuais da janela frameless: no Qt6, WindowState em
+    //janela sem decoracao e aplicado de forma assincrona e a geometria nao
+    //segue a tempo (a borda/recriacao do handle zera o estado). Por isso a
+    //geometria e controlada via SetBounds (sincrono e confiavel).
+    FMaximizado: Boolean;
+    FBoundsRestore: TRect; // bounds antes de maximizar (restaurar volta p/ aqui)
     //Arestas de redimensionamento (5px) para a janela frameless no Qt6.
     FResizeEdges: array[0..3] of TArestaResize; // top, right, bottom, left
     {$ENDIF}
@@ -2174,6 +2180,13 @@ TfmIndex = class(TForm)
     FAppMenuLbls: array[0..10] of TLabel;
     FAppMenuPaginas: array[0..10] of TTabSheet;
     FAppMenuItem: Integer;
+    {$IFNDEF MSWINDOWS}
+    //Aplica maximize (True) ou restaura (False) via SetBounds na area de trabalho.
+    procedure AplicaMaximizeFrameless(valor: Boolean);
+    {$ENDIF}
+    //Estado "maximizado" da janela (plataforma-correto: WindowState no Windows,
+    //flag manual no Qt6). Usado por todos os leitores de estado.
+    function EstaMaximizado: Boolean;
     procedure CriaAppMenuItens;
     procedure EscondeAppMenu;
     {$IFNDEF MSWINDOWS}
@@ -2288,6 +2301,11 @@ TfmIndex = class(TForm)
     senha_bd: string;
 
     externo: Boolean;
+
+    //Garante que a janela esteja maximizada de fato (geometria cheia), usado no
+    //arranque apos o Show - o maximize pre-Show nao sobrevive a criacao do
+    //handle no Qt6. Idempotente: preserva o tamanho "restaurar" existente.
+    procedure GaranteMaximizada;
 
     //Seleciona item do menu do programa (equivalente a TbsAppMenu.ItemIndex;
     //o Delphi expoe ItemIndex publico - fmIniciando usa no arranque).
@@ -2704,7 +2722,7 @@ var
 begin
   if FResizeEdges[0] = nil then Exit; { ainda nao criadas }
 
-  if fmIndex.WindowState = wsMaximized then
+  if fmIndex.EstaMaximizado then
   begin
     for i := 0 to 3 do
       FResizeEdges[i].Visible := False;
@@ -2726,7 +2744,7 @@ var
   qw: QWindowH;
   edges: QtEdge;
 begin
-  if (Button <> mbLeft) or (fmIndex.WindowState = wsMaximized) then Exit;
+  if (Button <> mbLeft) or (fmIndex.EstaMaximizado) then Exit;
   if not (Sender is TArestaResize) then Exit;
 
   case TArestaResize(Sender).Tag of
@@ -5917,7 +5935,7 @@ var
   qw: QWindowH;
 {$ENDIF}
 begin
-  if (fmIndex.WindowState = wsMaximized) then Exit;
+  if (fmIndex.EstaMaximizado) then Exit;
   if (Button = mbLeft) then
   begin
     {$IFDEF MSWINDOWS}
@@ -11579,7 +11597,7 @@ begin
   pnlfmSubTituloRib.Color := pnlfmTituloRib.Color;
 
   btwsMinimize.ImageIndex := StrToInt('0'+layoutValue.Strings.Values['btMinimize']);
-  if (fmIndex.WindowState = wsMaximized)
+  if (fmIndex.EstaMaximizado)
     then btwsMaximized.ImageIndex := StrToInt('0'+layoutValue.Strings.Values['btRestore'])
     else btwsMaximized.ImageIndex := StrToInt('0'+layoutValue.Strings.Values['btMaximized']);
   btwsClose.ImageIndex := StrToInt('0'+layoutValue.Strings.Values['btClose']);
@@ -13139,42 +13157,115 @@ begin
   verVersao();
 end;
 
+{ Estado "maximizado" da janela de forma plataforma-correta: no Windows e o
+  proprio WindowState; no Qt6 (frameless) e a flag manual FMaximizado, pois o
+  WindowState la e assincrono e a geometria nao segue betavel. }
+function TfmIndex.EstaMaximizado: Boolean;
+begin
+  {$IFDEF MSWINDOWS}
+  Result := WindowState = wsMaximized;
+  {$ELSE}
+  Result := FMaximizado;
+  {$ENDIF}
+end;
+
+{$IFNDEF MSWINDOWS}
+{ Maximize/restaurar da janela frameless via SetBounds (sincrono e confiavel no
+  Qt6, ao contrario de WindowState). `valor=True` preenche a area de trabalho
+  (desconta o taskbar) guardando o tamanho atual como "restaurar"; `valor=False`
+  volta ao tamanho guardado. As arestas de resize sao recriadas via FormResize. }
+procedure TfmIndex.AplicaMaximizeFrameless(valor: Boolean);
+begin
+  if valor then
+  begin
+    if FMaximizado then Exit; { ja maximizado }
+    { guarda o tamanho "restaurar" atual (ex.: 75%/85% definido no arranque) }
+    FBoundsRestore := Bounds(Left, Top, Width, Height);
+    FMaximizado := True;
+    SetBounds(Screen.WorkAreaLeft, Screen.WorkAreaTop,
+              Screen.WorkAreaWidth, Screen.WorkAreaHeight);
+  end
+  else
+  begin
+    if not FMaximizado then Exit; { ja restaurado }
+    FMaximizado := False;
+    SetBounds(FBoundsRestore.Left, FBoundsRestore.Top,
+              FBoundsRestore.Right - FBoundsRestore.Left,
+              FBoundsRestore.Bottom - FBoundsRestore.Top);
+  end;
+end;
+{$ENDIF}
+
+{ Garante que a janela esteja maximizada de fato (geometria cheia), nao so na
+  flag. Usado no arranque apos o Show: o maximize feito antes do Show (via
+  btwsMaximizedClick) define a flag e os bounds, mas a criacao do handle no
+  Show pode reajustar a geometria. Idempotente e preserva FBoundsRestore. }
+procedure TfmIndex.GaranteMaximizada;
+begin
+  {$IFDEF MSWINDOWS}
+  if WindowState <> wsMaximized then
+  begin
+    WindowState := wsMaximized;
+    BorderStyle := bsNone;
+  end;
+  {$ELSE}
+  if not FMaximizado then
+    FBoundsRestore := Bounds(Left, Top, Width, Height);
+  FMaximizado := True;
+  SetBounds(Screen.WorkAreaLeft, Screen.WorkAreaTop,
+            Screen.WorkAreaWidth, Screen.WorkAreaHeight);
+  {$ENDIF}
+end;
+
 procedure TfmIndex.btwsMaximizedClick(Sender: TObject);
 begin
+  {$IFDEF MSWINDOWS}
   if (fmIndex.WindowState = wsMaximized) then
   begin
     fmIndex.WindowState := wsNormal;
     btwsMaximized.ImageIndex := StrToInt('0'+layoutValue.Strings.Values['btMaximized']);
-    {$IFDEF MSWINDOWS}
     fmIndex.BorderStyle := bsSizeable;
     SetWindowLong(fmIndex.Handle,
                   GWL_STYLE,
                   GetWindowLong(Handle,GWL_STYLE) and not WS_CAPTION);
-    {$ELSE}
-    { Linux/Qt6 frameless: volta ao glyph de maximizar }
-    DesenhaGlyphJanela(btwsMaximized, 'x');
-    FGlyphMaximizado := 'x';
-    {$ENDIF}
-    { Linux/Qt6: mantem bsNone (frameless); arestas de resize sao recriadas
-      em AtualizaArestasRedimensionamento via FormResize }
   end
   else
   begin
     fmIndex.WindowState := wsMaximized;
     btwsMaximized.ImageIndex := StrToInt('0'+layoutValue.Strings.Values['btRestore']);
     fmIndex.BorderStyle := bsNone;
-    {$IFNDEF MSWINDOWS}
-    { Linux/Qt6 frameless: glyph de restaurar }
+  end;
+  {$ELSE}
+  { Linux/Qt6 frameless: WindowState e aplicado de forma assincrona e a
+    geometria nao segue betavel (a recriacao de handle zera o estado). Controla
+    maximize/restaurar manualmente via SetBounds. BorderStyle ANTES do SetBounds
+    (a troca recria o handle; SetBounds depois aplica a geometria certa). }
+  fmIndex.BorderStyle := bsNone; { frameless (o arranque passa por bsSizeable) }
+  AplicaMaximizeFrameless(not FMaximizado);
+  if FMaximizado then
+  begin
+    btwsMaximized.ImageIndex := StrToInt('0'+layoutValue.Strings.Values['btRestore']);
     DesenhaGlyphJanela(btwsMaximized, 'r');
     FGlyphMaximizado := 'r';
-    {$ENDIF}
+  end
+  else
+  begin
+    btwsMaximized.ImageIndex := StrToInt('0'+layoutValue.Strings.Values['btMaximized']);
+    DesenhaGlyphJanela(btwsMaximized, 'x');
+    FGlyphMaximizado := 'x';
   end;
-
+  {$ENDIF}
 end;
 
 procedure TfmIndex.btwsMinimizeClick(Sender: TObject);
 begin
+  {$IFDEF MSWINDOWS}
   Application.Minimize;
+  {$ELSE}
+  { Linux/Qt6: Application.Minimize minimizaria o MainForm (fIniciando, o
+    splash), nao a janela visivel. Minimiza a propria fmIndex. }
+  fmIndex.WindowState := wsMinimized;
+  {$ENDIF}
 end;
 
 procedure TfmIndex.btwsMouseDown(Sender: TObject; Button: TMouseButton;

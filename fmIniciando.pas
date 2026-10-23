@@ -564,6 +564,12 @@ begin
 
     //**MOSTRA FORM*************************************************************
     fmMenu.fmIndex.Show;
+    {$IFNDEF MSWINDOWS}
+    { Qt6: reaplica a maximizacao apos a janela existir (o maximize pre-Show nao
+      sobrevive a criacao do handle). GaranteMaximizada e idempotente e preserva
+      o tamanho "restaurar" (75%/85%) definido la em cima. }
+    fmMenu.fmIndex.GaranteMaximizada;
+    {$ENDIF}
     fmMenu.fmIndex.fadeJanela(fmMenu.fmIndex, 255);
     fmMenu.fmIndex.DumpAppButtonInfo('shown');
 
