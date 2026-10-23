@@ -4,6 +4,7 @@ object fmIndex: TfmIndex
   Cursor = crHandPoint
   AlphaBlend = True
   AlphaBlendValue = 0
+  BorderStyle = bsNone
   BorderIcons = []
   Caption = ' '
   ClientHeight = 757

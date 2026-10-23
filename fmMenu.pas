@@ -7,7 +7,7 @@ interface
 
 uses
   {$IFDEF MSWINDOWS} Windows, Messages, MMSystem, ActiveX, ShellApi, WinInet,
-  OleCtrls, OleCtnrs, urlmon, RichEdit,{$ENDIF}
+  OleCtrls, OleCtnrs, urlmon, RichEdit,{$ELSE} qt6, qtwidgets,{$ENDIF}
   SysUtils, Variants, Classes, Graphics, Controls, Forms, LMessages,
   Dialogs, StdCtrls, Buttons, DB, ComCtrls, ImgList, Grids,
   DBGrids, IniFiles, Menus, ExtCtrls, IdBaseComponent, IdIPWatch,
@@ -41,6 +41,17 @@ type
     property ColorValue: TColor read FColorValue write FColorValue;
     property OnChangeColor: TNotifyEvent read FOnChangeColor write FOnChangeColor;
   end;
+
+{$IFNDEF MSWINDOWS}
+type
+  { Aresta de redimensionamento da janela frameless (Qt6).
+    TCustomControl nao publica OnMouseDown (protegido em TControl), entao esta
+    subclasse o publica para o handler de resize. }
+  TArestaResize = class(TCustomControl)
+  published
+    property OnMouseDown;
+  end;
+{$ENDIF}
 
 TfmIndex = class(TForm)
     IdAntiFreeze1: TIdAntiFreeze;
@@ -2148,6 +2159,13 @@ TfmIndex = class(TForm)
     move: Boolean;
     FLogChamadas: Integer;  // contador para checagem de truncamento do louvorja.log
     arquivo_recebido: string;  // caminho enviado por outra instância (WM_COPYDATA)
+    {$IFNDEF MSWINDOWS}
+    //Glyph ('x'=maximizar / 'r'=restaurar) do botao de maximizar da title bar,
+    //usado porque a janela e frameless e os botoes sao os controles reais.
+    FGlyphMaximizado: Char;
+    //Arestas de redimensionamento (5px) para a janela frameless no Qt6.
+    FResizeEdges: array[0..3] of TArestaResize; // top, right, bottom, left
+    {$ENDIF}
 
     { Menu do programa (port do bsAppMenu1: TbsAppMenu):
       os 11 itens da coluna esquerda viram panels criados em runtime
@@ -2158,6 +2176,16 @@ TfmIndex = class(TForm)
     FAppMenuItem: Integer;
     procedure CriaAppMenuItens;
     procedure EscondeAppMenu;
+    {$IFNDEF MSWINDOWS}
+    //Desenha o glyph de um controle de janela (min/max/restore/close) direto
+    //no TSpeedButton - o port nao tem DM.ico_janela, entao Images=nil.
+    procedure DesenhaGlyphJanela(btn: TSpeedButton; tipo: Char);
+    //Arestas de redimensionamento da janela frameless (Qt6 nativo).
+    procedure CriaArestasRedimensionamento;
+    procedure AtualizaArestasRedimensionamento;
+    procedure IniciaRedimensionamento(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    {$ENDIF}
     function ItemIndexDaPaginaAtiva: Integer;
     procedure AplicaCorAppMenuItem(idx: Integer);
 
@@ -2583,6 +2611,140 @@ begin
   DM.tmrSair.Enabled := true;
 end;
 
+{ Frameless (Qt6): desenha o glyph de um controle de janela direto no
+  TSpeedButton. O port nao tem DM.ico_janela (so ico_janela_clk/hot), entao a
+  toolbar fica com Images=nil e os botoes ficariam sem icone. Cada glyph e
+  branco (a title bar e azul escura) e transparente. }
+{$IFNDEF MSWINDOWS}
+procedure TfmIndex.DesenhaGlyphJanela(btn: TSpeedButton; tipo: Char);
+var
+  bmp: TBitmap;
+  chave: TColor;
+begin
+  bmp := TBitmap.Create;
+  try
+    bmp.SetSize(9, 9);
+    { Fundo magenta = chave de transparencia (nao colide com branco/azul) }
+    chave := clFuchsia;
+    bmp.Transparent := True;
+    bmp.TransparentColor := chave;
+    bmp.Canvas.Brush.Color := chave;
+    bmp.Canvas.FillRect(0, 0, 9, 9);
+    bmp.Canvas.Brush.Style := bsClear;
+    bmp.Canvas.Pen.Color := clWhite;
+    bmp.Canvas.Pen.Width := 1;
+    case tipo of
+      'm': { minimizar: traço embaixo }
+        begin
+          bmp.Canvas.MoveTo(1, 7); bmp.Canvas.LineTo(7, 7);
+        end;
+      'x': { maximizar: quadrado }
+        bmp.Canvas.Rectangle(1, 1, 8, 8);
+      'r': { restaurar: dois quadrados sobrepostos }
+        begin
+          bmp.Canvas.Rectangle(3, 1, 8, 6);
+          bmp.Canvas.Rectangle(1, 3, 6, 8);
+        end;
+      'c': { fechar: X }
+        begin
+          bmp.Canvas.MoveTo(1, 1); bmp.Canvas.LineTo(8, 8);
+          bmp.Canvas.MoveTo(8, 1); bmp.Canvas.LineTo(1, 8);
+        end;
+    end;
+    btn.Glyph.Assign(bmp);
+  finally
+    bmp.Free;
+  end;
+end;
+
+{ Frameless (Qt6): cria 4 arestas invisiveis de 5px nas bordas do form para
+  redimensionamento nativo (QWindow_startSystemResize). Sao TCustomControl sem
+  OnPaint, entao nao pintam nada (transparentes) e deixam o conteudo aparecer. }
+procedure TfmIndex.CriaArestasRedimensionamento;
+const
+  EDGE = 5;
+var
+  i: Integer;
+  e: TArestaResize;
+
+  procedure ConfigAresta(idx: Integer; l, t, w, h: Integer; cur: TCursor;
+    tag: Integer);
+  begin
+    e := TArestaResize.Create(Self);
+    FResizeEdges[idx] := e;
+    e.Parent := Self;
+    e.SetBounds(l, t, w, h);
+    e.Anchors := [];
+    e.Tag := tag;
+    e.Cursor := cur;
+    e.OnMouseDown := @IniciaRedimensionamento;
+    { no pinta fundo: fica transparente sobre o conteudo do form }
+    TQtWidget(e.Handle).setAutoFillBackground(False);
+  end;
+
+begin
+  for i := 0 to 3 do
+    FResizeEdges[i] := nil;
+
+  ConfigAresta(0, 0, 0, ClientWidth, EDGE, crSizeNS, 0);      { topo }
+  ConfigAresta(1, ClientWidth - EDGE, 0, EDGE, ClientHeight, crSizeWE, 1); { direita }
+  ConfigAresta(2, 0, ClientHeight - EDGE, ClientWidth, EDGE, crSizeNS, 2); { base }
+  ConfigAresta(3, 0, 0, EDGE, ClientHeight, crSizeWE, 3);     { esquerda }
+
+  AtualizaArestasRedimensionamento;
+end;
+
+{ Repoiciona/esconde arestas conforme o estado da janela (maximizado = sem
+  arestas, pois nao ha o que redimensionar). }
+procedure TfmIndex.AtualizaArestasRedimensionamento;
+const
+  EDGE = 5;
+var
+  i: Integer;
+begin
+  if FResizeEdges[0] = nil then Exit; { ainda nao criadas }
+
+  if fmIndex.WindowState = wsMaximized then
+  begin
+    for i := 0 to 3 do
+      FResizeEdges[i].Visible := False;
+    Exit;
+  end;
+
+  FResizeEdges[0].SetBounds(0, 0, ClientWidth, EDGE);
+  FResizeEdges[1].SetBounds(ClientWidth - EDGE, 0, EDGE, ClientHeight);
+  FResizeEdges[2].SetBounds(0, ClientHeight - EDGE, ClientWidth, EDGE);
+  FResizeEdges[3].SetBounds(0, 0, EDGE, ClientHeight);
+  for i := 0 to 3 do
+    FResizeEdges[i].Visible := True;
+end;
+
+{ Inicia redimensionamento nativo Qt6 a partir da aresta clicada. }
+procedure TfmIndex.IniciaRedimensionamento(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
+var
+  qw: QWindowH;
+  edges: QtEdge;
+begin
+  if (Button <> mbLeft) or (fmIndex.WindowState = wsMaximized) then Exit;
+  if not (Sender is TArestaResize) then Exit;
+
+  case TArestaResize(Sender).Tag of
+    0: edges := QtTopEdge;
+    1: edges := QtRightEdge;
+    2: edges := QtBottomEdge;
+    3: edges := QtLeftEdge;
+  else
+    Exit;
+  end;
+
+  { canto: combina duas arestas (Tag+4 guardado via Left/Top do controle) }
+  qw := QWidget_windowHandle(TQtWidget(Self.Handle).Widget);
+  if qw <> nil then
+    QWindow_startSystemResize(qw, edges);
+end;
+{$ENDIF}
+
 procedure TfmIndex.FormCreate(Sender: TObject);
 var
   i: Integer;
@@ -2595,6 +2757,17 @@ begin
   SetWindowLong(fmIndex.Handle,
                 GWL_STYLE,
                 GetWindowLong(Handle,GWL_STYLE) and not WS_CAPTION);
+
+  {$IFNDEF MSWINDOWS}
+  { Janela frameless (bsNone no LFM): sem decoracao nativa. Desenha os
+    controles de janela (minimizar/maximizar/fechar) direto nos botoes. }
+  DesenhaGlyphJanela(btwsMinimize, 'm');
+  DesenhaGlyphJanela(btwsMaximized, 'x');
+  DesenhaGlyphJanela(btwsClose, 'c');
+  FGlyphMaximizado := 'x';
+  { Arestas invisiveis de redimensionamento (5px) nas bordas do form }
+  CriaArestasRedimensionamento;
+  {$ENDIF}
 
   DragAcceptFiles(Self.Handle, True);
   FLitClipboard := TStringList.Create;
@@ -5739,12 +5912,23 @@ end;
 
 procedure TfmIndex.pnlfmBarraTituloFormMouseDown(Sender: TObject; Button: TMouseButton;
   Shift: TShiftState; X, Y: Integer);
+{$IFNDEF MSWINDOWS}
+var
+  qw: QWindowH;
+{$ENDIF}
 begin
   if (fmIndex.WindowState = wsMaximized) then Exit;
   if (Button = mbLeft) then
   begin
+    {$IFDEF MSWINDOWS}
     ReleaseCapture;
     WindowState := wsMaximized; { era Perform(WM_SYSCOMMAND,$F012,0) }
+    {$ELSE}
+    { Qt6: arrasto nativo da janela frameless (equivale ao SC_MOVE/HTCAPTION) }
+    qw := QWidget_windowHandle(TQtWidget(Self.Handle).Widget);
+    if qw <> nil then
+      QWindow_startSystemMove(qw);
+    {$ENDIF}
   end;
 end;
 
@@ -12961,16 +13145,29 @@ begin
   begin
     fmIndex.WindowState := wsNormal;
     btwsMaximized.ImageIndex := StrToInt('0'+layoutValue.Strings.Values['btMaximized']);
+    {$IFDEF MSWINDOWS}
     fmIndex.BorderStyle := bsSizeable;
     SetWindowLong(fmIndex.Handle,
                   GWL_STYLE,
                   GetWindowLong(Handle,GWL_STYLE) and not WS_CAPTION);
+    {$ELSE}
+    { Linux/Qt6 frameless: volta ao glyph de maximizar }
+    DesenhaGlyphJanela(btwsMaximized, 'x');
+    FGlyphMaximizado := 'x';
+    {$ENDIF}
+    { Linux/Qt6: mantem bsNone (frameless); arestas de resize sao recriadas
+      em AtualizaArestasRedimensionamento via FormResize }
   end
   else
   begin
     fmIndex.WindowState := wsMaximized;
     btwsMaximized.ImageIndex := StrToInt('0'+layoutValue.Strings.Values['btRestore']);
     fmIndex.BorderStyle := bsNone;
+    {$IFNDEF MSWINDOWS}
+    { Linux/Qt6 frameless: glyph de restaurar }
+    DesenhaGlyphJanela(btwsMaximized, 'r');
+    FGlyphMaximizado := 'r';
+    {$ENDIF}
   end;
 
 end;
@@ -13680,6 +13877,11 @@ begin
     pnlAppMenu.SetBounds(0, 0, ClientWidth, ClientHeight);
     bsAppMenu1.SetBounds(152, 25, ClientWidth - 177, ClientHeight - 50);
   end;
+
+  {$IFNDEF MSWINDOWS}
+  { Frameless: reposiciona/esconde arestas de redimensionamento }
+  AtualizaArestasRedimensionamento;
+  {$ENDIF}
 end;
 
 function TfmIndex.primeiroIntervaloNum(S: string): string;
