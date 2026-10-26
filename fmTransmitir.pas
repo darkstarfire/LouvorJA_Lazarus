@@ -817,6 +817,13 @@ begin
       lblLinkMus2.Caption := url+'/musica?retorno';
       lblLinkBib1.Caption := url+'/biblia?transmissao';
 
+      //O instalador oficial cria config/server/file/ junto com os htmls; num
+      //install 'cru' (ou no port rodando solto) a pasta nao existe e o
+      //SaveToFile lanca EFCreateError DENTRO do try do bind -> o except derruba
+      //o servidor que acabou de subir e entra no loop de retry com porta
+      //aleatoria (sintoma: a porta troca a cada clique e o servidor nunca sobe).
+      //Garante a pasta antes de gravar.
+      ForceDirectories(fmMenu.fmIndex.dir_config+'server'+PathDelim+'file'+PathDelim);
       memo1.lines.savetofile(fmMenu.fmIndex.dir_config+'server/file/file.ja');
     except
       IdHTTPServer1.Active := False;
