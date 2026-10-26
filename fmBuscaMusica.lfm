@@ -50,12 +50,16 @@ object fBuscaMusica: TfBuscaMusica
     Width = 701
     Height = 220
     Align = alClient
-    Color = clWhite
     DataSource = dsBUSCA
+    Font.Charset = DEFAULT_CHARSET
+    Font.Color = clWindowText
+    Font.Height = -16
+    Font.Name = 'MS Sans Serif'
+    Font.Style = [fsBold]
     Options = [dgTitles, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete,
       dgCancelOnExit]
     OptionsExtra = []
-    ParentColor = False
+    ParentFont = False
     TabOrder = 1
     TitleFont.Style = [fsBold]
     OnDrawColumnCell = DBGrid1DrawColumnCell
