@@ -1,0 +1,178 @@
+object fNovaVersao: TfNovaVersao
+  Left = 379
+  Height = 196
+  Top = 277
+  Width = 588
+  BorderStyle = bsNone
+  Caption = 'Atualizar Colet'#226'nea...'
+  ClientHeight = 196
+  ClientWidth = 588
+  KeyPreview = True
+  Position = poScreenCenter
+  OnActivate = FormActivate
+  OnCreate = FormCreate
+  OnKeyUp = FormKeyUp
+  LCLVersion = '4.4.0.1'
+  object bsSkinPanel1: TPanel
+    Left = 0
+    Top = 154
+    Width = 588
+    Height = 42
+    Align = alBottom
+    BevelOuter = bvNone
+    Caption = ''
+    ShowCaption = False
+    TabOrder = 2
+    object bsSkinButton2: TSpeedButton
+      Left = 473
+      Top = 5
+      Width = 110
+      Height = 32
+      Align = alRight
+      Caption = ' N'#227'o'
+      Flat = True
+      ImageIndex = 1
+      Images = DM.ico_24x24
+      Margin = 5
+      NumGlyphs = 1
+      ShowCaption = True
+      Spacing = 1
+      OnClick = bsSkinButton2Click
+    end
+    object bsSkinButton3: TSpeedButton
+      Left = 353
+      Top = 5
+      Width = 110
+      Height = 32
+      Align = alRight
+      Caption = ' Sim'
+      Flat = True
+      ImageIndex = 0
+      Images = DM.ico_24x24
+      Margin = 5
+      NumGlyphs = 1
+      ShowCaption = True
+      Spacing = 1
+      OnClick = bsSkinButton3Click
+    end
+  end
+  object bsSkinPanel2: TPanel
+    Left = 0
+    Top = 0
+    Width = 105
+    Height = 154
+    Align = alLeft
+    BevelOuter = bvNone
+    Caption = ''
+    ShowCaption = False
+    TabOrder = 0
+    object Image1: TImage
+      Left = 0
+      Top = 0
+      Width = 105
+      Height = 154
+      Align = alClient
+      Center = True
+      Stretch = False
+      Transparent = True
+    end
+  end
+  object bsSkinPanel3: TPanel
+    Left = 105
+    Top = 0
+    Width = 483
+    Height = 154
+    Align = alClient
+    BevelOuter = bvNone
+    Caption = ''
+    ShowCaption = False
+    TabOrder = 1
+    object lbl1: TLabel
+      Left = 5
+      Top = 15
+      Width = 473
+      Height = 13
+      AutoSize = False
+      Caption = 'H'#225' uma nova vers'#227'o dispon'#237'vel de sua colet'#226'nea.'
+      Layout = tlCenter
+    end
+    object GridPanel4: TPanel
+      Left = 5
+      Top = 43
+      Width = 473
+      Height = 45
+      BevelOuter = bvNone
+      Caption = ''
+      ShowCaption = False
+      TabOrder = 0
+      object lbl2: TLabel
+        Left = 0
+        Top = 0
+        Width = 110
+        Height = 22
+        Anchors = [akLeft, akTop, akBottom]
+        AutoSize = False
+        Caption = 'Vers'#227'o atual:'
+        Layout = tlCenter
+      end
+      object lblVAtu: TLabel
+        Left = 110
+        Top = 0
+        Width = 363
+        Height = 22
+        Anchors = [akLeft, akTop, akRight, akBottom]
+        AutoSize = False
+        Caption = '00.00.00.00'
+        Font.Style = [fsBold]
+        Layout = tlCenter
+        ParentFont = False
+      end
+      object lbl3: TLabel
+        Left = 0
+        Top = 22
+        Width = 110
+        Height = 23
+        Anchors = [akLeft, akTop, akBottom]
+        AutoSize = False
+        Caption = 'Nova vers'#227'o:'
+        Layout = tlCenter
+      end
+      object lblVNova: TLabel
+        Left = 110
+        Top = 22
+        Width = 363
+        Height = 23
+        Anchors = [akLeft, akTop, akRight, akBottom]
+        AutoSize = False
+        Caption = '00.00.00.00'
+        Font.Style = [fsBold]
+        Layout = tlCenter
+        ParentFont = False
+      end
+    end
+    object lblMsg: TLabel
+      Left = 5
+      Top = 103
+      Width = 473
+      Height = 13
+      AutoSize = False
+      Caption = 'Deseja baixar e atualizar sua colet'#226'nea?'
+      Layout = tlCenter
+    end
+  end
+  object progress: TProgressBar
+    Left = 105
+    Top = 97
+    Width = 469
+    Height = 21
+    Style = pbstMarquee
+    TabOrder = 3
+    Visible = False
+  end
+  object Timer1: TTimer
+    Enabled = False
+    OnTimer = Timer1Timer
+    Left = 246
+    Top = 67
+  end
+end

@@ -12,8 +12,10 @@ unit fmStubs;
     controles que o codigo do fmMenu toca, para o form nao estourar com
     nil quando uma janela stub e aberta.
   - TfIniciando ja foi portada (unit real fmIniciando): o arranque cria o
-    fmIndex de verdade e so usa os stubs de forms nao portados (fBuscaMusica,
-    fNovaVersao, ...).
+    fmIndex de verdade e so usa os stubs de forms nao portados (fLetra,
+    fHelp, ...). TfBuscaMusica e TfNovaVersao tambem ja foram portadas
+    (units reais fmBuscaMusica - aberta pelo quick-access "Busca Rápida" e
+    pelo Ctrl+F - e fmNovaVersao, o dialogo de nova versao do arranque).
 
   Substituir pelas units reais conforme o port avancar.
 }
@@ -315,12 +317,6 @@ type
     procedure btAddClick(Sender: TObject);
   end;
 
-  TfBuscaMusica = class(TForm)
-  public
-    id: Integer;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-  end;
-
   TfItensAgendados = class(TForm)
   public
     id: string;
@@ -334,13 +330,6 @@ type
     id_mus: Integer;
     constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
     procedure txtLocalizChange(Sender: TObject);
-  end;
-
-  TfNovaVersao = class(TForm)
-  public
-    lblVAtu: TLabel;
-    lblVNova: TLabel;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
   end;
 
   TfHelp = class(TForm)
@@ -418,10 +407,8 @@ var
   fMonitorMenuMusicas: TfMonitorMenuMusicas;
   fListaMusica: TfListaMusica;
   fLiturgia: TfLiturgia;
-  fBuscaMusica: TfBuscaMusica;
   fItensAgendados: TfItensAgendados;
   fLetra: TfLetra;
-  fNovaVersao: TfNovaVersao;
   fHelp: TfHelp;
   fArquivosExcesso: TfArquivosExcesso;
   fEditorSlides: TfEditorSlides;
@@ -1073,11 +1060,6 @@ procedure TfLiturgia.btAddClick(Sender: TObject);
 begin
 end;
 
-constructor TfBuscaMusica.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-end;
-
 constructor TfItensAgendados.CreateNew(AOwner: TComponent; Num: Integer);
 begin
   inherited CreateNew(AOwner, Num);
@@ -1092,13 +1074,6 @@ end;
 
 procedure TfLetra.txtLocalizChange(Sender: TObject);
 begin
-end;
-
-constructor TfNovaVersao.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  lblVAtu := NovoL(Self, Self);
-  lblVNova := NovoL(Self, Self);
 end;
 
 constructor TfHelp.CreateNew(AOwner: TComponent; Num: Integer);

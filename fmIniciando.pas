@@ -72,7 +72,7 @@ uses
   WinInet,
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
-  uMensagens;
+  fmBuscaMusica, uMensagens;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -585,6 +585,23 @@ begin
       fIniciando.AppCreateForm(TfArquivosFalta, fArquivosFalta);
       fArquivosFalta.Show;
       while fArquivosFalta.Visible do
+      begin
+        Application.ProcessMessages;
+        Sleep(50);
+      end;
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=busca): abre um form portado direto,
+      sem passar pela UI. O ponteiro sintetico (xdotool/XTEST) nao dispara
+      clique nem tecla no Qt6, entao nao da para chegar nesses dialogos pelo
+      caminho normal; aqui da para conferir que o .lfm carrega sem EReadError
+      e conferir o layout. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'busca' then
+    begin
+      fIniciando.AppCreateForm(TfBuscaMusica, fBuscaMusica);
+      fBuscaMusica.Show;
+      while fBuscaMusica.Visible do
       begin
         Application.ProcessMessages;
         Sleep(50);

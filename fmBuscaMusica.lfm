@@ -1,0 +1,138 @@
+object fBuscaMusica: TfBuscaMusica
+  Left = 353
+  Height = 296
+  Top = 284
+  Width = 701
+  Caption = 'Busca de M'#250'sicas'
+  ClientHeight = 296
+  ClientWidth = 701
+  KeyPreview = True
+  Position = poScreenCenter
+  OnActivate = FormActivate
+  OnKeyUp = FormKeyUp
+  OnResize = FormResize
+  LCLVersion = '4.4.0.1'
+  object GridPanel3: TPanel
+    Left = 0
+    Top = 0
+    Width = 701
+    Height = 57
+    Align = alTop
+    BevelOuter = bvNone
+    Caption = ''
+    ShowCaption = False
+    TabOrder = 0
+    object bsSkinStdLabel5: TLabel
+      Left = 30
+      Top = 0
+      Width = 641
+      Height = 19
+      Anchors = [akLeft, akTop, akRight]
+      AutoSize = False
+      Caption = 'Localizar M'#250'sica:'
+      Layout = tlCenter
+    end
+    object txtBusca: TEdit
+      Left = 30
+      Top = 19
+      Width = 641
+      Height = 23
+      Anchors = [akLeft, akTop, akRight]
+      TabOrder = 0
+      OnChange = txtBuscaChange
+      OnKeyPress = txtBuscaKeyPress
+      OnKeyUp = txtBuscaKeyUp
+    end
+  end
+  object DBGrid1: TDBGrid
+    Left = 0
+    Top = 57
+    Width = 701
+    Height = 220
+    Align = alClient
+    Color = clWhite
+    DataSource = dsBUSCA
+    Options = [dgTitles, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete,
+      dgCancelOnExit]
+    OptionsExtra = []
+    ParentColor = False
+    TabOrder = 1
+    TitleFont.Style = [fsBold]
+    OnDrawColumnCell = DBGrid1DrawColumnCell
+    OnDblClick = DBGrid1DblClick
+    Columns = <
+      item
+        FieldName = 'NOME_ALBUM_COM'
+        Title.Caption = #193'lbum'
+        Width = 305
+        Visible = True
+      end
+      item
+        FieldName = 'ICONE1'
+        Title.Caption = '  '
+        Width = 20
+        Visible = True
+      end
+      item
+        FieldName = 'NOME'
+        Title.Caption = 'M'#250'sica'
+        Width = 367
+        Visible = True
+      end>
+  end
+  object stBusca: TPanel
+    Left = 0
+    Top = 277
+    Width = 701
+    Height = 19
+    Align = alBottom
+    BevelOuter = bvNone
+    Caption = ''
+    ShowCaption = False
+    TabOrder = 3
+    object stBusca_1: TLabel
+      Left = 320
+      Top = 0
+      Width = 381
+      Height = 17
+      Align = alRight
+      AutoSize = False
+      Caption = ''
+      Layout = tlCenter
+    end
+    object stBusca_0: TLabel
+      Left = 0
+      Top = 0
+      Width = 320
+      Height = 17
+      Align = alClient
+      AutoSize = False
+      Caption = ''
+      Layout = tlCenter
+    end
+  end
+  object qrBUSCA: TSQLQuery
+    Filtered = True
+    Database = DM.ADO
+    SQL.Strings = (
+      'SELECT DISTINCT '#39#39' AS ICONE1,'#39#39' AS ICONE2,'#39#39' AS ICONE3, M.ID ID,'
+      ' M.ID_ALBUM ID_ALBUM, M.NOME_ALBUM NOME_ALBUM, M.NOME_ALBUM_COM NOME_ALBUM_COM, M.FAIXA FAIXA, M.NOME NOME,'
+      '    M.NOME_COM NOME_COM, M.TIPO_HASD TIPO_HASD, M.TIPO_JA TIPO_JA, M.TIPO_BAIXADA TIPO_BAIXADA, M.TIPO_WEB TIPO_WEB, M.TIPO_PERSO TIPO_PERSO, M.TIPO TIPO, M.URL_ALBUM URL_ALBUM,'
+      '    M.ALBUM ALBUM, M.URL URL, M.URL_INSTRUMENTAL URL_INSTRUMENTAL,'
+      '    M.IDIOMA IDIOMA, M.LETRA LETRA, M.NOME_SEMAC NOME_SEMAC, M.NOME_ALBUM_COM_SEMAC NOME_ALBUM_COM_SEMAC'
+      'FROM LISTA_MUSICAS M'
+      'WHERE'
+      '    (CAST(:VALOR AS INTEGER) > 0 AND TIPO_HASD = '#39'S'#39' AND FAIXA = :VALOR)'
+      '    OR'
+      '    (CAST(:VALOR AS INTEGER) <= 0 AND NOME_SEMAC LIKE '#39'%'#39' || :VALOR || '#39'%'#39')'
+      '')
+    Left = 354
+    Top = 148
+    Transaction = DM.trDados
+  end
+  object dsBUSCA: TDataSource
+    DataSet = qrBUSCA
+    Left = 390
+    Top = 148
+  end
+end

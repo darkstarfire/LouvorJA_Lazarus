@@ -38,7 +38,7 @@
       </Item2>
     </BuildModes>
     <RequiredPackages Count="1"><Item1><PackageName Value="LCL"/></Item1></RequiredPackages>
-    <Units Count="16">
+    <Units Count="18">
       <Unit0><Filename Value="fmMenu_test.lpr"/><IsPartOfProject Value="True"/></Unit0>
       <Unit1><Filename Value="fmMenu.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMenu"/></Unit1>
       <Unit2><Filename Value="dmComponentes.pas"/><IsPartOfProject Value="True"/><UnitName Value="dmComponentes"/></Unit2>
@@ -55,6 +55,8 @@
       <Unit13><Filename Value="uArquivosWeb.pas"/><IsPartOfProject Value="True"/><UnitName Value="uArquivosWeb"/></Unit13>
       <Unit14><Filename Value="uHttpClient.pas"/><IsPartOfProject Value="True"/><UnitName Value="uHttpClient"/></Unit14>
       <Unit15><Filename Value="uMensagens.pas"/><IsPartOfProject Value="True"/><UnitName Value="uMensagens"/></Unit15>
+      <Unit16><Filename Value="fmBuscaMusica.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmBuscaMusica"/></Unit16>
+      <Unit17><Filename Value="fmNovaVersao.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmNovaVersao"/></Unit17>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
