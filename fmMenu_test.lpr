@@ -7,6 +7,7 @@ uses
   Forms,
   ExtCtrls,
   SysUtils,
+  LResources,
   qt6,
   uInstanciaUnica,
   fmStubs,
@@ -49,6 +50,15 @@ var
 begin
   try
   RequireDerivedFormResource := True;
+  { Icone da janela/taskbar: a LCL carrega o recurso MAINICON em
+    TApplication.Initialize (application.inc: 'if LazarusResources.Find
+    ('MAINICON') <> nil then Icon.LoadFromLazarusResource'), que dispara
+    IconChanged -> Widgetset.AppSetIcon -> QApplication_setWindowIcon. Sem
+    isto o Linux ficava sem icone na taskbar (o Delphi pegava do recurso
+    VERSIONINFO/icone do .exe, cf. LouvorJA.dproj Icon_MainIcon=
+    LouvorJA_Icon3.ico). O .lrs e gerado por lazres a partir de mainicon.ico,
+    copia byte a byte do LouvorJA_Icon3.ico (16/32/64px, 32bpp). }
+  {$I mainicon.lrs}
   Application.Initialize;
   AutoExit := TAutoExit.Create;
   Application.OnException := @AutoExit.OnException;

@@ -7,7 +7,7 @@ interface
 
 uses
   {$IFDEF MSWINDOWS} Windows, Messages, MMSystem, ActiveX, ShellApi, WinInet,
-  OleCtrls, OleCtnrs, urlmon, RichEdit,{$ELSE} qt6, qtwidgets,{$ENDIF}
+  OleCtrls, OleCtnrs, urlmon, RichEdit,{$ELSE} qt6, qtwidgets, qtobjects,{$ENDIF}
   SysUtils, Variants, Classes, Graphics, Controls, Forms, LMessages,
   Dialogs, StdCtrls, Buttons, DB, ComCtrls, ImgList, Grids,
   DBGrids, IniFiles, Menus, ExtCtrls, IdBaseComponent, IdIPWatch,
@@ -2336,6 +2336,21 @@ var
   //animação termina neste prazo em qualquer computador
   fade_ms: Integer = 250;
 
+{$IFNDEF MSWINDOWS}
+{ Aplica o icone do recurso MAINICON a uma janela (visivel na barra de
+  tarefas / no alternador de janelas atraves de _NET_WM_ICON).
+
+  O Delphi embutia o Icon.Data no form (fmMenu.dfm:17, que e byte a byte
+  igual ao LouvorJA_Icon3.ico do .dproj) e a VCL o propagava para cada
+  janela. A LCL/Qt6 nao implementa TWSCustomForm.SetIcon - o widgetset so
+  tem AppSetIcon, que na pratica so surte efeito na primeira janela criada
+  depois de Application.Initialize (o fIniciando). Pior: a janela do
+  fmIndex tem o handle recriado entre o FormCreate e o Show, o que
+  descarta qualquer icone aplicado antes - por isso este procedimento
+  deve ser chamado sempre DEPOIS do Show. }
+procedure AplicaIconeJanela(AForm: TCustomForm);
+{$ENDIF}
+
 implementation
 
 uses
@@ -2497,6 +2512,26 @@ end;
 {$ENDIF}
 
 {$R *.lfm}
+
+{$IFNDEF MSWINDOWS}
+procedure AplicaIconeJanela(AForm: TCustomForm);
+var
+  icn: TIcon;
+begin
+  if (AForm = nil) or not AForm.HandleAllocated then Exit;
+  { Icone novo a cada chamada: o handle devolvido por ReleaseHandle e de
+    propriedade do widgetset e nao pode ser reaproveitado entre janelas. }
+  icn := TIcon.Create;
+  try
+    icn.LoadFromLazarusResource('mainicon');
+    if not icn.Empty then
+      TQtWidget(AForm.Handle).setWindowIcon(
+        TQtIcon(icn.ReleaseHandle).Handle);
+  finally
+    icn.Free;
+  end;
+end;
+{$ENDIF}
 
 { Port: StringToColor do VCL lancava EConvertError com string vazia/corrompida.
   Com o bsSkin removido, layoutValue vem vazio -> devolve o padrao. }
@@ -2797,6 +2832,7 @@ begin
   FGlyphMaximizado := 'x';
   { Arestas invisiveis de redimensionamento (5px) nas bordas do form }
   CriaArestasRedimensionamento;
+
   {$ENDIF}
 
   DragAcceptFiles(Self.Handle, True);
@@ -6967,6 +7003,10 @@ begin
     fIniciando.AppCreateForm(TfNovaVersao, fNovaVersao);
     fNovaVersao.lblVAtu.Caption := versao_atu[0]+'.'+versao_atu[1];
     fNovaVersao.lblVNova.Caption := versao_new[0]+'.'+versao_new[1];
+    { Dialogo transitorio (so aparece se houver versao nova): o handle nasce
+      no ShowModal e e recriado por ele, entao o icone nao cola aqui - fica
+      registrado no ANDAMENTO como pendencia cosmética. }
+    AplicaIconeJanela(fNovaVersao);
     fNovaVersao.showmodal;
     Exit;
   end;

@@ -569,6 +569,9 @@ begin
       sobrevive a criacao do handle). GaranteMaximizada e idempotente e preserva
       o tamanho "restaurar" (75%/85%) definido la em cima. }
     fmMenu.fmIndex.GaranteMaximizada;
+    { Icone da barra de tarefas: tem de vir DEPOIS do Show, porque o handle
+      da janela do fmIndex e recriado nesse intervalo (ver AplicaIconeJanela). }
+    fmMenu.AplicaIconeJanela(fmMenu.fmIndex);
     {$ENDIF}
     fmMenu.fmIndex.fadeJanela(fmMenu.fmIndex, 255);
     fmMenu.fmIndex.DumpAppButtonInfo('shown');
