@@ -1951,6 +1951,9 @@ TfmIndex = class(TForm)
     procedure bsSkinButton34Click(Sender: TObject);
     procedure bsRibbon1Buttons5Click(Sender: TObject);
     procedure bsRibbon1Buttons0Click(Sender: TObject);
+    { quick access buttons do ribbon (port de bsRibbon1.Buttons) com PopupMenu }
+    procedure btRibAbasClick(Sender: TObject);
+    procedure btRibFavoritosClick(Sender: TObject);
     procedure ckMusicaTituloSlideClick(Sender: TObject);
     procedure ckMusicaNumeroHinoClick(Sender: TObject);
     procedure bsSkinButton38Click(Sender: TObject);
@@ -10408,6 +10411,22 @@ begin
   else
     fHelp.tabPage := '';
   fHelp.ShowModal;
+end;
+
+{ Quick access buttons do ribbon (port dos 6 itens de bsRibbon1.Buttons, que
+  so existiam no TbsRibbon). No Delphi o TbsRibbon.MouseDown abria
+  Buttons(i).PopupMenu no clique ESQUERDO (bsRibbon.pas:2175-2179). O LCL so
+  abre PopupMenu via WMContextMenu (clique direito / tecla de menu), entao os
+  dois botoes com PopupMenu precisam deste handler minimo; os outros 4 ja
+  reutilizam bsRibbon1Buttons0/3/4/5Click direto do LFM. }
+procedure TfmIndex.btRibAbasClick(Sender: TObject);
+begin
+  bsPopupMenuRibon.PopUp;
+end;
+
+procedure TfmIndex.btRibFavoritosClick(Sender: TObject);
+begin
+  bsPopupMenuFavoritos.PopUp;
 end;
 
 procedure TfmIndex.bsRibbon1ChangePage(Sender: TObject);
