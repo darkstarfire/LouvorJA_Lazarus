@@ -11454,7 +11454,7 @@ object fmIndex: TfmIndex
                   Width = 741
                   Height = 40
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -11533,7 +11533,7 @@ object fmIndex: TfmIndex
                   Width = 741
                   Height = 40
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -12135,7 +12135,7 @@ object fmIndex: TfmIndex
                 Width = 542
                 Height = 26
                 Font.Charset = ANSI_CHARSET
-                Font.Color = clWindowText
+                Font.Color = 2955528
                 Font.Height = -13
                 Font.Name = 'Tahoma'
                 Font.Style = [fsBold]
@@ -12150,7 +12150,7 @@ object fmIndex: TfmIndex
                 Width = 549
                 Height = 26
                 Font.Charset = ANSI_CHARSET
-                Font.Color = clWindowText
+                Font.Color = 2955528
                 Font.Height = -13
                 Font.Name = 'Tahoma'
                 Font.Style = [fsBold]
@@ -12372,7 +12372,7 @@ object fmIndex: TfmIndex
                 Width = 499
                 Height = 39
                 Font.Charset = ANSI_CHARSET
-                Font.Color = clWindowText
+                Font.Color = 2955528
                 Font.Height = -13
                 Font.Name = 'Tahoma'
                 Font.Style = [fsBold]
@@ -12533,7 +12533,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   BorderStyle = bsNone
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -11
                   Font.Name = 'MS Sans Serif'
                   Font.Style = []
@@ -12776,7 +12776,7 @@ object fmIndex: TfmIndex
                     end>
                   ColumnClick = False
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = 13
                   Font.Name = 'Tahoma'
                   Font.Style = []
@@ -12825,6 +12825,7 @@ object fmIndex: TfmIndex
                     Alignment = taCenter
                     Caption = 'Pendentes'
                     Layout = tlCenter
+                    Font.Color = 2955528
                   end
                   object Label6: TLabel
                     Left = 444
@@ -12834,6 +12835,7 @@ object fmIndex: TfmIndex
                     Alignment = taCenter
                     Caption = 'Sorteados'
                     Layout = tlCenter
+                    Font.Color = 2955528
                   end
                   object vlSorteio: TValueListEditor
                     Left = 1
@@ -12873,6 +12875,7 @@ object fmIndex: TfmIndex
                     Alignment = taCenter
                     Caption = 'Pendentes'
                     Layout = tlCenter
+                    Font.Color = 2955528
                   end
                   object Label8: TLabel
                     Left = 444
@@ -12882,6 +12885,7 @@ object fmIndex: TfmIndex
                     Alignment = taCenter
                     Caption = 'Sorteados'
                     Layout = tlCenter
+                    Font.Color = 2955528
                   end
                   object vlSorteioNM: TValueListEditor
                     Left = 1
@@ -12914,7 +12918,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   BorderStyle = bsNone
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -11
                   Font.Name = 'MS Sans Serif'
                   Font.Style = []
@@ -13100,7 +13104,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   BorderStyle = bsNone
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -11
                   Font.Name = 'MS Sans Serif'
                   Font.Style = []
@@ -13193,6 +13197,7 @@ object fmIndex: TfmIndex
                     Height = 13
                     Align = alClient
                     Layout = tlCenter
+                    Font.Color = 2955528
                   end
                   object bsSkinButton43: TButton
                     Tag = 4
@@ -13222,6 +13227,7 @@ object fmIndex: TfmIndex
                     Alignment = taCenter
                     Caption = 'Arquivos Help'
                     Layout = tlCenter
+                    Font.Color = 2955528
                   end
                   object Label1: TLabel
                     Left = 268
@@ -13231,6 +13237,7 @@ object fmIndex: TfmIndex
                     Alignment = taCenter
                     Caption = 'Imagens'
                     Layout = tlCenter
+                    Font.Color = 2955528
                   end
                   object lbHlpArquivos: TListBox
                     Left = 1
@@ -13303,6 +13310,7 @@ object fmIndex: TfmIndex
                     Height = 13
                     Align = alClient
                     Layout = tlCenter
+                    Font.Color = 2955528
                   end
                   object bsSkinButton21: TButton
                     Left = 732
@@ -13375,7 +13383,7 @@ object fmIndex: TfmIndex
                       Caption = 'Status'
                     end>
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = 13
                   Font.Name = 'Tahoma'
                   Font.Style = []
@@ -13424,6 +13432,7 @@ object fmIndex: TfmIndex
                     Align = alLeft
                     Caption = 'ID M'#250'sica'
                     AutoSize = False
+                    Font.Color = 2955528
                   end
                   object Label10: TLabel
                     Left = 487
@@ -13434,6 +13443,7 @@ object fmIndex: TfmIndex
                     Align = alRight
                     Caption = 'ID '#193'lbum'
                     AutoSize = False
+                    Font.Color = 2955528
                   end
                   object Label11: TLabel
                     Left = 658
@@ -13444,6 +13454,7 @@ object fmIndex: TfmIndex
                     Align = alRight
                     Caption = 'Faixa'
                     AutoSize = False
+                    Font.Color = 2955528
                   end
                   object idMusica: TEdit
                     Left = 47
@@ -13551,7 +13562,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   BorderStyle = bsNone
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -11
                   Font.Name = 'MS Sans Serif'
                   Font.Style = []
@@ -13683,6 +13694,7 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir em tela cheia'
                   OnClick = ckMonitorJanelaClick
                   Align = alClient
+                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel18: TPanel
@@ -13699,7 +13711,7 @@ object fmIndex: TfmIndex
                   Width = 69
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -13740,7 +13752,7 @@ object fmIndex: TfmIndex
                   Width = 42
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -13800,7 +13812,7 @@ object fmIndex: TfmIndex
                   Width = 63
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -13824,7 +13836,7 @@ object fmIndex: TfmIndex
                   ItemIndex = 0
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = 13
                   Font.Name = 'Tahoma'
                   Font.Style = []
@@ -13858,7 +13870,7 @@ object fmIndex: TfmIndex
                   Width = 81
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -13913,6 +13925,7 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir em tela cheia'
                   OnClick = ckVideoOnJanelaClick
                   Align = alClient
+                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel49: TPanel
@@ -13929,7 +13942,7 @@ object fmIndex: TfmIndex
                   Width = 218
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -13975,7 +13988,7 @@ object fmIndex: TfmIndex
                   Width = 81
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -14030,6 +14043,7 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir em tela cheia'
                   OnClick = ckMusicaJanelaClick
                   Align = alClient
+                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel54: TPanel
@@ -14052,6 +14066,7 @@ object fmIndex: TfmIndex
                   Caption = 'Abrir Tela do Operador | Abrir no monitor:'
                   OnClick = ckMusicaOperadorClick
                   Align = alLeft
+                  Font.Color = 2955528
                 end
                 object sbMusicaOperadorAreaExtendida: TComboBox
                   Left = 266
@@ -14099,6 +14114,7 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir t'#237'tulo da m'#250'sica no primeiro slide'
                   OnClick = ckMusicaTituloSlideClick
                   Align = alClient
+                  Font.Color = 2955528
                 end
               end
               object bsSkinPanelNumHino: TPanel
@@ -14121,6 +14137,7 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir n'#250'mero do hino no primeiro slide (Hin'#225'rio Adventista)'
                   OnClick = ckMusicaNumeroHinoClick
                   Align = alClient
+                  Font.Color = 2955528
                 end
               end
               object bsFormatSlPerso: TPanel
@@ -14143,6 +14160,7 @@ object fmIndex: TfmIndex
                   Caption = 'Formata'#231#227'o de texto personalizada'
                   OnClick = ckSlideTxtFormatPersoClick
                   Align = alTop
+                  Font.Color = 2955528
                 end
                 object bsFormatSlidePerso: TPanel
                   Left = 0
@@ -14166,7 +14184,7 @@ object fmIndex: TfmIndex
                       Width = 32
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = clWindowText
+                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -14181,7 +14199,7 @@ object fmIndex: TfmIndex
                       Width = 58
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = clWindowText
+                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -14196,7 +14214,7 @@ object fmIndex: TfmIndex
                       Width = 77
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = clWindowText
+                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -14264,7 +14282,7 @@ object fmIndex: TfmIndex
                       Width = 50
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = clWindowText
+                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -14279,7 +14297,7 @@ object fmIndex: TfmIndex
                       Width = 32
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = clWindowText
+                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -14294,7 +14312,7 @@ object fmIndex: TfmIndex
                       Width = 58
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = clWindowText
+                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -14369,7 +14387,7 @@ object fmIndex: TfmIndex
                       Width = 68
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = clWindowText
+                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -14410,6 +14428,7 @@ object fmIndex: TfmIndex
                       Caption = 'Fundo de Texto Transparente'
                       OnClick = ckMusicaFundoTransparenteClick
                       Align = alClient
+                      Font.Color = 2955528
                     end
                   end
                 end
@@ -14434,6 +14453,7 @@ object fmIndex: TfmIndex
                   Caption = 'Adicionar efeito de esmaecimento nas telas'
                   OnClick = ckFadeFormClick
                   Align = alClient
+                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel94: TPanel
@@ -14450,7 +14470,7 @@ object fmIndex: TfmIndex
                   Width = 116
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -14674,6 +14694,7 @@ object fmIndex: TfmIndex
                   Caption = 'Fundo personalizado'
                   OnClick = ckSlideImgFormatPersoClick
                   Align = alTop
+                  Font.Color = 2955528
                 end
                 object bsFormatSlideImgPerso: TPanel
                   Left = 0
@@ -14705,7 +14726,7 @@ object fmIndex: TfmIndex
                         Width = 54
                         Height = 13
                         Font.Charset = ANSI_CHARSET
-                        Font.Color = clWindowText
+                        Font.Color = 2955528
                         Font.Height = -13
                         Font.Name = 'Tahoma'
                         Font.Style = [fsBold]
@@ -14720,7 +14741,7 @@ object fmIndex: TfmIndex
                         Width = 42
                         Height = 13
                         Font.Charset = ANSI_CHARSET
-                        Font.Color = clWindowText
+                        Font.Color = 2955528
                         Font.Height = -13
                         Font.Name = 'Tahoma'
                         Font.Style = [fsBold]
@@ -14735,7 +14756,7 @@ object fmIndex: TfmIndex
                         Width = 40
                         Height = 13
                         Font.Charset = ANSI_CHARSET
-                        Font.Color = clWindowText
+                        Font.Color = 2955528
                         Font.Height = -13
                         Font.Name = 'Tahoma'
                         Font.Style = [fsBold]
@@ -14791,7 +14812,7 @@ object fmIndex: TfmIndex
                         Style = csDropDownList
                         DropDownCount = 8
                         Font.Charset = DEFAULT_CHARSET
-                        Font.Color = clWindowText
+                        Font.Color = 2955528
                         Font.Height = 13
                         Font.Name = 'Tahoma'
                         Font.Style = []
@@ -14836,6 +14857,7 @@ object fmIndex: TfmIndex
                       Caption = 'Fundo Transparente'
                       OnClick = ckFundoTransparenteClick
                       Align = alLeft
+                      Font.Color = 2955528
                     end
                   end
                 end
@@ -14887,7 +14909,7 @@ object fmIndex: TfmIndex
                   Width = 81
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -14942,6 +14964,7 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir v'#237'deo em tela cheia'
                   OnClick = ckPlayerTelaCheiaClick
                   Align = alClient
+                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel162: TPanel
@@ -14964,6 +14987,7 @@ object fmIndex: TfmIndex
                   Caption = 'Executar arquivos de v'#237'deo no player do programa'
                   OnClick = ckPlayerVideoClick
                   Align = alClient
+                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel163: TPanel
@@ -14986,6 +15010,7 @@ object fmIndex: TfmIndex
                   Caption = 'Executar arquivos de '#225'udio no player do programa'
                   OnClick = ckPlayerAudioClick
                   Align = alClient
+                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel164: TPanel
@@ -15002,7 +15027,7 @@ object fmIndex: TfmIndex
                   Width = 395
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -15026,7 +15051,7 @@ object fmIndex: TfmIndex
                   Width = 144
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = []
@@ -15068,6 +15093,7 @@ object fmIndex: TfmIndex
                   Caption = 'Abrir subtelas na mesma janela (recomeda-se deixar desmarcado)'
                   OnClick = ckMesmaJanelaClick
                   Align = alClient
+                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel167: TPanel
@@ -15084,7 +15110,7 @@ object fmIndex: TfmIndex
                   Width = 103
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = clWindowText
+                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -15137,6 +15163,7 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir m'#250'sicas sempre em primeiro plano'
                   OnClick = ckMusicaTopoClick
                   Align = alClient
+                  Font.Color = 2955528
                 end
               end
               object bsFormatSlRetorno: TPanel
@@ -15167,6 +15194,7 @@ object fmIndex: TfmIndex
                     Caption = 'Abrir Tela de Retorno | Abrir no monitor:'
                     OnClick = ckMusicaRetornoClick
                     Align = alLeft
+                    Font.Color = 2955528
                   end
                   object sbMusicaRetornoAreaExtendida: TComboBox
                     Left = 259
@@ -15216,7 +15244,7 @@ object fmIndex: TfmIndex
                       Width = 79
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = clWindowText
+                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -15430,6 +15458,7 @@ object fmIndex: TfmIndex
                   Caption = ''
                   OnClick = ckSlideFormatPersoExtClick
                   Align = alClient
+                  Font.Color = 2955528
                 end
               end
             end
@@ -15498,6 +15527,7 @@ object fmIndex: TfmIndex
                 Align = alLeft
                 Caption = '0.0.0.0'
                 Layout = tlCenter
+                Font.Color = 2955528
               end
               object bsSkinStdLabel85: TLabel
                 Left = 20
@@ -15505,7 +15535,7 @@ object fmIndex: TfmIndex
                 Width = 43
                 Height = 13
                 Font.Charset = ANSI_CHARSET
-                Font.Color = clWindowText
+                Font.Color = 2955528
                 Font.Height = -13
                 Font.Name = 'Tahoma'
                 Font.Style = [fsBold]
@@ -15545,7 +15575,7 @@ object fmIndex: TfmIndex
                     Width = 157
                     Height = 13
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -15580,7 +15610,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15606,7 +15636,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15641,7 +15671,7 @@ object fmIndex: TfmIndex
                     Width = 256
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -15667,7 +15697,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15703,7 +15733,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15738,7 +15768,7 @@ object fmIndex: TfmIndex
                     Width = 236
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -15764,7 +15794,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15799,7 +15829,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15835,7 +15865,7 @@ object fmIndex: TfmIndex
                     Width = 256
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -15860,7 +15890,7 @@ object fmIndex: TfmIndex
                     Width = 246
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -15886,7 +15916,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15922,7 +15952,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15958,7 +15988,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15993,7 +16023,7 @@ object fmIndex: TfmIndex
                     Width = 246
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16028,7 +16058,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16064,7 +16094,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16100,7 +16130,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16189,7 +16219,7 @@ object fmIndex: TfmIndex
                     Width = 246
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16214,7 +16244,7 @@ object fmIndex: TfmIndex
                     Width = 246
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16240,7 +16270,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16276,7 +16306,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16312,7 +16342,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16348,7 +16378,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16384,7 +16414,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16420,7 +16450,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16466,7 +16496,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16502,7 +16532,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16538,7 +16568,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16564,7 +16594,7 @@ object fmIndex: TfmIndex
                     Width = 82
                     Height = 13
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16589,7 +16619,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16633,7 +16663,7 @@ object fmIndex: TfmIndex
                     Width = 235
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16658,7 +16688,7 @@ object fmIndex: TfmIndex
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16694,7 +16724,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16730,7 +16760,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16765,7 +16795,7 @@ object fmIndex: TfmIndex
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16801,7 +16831,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16837,7 +16867,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16890,7 +16920,7 @@ object fmIndex: TfmIndex
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16926,7 +16956,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16962,7 +16992,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16998,7 +17028,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17033,7 +17063,7 @@ object fmIndex: TfmIndex
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17078,7 +17108,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17114,7 +17144,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17150,7 +17180,7 @@ object fmIndex: TfmIndex
                     Width = 235
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17175,7 +17205,7 @@ object fmIndex: TfmIndex
                     Width = 225
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17201,7 +17231,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17254,7 +17284,7 @@ object fmIndex: TfmIndex
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17299,7 +17329,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17343,7 +17373,7 @@ object fmIndex: TfmIndex
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17379,7 +17409,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17423,7 +17453,7 @@ object fmIndex: TfmIndex
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17459,7 +17489,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17495,7 +17525,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17539,7 +17569,7 @@ object fmIndex: TfmIndex
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17575,7 +17605,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17611,7 +17641,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17655,7 +17685,7 @@ object fmIndex: TfmIndex
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17691,7 +17721,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17727,7 +17757,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17762,7 +17792,7 @@ object fmIndex: TfmIndex
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17798,7 +17828,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17834,7 +17864,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17887,7 +17917,7 @@ object fmIndex: TfmIndex
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17923,7 +17953,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17959,7 +17989,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17994,7 +18024,7 @@ object fmIndex: TfmIndex
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -18030,7 +18060,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -18066,7 +18096,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -18119,7 +18149,7 @@ object fmIndex: TfmIndex
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -18155,7 +18185,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -18191,7 +18221,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -18235,7 +18265,7 @@ object fmIndex: TfmIndex
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -18271,7 +18301,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -18307,7 +18337,7 @@ object fmIndex: TfmIndex
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clWindowText
+                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -18344,7 +18374,7 @@ object fmIndex: TfmIndex
                 Width = 181
                 Height = 13
                 Font.Charset = ANSI_CHARSET
-                Font.Color = clWindowText
+                Font.Color = 2955528
                 Font.Height = -13
                 Font.Name = 'Tahoma'
                 Font.Style = [fsBold]
