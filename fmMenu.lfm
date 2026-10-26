@@ -8226,6 +8226,17 @@ object fmIndex: TfmIndex
                   Font.Name = 'Tahoma'
                   Font.Style = []
                   OnClick = cbPosicaoFundoClick
+                  Items.Strings = (
+                    'Topo Esq.'
+                    'Topo'
+                    'Topo Dir.'
+                    'Centro Esq.'
+                    'Centro'
+                    'Centro Dir.'
+                    'Rodap'#233' Esq.'
+                    'Rodap'#233
+                    'Rodap'#233' Dir.'
+                  )
                 end
               end
               object Panel54: TPanel
@@ -9294,6 +9305,17 @@ object fmIndex: TfmIndex
                   Font.Name = 'Tahoma'
                   Font.Style = []
                   OnClick = cbPosicaoFundoClick
+                  Items.Strings = (
+                    'Topo Esq.'
+                    'Topo'
+                    'Topo Dir.'
+                    'Centro Esq.'
+                    'Centro'
+                    'Centro Dir.'
+                    'Rodap'#233' Esq.'
+                    'Rodap'#233
+                    'Rodap'#233' Dir.'
+                  )
                 end
               end
               object Panel64: TPanel
@@ -9618,6 +9640,17 @@ object fmIndex: TfmIndex
                   Font.Name = 'Tahoma'
                   Font.Style = []
                   OnClick = cbPosicaoFundoClick
+                  Items.Strings = (
+                    'Topo Esq.'
+                    'Topo'
+                    'Topo Dir.'
+                    'Centro Esq.'
+                    'Centro'
+                    'Centro Dir.'
+                    'Rodap'#233' Esq.'
+                    'Rodap'#233
+                    'Rodap'#233' Dir.'
+                  )
                 end
               end
               object Panel12: TPanel
@@ -10284,6 +10317,17 @@ object fmIndex: TfmIndex
                   Font.Name = 'Tahoma'
                   Font.Style = []
                   OnClick = cbPosicaoFundoClick
+                  Items.Strings = (
+                    'Topo Esq.'
+                    'Topo'
+                    'Topo Dir.'
+                    'Centro Esq.'
+                    'Centro'
+                    'Centro Dir.'
+                    'Rodap'#233' Esq.'
+                    'Rodap'#233
+                    'Rodap'#233' Dir.'
+                  )
                 end
               end
               object Panel5: TPanel
@@ -10640,6 +10684,17 @@ object fmIndex: TfmIndex
                   Font.Name = 'Tahoma'
                   Font.Style = []
                   OnClick = cbPosicaoFundoClick
+                  Items.Strings = (
+                    'Topo Esq.'
+                    'Topo'
+                    'Topo Dir.'
+                    'Centro Esq.'
+                    'Centro'
+                    'Centro Dir.'
+                    'Rodap'#233' Esq.'
+                    'Rodap'#233
+                    'Rodap'#233' Dir.'
+                  )
                 end
               end
               object Panel14: TPanel
@@ -10981,6 +11036,17 @@ object fmIndex: TfmIndex
                   Font.Name = 'Tahoma'
                   Font.Style = []
                   OnClick = cbPosicaoFundoClick
+                  Items.Strings = (
+                    'Topo Esq.'
+                    'Topo'
+                    'Topo Dir.'
+                    'Centro Esq.'
+                    'Centro'
+                    'Centro Dir.'
+                    'Rodap'#233' Esq.'
+                    'Rodap'#233
+                    'Rodap'#233' Dir.'
+                  )
                 end
               end
               object Panel17: TPanel
@@ -14730,6 +14796,17 @@ object fmIndex: TfmIndex
                         Font.Name = 'Tahoma'
                         Font.Style = []
                         OnClick = posicaoFundoClick
+                        Items.Strings = (
+                          'Topo Esq.'
+                          'Topo'
+                          'Topo Dir.'
+                          'Centro Esq.'
+                          'Centro'
+                          'Centro Dir.'
+                          'Rodap'#233' Esq.'
+                          'Rodap'#233
+                          'Rodap'#233' Dir.'
+                        )
                       end
                       object txtImgFundoMusicaInfo: TEdit
                         Left = 219
@@ -18397,6 +18474,17 @@ object fmIndex: TfmIndex
                   Font.Name = 'Tahoma'
                   Font.Style = []
                   OnClick = cbPosicaoFundoClick
+                  Items.Strings = (
+                    'Topo Esq.'
+                    'Topo'
+                    'Topo Dir.'
+                    'Centro Esq.'
+                    'Centro'
+                    'Centro Dir.'
+                    'Rodap'#233' Esq.'
+                    'Rodap'#233
+                    'Rodap'#233' Dir.'
+                  )
                 end
               end
               object Panel19: TPanel
