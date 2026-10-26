@@ -678,12 +678,30 @@ const
   ComAcento = 'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ';
   SemAcento = 'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC';
 var
-  x: Integer;
+  uStr, uAcento, uSem, uRes: UnicodeString;
+  i, j, p: Integer;
 begin
-  for x := 1 to Length(Str) do
-    if Pos(Str[x], ComAcento) <> 0 then
-      Str[x] := SemAcento[Pos(Str[x], ComAcento)];
-  Result := Str;
+  { Mesmo fix de TfmIndex.RemoveAcento: UTF-8 indexa por byte e o loop
+    antigo corrompia o termo de busca (ver fmMenu.pas). }
+  uStr    := UTF8Decode(Str);
+  uAcento := UTF8Decode(ComAcento);
+  uSem    := UTF8Decode(SemAcento);
+  uRes    := '';
+  for i := 1 to Length(uStr) do
+  begin
+    p := 0;
+    for j := 1 to Length(uAcento) do
+      if uStr[i] = uAcento[j] then
+      begin
+        p := j;
+        Break;
+      end;
+    if p > 0 then
+      uRes := uRes + uSem[p]
+    else
+      uRes := uRes + uStr[i];
+  end;
+  Result := UTF8Encode(uRes);
 end;
 
 function TfmIndexStub.termo_busca(busca: string): string;

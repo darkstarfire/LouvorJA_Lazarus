@@ -5014,12 +5014,36 @@ const
   ComAcento = 'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ';
   SemAcento = 'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC';
 var
-   x: Integer;
-begin;
-  for x := 1 to Length(Str) do
-  if Pos(Str[x],ComAcento) <> 0 then
-    Str[x] := SemAcento[Pos(Str[x], ComAcento)];
-  Result := Str;
+  uStr, uAcento, uSem, uRes: UnicodeString;
+  i, j, p: Integer;
+begin
+  { Port: no Delphi string=ANSI (1 byte por acento), entao o loop byte-a-byte
+    funcionava. Aqui string=UTF-8 e cada acento ocupa 2 bytes, entao
+    Length()/Str[x] contam e indexam BYTES -> o codigo antigo media cada
+    caractere ao meio e gerava lixo (ex.: 'Música' -> 'MA?sica'), o que
+    quebrava a busca com nome acentuado (RemoveAcento roda dentro de
+    termo_busca, cujo resultado vira o param :VALOR do SQL).
+    Solucao: decodifica para UnicodeString e compara CARACTERE a caracter.
+    UTF8Decode e UTF8Encode vem da unit System (sem uses novo). }
+  uStr    := UTF8Decode(Str);
+  uAcento := UTF8Decode(ComAcento);
+  uSem    := UTF8Decode(SemAcento);
+  uRes    := '';
+  for i := 1 to Length(uStr) do
+  begin
+    p := 0;
+    for j := 1 to Length(uAcento) do
+      if uStr[i] = uAcento[j] then
+      begin
+        p := j;
+        Break;
+      end;
+    if p > 0 then
+      uRes := uRes + uSem[p]
+    else
+      uRes := uRes + uStr[i];
+  end;
+  Result := UTF8Encode(uRes);
 end;
 
 procedure TfmIndex.removeItensAgendadosPassados;
