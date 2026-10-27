@@ -156,7 +156,6 @@ end;
 
 procedure TfIniciando.Timer1Timer(Sender: TObject);
 var
-  s: string;
   i: integer;
   lista: TStringList;
   externo: Boolean;
@@ -580,12 +579,8 @@ begin
     { Diagnostico visual (LOUVORJA_DEBUGOPEN=1): abre o menu do programa sem
       clique - o ponteiro sintetico (xdotool/XTEST) nao atravessa o bloqueio
       de tela do ambiente de teste. }
-    { LOUVORJA_DEBUGOPEN=<indice> abre o menu do programa ja numa pagina
-      (1=Sobre, 2=Opcoes, 4=Importar/Exportar, 5=Sincronizar,
-       8=Ativar/Desativar, 9=Doacao); '1' mantem o comportamento antigo. }
-    s := GetEnvironmentVariable('LOUVORJA_DEBUGOPEN');
-    if (s <> '') and (s <> '0') then
-      fmMenu.fmIndex.MostraAppMenu(StrToIntDef(s, 1));
+    if GetEnvironmentVariable('LOUVORJA_DEBUGOPEN') = '1' then
+      fmMenu.fmIndex.MostraAppMenu(1);
 
     { ABERTURA INTERATIVA: checagem de arquivos em falta p/ escolha manual. }
     if GetEnvironmentVariable('LOUVORJA_SELFTEST') = 'OPEN' then
