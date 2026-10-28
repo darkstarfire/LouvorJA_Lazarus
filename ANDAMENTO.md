@@ -538,3 +538,25 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
 - Nota: o `OnActivate` adiado do Qt6 e o `Application.ProcessMessages` do
   laço do hook podem reexecutar o `Timer1Timer` (log do hook duplicado);
   é artefato do diagnóstico, sem efeito no fluxo normal.
+
+## 2026-10-28 16:09 — fmHelp real ("O que há de novo?")
+
+### Commit `d61524c` — Porta fmHelp: janela de ajuda com o changelog do version_log
+
+- `TWebBrowser` -> `TMemo` (somente-leitura, fundo branco); `HtmlParaTexto`
+  converte o HTML do `version_log` (remove head/style/script, quebra em
+  <br>/h1/p, decodifica entidades comuns).
+- Barra inferior com `lblStatus` e `TSpeedButton` "Acessar Ajuda"
+  (ImageIndex 108) e "Fechar" (1) em `DM.ico_24x24`; "Acessar Ajuda" abre
+  `param['help'+LANG]` via `LCLIntf.OpenURL`.
+- Download do changelog via `HttpGet` em `TTimer` curto para a janela
+  aparecer antes da requisicao; fallback sem internet/URL vazia.
+- `fmStubs`: removido `TfHelp`; form registrado em `fmMenu.pas`,
+  `fmIniciando.pas` e `fmMenu_test.lpi`; `dmComponentes` passa a usar
+  `fmHelp`.
+- Hook de diagnostico `LOUVORJA_OPEN=help` em `fmIniciando.pas` (apos o
+  hook `lista`, antes de `musica`): cria `TfHelp`, `Show` +
+  `FormActivate(nil)`, aguarda o fechamento e encerra com `ExitCode=0`.
+- Validado por screenshot (build Release, ws=qt6): janela 824x461,
+  conteudo carregado de `api.louvorja.com.br/version_log` ("26.10" +
+  2 itens), `ExitCode=0`.
