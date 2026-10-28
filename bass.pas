@@ -48,6 +48,7 @@ type
 
 function BASS_Init(device: LongInt; freq, flags: DWORD; win: THandle;
   clsid: Pointer): BOOL;
+function BASS_GetVersion: DWORD;
 function BASS_Free: BOOL;
 function BASS_ErrorGetCode: Integer;
 function BASS_StreamCreateFile(user: BOOL; fname: PChar; offset, length: QWORD;
@@ -69,6 +70,12 @@ function BASS_MusicFree(handle: DWORD): BOOL;
 function BASS_PluginLoad(fname: PChar; flags: DWORD): DWORD;
 
 implementation
+
+function BASS_GetVersion: DWORD;
+begin
+  { Mesmo formato do BASS real: versao no word alto (HIWORD). }
+  Result := DWORD(BASSVERSION) shl 16;
+end;
 
 function BASS_Init(device: LongInt; freq, flags: DWORD; win: THandle;
   clsid: Pointer): BOOL;

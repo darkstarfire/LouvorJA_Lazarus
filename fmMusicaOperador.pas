@@ -7,7 +7,7 @@ interface
 uses
   SysUtils, Variants, Classes, Graphics, Controls, Forms, Dialogs,
   StdCtrls, ExtCtrls, DB, DBGrids, Grids, ComCtrls, Buttons,
-  LCLType,
+  LCLType, LCLIntf,
   fmCommon;
 
 type
@@ -27,11 +27,11 @@ type
     gSlideTotal: TProgressBar;
     lblTempo: TLabel;
     GridPanel2: TPanel;
-    bsSkinSpeedButton1: TButton;
-    btPausePlay: TButton;
-    bsSkinSpeedButton3: TButton;
-    bsSkinSpeedButton4: TButton;
-    bsSkinSpeedButton5: TButton;
+    bsSkinSpeedButton1: TSpeedButton;
+    btPausePlay: TSpeedButton;
+    bsSkinSpeedButton3: TSpeedButton;
+    bsSkinSpeedButton4: TSpeedButton;
+    bsSkinSpeedButton5: TSpeedButton;
     Panel1: TPanel;
     lblSlides: TLabel;
     pnlInfo: TPanel;
@@ -76,7 +76,7 @@ begin
   TfMusica(fMusica).acaoSlide('ant');
 end;
 
-procedure TTfMusicaOperador(Self).btPausePlayClick(Sender: TObject);
+procedure TfMusicaOperador.btPausePlayClick(Sender: TObject);
 begin
   TfMusica(fMusica).pauseplay;
 end;
@@ -106,6 +106,7 @@ end;
 
 procedure TfMusicaOperador.DBGrid1CellClick(Column: TColumn);
 begin
+  if (fMusica = nil) then Exit;
   TfMusica(fMusica).irSlide(DM.cdsSLIDE_MUSICA.RecNo);
 end;
 
@@ -114,6 +115,13 @@ procedure TfMusicaOperador.DBGrid1DrawColumnCell(Sender: TObject; const Rect: TR
 var
   R: TRect;
 begin
+  { O grid e pintado antes de o fmMusica existir (abreLetraMusica mostra o
+    operador primeiro e cria a projecao depois). Sem esta guarda o acesso a
+    fMusica.nslide derruba o abreLetraMusica e a musica nao carrega. }
+  if (fMusica = nil) or (not DM.cdsSLIDE_MUSICA.Active)
+    or (DM.cdsSLIDE_MUSICA.RecordCount = 0) then
+    Exit;
+
   if DM.cdsSLIDE_MUSICA.RecNo = 1 then
     DBGrid1.Canvas.Font.Color := $02AC3F6;
   DBGrid1.Canvas.Brush.Color := $00353535;
@@ -132,7 +140,7 @@ begin
   if Column.Index = 0 then
   begin
     DBGrid1.Canvas.FillRect(Rect);
-    DrawText(DBGrid1.Canvas.Handle, IntToStr(DM.cdsSLIDE_MUSICA.RecNo),
+    DrawText(DBGrid1.Canvas.Handle, PChar(IntToStr(DM.cdsSLIDE_MUSICA.RecNo)),
       Length(IntToStr(DM.cdsSLIDE_MUSICA.RecNo)), R, DT_WORDBREAK);
   end
   else if Column.Field = DM.cdsSLIDE_MUSICA.FieldByName('LETRA_UCASE') then
@@ -156,6 +164,8 @@ end;
 
 procedure TfMusicaOperador.FormActivate(Sender: TObject);
 begin
+  DBGrid1.GridLineColor := 5395026;
+
   if (fmIndex.lerParam('Musicas', 'ModoOperador', '1') <> '1') then
   begin
     AlphaBlend := True;
@@ -170,7 +180,7 @@ begin
   end;
 end;
 
-procedure TfMusicaOperador.FormClose(Sender: TObject; var Action: TCloseAction);
+procedure TfMusicaOperador.FormClose(Sender: TObject; var aAction: TCloseAction);
 begin
   if (fmIndex.lerParam('Musicas', 'ModoOperador', '1') <> '1') then
   begin
@@ -182,7 +192,7 @@ begin
   begin
     if Tag = 1 then
     begin
-      if (Application.MessageBox('Ao fechar esta tela, os slides também serão fechados! Deseja fechar os slides?', fmIndex.titulo, MB_YESNO + MB_ICONQUESTION) <> mrYes) then
+      if (Application.MessageBox(PChar('Ao fechar esta tela, os slides também serão fechados! Deseja fechar os slides?'), fmIndex.TITULO, MB_YESNO + MB_ICONQUESTION) <> mrYes) then
       begin
         Abort;
         Exit;

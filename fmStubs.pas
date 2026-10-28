@@ -135,38 +135,6 @@ type
     procedure lit_modItem_textoClick(Sender: TObject);
   end;
 
-  TfMusica = class(TForm)
-  private
-    // 'Monitor' tambem e propriedade do TCustomForm do LCL: o campo publico
-    // do Delphi vira propriedade com storage propria, que esconde a herdada.
-    Fmonitor: Integer;
-    function GetMonitor: Integer;
-    procedure SetMonitor(AValue: Integer);
-  public
-    lblLetra: TLabel;
-    lbLetras: TListBox;
-    pnGrid: TPanel;
-    pnlAdm: TPanel;
-    nslide: Integer;
-    tipo: string;
-    param: string;
-    musicaID: Integer;
-    albumID: Integer;
-    audio: Boolean;
-    inicio: Boolean;
-    property monitor: Integer read GetMonitor write SetMonitor;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-    procedure acaoSlide(acao: string; setPosicao: Boolean = True;
-      ac_album: Boolean = True);
-    procedure defineFila(arquivos: TStrings; pos: Integer);
-    procedure refresh;
-    procedure pauseplay;
-    procedure btGravaAClick(Sender: TObject);
-    procedure btGravaRClick(Sender: TObject);
-    procedure btProxGravaClick(Sender: TObject);
-    procedure btRefreshClick(Sender: TObject);
-  end;
-
   TfVideoOn = class(TForm)
   public
     videoID: string;
@@ -181,31 +149,6 @@ type
     procedure consultaEstado;
     function tocando: Boolean;
     function terminou: Boolean;
-  end;
-
-  TfMusicaOperador = class(TForm)
-  public
-    lblTempo: TLabel;
-    lblSlides: TLabel;
-    gSlide: TProgressBar;
-    gSlideTotal: TProgressBar;
-    pnlProgress: TPanel;
-    pnlErroMsg: TPanel;
-    btPausePlay: TSpeedButton;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-  end;
-
-  { Mesma forma que TfMusicaOperador: tela de retorno da musica (monitor 3) }
-  TfMusicaRetorno = class(TForm)
-  public
-    lblTempo: TLabel;
-    lblSlides: TLabel;
-    gSlide: TProgressBar;
-    gSlideTotal: TProgressBar;
-    pnlProgress: TPanel;
-    pnlErroMsg: TPanel;
-    btPausePlay: TSpeedButton;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
   end;
 
   TfMonitorSorteio = class(TForm)
@@ -392,10 +335,7 @@ type
 
 var
   fmIndex: TfmIndexStub;
-  fMusica: TfMusica;
   fVideoOn: TfVideoOn;
-  fMusicaOperador: TfMusicaOperador;
-  fMusicaRetorno: TfMusicaRetorno;
   fMonitorSorteio: TfMonitorSorteio;
   fMonitorRelogio: TfMonitorRelogio;
   fMonitorTextoInterativo: TfMonitorTextoInterativo;
@@ -806,99 +746,12 @@ begin
 end;
 
 // ---------------------------------------------------------------------------
-// TfMusica
-// ---------------------------------------------------------------------------
-
-constructor TfMusica.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  lblLetra := NovoL(Self, Self);
-  lbLetras := TListBox.Create(Self);
-  lbLetras.Parent := Self;
-  pnGrid := NovoP(Self, Self);
-  pnlAdm := NovoP(Self, Self);
-end;
-
-procedure TfMusica.acaoSlide(acao: string; setPosicao: Boolean;
-  ac_album: Boolean);
-begin
-end;
-
-function TfMusica.GetMonitor: Integer;
-begin
-  Result := Fmonitor;
-end;
-
-procedure TfMusica.SetMonitor(AValue: Integer);
-begin
-  Fmonitor := AValue;
-end;
-
-procedure TfMusica.defineFila(arquivos: TStrings; pos: Integer);
-begin
-end;
-
-procedure TfMusica.refresh;
-begin
-end;
-
-procedure TfMusica.pauseplay;
-begin
-end;
-
-procedure TfMusica.btGravaAClick(Sender: TObject);
-begin
-end;
-
-procedure TfMusica.btGravaRClick(Sender: TObject);
-begin
-end;
-
-procedure TfMusica.btProxGravaClick(Sender: TObject);
-begin
-end;
-
-procedure TfMusica.btRefreshClick(Sender: TObject);
-begin
-end;
-
-// ---------------------------------------------------------------------------
 // TfVideoOn
 // ---------------------------------------------------------------------------
 
 constructor TfVideoOn.CreateNew(AOwner: TComponent; Num: Integer);
 begin
   inherited CreateNew(AOwner, Num);
-end;
-
-constructor TfMusicaOperador.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  lblTempo := NovoL(Self, Self);
-  lblSlides := NovoL(Self, Self);
-  gSlide := TProgressBar.Create(Self);
-  gSlide.Parent := Self;
-  gSlideTotal := TProgressBar.Create(Self);
-  gSlideTotal.Parent := Self;
-  pnlProgress := NovoP(Self, Self);
-  pnlErroMsg := NovoP(Self, Self);
-  btPausePlay := TSpeedButton.Create(Self);
-  btPausePlay.Parent := Self;
-end;
-
-constructor TfMusicaRetorno.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  lblTempo := NovoL(Self, Self);
-  lblSlides := NovoL(Self, Self);
-  gSlide := TProgressBar.Create(Self);
-  gSlide.Parent := Self;
-  gSlideTotal := TProgressBar.Create(Self);
-  gSlideTotal.Parent := Self;
-  pnlProgress := NovoP(Self, Self);
-  pnlErroMsg := NovoP(Self, Self);
-  btPausePlay := TSpeedButton.Create(Self);
-  btPausePlay.Parent := Self;
 end;
 
 procedure TfVideoOn.reproduz;

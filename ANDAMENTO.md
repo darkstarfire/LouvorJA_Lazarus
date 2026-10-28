@@ -338,3 +338,115 @@ Inclui:
 NOTA: Implementação inicial - stubs para BASS, queries DM, e alguns
 controles BusinessSkinForm substituídos por equivalentes LCL padrão.
 Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
+
+## 2026-10-28 10:22 — fmMusica real: projeção pelo banco + fMusicaOperador
+
+### Sem commit (alterações pendentes) — fmMusica/fmMusicaOperador reais no build
+
+- `fmMusica.pas` reescrito com a lógica real da janela de projeção do Delphi:
+  `carregaMusica`, `carregaSlides`, `carregaTempos`, `converteTempos`, `slide`,
+  `slideInfo`, `acaoSlide`, `acaoAlbum`, `acaoArquivo`, `defineFila`,
+  `refresh`, `btGrava*`/`btRefresh`, `pauseplay`, `tmrTempoTimer`,
+  `ajustaTexto`, `carregaImagem`, `FormActivate`/`FormClose`.
+- `fmMusica.lfm` portado do DFM (painéis, labels, imagens, DBGrids, timer,
+  listas de tempos/letras); `Picture.Data` embutido do `imgFundoTexto` ficou
+  de fora, como no `fmMusicaOperador`.
+- `fmMusicaOperador` agora é a unit real no build (antes só o stub do
+  `fmStubs` era usado): LFM corrigido (EllipsType/ShowCaption/SizeStyle,
+  restos de TGridPanel, OnMouseWheel, Margins) e `.pas` com TITULO/PChar.
+- `fmStubs` perdeu `TfMusica` e `TfMusicaOperador`; `fmMenu`, `fmTransmitir`,
+  `fmIniciando` e o `.lpi` passaram a usar as units reais.
+- `bass.pas` ganhou `BASS_GetVersion` (stub devolve a versão no word alto).
+- Diferenças assumidas do port: `EmptyDataSet` → Close+Open (o Close do
+  TBufDataset descarta os registros); o Close/Open do CDS usado só para
+  repintar foi trocado por refresco da grade/lista; `TForm.Canvas` e
+  `TransparentColor` não existem no LCL; `btPausePlay` é TButton e mostra o
+  estado na legenda; blocos de "ModoRetorno" seguem desativados até portar
+  `fmMusicaRetorno`.
+- Hook de diagnóstico `LOUVORJA_OPEN=musica` (+`LOUVORJA_MUSICA_ID`, padrão
+  1573) cria operador+projeção e roda `FormActivate`: self-test carregou 94
+  slides (`slides=94 atual=1`, ExitCode=0) e validou os dois LFMs.
+
+## 2026-10-28 11:02 — fmMusicaRetorno real e ModoRetorno reativado
+
+### Sem commit (alterações pendentes) — tela de retorno da música no build
+
+- `fmMusicaRetorno.pas` + `.lfm` NOVOS: port do form "Modo Retorno" do Delphi.
+  TbsSkinStdLabel/TbsSkinLabel → TLabel, TbsSkinGauge → TProgressBar
+  (Min/Max/Position), TGridPanel → TPanel com os filhos nas posições gravadas
+  no DFM (gSlide/gSlideTotal/lblTempo).
+- `fmStubs` perdeu `TfMusicaRetorno`; `fmMenu`, `fmMusica` e `fmIniciando`
+  passaram a usar a unit real. O `fmMenu` já criava a janela nos dois caminhos
+  de abertura (normal e "Reproduzir Todas"), agora com os campos reais.
+- Blocos de "ModoRetorno" do `fmMusica` reativados: `ajustaTexto`,
+  `FormActivate` (fontes/DoubleBuffered), `FormClose` (fechar junto),
+  `slide` (letra atual/próxima, `< PAUSA >`/`< FIM >`, contador de slides) e
+  `tmrTempoTimer` (gauges e tempo).
+- FormClose do retorno usa `IDYES` no lugar do `6` do Delphi e `TITULO`.
+- Hook `LOUVORJA_OPEN=musica` agora cria operador + retorno + projeção, então
+  o self-test cobre os três LFMs. Build limpo Release OK; self-test com as
+  músicas 1573 e 890 carregou 94 e 71 slides sem exceção.
+
+## 2026-10-28 11:30 — fmMusicaOperador funcional (lista de slides e navegação)
+
+### Sem commit (alterações pendentes) — operador restaurado do DFM
+
+- `fmMusicaOperador.lfm` recuperou a hierarquia do DFM: formulário 719x367,
+  `Panel2` alLeft 300 com `DBGrid1` alClient visível (2 colunas: número e
+  `LETRA_UCASE`, linha de 60px), `Panel` alClient à direita com `pnlLetra`
+  alClient, `pnlProgress`/`Panel3`/`pnlErroMsg` alBottom (328/287/246).
+- Botões do operador voltaram a `TSpeedButton` com `Images = DM.ico_24x24` e
+  os ImageIndex do Delphi (ant 22, play 15, prox 21, último 78, primeiro 79);
+  `pauseplay` alterna 15/8 em vez de legenda.
+- `DBGrid1DrawColumnCell` e `DBGrid1CellClick` têm guarda para `fMusica = nil`
+  (o grid é pintado antes de `abreLetraMusica` criar a projeção; o AV
+  interrompia a abertura e deixava o CDS vazio).
+- `TfMusica.FormActivate` passa a configurar `IndexName=''`/`IndexFieldNames='ORDEM'`
+  mesmo com o `cdsSLIDE_MUSICA` já ativo (o `dmComponentes` o deixa com
+  `DEFAULT_ORDER`), evitando "Could not find the requested record".
+- `fmMenu.abreLetraMusica` chama `FormActivate` após `Show` quando o Qt6 não
+  dispara `OnActivate` (com guarda `inicio`, sem carregar duas vezes).
+- Hook `LOUVORJA_OPEN=operador` valida o caminho real: 94 slides, `SLIDE 1/94`,
+  letra "TU ÉS SANTO", próxima → 2/94 e clique no 5 → 5/94, ExitCode=0.
+- Build Release limpo (`-B`) e testes `operador`, `musica` e arranque normal
+  sem exceções; `fmMenu_test.lpi` restaurado (sem -gl).
+
+## 2026-10-28 13:52 — validação visual do operador por screenshot
+
+### Sem commit (alterações pendentes) — layout do operador/projeção/retorno corrigido
+
+- `fmMusicaOperador.lfm`: legendas internas (`Panel`, `pnlProgress`,
+  `Panel3`, `GridPanel2`, `Panel1`, `pnlErroMsg`) agora ficam vazias; o LCL
+  não publica `ShowCaption`, então `Caption=''` é o equivalente ao
+  `ShowCaption=False` do DFM. `pnlInfo` ganhou `BorderSpacing.Top/Bottom=10`
+  (equivalente às `Margins` do Delphi), deixando o selo "SEM ÁUDIO" com 21px
+  em vez de ocupar toda a altura do painel.
+- `fmMenu.abreLetraMusica` e `abreLetraMusicaAlbum`: os limites de
+  operador, retorno e projeção passam a ser definidos **antes** de `Show`.
+  No Qt6 o redimensionamento é assíncrono; antes o `ajustaTexto` calculava a
+  centralização com `pnlLetra=419x287` (tamanho de desenho) e a janela só
+  crescia para 1600x854 depois, deixando a letra à esquerda e sobreposta.
+  O caminho de álbum também passou a posicionar o operador no monitor
+  configurado (antes só chamava `Show`) e a chamar `FormActivate` quando o
+  Qt6 não dispara `OnActivate`.
+- `fmMusica.slide`: antes de `ajustaTexto`, os labels de letra/aux são
+  deixados visíveis quando têm texto. O LCL adia o `AutoSize` de controles
+  invisíveis; com o label oculto o tamanho ficava `1300x1`, quebrando a
+  centralização e a posição do auxiliar. A visibilidade final continua sendo
+  reaplicada logo depois.
+- `fmMusicaRetorno.lfm`: removido `AutoSize=False` de `lblLetra_prox` (o DFM
+  não define a propriedade; o default do TLabel é `True`). Sem isso a letra
+  seguinte era cortada na parte de baixo da tela de retorno.
+- Diagnóstico `LOUVORJA_HOLD=1|projecao|retorno` mantém a janela em primeiro
+  plano para captura; no modo hold o timer de nova versão é desligado para
+  não cobrir a tela com o diálogo.
+- Validação por screenshot (Wayland/KDE, `spectacle -b -n -f`):
+  `operador9.png` (operador com lista, letra "MOÇÁS:" amarela acima de
+  "TU ÉS FORTE", botões, barras e selo "SEM ÁUDIO"), `projecao2.png` e
+  `retorno3.png`.
+- Testes finais: `LOUVORJA_OPEN=operador` ID 1573 (94 slides, 1/94 → 2/94 →
+  clique 5 = 5/94), ID 890 (71 slides, 1/71 → 2/71 → 5/71),
+  `LOUVORJA_OPEN=musica` (94 slides, prox/ant/último/primeiro/clique 10/
+  pause-play OK) e arranque normal, todos com `ExitCode=0`.
+
+### Sem commit — alterações permanecem locais; nada foi enviado ao GitHub

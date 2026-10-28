@@ -1,0 +1,181 @@
+object fMusicaRetorno: TfMusicaRetorno
+  Left = 0
+  Top = 0
+  BorderStyle = bsNone
+  Caption = 'Apresentação de Música - Modo Retorno'
+  ClientHeight = 421
+  ClientWidth = 627
+  Color = clBlack
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  OldCreateOrder = False
+  OnActivate = FormActivate
+  OnClose = FormClose
+  OnKeyUp = FormKeyUp
+  PixelsPerInch = 96
+  TextHeight = 13
+  object Panel: TPanel
+    Left = 0
+    Top = 0
+    Width = 627
+    Height = 421
+    Align = alClient
+    BevelOuter = bvNone
+    Caption = 'Panel'
+    Color = 2697513
+    ParentBackground = False
+    TabOrder = 0
+    object lblLetra_prox: TLabel
+      Left = 0
+      Top = 301
+      Width = 627
+      Height = 40
+      Align = alBottom
+      Alignment = taCenter
+      Caption = '< CARREGANDO >'
+      Color = clWhite
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWhite
+      Font.Height = 40
+      Font.Name = 'Arial Narrow'
+      Font.Style = [fsBold]
+      Layout = tlCenter
+      ParentColor = False
+      ParentFont = False
+      WordWrap = True
+    end
+    object pnlProgress: TPanel
+      Left = 0
+      Top = 382
+      Width = 627
+      Height = 39
+      Align = alBottom
+      BevelOuter = bvNone
+      Caption = 'pnlProgress'
+      Color = clBlack
+      ParentBackground = False
+      TabOrder = 0
+      object gSlide: TProgressBar
+        Left = 50
+        Top = 0
+        Width = 477
+        Height = 19
+        Min = 0
+        Max = 1
+        Position = 1
+        Orientation = pbHorizontal
+        TabOrder = 0
+      end
+      object gSlideTotal: TProgressBar
+        Left = 50
+        Top = 19
+        Width = 477
+        Height = 20
+        Min = 0
+        Max = 1
+        Position = 1
+        Orientation = pbHorizontal
+        TabOrder = 1
+      end
+      object lblTempo: TLabel
+        Left = 537
+        Top = 0
+        Width = 90
+        Height = 39
+        AutoSize = False
+        Caption = ''
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWhite
+        Font.Height = 13
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
+        Transparent = True
+        Layout = tlCenter
+      end
+    end
+    object Panel2: TPanel
+      Left = 0
+      Top = 341
+      Width = 627
+      Height = 41
+      Align = alBottom
+      BevelOuter = bvNone
+      Caption = 'Panel1'
+      Color = clBlack
+      ParentBackground = False
+      TabOrder = 1
+      object lblSlides: TLabel
+        Left = 0
+        Top = 0
+        Width = 627
+        Height = 41
+        Align = alClient
+        Alignment = taCenter
+        AutoSize = False
+        Caption = '1 / 5'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWhite
+        Font.Height = 30
+        Font.Name = 'DIN Condensed'
+        Font.Style = []
+        ParentFont = False
+        Transparent = True
+        Layout = tlCenter
+      end
+    end
+    object pnlLetra: TPanel
+      Left = 0
+      Top = 0
+      Width = 627
+      Height = 301
+      Align = alClient
+      BevelOuter = bvNone
+      Color = clBlack
+      ParentBackground = False
+      TabOrder = 2
+      object lblLetra: TLabel
+        Left = 50
+        Top = 0
+        Width = 8
+        Height = 80
+        Alignment = taCenter
+        AutoSize = False
+        Caption = '    '
+        Color = clWhite
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWhite
+        Font.Height = 40
+        Font.Name = 'Arial Narrow'
+        Font.Style = [fsBold]
+        Layout = tlCenter
+        ParentColor = False
+        ParentFont = False
+        WordWrap = True
+      end
+      object lblLetra_aux: TLabel
+        Left = 60
+        Top = 71
+        Width = 8
+        Height = 80
+        Alignment = taCenter
+        AutoSize = False
+        Caption = '    '
+        Color = clWhite
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWhite
+        Font.Height = 40
+        Font.Name = 'Arial Narrow'
+        Font.Style = [fsBold]
+        Layout = tlCenter
+        ParentColor = False
+        ParentFont = False
+        WordWrap = True
+      end
+    end
+  end
+end

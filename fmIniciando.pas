@@ -72,7 +72,7 @@ uses
   WinInet,
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
-  fmBuscaMusica, uMensagens;
+  fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -617,9 +617,137 @@ begin
       Application.Terminate;
     end;
 
+    { Diagnostico do port (LOUVORJA_OPEN=musica): constroi o fmMusica e roda o
+      FormActivate com uma musica do banco, exercitando carregaMusica/
+      carregaSlides/slide sem depender de clique. LOUVORJA_MUSICA_ID escolhe
+      a musica (padrao 1573). }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'musica' then
+    begin
+      fIniciando.AppCreateForm(TfMusicaOperador, fMusicaOperador);
+      fIniciando.AppCreateForm(TfMusicaRetorno, fMusicaRetorno);
+      fIniciando.AppCreateForm(TfMusica, fMusica);
+
+      fMusicaOperador.Show;
+      fMusicaOperador.Width := 719;
+      fMusicaOperador.Height := 367;
+      Application.ProcessMessages;
+      WriteLn('operador layout: painel2=', fMusicaOperador.Panel2.Width,
+        ' grid=', fMusicaOperador.DBGrid1.Width, 'x', fMusicaOperador.DBGrid1.Height,
+        ' vis=', fMusicaOperador.DBGrid1.Visible,
+        ' cols=', fMusicaOperador.DBGrid1.Columns.Count,
+        ' letra=', fMusicaOperador.pnlLetra.Width, 'x', fMusicaOperador.pnlLetra.Height,
+        ' prog=', fMusicaOperador.pnlProgress.Top,
+        ' botoes=', fMusicaOperador.Panel3.Top,
+        ' erro=', fMusicaOperador.pnlErroMsg.Top,
+        ' icone_bt=', fMusicaOperador.bsSkinSpeedButton3.ImageIndex);
+
+      fMusica.musicaID := StrToIntDef(GetEnvironmentVariable('LOUVORJA_MUSICA_ID'), 1573);
+      fMusica.tipo := 'BD';
+      fMusica.audio := False;
+      fMusica.FormActivate(nil);
+      WriteLn('fmMusica self-test: slides=', DM.cdsSLIDE_MUSICA.RecordCount,
+        ' atual=', fMusica.nslide,
+        ' lbl=', fMusicaOperador.lblSlides.Caption);
+
+      fMusicaOperador.bsSkinSpeedButton3Click(nil);
+      WriteLn('operador prox: nslide=', fMusica.nslide,
+        ' lbl=', fMusicaOperador.lblSlides.Caption);
+      fMusicaOperador.bsSkinSpeedButton1Click(nil);
+      WriteLn('operador ant: nslide=', fMusica.nslide);
+      fMusicaOperador.bsSkinSpeedButton4Click(nil);
+      WriteLn('operador ult: nslide=', fMusica.nslide);
+      fMusicaOperador.bsSkinSpeedButton5Click(nil);
+      WriteLn('operador pri: nslide=', fMusica.nslide);
+      DM.cdsSLIDE_MUSICA.RecNo := 10;
+      fMusicaOperador.DBGrid1CellClick(nil);
+      WriteLn('operador clique 10: nslide=', fMusica.nslide,
+        ' lbl=', fMusicaOperador.lblSlides.Caption);
+      fMusicaOperador.btPausePlayClick(nil);
+      WriteLn('operador pause: icone=', fMusicaOperador.btPausePlay.ImageIndex);
+      fMusicaOperador.btPausePlayClick(nil);
+      WriteLn('operador play: icone=', fMusicaOperador.btPausePlay.ImageIndex);
+
+      fMusica.Close;
+      FreeAndNil(fMusicaRetorno);
+      FreeAndNil(fMusicaOperador);
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=operador): percorre o caminho real do
+      fmMenu (abreLetraMusica), que cria operador/retorno/projecao e posiciona
+      nas telas configuradas. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'operador' then
+    begin
+      fmMenu.fmIndex.abreLetraMusica('BD', '',
+        StrToIntDef(GetEnvironmentVariable('LOUVORJA_MUSICA_ID'), 1573), False);
+      Application.ProcessMessages;
+      if (fMusicaOperador = nil) or (fMusica = nil) then
+        WriteLn('operador real: FALHOU op=', PtrUInt(fMusicaOperador),
+          ' mus=', PtrUInt(fMusica))
+      else
+      begin
+        WriteLn('operador real: vis=', fMusicaOperador.Visible,
+          ' grid=', fMusicaOperador.DBGrid1.Width, 'x', fMusicaOperador.DBGrid1.Height,
+          ' cols=', fMusicaOperador.DBGrid1.Columns.Count,
+          ' slides=', DM.cdsSLIDE_MUSICA.RecordCount,
+          ' nslide=', fMusica.nslide,
+          ' lbl=', fMusicaOperador.lblSlides.Caption,
+          ' letra_vis=', fMusicaOperador.lblLetra.Visible,
+          ' letra=', fMusicaOperador.lblLetra.Caption,
+          ' painel=', fMusicaOperador.pnlLetra.Width, 'x', fMusicaOperador.pnlLetra.Height,
+          ' info=', fMusicaOperador.pnlInfo.Visible, ':', fMusicaOperador.pnlInfo.Caption);
+        fMusicaOperador.bsSkinSpeedButton3Click(nil);
+        WriteLn('operador real prox: nslide=', fMusica.nslide,
+          ' lbl=', fMusicaOperador.lblSlides.Caption);
+        DM.cdsSLIDE_MUSICA.RecNo := 5;
+        fMusicaOperador.DBGrid1CellClick(nil);
+        WriteLn('operador real clique 5: nslide=', fMusica.nslide,
+          ' lbl=', fMusicaOperador.lblSlides.Caption);
+        if GetEnvironmentVariable('LOUVORJA_HOLD') = '1' then
+        begin
+          { Mantem o operador visivel para conferencia por screenshot; o
+            modo normal continua fechando a projecao. }
+          fMusica.Hide;
+          if (fMusicaRetorno <> nil) then
+            fMusicaRetorno.Hide;
+          fMusicaOperador.pnlProgress.Visible := True;
+          fMusicaOperador.btPausePlay.Visible := True;
+          fMusicaOperador.gSlide.Max := 30;
+          fMusicaOperador.gSlide.Position := 12;
+          fMusicaOperador.gSlideTotal.Max := 71;
+          fMusicaOperador.gSlideTotal.Position := 5;
+          fMusicaOperador.lblTempo.Caption := '00:12 / 03:45';
+          fMusicaOperador.BringToFront;
+          fMusicaOperador.SetFocus;
+        end
+        else if GetEnvironmentVariable('LOUVORJA_HOLD') = 'projecao' then
+        begin
+          { Variante do diagnostico para conferir a tela de projecao. }
+          fMusicaOperador.Hide;
+          if (fMusicaRetorno <> nil) then
+            fMusicaRetorno.Hide;
+          fMusica.Show;
+          fMusica.BringToFront;
+        end
+        else if GetEnvironmentVariable('LOUVORJA_HOLD') = 'retorno' then
+        begin
+          { Variante do diagnostico para conferir a tela de retorno. }
+          fMusica.Hide;
+          fMusicaOperador.Hide;
+          fMusicaRetorno.Show;
+          fMusicaRetorno.BringToFront;
+        end
+        else
+          fMusica.Close;
+      end;
+    end;
+
     //**CHECA VERSÃO E NOVAS VERSÕES********************************************
     fmMenu.fmIndex.gravaParam('Config', 'VersaoExe', fmMenu.fmIndex.VersaoExe);
     DM.tmrVersao.Enabled := True;
+    { No modo de conferencia por screenshot o dialogo de nova versao
+      cobriria a tela do operador; o timer e desligado apenas nesse modo. }
+    if GetEnvironmentVariable('LOUVORJA_HOLD') <> '' then
+      DM.tmrVersao.Enabled := False;
 
     fmMenu.fmIndex.carrega_opc := True;
   end;

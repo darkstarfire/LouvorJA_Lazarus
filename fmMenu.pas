@@ -2356,7 +2356,8 @@ implementation
 uses
   StrUtils, Math, LCLType, RegExpr, uHttpClient, uMensagens, uArquivosWeb,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando,
-  fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao;
+  fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
+  fmMusica, fmMusicaOperador, fmMusicaRetorno;
 
 {$IFNDEF MSWINDOWS}
 { Compat: shims da API Win usada pelo form. Verificado no port:
@@ -3778,12 +3779,11 @@ begin
     fMusicaOperador.lblSlides.Caption := '';
     fMusicaOperador.pnlProgress.Visible := audio;
     fMusicaOperador.btPausePlay.Visible := audio;
-    fMusicaOperador.Show;
-
     fMusicaOperador.Left := monitorInfo(monitor_ope).Left;
     fMusicaOperador.Top := monitorInfo(monitor_ope).Top;
     fMusicaOperador.Width := monitorInfo(monitor_ope).Width;
     fMusicaOperador.Height := monitorInfo(monitor_ope).Height;
+    fMusicaOperador.Show;
   end;
 
   if (lerParam('Musicas', 'ModoRetorno', '1') = '1') then
@@ -3793,12 +3793,11 @@ begin
     fMusicaRetorno.gSlideTotal.Position := 0;
     fMusicaRetorno.lblSlides.Caption := '';
     fMusicaRetorno.pnlProgress.Visible := audio;
-    fMusicaRetorno.Show;
-
     fMusicaRetorno.Left := monitorInfo(monitor_ret).Left;
     fMusicaRetorno.Top := monitorInfo(monitor_ret).Top;
     fMusicaRetorno.Width := monitorInfo(monitor_ret).Width;
     fMusicaRetorno.Height := monitorInfo(monitor_ret).Height;
+    fMusicaRetorno.Show;
   end;
 
   fIniciando.AppCreateForm(TfMusica, fMusica);
@@ -3818,9 +3817,10 @@ begin
   else
     fMusica.BorderStyle := bsSizeable;
 
-  fMusica.show;
-
-
+  { No Qt6 a janela so recebe o tamanho definitivo depois de Show; se
+    ajustaTexto rodar antes disso a letra fica fora de centro. Define os
+    limites antes de exibir (o OnActivate/FormActivate ja usa o tamanho
+    final). }
   if (pnlModDes.Visible) then
   begin
     fMusica.Left := StrToInt(lerParam('Desenvolvedor', 'SlideLeft', IntToStr(monitorInfo(mon).Left)));
@@ -3846,13 +3846,20 @@ begin
     end;
   end;
 
+  fMusica.show;
+
+  { No Qt6 o Show nem sempre dispara OnActivate quando outra janela do
+    operador ja esta ativa; sem isso a projecao fica vazia. O inicio evita
+    carregar duas vezes se o OnActivate real chegar depois. }
+  if not fMusica.inicio then
+    fMusica.FormActivate(nil);
 
   fadeJanela(fMusica, 255);
 end;
 
 procedure TfmIndex.abreLetraMusicaAlbum(albumID: Integer;musicaID: Integer);
 var
-  mon, monitor_ret: integer;
+  mon, monitor_ret, monitor_ope: integer;
 begin
   mon := strtoint(lerParam('Musicas', 'Monitor', '2'));
   if (Screen.MonitorCount < mon) then
@@ -3865,6 +3872,12 @@ begin
     monitor_ret := 0
   else
     monitor_ret := monitor_ret - 1;
+
+  monitor_ope := strtoint(lerParam('Musicas', 'MonitorOperador', '1'));
+  if (Screen.MonitorCount < monitor_ope) then
+    monitor_ope := 0
+  else
+    monitor_ope := monitor_ope - 1;
 
   if fMusica <> nil then
     fMusica.Close;
@@ -3900,6 +3913,10 @@ begin
     fMusicaOperador.lblSlides.Caption := '';
     fMusicaOperador.pnlProgress.Visible := true;
     fMusicaOperador.btPausePlay.Visible := true;
+    fMusicaOperador.Left := monitorInfo(monitor_ope).Left;
+    fMusicaOperador.Top := monitorInfo(monitor_ope).Top;
+    fMusicaOperador.Width := monitorInfo(monitor_ope).Width;
+    fMusicaOperador.Height := monitorInfo(monitor_ope).Height;
     fMusicaOperador.Show;
   end;
 
@@ -3911,12 +3928,11 @@ begin
     fMusicaRetorno.gSlideTotal.Position := 0;
     fMusicaRetorno.lblSlides.Caption := '';
     fMusicaRetorno.pnlProgress.Visible := true;
-    fMusicaRetorno.Show;
-
     fMusicaRetorno.Left := monitorInfo(monitor_ret).Left;
     fMusicaRetorno.Top := monitorInfo(monitor_ret).Top;
     fMusicaRetorno.Width := monitorInfo(monitor_ret).Width;
     fMusicaRetorno.Height := monitorInfo(monitor_ret).Height;
+    fMusicaRetorno.Show;
   end;
 
   fIniciando.AppCreateForm(TfMusica, fMusica);
@@ -3935,9 +3951,6 @@ begin
   else
     fMusica.BorderStyle := bsSizeable;
 
-  fMusica.show;
-
-
   if pnlModDes.Visible then
   begin
     fMusica.Left := StrToInt(lerParam('Desenvolvedor', 'SlideLeft', IntToStr(monitorInfo(mon).Left)));
@@ -3953,6 +3966,12 @@ begin
     fMusica.Height := monitorInfo(mon).Height;
   end;
 
+  fMusica.show;
+
+  { Mesmo tratamento do caminho normal: o Qt6 pode nao disparar OnActivate
+    quando outra janela do operador ja esta ativa. }
+  if not fMusica.inicio then
+    fMusica.FormActivate(nil);
 
   fadeJanela(fMusica, 255);
 end;
