@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra, fmListaMusica;
+  fmLetra, fmListaMusica, fmHelp;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -685,6 +685,30 @@ begin
         Application.ProcessMessages;
         Sleep(50);
       end;
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=help): abre o "O que ha de novo?".
+      O version_log e baixado pelo Timer1 do proprio form; espera a requisicao
+      e registra as primeiras linhas do texto convertido. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'help' then
+    begin
+      fIniciando.AppCreateForm(TfHelp, fHelp);
+      fHelp.Show;
+      WriteLn('help: after Show Visible=', fHelp.Visible, ' Left=', fHelp.Left, ' Top=', fHelp.Top, ' Width=', fHelp.Width, ' Height=', fHelp.Height);
+      fHelp.FormActivate(nil);
+      WriteLn('help: version_log=',
+        QuotedStr(fmMenu.fmIndex.param.Strings.Values['version_log']),
+        ' help=', QuotedStr(fmMenu.fmIndex.param.Strings.Values['help' + LANG]));
+      Sleep(300);
+      Application.ProcessMessages;
+      while fHelp.Visible and (not Application.Terminated) do
+      begin
+        Application.ProcessMessages;
+        Sleep(50);
+      end;
+      WriteLn('help: linhas=', fHelp.wbNew.Lines.Count,
+        ' texto=', QuotedStr(Copy(fHelp.wbNew.Text, 1, 200)));
       Application.Terminate;
     end;
 

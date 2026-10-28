@@ -1,0 +1,133 @@
+object fHelp: TfHelp
+  Left = 0
+  Top = 0
+  BorderIcons = []
+  BorderStyle = bsDialog
+  Caption = 'O que h'#225' de novo?'
+  ClientHeight = 461
+  ClientWidth = 824
+  Color = 2302755
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  Position = poScreenCenter
+  OnActivate = FormActivate
+  OnKeyUp = FormKeyUp
+  PixelsPerInch = 96
+  TextHeight = 13
+  object bsSkinPanel2: TPanel
+    Left = 0
+    Top = 0
+    Width = 824
+    Height = 461
+    Align = alClient
+    BevelOuter = bvNone
+    Caption = ''
+    Color = 2302755
+    ParentBackground = False
+    TabOrder = 0
+    object bsSkinPanel1: TPanel
+      Left = 0
+      Top = 419
+      Width = 824
+      Height = 42
+      Align = alBottom
+      BevelOuter = bvNone
+      Caption = ''
+      Color = 2302755
+      ParentBackground = False
+      TabOrder = 1
+      object lblStatus: TLabel
+        Left = 10
+        Top = 3
+        Width = 574
+        Height = 36
+        Anchors = [akLeft, akTop, akRight]
+        AutoSize = False
+        Caption = ''
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWhite
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
+        Layout = tlCenter
+        Transparent = True
+      end
+      object bsSkinButton1: TSpeedButton
+        Left = 727
+        Top = 5
+        Width = 92
+        Height = 32
+        Anchors = [akTop, akRight]
+        Caption = ' Fechar'
+        Flat = True
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWhite
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
+        Transparent = True
+        Images = DM.ico_24x24
+        ImageIndex = 1
+        NumGlyphs = 1
+        Margin = 5
+        Spacing = 1
+        ShowCaption = True
+        OnClick = bsSkinButton1Click
+      end
+      object bsSkinButton2: TSpeedButton
+        Left = 592
+        Top = 5
+        Width = 125
+        Height = 32
+        Anchors = [akTop, akRight]
+        Caption = ' Acessar Ajuda'
+        Flat = True
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWhite
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
+        Transparent = True
+        Images = DM.ico_24x24
+        ImageIndex = 108
+        NumGlyphs = 1
+        Margin = 5
+        Spacing = 1
+        ShowCaption = True
+        OnClick = bsSkinButton2Click
+      end
+    end
+    object wbNew: TMemo
+      Left = 0
+      Top = 0
+      Width = 824
+      Height = 419
+      Align = alClient
+      BorderStyle = bsNone
+      Color = clWhite
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clBlack
+      Font.Height = -13
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      ParentFont = False
+      ReadOnly = True
+      ScrollBars = ssVertical
+      TabOrder = 0
+      WordWrap = True
+    end
+  end
+  object tmrCarrega: TTimer
+    Interval = 100
+    OnTimer = tmrCarregaTimer
+    Left = 776
+    Top = 8
+  end
+end

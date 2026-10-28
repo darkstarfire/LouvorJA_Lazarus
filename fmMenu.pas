@@ -2365,7 +2365,8 @@ uses
   StrUtils, Math, LCLType, RegExpr, uHttpClient, uMensagens, uArquivosWeb,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
-  fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica;
+  fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
+  fmHelp;
 
 {$IFNDEF MSWINDOWS}
 { Compat: shims da API Win usada pelo form. Verificado no port:

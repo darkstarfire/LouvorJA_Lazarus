@@ -63,6 +63,7 @@
       <Unit21><Filename Value="fmMusicaRetorno.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMusicaRetorno"/></Unit21>
       <Unit22><Filename Value="fmLetra.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmLetra"/></Unit22>
       <Unit23><Filename Value="fmListaMusica.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmListaMusica"/></Unit23>
+      <Unit24><Filename Value="fmHelp.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmHelp"/></Unit24>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

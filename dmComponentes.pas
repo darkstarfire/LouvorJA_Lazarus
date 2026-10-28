@@ -323,10 +323,10 @@ implementation
 { fmMenu/fmIniciando/fmTransmitir entram so na implementacao: as units
   tambem usam dmComponentes (ciclo legal, todos no nivel da implementacao).
   Com isso os timers do DM acionam o fmIndex REAL (fmMenu.fmIndex), nao o
-  TfmIndexStub do fmStubs (este continua para fVideoOn/fMonitor*/fHelp/...). }
+  TfmIndexStub do fmStubs (este continua para fVideoOn/fMonitor*/...). }
 uses
   fmStubs, fmMenu, fmIniciando, fmTransmitir, xmldatapacketreader,
-  fmArquivosFalta, fmAtualiza;
+  fmArquivosFalta, fmAtualiza, fmHelp;
 
 {$R *.lfm}
 
