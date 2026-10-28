@@ -450,3 +450,20 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
   pause-play OK) e arranque normal, todos com `ExitCode=0`.
 
 ### Sem commit — alterações permanecem locais; nada foi enviado ao GitHub
+
+## 2026-10-28 14:25 — checagem de nova versão desligada no arranque
+
+### Commit `217dac3` — Desliga a checagem automática de nova versão no arranque durante os testes
+
+- `fmMenu`: nova chave `VerificaNovaVersaoNoInicio` (`False` durante a
+  validação do port) e parâmetro `checaAtualizacoes` em `verVersao`. No
+  arranque o programa continua abrindo `qrVERSAO`, atualizando
+  `lblVersao`/`spVersao` e exigindo a versão mínima do banco, mas não compara
+  mais com a versão publicada nem abre o diálogo "Nova versão".
+- `dmComponentes.tmrVersaoTimer`: passa a chave para `verVersao`. O item de
+  menu "Atualizar Coletânea" continua chamando `verVersao()` completo
+  (parâmetro default `True`), então a checagem manual segue funcionando.
+- Reativar a checagem automática: trocar a chave para `True` em `fmMenu`.
+- Validação: build Release OK e arranque normal sem o diálogo de nova versão;
+  screenshot `/tmp/opencode/versao_check.png` mostra a janela principal com
+  "versão 26.11.185" no rodapé.
