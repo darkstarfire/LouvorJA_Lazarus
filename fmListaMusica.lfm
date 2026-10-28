@@ -1,0 +1,200 @@
+object fListaMusica: TfListaMusica
+  Left = 0
+  Top = 0
+  BorderIcons = []
+  BorderStyle = bsDialog
+  Caption = 'fListaMusica'
+  ClientHeight = 468
+  ClientWidth = 684
+  Color = 2302755
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  Position = poScreenCenter
+  OnActivate = FormActivate
+  OnClose = FormClose
+  OnKeyUp = FormKeyUp
+  OnMouseWheelDown = FormMouseWheelDown
+  OnMouseWheelUp = FormMouseWheelUp
+  OnResize = FormResize
+  PixelsPerInch = 96
+  TextHeight = 13
+  object Panel1: TPanel
+    Left = 0
+    Top = 0
+    Width = 684
+    Height = 137
+    Align = alTop
+    BevelOuter = bvNone
+    Caption = ''
+    Color = 2302755
+    ParentBackground = False
+    TabOrder = 0
+    object imgCapa: TImage
+      Left = 0
+      Top = 0
+      Width = 137
+      Height = 137
+      Align = alLeft
+    end
+    object lblTitulo: TLabel
+      Left = 137
+      Top = 0
+      Width = 547
+      Height = 52
+      Anchors = [akLeft, akTop, akRight]
+      AutoSize = False
+      Caption = 'T'#237'tulo'
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWhite
+      Font.Height = 40
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      ParentFont = False
+      Alignment = taCenter
+      Layout = tlBottom
+      Transparent = True
+      WordWrap = True
+    end
+    object lblSubtitulo: TLabel
+      Left = 137
+      Top = 52
+      Width = 547
+      Height = 52
+      Anchors = [akLeft, akTop, akRight]
+      AutoSize = False
+      Caption = 'Subt'#237'tulo'
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWhite
+      Font.Height = 30
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      ParentFont = False
+      Alignment = taCenter
+      Layout = tlCenter
+      Transparent = True
+      WordWrap = True
+    end
+    object pnlBotoes: TPanel
+      Left = 137
+      Top = 104
+      Width = 547
+      Height = 32
+      Anchors = [akLeft, akTop, akRight]
+      BevelOuter = bvNone
+      Caption = ''
+      Color = 2302755
+      ParentBackground = False
+      TabOrder = 0
+      object lblDicaPB: TLabel
+        Left = 10
+        Top = 0
+        Width = 300
+        Height = 32
+        Align = alClient
+        Alignment = taLeftJustify
+        Caption = 'Arquivo terminado em -PB '#233' marcado como playback'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clSilver
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
+        Layout = tlCenter
+        Transparent = True
+        Visible = False
+        WordWrap = True
+        BorderSpacing.Left = 10
+        BorderSpacing.Right = 10
+      end
+      object bsSkinSpeedButton6: TSpeedButton
+        Left = 416
+        Top = 0
+        Width = 121
+        Height = 32
+        Caption = ' Reproduzir Todas'
+        Flat = True
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWhite
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
+        Transparent = True
+        Images = DM.ico_24x24
+        ImageIndex = 6
+        Margin = 5
+        Spacing = 1
+        Align = alRight
+        BorderSpacing.Right = 10
+        OnClick = bsSkinSpeedButton6Click
+      end
+      object btExp_MenuMusicas: TSpeedButton
+        Tag = 10
+        Left = 232
+        Top = 0
+        Width = 174
+        Height = 32
+        Caption = ' Projetar Menu (Monitor 0)'
+        Flat = True
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWhite
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
+        PopupMenu = fmIndex.bsPopupExpand
+        Transparent = True
+        Images = DM.ico_24x24
+        ImageIndex = 53
+        Margin = 5
+        Spacing = 1
+        Align = alRight
+        BorderSpacing.Right = 10
+        OnClick = btExp_MenuMusicasClick
+        OnContextPopup = btExp_MenuMusicasContextPopup
+      end
+    end
+  end
+  object DBCtrlGrid: TDBGrid
+    Left = 0
+    Top = 137
+    Width = 684
+    Height = 331
+    Cursor = crHandPoint
+    Align = alClient
+    BorderStyle = bsNone
+    Color = 2302755
+    DataSource = DM.dsMUSICAS
+    DefaultRowHeight = 66
+    FixedColor = 2302755
+    Font.Charset = DEFAULT_CHARSET
+    Font.Color = clWhite
+    Font.Height = -11
+    Font.Name = 'Tahoma'
+    Font.Style = []
+    Options = [dgRowSelect, dgAnyButtonCanSelect]
+    ParentFont = False
+    Scrollbars = ssAutoVertical
+    TabOrder = 1
+    TitleFont.Charset = DEFAULT_CHARSET
+    TitleFont.Color = clWindowText
+    TitleFont.Height = -11
+    TitleFont.Name = 'Tahoma'
+    TitleFont.Style = []
+    OnCellClick = DBCtrlGridCellClick
+    OnDrawColumnCell = DBCtrlGridDrawColumnCell
+    OnMouseDown = DBCtrlGridMouseDown
+    Columns = <
+      item
+        Expanded = False
+        FieldName = 'FAIXA'
+        Title.Caption = ''
+        Width = 667
+        Visible = True
+      end>
+  end
+end

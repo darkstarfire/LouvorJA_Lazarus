@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra;
+  fmLetra, fmListaMusica;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -637,6 +637,50 @@ begin
         ' sel=', fLetra.reLetra.SelStart, ',', fLetra.reLetra.SelLength,
         ' seltext=', QuotedStr(fLetra.reLetra.SelText));
       while fLetra.Visible and (not Application.Terminated) do
+      begin
+        Application.ProcessMessages;
+        Sleep(50);
+      end;
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=lista): abre a lista de musicas de
+      um album (LOUVORJA_ALBUM_ID, padrao 1) pelo mesmo caminho do fmMenu.
+      Com LOUVORJA_DIR preenchido abre uma pasta de coletanea personalizada
+      (DataSource=DM.dsArquivos) em vez do album. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'lista' then
+    begin
+      fIniciando.AppCreateForm(TfListaMusica, fListaMusica);
+      fListaMusica.inicio := False;
+      fListaMusica.id_album := StrToIntDef(GetEnvironmentVariable('LOUVORJA_ALBUM_ID'), 1);
+      fListaMusica.dir := GetEnvironmentVariable('LOUVORJA_DIR');
+      fListaMusica.lblTitulo.Caption := GetEnvironmentVariable('LOUVORJA_TITULO');
+      if fListaMusica.lblTitulo.Caption = '' then
+        fListaMusica.lblTitulo.Caption := 'Nosso Sol é Jesus';
+      fListaMusica.lblSubtitulo.Caption := GetEnvironmentVariable('LOUVORJA_SUBTITULO');
+      fListaMusica.Caption := fListaMusica.lblTitulo.Caption;
+      if fListaMusica.dir = '' then
+        fListaMusica.DBCtrlGrid.DataSource := DM.dsMUSICAS
+      else
+        fListaMusica.DBCtrlGrid.DataSource := DM.dsArquivos;
+      fListaMusica.pnlBotoes.Visible := fListaMusica.dir = '';
+      fListaMusica.Show;
+      { O Qt6 pode nao disparar OnActivate; garante a carga como no ShowModal
+        do fmMenu. }
+      fListaMusica.FormActivate(nil);
+      if GetEnvironmentVariable('LOUVORJA_LISTA_LAST') = '1' then
+        fListaMusica.DBCtrlGrid.DataSource.DataSet.Last;
+      if fListaMusica.DBCtrlGrid.DataSource = DM.dsMUSICAS then
+        v := 'album'
+      else
+        v := 'pasta';
+      WriteLn('lista: album=', fListaMusica.id_album,
+        ' dir=', QuotedStr(fListaMusica.dir),
+        ' modo=', v,
+        ' registros=', fListaMusica.DBCtrlGrid.DataSource.DataSet.RecordCount,
+        ' titulo=', QuotedStr(fListaMusica.lblTitulo.Caption),
+        ' subtitulo=', QuotedStr(fListaMusica.lblSubtitulo.Caption));
+      while fListaMusica.Visible and (not Application.Terminated) do
       begin
         Application.ProcessMessages;
         Sleep(50);

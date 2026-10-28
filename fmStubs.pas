@@ -233,21 +233,6 @@ type
     constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
   end;
 
-  TfListaMusica = class(TForm)
-  public
-    lblTitulo: TLabel;
-    lblSubtitulo: TLabel;
-    pnlBotoes: TPanel;
-    imgCapa: TImage;
-    DBCtrlGrid: TDBGrid;
-    btExp_MenuMusicas: TSpeedButton;
-    inicio: Boolean;
-    id_album: Integer;
-    dir: string;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-    procedure btExp_MenuMusicasClick(Sender: TObject);
-  end;
-
   TfLiturgia = class(TForm)
   public
     cbItens: TComboBox;
@@ -337,7 +322,6 @@ var
   fMonitorBibliaBusca: TfMonitorBibliaBusca;
   fMonitorBiblia: TfMonitorBiblia;
   fMonitorMenuMusicas: TfMonitorMenuMusicas;
-  fListaMusica: TfListaMusica;
   fLiturgia: TfLiturgia;
   fItensAgendados: TfItensAgendados;
   fHelp: TfHelp;
@@ -870,22 +854,6 @@ end;
 // ---------------------------------------------------------------------------
 // Demais forms
 // ---------------------------------------------------------------------------
-
-constructor TfListaMusica.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  lblTitulo := NovoL(Self, Self);
-  lblSubtitulo := NovoL(Self, Self);
-  pnlBotoes := NovoP(Self, Self);
-  imgCapa := NovoI(Self, Self);
-  DBCtrlGrid := TDBGrid.Create(Self);
-  DBCtrlGrid.Parent := Self;
-  btExp_MenuMusicas := NovoB(Self, Self);
-end;
-
-procedure TfListaMusica.btExp_MenuMusicasClick(Sender: TObject);
-begin
-end;
 
 constructor TfLiturgia.CreateNew(AOwner: TComponent; Num: Integer);
 begin
