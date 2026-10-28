@@ -499,3 +499,42 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
 - O `OnActivate` adiado do Qt6 reexecuta `FormActivate` e recarrega a música
   inicial; isso explicava a impressão de "tela não repinta" no teste de
   clique do hook (o `Sleep`+`ProcessMessages` mostrava o estado correto).
+
+## 2026-10-28 15:30 — fmListaMusica real (lista do álbum e da coletânea personalizada)
+
+### Commit `b497c06` — Porta fmListaMusica: lista de músicas com capa, ícones e ações
+
+- `fmListaMusica.pas`/`.lfm` novos: o `TDBCtrlGrid` do Delphi não existe no
+  LCL; virou um `TDBGrid` de uma coluna desenhado em `OnDrawColumnCell`
+  (linhas de 66px: painel de 65px + separador de 1px), com o nome em negrito,
+  a faixa à direita e os ícones de ação empacotados à direita em colunas de
+  40px. O nome `DBCtrlGrid` foi mantido porque o `fmMenu` ajusta
+  `.DataSource` (álbum: `DM.dsMUSICAS`; pasta: `DM.dsArquivos`).
+- Ações por linha: `BotoesDoItem` reproduz o `aplicaBotoesItem` do Delphi
+  (slide cantado 76/PB 82/sem áudio 77, arquivo cantado 75/playback 35 e
+  letra 63) e o clique é resolvido em `OnCellClick` com o X guardado em
+  `OnMouseDown`, já que o `TDBGrid` não informa a coluna do mouse. No álbum
+  o `Tag` sintético (1..6, ou 0 no corpo) alimenta `fmIndex.dbctrlMusicasClick`;
+  na pasta vai para `abreSlidesArquivo`/`abrirArquivo`, como no original.
+- Capa: o Delphi copiava o bitmap do botão do álbum; no port os botões são
+  `TButton` sem ImageList, então a capa é lida de
+  `config/capas/<LISTA_COLETANEAS.IMAGEM>` por uma `TSQLQuery` local
+  (o `Locate` do `TSQLQuery` do FPC é stub). Na pasta a imagem é limpa.
+- Modo pasta: mesma varredura/emparelhamento `-PB` do Delphi,
+  `IncludeTrailingPathDelimiter`/`FindFirst` no Linux, "Reproduzir Todas" só
+  com pacotes, todos com áudio e fila não vazia; `lblDicaPB` só quando não há
+  arquivos avulsos.
+- `fmStubs`: removido `TfListaMusica`; form registrado em `fmMenu.pas`,
+  `fmIniciando.pas` e `fmMenu_test.lpi`. Hook novo `LOUVORJA_OPEN=lista`
+  (`LOUVORJA_ALBUM_ID`, `LOUVORJA_DIR`, `LOUVORJA_TITULO/SUBTITULO`,
+  `LOUVORJA_LISTA_LAST`) com diagnóstico no log.
+- Validação (build Release + screenshots): álbum 1 "Nosso Sol é Jesus" com a
+  capa `1992.bmp`, 6 músicas e as 4 ações das faixas sem playback; última
+  linha ("Hino dos Desbravadores", com playback) com 6 ações; pasta
+  `/tmp/opencode/coletanea` com `arquivo.txt` + par `-PB` → 2 linhas
+  (arquivo sem ações; slide com 3) e `pnlBotoes` oculto; clique simulado na
+  2ª linha abriu o operador da música 2 (`operador=TRUE musica=2`).
+  Arranque normal e `LOUVORJA_OPEN=musica` com `ExitCode=0`.
+- Nota: o `OnActivate` adiado do Qt6 e o `Application.ProcessMessages` do
+  laço do hook podem reexecutar o `Timer1Timer` (log do hook duplicado);
+  é artefato do diagnóstico, sem efeito no fluxo normal.
