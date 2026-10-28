@@ -563,7 +563,7 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
 
 ## 2026-10-28 16:20 — fmVideoOn real ("Vídeo Online")
 
-### Commit `d61524c`+<next> — Porta fmVideoOn: player de vídeo online (sem reprodução real no Linux)
+### Commit `de55a15` — Porta fmVideoOn: player de vídeo online (sem reprodução real no Linux)
 
 - `TWVWindowParent`/`TWVBrowser` (WebView2) descartados: não existem no LCL/Qt6
   para Linux. O form mantém a aparência (fundo preto, painel de carregamento)
@@ -581,3 +581,22 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
 - Validação (build Release, ws=qt6): janela 945x524 preta com lblLoading
   "Carregando...", estados -1 → 1 → 2, `tocando`/`terminou` corretos,
   `ExitCode=0`.
+
+## 2026-10-28 16:40 — fmPlayer real ("Vídeo/áudio local")
+
+### Commit `584d2ab` — Porta fmPlayer: janela de player de arquivo local (sem reprodução real no Linux)
+
+- `Vcl.MPlayer` (MCI) descartado: `uMediaPlayer` já é o stub do projeto. O form
+  mantém a aparência (Panel1 preto, alClient) e expõe `Panel1` para que
+  `fmMenu.player` defina `MediaPlayer1.Display := fPlayer.Panel1`.
+- `fmStubs`: removido `TfPlayer`; form registrado em `fmMenu.pas`,
+  `fmIniciando.pas` e `fmMenu_test.lpi` (Unit26).
+- `FormClose` encerra o MediaPlayer1, esconde `pnlPlayer`, desabilita o timer
+  e zera `pbPlayer` (guarda DeviceID antes do Stop, como no Delphi).
+- `ajustaProporcao` fica como no-op enquanto `uMediaPlayer.DisplayRect` n�o
+  existe (pend�ncia: player real BASS/MCI).
+- Hook de diagn�stico `LOUVORJA_OPEN=player` em `fmIniciando.pas` (ap�s o
+  hook `videoon`): cria `TfPlayer`, `Show`, valida `Panel1`, executa
+  `ajustaProporcao` e `Close`; valida com `ExitCode=0`.
+- Validação (build Release, ws=qt6): janela 684x361 com Panel1 preto,
+  `ajustaProporcao` sem exceção, `ExitCode=0`.

@@ -266,13 +266,6 @@ type
     procedure btProjetaClick(Sender: TObject);
   end;
 
-  TfPlayer = class(TForm)
-  public
-    Panel1: TPanel;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-    procedure ajustaProporcao;
-  end;
-
   TfIdentificaMonitores = class(TForm)
   public
     rotulo: TLabel;
@@ -303,7 +296,6 @@ var
   fItensAgendados: TfItensAgendados;
   fArquivosExcesso: TfArquivosExcesso;
   fEditorSlides: TfEditorSlides;
-  fPlayer: TfPlayer;
   fIdentificaMonitores: TfIdentificaMonitores;
   fCopiaLiturgiaDia: TfCopiaLiturgiaDia;
 
@@ -879,16 +871,6 @@ begin
 end;
 
 procedure TfEditorSlides.btProjetaClick(Sender: TObject);
-begin
-end;
-
-constructor TfPlayer.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  Panel1 := NovoP(Self, Self);
-end;
-
-procedure TfPlayer.ajustaProporcao;
 begin
 end;
 

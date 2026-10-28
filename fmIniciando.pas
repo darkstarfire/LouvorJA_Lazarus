@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra, fmListaMusica, fmHelp, fmVideoOn;
+  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -750,6 +750,30 @@ begin
       Application.ProcessMessages;
       fVideoOn.Close;
       WriteLn('videoon: depois Close Visible=', fVideoOn.Visible);
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=player): abre o player de arquivo local.
+      Sem reproducao real (uMediaPlayer stub), valida criacao, exibicao, o
+      Panel1 (Display do MediaPlayer1) e o encerramento limpo. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'player' then
+    begin
+      fIniciando.AppCreateForm(TfPlayer, fPlayer);
+      fPlayer.Show;
+      WriteLn('player: after Show Visible=', fPlayer.Visible,
+        ' Left=', fPlayer.Left, ' Top=', fPlayer.Top,
+        ' Width=', fPlayer.Width, ' Height=', fPlayer.Height,
+        ' panel1=nil=', fPlayer.Panel1 = nil);
+      fPlayer.Left := 100;
+      fPlayer.Top := 100;
+      fPlayer.Width := 640;
+      fPlayer.Height := 360;
+      fPlayer.ajustaProporcao;
+      WriteLn('player: ajustaProporcao OK');
+      Sleep(300);
+      Application.ProcessMessages;
+      fPlayer.Close;
+      WriteLn('player: depois Close Visible=', fPlayer.Visible);
       Application.Terminate;
     end;
 
