@@ -1,0 +1,214 @@
+unit fmMusicaOperador;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  SysUtils, Variants, Classes, Graphics, Controls, Forms, Dialogs,
+  StdCtrls, ExtCtrls, DB, DBGrids, Grids, ComCtrls, Buttons,
+  LCLType,
+  fmCommon;
+
+type
+  TfMusicaOperador = class(TForm)
+    Panel2: TPanel;
+    DBGrid1: TDBGrid;
+    ScrollBar1: TScrollBar;
+    Panel: TPanel;
+    pnlLetra: TPanel;
+    imgFundo: TImage;
+    imgFundoTexto: TImage;
+    lblLetra: TLabel;
+    lblLetra_aux: TLabel;
+    pnlProgress: TPanel;
+    gSlide: TProgressBar;
+    Panel3: TPanel;
+    gSlideTotal: TProgressBar;
+    lblTempo: TLabel;
+    GridPanel2: TPanel;
+    bsSkinSpeedButton1: TButton;
+    btPausePlay: TButton;
+    bsSkinSpeedButton3: TButton;
+    bsSkinSpeedButton4: TButton;
+    bsSkinSpeedButton5: TButton;
+    Panel1: TPanel;
+    lblSlides: TLabel;
+    pnlInfo: TPanel;
+    pnlErroMsg: TPanel;
+    procedure FormClose(Sender: TObject; var aAction: TCloseAction);
+    procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure FormActivate(Sender: TObject);
+    procedure DBGrid1KeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure DBGrid1KeyPress(Sender: TObject; var Key: Char);
+    procedure DBGrid1DrawColumnCell(Sender: TObject; const Rect: TRect;
+      DataCol: Integer; Column: TColumn; State: TGridDrawState);
+    procedure DBGrid1CellClick(Column: TColumn);
+    procedure bsSkinSpeedButton1Click(Sender: TObject);
+    procedure btPausePlayClick(Sender: TObject);
+    procedure bsSkinSpeedButton3Click(Sender: TObject);
+    procedure bsSkinSpeedButton4Click(Sender: TObject);
+    procedure bsSkinSpeedButton5Click(Sender: TObject);
+    procedure FormMouseWheelDown(Sender: TObject; Shift: TShiftState;
+      MousePos: TPoint; var Handled: Boolean);
+    procedure FormMouseWheelUp(Sender: TObject; Shift: TShiftState;
+      MousePos: TPoint; var Handled: Boolean);
+  private
+    procedure CreateParams(var Params: TCreateParams); override;
+  public
+    inicio: Boolean;
+    recno: Integer;
+  end;
+
+var
+  fMusicaOperador: TfMusicaOperador;
+
+implementation
+
+{$R *.lfm}
+
+uses fmMusica, fmMenu, dmComponentes, fmIniciando;
+
+{ TfMusicaOperador }
+
+procedure TfMusicaOperador.bsSkinSpeedButton1Click(Sender: TObject);
+begin
+  TfMusica(fMusica).acaoSlide('ant');
+end;
+
+procedure TTfMusicaOperador(Self).btPausePlayClick(Sender: TObject);
+begin
+  TfMusica(fMusica).pauseplay;
+end;
+
+procedure TfMusicaOperador.bsSkinSpeedButton3Click(Sender: TObject);
+begin
+  TfMusica(fMusica).acaoSlide('prox');
+end;
+
+procedure TfMusicaOperador.bsSkinSpeedButton4Click(Sender: TObject);
+begin
+  TfMusica(fMusica).acaoSlide('ult');
+end;
+
+procedure TfMusicaOperador.bsSkinSpeedButton5Click(Sender: TObject);
+begin
+  TfMusica(fMusica).acaoSlide('pri');
+end;
+
+procedure TfMusicaOperador.CreateParams(var Params: TCreateParams);
+begin
+  inherited;
+  if (fmIndex.ckMesmaJanela.Checked = True) then Exit;
+  if (fmIndex.lerParam('Musicas', 'ModoOperador', '1') = '1') then
+    Params.WndParent := 0;
+end;
+
+procedure TfMusicaOperador.DBGrid1CellClick(Column: TColumn);
+begin
+  TfMusica(fMusica).irSlide(DM.cdsSLIDE_MUSICA.RecNo);
+end;
+
+procedure TfMusicaOperador.DBGrid1DrawColumnCell(Sender: TObject; const Rect: TRect;
+  DataCol: Integer; Column: TColumn; State: TGridDrawState);
+var
+  R: TRect;
+begin
+  if DM.cdsSLIDE_MUSICA.RecNo = 1 then
+    DBGrid1.Canvas.Font.Color := $02AC3F6;
+  DBGrid1.Canvas.Brush.Color := $00353535;
+
+  if DM.cdsSLIDE_MUSICA.RecNo = fMusica.nslide then
+  begin
+    DBGrid1.Canvas.Brush.Color := $00FFFFFF;
+    DBGrid1.Canvas.Font.Color := $00353535;
+  end;
+
+  R := Rect;
+  Dec(R.Bottom, 0);
+  R.Top := R.Top + 10;
+  R.Left := R.Left + 10;
+
+  if Column.Index = 0 then
+  begin
+    DBGrid1.Canvas.FillRect(Rect);
+    DrawText(DBGrid1.Canvas.Handle, IntToStr(DM.cdsSLIDE_MUSICA.RecNo),
+      Length(IntToStr(DM.cdsSLIDE_MUSICA.RecNo)), R, DT_WORDBREAK);
+  end
+  else if Column.Field = DM.cdsSLIDE_MUSICA.FieldByName('LETRA_UCASE') then
+  begin
+    DBGrid1.Canvas.FillRect(Rect);
+    DrawText(DBGrid1.Canvas.Handle,
+      PChar(DM.cdsSLIDE_MUSICA.FieldByName('LETRA_UCASE').AsString),
+      Length(DM.cdsSLIDE_MUSICA.FieldByName('LETRA_UCASE').AsString), R, DT_WORDBREAK);
+  end;
+end;
+
+procedure TfMusicaOperador.DBGrid1KeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  Key := 0;
+end;
+
+procedure TfMusicaOperador.DBGrid1KeyPress(Sender: TObject; var Key: Char);
+begin
+  Key := #0;
+end;
+
+procedure TfMusicaOperador.FormActivate(Sender: TObject);
+begin
+  if (fmIndex.lerParam('Musicas', 'ModoOperador', '1') <> '1') then
+  begin
+    AlphaBlend := True;
+    AlphaBlendValue := 0;
+  end;
+
+  if not inicio then
+  begin
+    inicio := True;
+    recno := 0;
+    Tag := 1;
+  end;
+end;
+
+procedure TfMusicaOperador.FormClose(Sender: TObject; var Action: TCloseAction);
+begin
+  if (fmIndex.lerParam('Musicas', 'ModoOperador', '1') <> '1') then
+  begin
+    Tag := 0;
+    TfMusica(fMusica).fecharSlides := True;
+    TfMusica(fMusica).Close;
+  end
+  else
+  begin
+    if Tag = 1 then
+    begin
+      if (Application.MessageBox('Ao fechar esta tela, os slides também serão fechados! Deseja fechar os slides?', fmIndex.titulo, MB_YESNO + MB_ICONQUESTION) <> mrYes) then
+      begin
+        Abort;
+        Exit;
+      end;
+      Tag := 0;
+    end;
+    TfMusica(fMusica).fecharSlides := True;
+    TfMusica(fMusica).Close;
+  end;
+end;
+
+procedure TfMusicaOperador.FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  fmIndex.FormKeyUp(Sender, Key, Shift);
+end;
+
+procedure TfMusicaOperador.FormMouseWheelDown(Sender: TObject; Shift: TShiftState;
+  MousePos: TPoint; var Handled: Boolean);
+begin
+  fmIndex.MouseWheel('Down', Sender, Shift, MousePos, Handled);
+end;
+
+procedure TfMusicaOperador.FormMouseWheelUp(Sender: TObject; Shift: TShiftState;
+  MousePos: TPoint; var Handled: Boolean);
+begin
+  fmIndex.MouseWheel('Up', Sender, Shift, MousePos, Handled);
+end;
+
+end.

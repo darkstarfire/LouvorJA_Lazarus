@@ -321,3 +321,20 @@ Relevant Files
 - /home/logan/Downloads/src/desktop/port_lazarus/fmMenu.pas — VersaoExe do ramo {$ELSE} agora devolve '26.11.0.0' (antes '0.0.0.0'; causa raiz da janela fantasma e da versao errada na barra de status).
 - /home/logan/Downloads/src/desktop/port_lazarus/fmIniciando.pas — hook LOUVORJA_OPEN=busca (diagnostico de forms portados, padrao de LOUVORJA_DEBUGOPEN/SELFTEST).
 - /tmp/opencode/nova_dialog4.png, nova_dialog6.png, bmus_open.png, status_crop.png — evidencias visuais desta fase (dialogo de versao, janela de busca, barra de status com 26.11.185).
+
+## 2026-10-27 (tarde) — Porta fmMusica (janela de projeção)
+
+### Commit `bfdfe31` — Porta fmMusica: janela de projeção de slides (porta inicial)
+
+Porta o form principal de projeção (fmMusica) do Delphi para Lazarus/LCL.
+Inclui:
+- LFM convertido do DFM original (painéis, labels, imagens, DBGrids, timers)
+- PAS com lógica de projeção: slides, áudio (BASS), timers, múltiplos monitores
+- Ações de slide (próximo/anterior/primeiro/último), álbum, fila de arquivos
+- Integração BASS para áudio, carregamento de imagens, ajuste de texto
+- Suporte a múltiplos monitores (operador, retorno, projeção)
+- Integração com dmComponentes (cdsSLIDE_MUSICA, qrSLIDE_MUSICA, etc.)
+
+NOTA: Implementação inicial - stubs para BASS, queries DM, e alguns
+controles BusinessSkinForm substituídos por equivalentes LCL padrão.
+Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.

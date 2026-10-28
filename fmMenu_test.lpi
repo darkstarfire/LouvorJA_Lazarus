@@ -57,6 +57,8 @@
       <Unit15><Filename Value="uMensagens.pas"/><IsPartOfProject Value="True"/><UnitName Value="uMensagens"/></Unit15>
       <Unit16><Filename Value="fmBuscaMusica.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmBuscaMusica"/></Unit16>
       <Unit17><Filename Value="fmNovaVersao.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmNovaVersao"/></Unit17>
+      <Unit18><Filename Value="fmMusicaOperador.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMusicaOperador"/></Unit18>
+      <Unit19><Filename Value="fmCommon.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmCommon"/></Unit19>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
