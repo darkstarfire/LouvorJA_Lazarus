@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer;
+  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -774,6 +774,50 @@ begin
       Application.ProcessMessages;
       fPlayer.Close;
       WriteLn('player: depois Close Visible=', fPlayer.Visible);
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=sorteio): abre o monitor de sorteio.
+      Sem skins do Delphi, mantem a aparencia (painel central branco, listas
+      laterais) e o contrato lido por fmMenu/dmComponentes (lmdSorteio,
+      lbSorteio/lbSorteado, gSorteio). Valida criacao, exibicao e fechamento. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'sorteio' then
+    begin
+      fIniciando.AppCreateForm(TfMonitorSorteio, fMonitorSorteio);
+      fMonitorSorteio.Show;
+      WriteLn('sorteio: after Show Visible=', fMonitorSorteio.Visible,
+        ' Left=', fMonitorSorteio.Left, ' Top=', fMonitorSorteio.Top,
+        ' Width=', fMonitorSorteio.Width, ' Height=', fMonitorSorteio.Height,
+        ' pnlSorteio=nil=', fMonitorSorteio.pnlSorteio = nil,
+        ' lbSorteio=nil=', fMonitorSorteio.lbSorteio = nil,
+        ' lbSorteado=nil=', fMonitorSorteio.lbSorteado = nil,
+        ' gSorteio=nil=', fMonitorSorteio.gSorteio = nil);
+      fMonitorSorteio.Left := 100;
+      fMonitorSorteio.Top := 100;
+      fMonitorSorteio.Width := 600;
+      fMonitorSorteio.Height := 400;
+      fMonitorSorteio.lmdSorteio.Caption := '0042';
+      fMonitorSorteio.lbSorteio.Items.Add('Item 1');
+      fMonitorSorteio.lbSorteio.Items.Add('Item 2');
+      fMonitorSorteio.lbSorteio.ItemIndex := 0;
+      fMonitorSorteio.lbSorteio.Checked[0] := True;
+      fMonitorSorteio.lbSorteado.Items.Add('Sorteado A');
+      fMonitorSorteio.gSorteio.Min := 0;
+      fMonitorSorteio.gSorteio.Max := 100;
+      fMonitorSorteio.gSorteio.Position := 42;
+      fMonitorSorteio.pnlSorteio.DoubleBuffered := True;
+      fMonitorSorteio.FormActivate(nil);
+      WriteLn('sorteio: lmd=', fMonitorSorteio.lmdSorteio.Caption,
+        ' itens=', fMonitorSorteio.lbSorteio.Items.Count,
+        ' itemindex=', fMonitorSorteio.lbSorteio.ItemIndex,
+        ' checked0=', fMonitorSorteio.lbSorteio.Checked[0],
+        ' sorteados=', fMonitorSorteio.lbSorteado.Items.Count,
+        ' gauge=', fMonitorSorteio.gSorteio.Position, '/',
+        fMonitorSorteio.gSorteio.Max);
+      Sleep(300);
+      Application.ProcessMessages;
+      fMonitorSorteio.Close;
+      WriteLn('sorteio: depois Close Visible=', fMonitorSorteio.Visible);
       Application.Terminate;
     end;
 

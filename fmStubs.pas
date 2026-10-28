@@ -135,19 +135,6 @@ type
     procedure lit_modItem_textoClick(Sender: TObject);
   end;
 
-  TfMonitorSorteio = class(TForm)
-  public
-    lbSorteio: TCheckListBox;
-    lbSorteado: TCheckListBox;
-    lmdSorteio: TLabel;
-    imgSorteio: TImage;
-    pnlSorteio: TPanel;
-    pnlSorteioE: TPanel;
-    pnlSorteioD: TPanel;
-    gSorteio: TProgressBar;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-  end;
-
   TfMonitorRelogio = class(TForm)
   public
     pnlRelogio: TPanel;
@@ -283,7 +270,6 @@ type
 
 var
   fmIndex: TfmIndexStub;
-  fMonitorSorteio: TfMonitorSorteio;
   fMonitorRelogio: TfMonitorRelogio;
   fMonitorTextoInterativo: TfMonitorTextoInterativo;
   fMonitorPainelDinamico: TfMonitorPainelDinamico;
@@ -691,23 +677,6 @@ end;
 // ---------------------------------------------------------------------------
 // Monitores
 // ---------------------------------------------------------------------------
-
-constructor TfMonitorSorteio.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  pnlSorteio := NovoP(Self, Self);
-  lbSorteio := TCheckListBox.Create(Self);
-  lbSorteio.Parent := Self;
-  lbSorteado := TCheckListBox.Create(Self);
-  lbSorteado.Parent := Self;
-  lmdSorteio := NovoL(Self, Self);
-  lmdSorteio.Caption := '----';
-  imgSorteio := NovoI(Self, Self);
-  pnlSorteioE := NovoP(Self, Self);
-  pnlSorteioD := NovoP(Self, Self);
-  gSorteio := TProgressBar.Create(Self);
-  gSorteio.Parent := Self;
-end;
 
 constructor TfMonitorRelogio.CreateNew(AOwner: TComponent; Num: Integer);
 begin

@@ -2366,7 +2366,7 @@ uses
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
   fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
-  fmHelp, fmVideoOn, fmPlayer;
+  fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio;
 
 {$IFNDEF MSWINDOWS}
 { Compat: shims da API Win usada pelo form. Verificado no port:

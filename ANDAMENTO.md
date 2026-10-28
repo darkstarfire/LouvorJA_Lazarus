@@ -600,3 +600,27 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
   `ajustaProporcao` e `Close`; valida com `ExitCode=0`.
 - Validação (build Release, ws=qt6): janela 684x361 com Panel1 preto,
   `ajustaProporcao` sem exceção, `ExitCode=0`.
+
+## 2026-10-28 17:00 — fmMonitorSorteio real ("Sorteio")
+
+### Commit — Porta fmMonitorSorteio: monitor do sorteio (sem skins do Delphi)
+
+- `TbsSkinExPanel`/`TbsSkinOfficeListBox`/`TbsSkinGauge` descartados (BusinessSkinForm
+  nao existe no LCL): `TPanel` (alLeft/alRight/alClient), `TCheckListBox`
+  (lbSorteio, com checkboxes), `TListBox` (lbSorteado, sem checkboxes),
+  `TProgressBar` (gSorteio, alBottom) e `TImage` (imgSorteio).
+- Layout espelha o Delphi: 600x400, BorderStyle=bsNone, pnlSorteio branco ao
+  centro com lmdSorteio grande centralizado, listas laterais de 129px.
+- `fmStubs`: removido `TfMonitorSorteio`; form registrado em `fmMenu.pas`,
+  `fmIniciando.pas`, `dmComponentes.pas`, `fmTransmitir.pas` e
+  `fmMenu_test.lpi` (Unit27).
+- `FormActivate` define `btExp_Sorteio.ImageIndex := 11`; `FormClose` chama
+  `fadeJanela` e restaura para `10`; `lbSorteio.OnClickCheck` sincroniza com
+  `fmIndex.lbSorteio` (usa `Checked[]` do LCL, que difere de `Items[].Checked`
+  do VCL). `CreateParams` define `WndParent := 0` quando `ckMesmaJanela` está
+  desligado.
+- Hook de diagnostico `LOUVORJA_OPEN=sorteio` em `fmIniciando.pas` (apos o
+  hook `player`): cria `TfMonitorSorteio`, `Show`, preenche lmdSorteio /
+  lbSorteio / lbSorteado / gSorteio e `Close`; valida com `ExitCode=0`.
+- Validado (build Release, ws=qt6): janela 600x400, todos os controles presentes,
+  contrato lido por fmMenu/dmComponentes funcionando, `ExitCode=0`.

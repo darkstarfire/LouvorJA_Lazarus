@@ -66,6 +66,7 @@
       <Unit24><Filename Value="fmHelp.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmHelp"/></Unit24>
       <Unit25><Filename Value="fmVideoOn.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmVideoOn"/></Unit25>
       <Unit26><Filename Value="fmPlayer.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmPlayer"/></Unit26>
+      <Unit27><Filename Value="fmMonitorSorteio.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorSorteio"/></Unit27>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

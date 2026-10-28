@@ -1,0 +1,113 @@
+object fMonitorSorteio: TfMonitorSorteio
+  Left = 0
+  Top = 0
+  BorderStyle = bsNone
+  Caption = 'Sorteio'
+  ClientHeight = 400
+  ClientWidth = 600
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  OldCreateOrder = False
+  OnActivate = FormActivate
+  OnClose = FormClose
+  OnKeyUp = FormKeyUp
+  PixelsPerInch = 96
+  TextHeight = 13
+  object pnlSorteio: TPanel
+    Left = 129
+    Top = 0
+    Width = 342
+    Height = 400
+    Align = alClient
+    BevelOuter = bvNone
+    Caption = ''
+    Color = clWhite
+    ParentBackground = False
+    TabOrder = 0
+    object imgSorteio: TImage
+      Left = 0
+      Top = 6
+      Width = 342
+      Height = 388
+      Center = True
+      Stretch = True
+      Transparent = True
+    end
+    object lmdSorteio: TLabel
+      Left = 0
+      Top = 0
+      Width = 342
+      Height = 394
+      Align = alClient
+      Alignment = taCenter
+      AutoSize = False
+      Caption = '0000'
+      Color = clBtnFace
+      Font.Charset = ANSI_CHARSET
+      Font.Color = clBlack
+      Font.Height = -27
+      Font.Name = 'Arial Rounded MT Bold'
+      Font.Style = []
+      Layout = tlCenter
+      ParentColor = False
+      ParentFont = False
+      WordWrap = True
+    end
+    object gSorteio: TProgressBar
+      Left = 0
+      Top = 394
+      Width = 342
+      Height = 6
+      Align = alBottom
+      TabOrder = 0
+    end
+  end
+  object pnlSorteioE: TPanel
+    Left = 0
+    Top = 0
+    Width = 129
+    Height = 400
+    Align = alLeft
+    BevelOuter = bvNone
+    Caption = 'Itens do Sorteio'
+    Color = clBtnFace
+    ParentBackground = False
+    TabOrder = 1
+    object lbSorteio: TCheckListBox
+      Left = 1
+      Top = 21
+      Width = 127
+      Height = 378
+      Align = alClient
+      ItemHeight = 13
+      TabOrder = 0
+      OnClickCheck = lbSorteioItemCheckClick
+    end
+  end
+  object pnlSorteioD: TPanel
+    Left = 471
+    Top = 0
+    Width = 129
+    Height = 400
+    Align = alRight
+    BevelOuter = bvNone
+    Caption = '�ltimos Sorteados'
+    Color = clBtnFace
+    ParentBackground = False
+    TabOrder = 2
+    object lbSorteado: TListBox
+      Left = 1
+      Top = 21
+      Width = 127
+      Height = 378
+      Align = alClient
+      ItemHeight = 13
+      TabOrder = 0
+    end
+  end
+end
