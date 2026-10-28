@@ -467,3 +467,35 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
 - Validação: build Release OK e arranque normal sem o diálogo de nova versão;
   screenshot `/tmp/opencode/versao_check.png` mostra a janela principal com
   "versão 26.11.185" no rodapé.
+
+## 2026-10-28 14:54 — fmLetra real (janela de letra)
+
+### Commit `5801880` — Porta fmLetra: janela de letra com busca, álbuns e atalhos de slide
+
+- `fmLetra.pas`/`fmLetra.lfm` novos: lista de músicas (`TDBLookupListBox`),
+  letra (`TMemo` no lugar do `TbsSkinRichEdit`), álbuns
+  (`TDBLookupListBox` + `TDBText`), `TSplitter`, botões de slide/erro
+  (`TSpeedButton` com `DM.ico_24x24`, índices 76/77/80) e campo Localizar.
+  `TGridPanel` → `TPanel` com bounds gravados; `TFDQuery` → `TSQLQuery`
+  (`DM.ADO`/`DM.trDados`); barras de skin descartadas (o memo tem a própria).
+- No LCL `TDBLookupListBox.KeyValue` só marca `ItemIndex` (não posiciona o
+  dataset) e o clique só move o dataset com `ScrollListDataset=True`. Por
+  isso `FormActivate` faz `qrBUSCA.Locate('ID', id_mus)` antes do `KeyValue`
+  e `dbListaClick` repete o `Locate` com o `KeyValue` do item clicado.
+- `fmMenu.Localizar` reescrito para buscar em `UnicodeString`
+  (case-insensitive, como o `FindText` sem `stMatchCase`): o `TMemo` do Qt6
+  usa unidades UTF-16 em `SelStart/SelLength`, enquanto `Length/Pos` são
+  bytes UTF-8; antes a seleção caía em outro trecho da letra. Como o `TMemo`
+  não tem `SelAttributes.Color`, a primeira ocorrência fica selecionada como
+  retorno visual (o realce vermelho do Delphi segue como TODO).
+- `fmStubs`: removido `TfLetra`; form registrado em `fmMenu.pas`,
+  `fmIniciando.pas` e `fmMenu_test.lpi`. Hook novo `LOUVORJA_OPEN=letra`
+  (`LOUVORJA_MUSICA_ID`, `LOUVORJA_BUSCA`) com diagnóstico no log.
+- Validação (build Release + screenshots): ID 1573 "Tu És Santo" (98 linhas,
+  álbum "Na Trilha da Conquista"), ID 890 "Somos Teus" (álbum "A Grande
+  Esperança"), busca `VIVO` selecionando "vivo" em "O Deus vivo", e clique
+  simulado no item 5 → "A Bíblia é" (33 linhas, álbum "Eu Sou a Mensagem").
+  Arranque normal e `LOUVORJA_OPEN=musica` com `ExitCode=0`.
+- O `OnActivate` adiado do Qt6 reexecuta `FormActivate` e recarrega a música
+  inicial; isso explicava a impressão de "tela não repinta" no teste de
+  clique do hook (o `Sleep`+`ProcessMessages` mostrava o estado correto).
