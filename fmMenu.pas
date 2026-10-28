@@ -2365,7 +2365,7 @@ uses
   StrUtils, Math, LCLType, RegExpr, uHttpClient, uMensagens, uArquivosWeb,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
-  fmMusica, fmMusicaOperador, fmMusicaRetorno;
+  fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra;
 
 {$IFNDEF MSWINDOWS}
 { Compat: shims da API Win usada pelo form. Verificado no port:
@@ -13934,49 +13934,70 @@ end;
 
 procedure TfmIndex.Localizar(ValorBusca: string; RichEdit: TMemo; recolore: boolean);
 var
-  ProcurePor: LongInt;
-  PosInicial, PosFinal: integer;
-  vPosAntiga: Integer;
-  p: Integer;
-begin
-  with RichEdit do
-  begin
-    SelStart := 0;
-    SelLength := Length(Text);
-    { TODO UNIX: SelAttributes.Color (recoloracao de busca) }
+  textoU, buscaU: UnicodeString;
+  primeiroIni, primeiroTam: Integer;
+  posAtual, p: Integer;
 
-    vPosAntiga := SelStart;
-    SelStart := 0;
-    SelLength := 0;
-    if ValorBusca = '' then
+  { Busca case-insensitive em UnicodeString (equivale ao FindText sem
+    stMatchCase do Delphi). Devolve o indice 1-based ou 0. }
+  function AchaTexto(const Sub, Texto: UnicodeString; Inicio: Integer): Integer;
+  var
+    i, lenSub, maxI: Integer;
+  begin
+    Result := 0;
+    lenSub := Length(Sub);
+    if lenSub = 0 then
       Exit;
-    while True do
+    maxI := Length(Texto) - lenSub + 1;
+    for i := Inicio to maxI do
+      if WideCompareText(Copy(Texto, i, lenSub), Sub) = 0 then
+        Exit(i);
+  end;
+
+begin
+  { O TMemo do Qt6 usa posicoes em unidades UTF-16 (QString), enquanto
+    Length/Pos trabalham em bytes UTF-8. Por isso a busca e feita sobre a
+    versao Unicode do texto, e SelStart/SelLength ja saem na unidade certa. }
+  textoU := UTF8Decode(RichEdit.Text);
+  buscaU := UTF8Decode(ValorBusca);
+
+  primeiroIni := -1;
+  primeiroTam := 0;
+
+  if buscaU = '' then
+  begin
+    RichEdit.SelStart := 0;
+    RichEdit.SelLength := 0;
+    Exit;
+  end;
+
+  posAtual := 1;
+  while True do
+  begin
+    p := AchaTexto(buscaU, textoU, posAtual);
+    if p = 0 then
+      Break;
+    if primeiroIni < 0 then
     begin
-      PosInicial := SelStart + SelLength;
-      PosFinal := Length(Text) - PosInicial;
-      { Port: TRichEdit.FindText nao existe em TMemo; busca manual com Pos }
-      if PosFinal <= 0 then
-        ProcurePor := -1
-      else
-      begin
-        p := Pos(ValorBusca, Copy(Text, PosInicial + 1, PosFinal));
-        if p = 0 then
-          ProcurePor := -1
-        else
-          ProcurePor := PosInicial + p - 1;
-      end;
-      if ProcurePor < 0 then
-        Break;
-      begin
-        SelStart := ProcurePor;
-        SelLength := Length(ValorBusca);
-      end;
-      { TODO UNIX: SelAttributes.Color }
+      primeiroIni := p - 1;
+      primeiroTam := Length(buscaU);
     end;
-    SelStart := vPosAntiga;
-    SelLength := 0;
-  { TODO UNIX: SelAttributes.Color final };
-end;
+    posAtual := p + Length(buscaU);
+  end;
+
+  { O TMemo nao tem SelAttributes.Color (realce vermelho do Delphi). Como
+    retorno visual, deixa a primeira ocorrencia selecionada, o que tambem
+    rola a letra ate ela; sem ocorrencia, restaura o cursor no inicio. }
+  if primeiroIni >= 0 then
+  begin
+    RichEdit.SelStart := primeiroIni;
+    RichEdit.SelLength := primeiroTam;
+  end
+  else
+  begin
+    RichEdit.SelStart := 0;
+    RichEdit.SelLength := 0;
+  end;
 end;
 
 function TfmIndex.formataIntervaloNum(S: string): string;

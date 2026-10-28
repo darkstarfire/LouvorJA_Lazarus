@@ -72,7 +72,8 @@ uses
   WinInet,
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
-  fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno;
+  fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
+  fmLetra;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -610,6 +611,32 @@ begin
       fIniciando.AppCreateForm(TfBuscaMusica, fBuscaMusica);
       fBuscaMusica.Show;
       while fBuscaMusica.Visible do
+      begin
+        Application.ProcessMessages;
+        Sleep(50);
+      end;
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=letra): abre a janela de letra direto
+      numa musica do banco (LOUVORJA_MUSICA_ID, padrao 1573) e, se
+      LOUVORJA_BUSCA vier preenchido, aplica a busca no campo Localizar. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'letra' then
+    begin
+      fIniciando.AppCreateForm(TfLetra, fLetra);
+      fLetra.id_mus := StrToIntDef(GetEnvironmentVariable('LOUVORJA_MUSICA_ID'), 1573);
+      fLetra.txtLocaliz.Text := GetEnvironmentVariable('LOUVORJA_BUSCA');
+      fLetra.Show;
+      { O Qt6 pode nao disparar OnActivate; garante a mesma carga do duplo
+        clique no Delphi. }
+      fLetra.FormActivate(nil);
+      WriteLn('letra: id=', fLetra.u_id,
+        ' nome=', fLetra.qrBUSCA.FieldByName('NOME').AsString,
+        ' albuns=', fLetra.qrALBUNS.RecordCount,
+        ' linhas=', fLetra.reLetra.Lines.Count,
+        ' sel=', fLetra.reLetra.SelStart, ',', fLetra.reLetra.SelLength,
+        ' seltext=', QuotedStr(fLetra.reLetra.SelText));
+      while fLetra.Visible and (not Application.Terminated) do
       begin
         Application.ProcessMessages;
         Sleep(50);

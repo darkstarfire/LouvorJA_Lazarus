@@ -1,0 +1,233 @@
+object fLetra: TfLetra
+  Left = 393
+  Top = 166
+  BorderIcons = []
+  BorderStyle = bsDialog
+  Caption = 'Letra da Música'
+  ClientHeight = 637
+  ClientWidth = 660
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  Position = poScreenCenter
+  OnActivate = FormActivate
+  OnClose = FormClose
+  OnKeyUp = FormKeyUp
+  object dbLista: TDBLookupListBox
+    Left = 0
+    Top = 0
+    Width = 181
+    Height = 637
+    Align = alLeft
+    KeyField = 'ID'
+    ListField = 'NOME'
+    ListSource = dsBUSCA
+    ScrollListDataset = True
+    TabOrder = 0
+    OnClick = dbListaClick
+  end
+  object sSplitter1: TSplitter
+    Left = 181
+    Top = 0
+    Width = 10
+    Height = 637
+    Align = alLeft
+    Beveled = False
+    MinSize = 6
+  end
+  object sPanel2: TPanel
+    Left = 191
+    Top = 0
+    Width = 469
+    Height = 637
+    Align = alClient
+    BevelOuter = bvNone
+    Caption = ''
+    ParentBackground = False
+    TabOrder = 1
+    object Carregando: TDBText
+      Left = 0
+      Top = 0
+      Width = 469
+      Height = 57
+      Align = alTop
+      Alignment = taCenter
+      AutoSize = False
+      DataField = 'NOME'
+      DataSource = dsBUSCA
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = -27
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      Layout = tlCenter
+      ParentFont = False
+      Transparent = True
+      WordWrap = True
+    end
+    object bsSkinPanel1: TPanel
+      Left = 0
+      Top = 57
+      Width = 469
+      Height = 50
+      Align = alTop
+      BevelOuter = bvNone
+      Caption = ''
+      ParentBackground = False
+      TabOrder = 0
+      object bsSkinStdLabel2: TLabel
+        Left = 0
+        Top = 0
+        Width = 46
+        Height = 50
+        Align = alLeft
+        AutoSize = False
+        Caption = 'Álbuns:'
+        Layout = tlCenter
+      end
+      object bsSkinDBLookupListBox1: TDBLookupListBox
+        Left = 46
+        Top = 0
+        Width = 423
+        Height = 50
+        Align = alClient
+        KeyField = 'ID'
+        ListField = 'NOME'
+        ListSource = dsALBUNS
+        TabOrder = 0
+      end
+    end
+    object GridPanel2: TPanel
+      Left = 0
+      Top = 107
+      Width = 469
+      Height = 42
+      Align = alTop
+      BevelOuter = bvNone
+      Caption = ''
+      ParentBackground = False
+      TabOrder = 1
+      object tbSlideM: TSpeedButton
+        Left = 5
+        Top = 5
+        Width = 120
+        Height = 32
+        Caption = 'Slide com Música'
+        Images = DM.ico_24x24
+        ImageIndex = 76
+        Spacing = 1
+        OnClick = tbSlideMClick
+      end
+      object tbSlideSM: TSpeedButton
+        Tag = 1
+        Left = 130
+        Top = 5
+        Width = 120
+        Height = 32
+        Caption = 'Slide sem Música'
+        Images = DM.ico_24x24
+        ImageIndex = 77
+        Spacing = 1
+        OnClick = tbSlideMClick
+      end
+      object btErro: TSpeedButton
+        Left = 354
+        Top = 5
+        Width = 110
+        Height = 32
+        Caption = ' Reportar Erro'
+        Images = DM.ico_24x24
+        ImageIndex = 80
+        Spacing = 1
+        OnClick = btErroClick
+      end
+    end
+    object reLetra: TMemo
+      Left = 0
+      Top = 149
+      Width = 469
+      Height = 439
+      Align = alClient
+      Color = clWhite
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clBlack
+      Font.Height = -13
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      ParentFont = False
+      ReadOnly = True
+      ScrollBars = ssVertical
+      TabOrder = 2
+    end
+    object GridPanel1: TPanel
+      Left = 0
+      Top = 588
+      Width = 469
+      Height = 49
+      Align = alBottom
+      BevelOuter = bvNone
+      Caption = ''
+      ParentBackground = False
+      TabOrder = 3
+      object bsSkinStdLabel1: TLabel
+        Left = 5
+        Top = 14
+        Width = 70
+        Height = 21
+        AutoSize = False
+        Caption = 'Localizar:'
+        Layout = tlCenter
+      end
+      object txtLocaliz: TEdit
+        Left = 75
+        Top = 14
+        Width = 389
+        Height = 21
+        Anchors = [akLeft, akTop, akRight]
+        TabOrder = 0
+        OnChange = txtLocalizChange
+      end
+    end
+  end
+  object qrBUSCA: TSQLQuery
+    Filtered = True
+    Database = DM.ADO
+    Transaction = DM.trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT MUSICAS.ID AS ID, MUSICAS.NOME AS NOME'
+      'FROM MUSICAS'
+      'ORDER BY MUSICAS.NOME')
+  end
+  object dsBUSCA: TDataSource
+    DataSet = qrBUSCA
+  end
+  object qrLETRA: TSQLQuery
+    Filtered = True
+    Database = DM.ADO
+    Transaction = DM.trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT ID,MUSICA,LETRA,LETRA_AUX FROM MUSICAS_LETRA'
+      'WHERE MUSICA = :MUSICA'
+      'ORDER BY ORDEM')
+  end
+  object qrALBUNS: TSQLQuery
+    Filtered = True
+    Database = DM.ADO
+    Transaction = DM.trDados
+    Params = <>
+    SQL.Strings = (
+      'SELECT A.ID,A.NOME FROM ALBUM_MUSICAS AM'
+      'LEFT JOIN ALBUM A ON (A.ID = AM.ID_ALBUM)'
+      'WHERE AM.ID_MUSICA = :MUSICA'
+      'ORDER BY A.NOME')
+  end
+  object dsALBUNS: TDataSource
+    DataSet = qrALBUNS
+  end
+end

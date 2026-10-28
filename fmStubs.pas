@@ -12,8 +12,8 @@ unit fmStubs;
     controles que o codigo do fmMenu toca, para o form nao estourar com
     nil quando uma janela stub e aberta.
   - TfIniciando ja foi portada (unit real fmIniciando): o arranque cria o
-    fmIndex de verdade e so usa os stubs de forms nao portados (fLetra,
-    fHelp, ...). TfBuscaMusica e TfNovaVersao tambem ja foram portadas
+    fmIndex de verdade e so usa os stubs de forms nao portados (fHelp,
+    fVideoOn, ...). TfBuscaMusica e TfNovaVersao tambem ja foram portadas
     (units reais fmBuscaMusica - aberta pelo quick-access "Busca Rápida" e
     pelo Ctrl+F - e fmNovaVersao, o dialogo de nova versao do arranque).
 
@@ -267,14 +267,6 @@ type
     constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
   end;
 
-  TfLetra = class(TForm)
-  public
-    txtLocaliz: TEdit;
-    id_mus: Integer;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-    procedure txtLocalizChange(Sender: TObject);
-  end;
-
   TfHelp = class(TForm)
   public
     tabPage: string;
@@ -348,7 +340,6 @@ var
   fListaMusica: TfListaMusica;
   fLiturgia: TfLiturgia;
   fItensAgendados: TfItensAgendados;
-  fLetra: TfLetra;
   fHelp: TfHelp;
   fArquivosExcesso: TfArquivosExcesso;
   fEditorSlides: TfEditorSlides;
@@ -916,17 +907,6 @@ end;
 constructor TfItensAgendados.CreateNew(AOwner: TComponent; Num: Integer);
 begin
   inherited CreateNew(AOwner, Num);
-end;
-
-constructor TfLetra.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  txtLocaliz := TEdit.Create(Self);
-  txtLocaliz.Parent := Self;
-end;
-
-procedure TfLetra.txtLocalizChange(Sender: TObject);
-begin
 end;
 
 constructor TfHelp.CreateNew(AOwner: TComponent; Num: Integer);
