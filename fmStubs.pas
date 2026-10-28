@@ -12,8 +12,8 @@ unit fmStubs;
     controles que o codigo do fmMenu toca, para o form nao estourar com
     nil quando uma janela stub e aberta.
   - TfIniciando ja foi portada (unit real fmIniciando): o arranque cria o
-    fmIndex de verdade e so usa os stubs de forms nao portados (fVideoOn,
-    fLiturgia, ...). TfBuscaMusica e TfNovaVersao tambem ja foram portadas
+    fmIndex de verdade e so usa os stubs de forms nao portados (fLiturgia,
+    ...). TfBuscaMusica e TfNovaVersao tambem ja foram portadas
     (units reais fmBuscaMusica - aberta pelo quick-access "Busca Rápida" e
     pelo Ctrl+F - e fmNovaVersao, o dialogo de nova versao do arranque).
 
@@ -133,22 +133,6 @@ type
     procedure btplPauseClick(Sender: TObject);
     procedure btplPlayClick(Sender: TObject);
     procedure lit_modItem_textoClick(Sender: TObject);
-  end;
-
-  TfVideoOn = class(TForm)
-  public
-    videoID: string;
-    id: string;
-    tempoAtual: Double;
-    duracao: Double;
-    estado: Integer;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-    procedure reproduz;
-    procedure pausa;
-    procedure buscaSegundos(segundos: Double);
-    procedure consultaEstado;
-    function tocando: Boolean;
-    function terminou: Boolean;
   end;
 
   TfMonitorSorteio = class(TForm)
@@ -306,7 +290,6 @@ type
 
 var
   fmIndex: TfmIndexStub;
-  fVideoOn: TfVideoOn;
   fMonitorSorteio: TfMonitorSorteio;
   fMonitorRelogio: TfMonitorRelogio;
   fMonitorTextoInterativo: TfMonitorTextoInterativo;
@@ -711,42 +694,6 @@ end;
 
 procedure TfmIndexStub.lit_modItem_textoClick(Sender: TObject);
 begin
-end;
-
-// ---------------------------------------------------------------------------
-// TfVideoOn
-// ---------------------------------------------------------------------------
-
-constructor TfVideoOn.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-end;
-
-procedure TfVideoOn.reproduz;
-begin
-end;
-
-procedure TfVideoOn.pausa;
-begin
-end;
-
-procedure TfVideoOn.buscaSegundos(segundos: Double);
-begin
-  tempoAtual := segundos;
-end;
-
-procedure TfVideoOn.consultaEstado;
-begin
-end;
-
-function TfVideoOn.tocando: Boolean;
-begin
-  Result := False;
-end;
-
-function TfVideoOn.terminou: Boolean;
-begin
-  Result := False;
 end;
 
 // ---------------------------------------------------------------------------

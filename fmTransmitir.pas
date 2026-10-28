@@ -234,7 +234,7 @@ implementation
 
 uses
   fmMenu, fmStubs, fmQRCode, dmComponentes, SyncObjs, StrUtils, IdURI, IdGlobal, IdStack,
-  IdHTTP, md5, Process, Types, IdSSLOpenSSL, fmMusica;
+  IdHTTP, md5, Process, Types, IdSSLOpenSSL, fmMusica, fmVideoOn;
 
 // ---------------------------------------------------------------------------
 // Auxiliares de plataforma: substituem as APIs de Windows que nao existem em

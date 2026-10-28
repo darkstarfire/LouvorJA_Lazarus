@@ -560,3 +560,24 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
 - Validado por screenshot (build Release, ws=qt6): janela 824x461,
   conteudo carregado de `api.louvorja.com.br/version_log` ("26.10" +
   2 itens), `ExitCode=0`.
+
+## 2026-10-28 16:20 — fmVideoOn real ("Vídeo Online")
+
+### Commit `d61524c`+<next> — Porta fmVideoOn: player de vídeo online (sem reprodução real no Linux)
+
+- `TWVWindowParent`/`TWVBrowser` (WebView2) descartados: não existem no LCL/Qt6
+  para Linux. O form mantém a aparência (fundo preto, painel de carregamento)
+  e o contrato público usado pelo programa:
+  `videoID`, `id`, `tempoAtual`, `duracao`, `estado`, `reproduz`/`pausa`/
+  `buscaSegundos`/`consultaEstado`/`tocando`/`terminou`; os métodos controlam
+  o estado local e são lidos por `dmComponentes.tmrPlayerTimer` e
+  `fmTransmitir` (painel de progresso/botões).
+- `fmStubs`: removido `TfVideoOn`; form registrado em `fmMenu.pas`,
+  `fmIniciando.pas`, `dmComponentes.pas`, `fmTransmitir.pas` e
+  `fmMenu_test.lpi` (Unit25).
+- Hook de diagnóstico `LOUVORJA_OPEN=videoon` em `fmIniciando.pas` (após o
+  hook `help`): cria `TfVideoOn`, `Show`, define tamanho, exercita
+  `reproduz`/`pausa`/`buscaSegundos` e `Close`; valida com `ExitCode=0`.
+- Validação (build Release, ws=qt6): janela 945x524 preta com lblLoading
+  "Carregando...", estados -1 → 1 → 2, `tocando`/`terminou` corretos,
+  `ExitCode=0`.
