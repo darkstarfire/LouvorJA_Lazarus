@@ -867,7 +867,9 @@ begin
   with fmMenu.fmIndex do
   begin
     tmrVersao.Enabled := False;
-    verVersao();
+    { Chave temporaria em fmMenu: desligada, nao abre o dialogo de nova versao
+      no arranque (ver VerificaNovaVersaoNoInicio). }
+    verVersao(fmMenu.VerificaNovaVersaoNoInicio);
 
     if (tmrSair.Enabled) then
       Exit;

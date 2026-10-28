@@ -1617,7 +1617,7 @@ TfmIndex = class(TForm)
     procedure SorteioContador();
     function isFolderEmpty(szPath: string): Boolean;
     function IsNumeric(S: string): boolean;
-    function verVersao():Boolean;
+    function verVersao(checaAtualizacoes: Boolean = True):Boolean;
     procedure tsSorteioShow(Sender: TObject);
     procedure tsCronometroShow(Sender: TObject);
     procedure tsCronoCultoShow(Sender: TObject);
@@ -2335,6 +2335,14 @@ var
   //Duração do fade das janelas, em milissegundos. É tempo de relógio: a
   //animação termina neste prazo em qualquer computador
   fade_ms: Integer = 250;
+
+  { TEMP (validacao do port): a checagem automatica de novas versoes no
+    arranque esta desligada para nao abrir o dialogo "Nova versao" a cada
+    execucao. Com False o arranque ainda atualiza o rotulo de versao e
+    continua exigindo o banco minimo, mas nao consulta a versao publicada.
+    O menu "Atualizar Coletanea" continua chamando verVersao() completo.
+    Quando o port estiver validado, trocar para True. }
+  VerificaNovaVersaoNoInicio: Boolean = False;
 
 {$IFNDEF MSWINDOWS}
 { Aplica o icone do recurso MAINICON a uma janela (visivel na barra de
@@ -6932,7 +6940,7 @@ begin
   apagaParam('Config', 'Imagem Fundo Info');
 end;
 
-function TfmIndex.verVersao():Boolean;
+function TfmIndex.verVersao(checaAtualizacoes: Boolean):Boolean;
 var
   versao_atu: TStringList;
   versao_new: TStringList;
@@ -6992,6 +7000,15 @@ begin
     ShellExecute(handle, nil, PChar(Application.ExeName), nil, nil, SW_SHOWNORMAL);
     DM.tmrSair.enabled := true;
     Application.Terminate;
+    Exit;
+  end;
+
+  { Versao/rotulo acima ja foram atualizados. No arranque de teste pulamos a
+    comparacao com a versao publicada (e o consequente dialogo) sem afetar a
+    chamada manual do menu "Atualizar Coletanea". }
+  if not checaAtualizacoes then
+  begin
+    Result := False;
     Exit;
   end;
 
