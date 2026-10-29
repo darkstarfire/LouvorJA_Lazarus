@@ -135,13 +135,6 @@ type
     procedure lit_modItem_textoClick(Sender: TObject);
   end;
 
-  TfItensAgendados = class(TForm)
-  public
-    id: string;
-    tipo: string;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-  end;
-
   TfArquivosExcesso = class(TForm)
   public
     constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
@@ -189,7 +182,6 @@ type
 
 var
   fmIndex: TfmIndexStub;
-  fItensAgendados: TfItensAgendados;
   fArquivosExcesso: TfArquivosExcesso;
   fEditorSlides: TfEditorSlides;
   fIdentificaMonitores: TfIdentificaMonitores;
@@ -591,11 +583,6 @@ end;
 // ---------------------------------------------------------------------------
 // Demais forms
 // ---------------------------------------------------------------------------
-
-constructor TfItensAgendados.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-end;
 
 constructor TfArquivosExcesso.CreateNew(AOwner: TComponent; Num: Integer);
 begin

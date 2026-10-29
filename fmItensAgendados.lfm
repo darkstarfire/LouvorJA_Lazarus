@@ -1,0 +1,139 @@
+object fItensAgendados: TfItensAgendados
+  Left = 0
+  Top = 0
+  BorderStyle = bsNone
+  Caption = 'fItensAgendados'
+  ClientHeight = 140
+  ClientWidth = 518
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  OldCreateOrder = False
+  OnActivate = FormActivate
+  OnKeyUp = FormKeyUp
+  PixelsPerInch = 96
+  TextHeight = 13
+  object pnlCategoria: TPanel
+    Left = 0
+    Top = 0
+    Width = 518
+    Height = 29
+    Align = alTop
+    BevelOuter = bvNone
+    Caption = ''
+    Color = clBtnFace
+    ParentBackground = False
+    TabOrder = 0
+    object lblDescricao: TLabel
+      Left = 10
+      Top = 5
+      Width = 100
+      Height = 19
+      Caption = 'Nome da Categoria:'
+    end
+    object txtCategoria: TEdit
+      Left = 116
+      Top = 5
+      Width = 392
+      Height = 22
+      TabOrder = 0
+      Text = ''
+    end
+  end
+  object pnlItem: TPanel
+    Left = 0
+    Top = 29
+    Width = 518
+    Height = 29
+    Align = alTop
+    BevelOuter = bvNone
+    Caption = ''
+    Color = clBtnFace
+    ParentBackground = False
+    TabOrder = 1
+    object lblArquivo: TLabel
+      Left = 10
+      Top = 6
+      Width = 45
+      Height = 15
+      Caption = 'Arquivo:'
+    end
+    object txtArquivo: TEdit
+      Left = 61
+      Top = 3
+      Width = 447
+      Height = 22
+      TabOrder = 1
+      Text = ''
+    end
+    object txtArquivoInfo: TEdit
+      Left = 116
+      Top = 3
+      Width = 56
+      Height = 22
+      TabOrder = 2
+      Text = ''
+      Visible = False
+    end
+  end
+  object GridPanel2: TPanel
+    Left = 0
+    Top = 97
+    Width = 518
+    Height = 43
+    Align = alBottom
+    BevelOuter = bvNone
+    Caption = ''
+    Color = clBtnFace
+    ParentBackground = False
+    TabOrder = 2
+    object btSave: TSpeedButton
+      Left = 413
+      Top = 5
+      Width = 100
+      Height = 33
+      Caption = ' Salvar'
+      Flat = True
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = -11
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      ParentFont = False
+      Transparent = True
+      Images = DM.ico_24x24
+      ImageIndex = 2
+      NumGlyphs = 1
+      Margin = 5
+      Spacing = 1
+      ShowCaption = True
+      OnClick = btSaveClick
+    end
+    object btDel: TSpeedButton
+      Left = 308
+      Top = 5
+      Width = 100
+      Height = 33
+      Caption = ' Excluir'
+      Flat = True
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = -11
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      ParentFont = False
+      Transparent = True
+      Images = DM.ico_24x24
+      ImageIndex = 1
+      NumGlyphs = 1
+      Margin = 5
+      Spacing = 1
+      ShowCaption = True
+      OnClick = btDelClick
+    end
+  end
+end

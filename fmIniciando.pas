@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmLiturgia;
+  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmLiturgia, fmItensAgendados;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -1137,6 +1137,42 @@ begin
       Application.ProcessMessages;
       fLiturgia.Close;
       WriteLn('liturgia: depois Close Visible=', fLiturgia.Visible);
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=itensagendados): abre o editor de
+      itens agendados. Versao simplificada (sem datasets cdsItensAgendados/
+      cdsCategoriasItensAgendados): valida criacao, exibicao, mudanca de
+      tipo (categoria/item) e fechamento. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'itensagendados' then
+    begin
+      fIniciando.AppCreateForm(TfItensAgendados, fItensAgendados);
+      fItensAgendados.Show;
+      WriteLn('itensagendados: after Show Visible=', fItensAgendados.Visible,
+        ' Left=', fItensAgendados.Left, ' Top=', fItensAgendados.Top,
+        ' Width=', fItensAgendados.Width, ' Height=', fItensAgendados.Height,
+        ' pnlCategoria=nil=', fItensAgendados.pnlCategoria = nil,
+        ' pnlItem=nil=', fItensAgendados.pnlItem = nil,
+        ' txtCategoria=nil=', fItensAgendados.txtCategoria = nil,
+        ' txtArquivo=nil=', fItensAgendados.txtArquivo = nil,
+        ' txtArquivoInfo=nil=', fItensAgendados.txtArquivoInfo = nil,
+        ' btSave=nil=', fItensAgendados.btSave = nil,
+        ' btDel=nil=', fItensAgendados.btDel = nil);
+      fItensAgendados.Left := 100;
+      fItensAgendados.Top := 100;
+      fItensAgendados.Width := 518;
+      fItensAgendados.Height := 140;
+      fItensAgendados.id := 'item_teste';
+      fItensAgendados.tipo := 'ITEM';
+      fItensAgendados.FormActivate(nil);
+      WriteLn('itensagendados: tipo=', fItensAgendados.tipo,
+        ' caption=', fItensAgendados.Caption,
+        ' categoria_vis=', fItensAgendados.pnlCategoria.Visible,
+        ' item_vis=', fItensAgendados.pnlItem.Visible);
+      Sleep(300);
+      Application.ProcessMessages;
+      fItensAgendados.Close;
+      WriteLn('itensagendados: depois Close Visible=', fItensAgendados.Visible);
       Application.Terminate;
     end;
 

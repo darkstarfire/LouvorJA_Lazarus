@@ -818,3 +818,27 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
   `FormActivate`, `Close`; valida com `ExitCode=0`.
 - Validado (build Release, ws=qt6): janela 600x400, todos os controles
   presentes, cbItens altera visibilidade de paineis, `ExitCode=0`.
+
+## 2026-10-29 — fmItensAgendados real ("Itens Agendados")
+
+### Commit — Porta fmItensAgendados: editor de itens agendados (versao simplificada, sem reproducao real de banco)
+
+- `TbsBusinessSkinForm`/`TbsSkinEdit`/`TbsSkinFileEdit`/`TbsSkinLabel`/`TbsSkinButton`/`TGridPanel`
+  descartados (BusinessSkinForm/TGridPanel nao existem no LCL): form nativo
+  LCL, BorderStyle=bsNone, 518x140, pnlCategoria (alTop) com lblDescricao +
+  txtCategoria, pnlItem (alTop) com lblArquivo + txtArquivo + txtArquivoInfo,
+  GridPanel2 (alBottom) com btSave/btDel (TSpeedButton com DM.ico_24x24).
+  Versao simplificada: logica completa de salvamento/exclusao via
+  cdsCategoriasItensAgendados/cdsItensAgendados ainda nao implementada.
+- `fmStubs`: removido `TfItensAgendados`; form registrado em `fmMenu.pas`,
+  `fmIniciando.pas`, `dmComponentes.pas` e `fmMenu_test.lpi` (Unit37).
+- `FormActivate` mostra/oculta pnlCategoria/pnlItem conforme tipo
+  ('CATEGORIA' ou outro). `CreateParams` define `WndParent := 0` quando
+  `ckMesmaJanela` está desligado. Contrato publico mantido: `id`, `tipo`.
+- `btSaveClick`/`btDelClick`/`txtArquivoButtonClick` ficam como stubs
+  (logica completa pendente).
+- Hook de diagnostico `LOUVORJA_OPEN=itensagendados` em `fmIniciando.pas`
+  (apos o hook `liturgia`): cria `TfItensAgendados`, `Show`, define
+  id/tipo, `FormActivate`, `Close`; valida com `ExitCode=0`.
+- Validado (build Release, ws=qt6): janela 518x140, todos os controles
+  presentes, tipo altera visibilidade de paineis, `ExitCode=0`.

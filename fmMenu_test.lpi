@@ -76,6 +76,7 @@
       <Unit34><Filename Value="fmMonitorBibliaBusca.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorBibliaBusca"/></Unit34>
       <Unit35><Filename Value="fmMonitorMenuMusicas.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorMenuMusicas"/></Unit35>
       <Unit36><Filename Value="fmLiturgia.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmLiturgia"/></Unit36>
+      <Unit37><Filename Value="fmItensAgendados.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmItensAgendados"/></Unit37>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
