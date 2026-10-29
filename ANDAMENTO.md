@@ -624,3 +624,22 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
   lbSorteio / lbSorteado / gSorteio e `Close`; valida com `ExitCode=0`.
 - Validado (build Release, ws=qt6): janela 600x400, todos os controles presentes,
   contrato lido por fmMenu/dmComponentes funcionando, `ExitCode=0`.
+
+## 2026-10-29 — fmMonitorRelogio real ("Relogio")
+
+### Commit — Porta fmMonitorRelogio: monitor de relogio (sem skins do Delphi)
+
+- `TbsBusinessSkinForm` descartado (BusinessSkinForm nao existe no LCL): form
+  nativo LCL, BorderStyle=bsNone, 600x400, pnlRelogio branco alClient com
+  lmdRelogio grande centralizado e imgRelogio de fundo.
+- `fmStubs`: removido `TfMonitorRelogio`; form registrado em `fmMenu.pas`,
+  `fmIniciando.pas`, `dmComponentes.pas` e `fmMenu_test.lpi` (Unit28).
+- `FormActivate` define `btExp_Relogio.ImageIndex := 11`; `FormClose` chama
+  `fadeJanela` e restaura para `10`; `CreateParams` define `WndParent := 0`
+  quando `ckMesmaJanela` está desligado. Contrato lido por
+  `dmComponentes.tmrRelogioTimer` (lmdRelogio.Caption e pnlRelogio.DoubleBuffered).
+- Hook de diagnostico `LOUVORJA_OPEN=relogio` em `fmIniciando.pas` (apos o
+  hook `sorteio`): cria `TfMonitorRelogio`, `Show`, atualiza lmdRelogio e
+  `Close`; valida com `ExitCode=0`.
+- Validado (build Release, ws=qt6): janela 600x400, todos os controles
+  presentes, lmdRelogio atualizado, `ExitCode=0`.

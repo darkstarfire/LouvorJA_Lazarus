@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio;
+  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -818,6 +818,36 @@ begin
       Application.ProcessMessages;
       fMonitorSorteio.Close;
       WriteLn('sorteio: depois Close Visible=', fMonitorSorteio.Visible);
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=relogio): abre o monitor de relogio.
+      Sem skins do Delphi, mantem a aparencia (painel branco com horario
+      grande centralizado). Valida criacao, exibicao, atualizacao de
+      lmdRelogio.Caption (como faz DM.tmrRelogioTimer) e fechamento. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'relogio' then
+    begin
+      fIniciando.AppCreateForm(TfMonitorRelogio, fMonitorRelogio);
+      fMonitorRelogio.Show;
+      WriteLn('relogio: after Show Visible=', fMonitorRelogio.Visible,
+        ' Left=', fMonitorRelogio.Left, ' Top=', fMonitorRelogio.Top,
+        ' Width=', fMonitorRelogio.Width, ' Height=', fMonitorRelogio.Height,
+        ' pnlRelogio=nil=', fMonitorRelogio.pnlRelogio = nil,
+        ' lmdRelogio=nil=', fMonitorRelogio.lmdRelogio = nil,
+        ' imgRelogio=nil=', fMonitorRelogio.imgRelogio = nil);
+      fMonitorRelogio.Left := 100;
+      fMonitorRelogio.Top := 100;
+      fMonitorRelogio.Width := 600;
+      fMonitorRelogio.Height := 400;
+      fMonitorRelogio.lmdRelogio.Caption := '14:35:20';
+      fMonitorRelogio.pnlRelogio.DoubleBuffered := True;
+      fMonitorRelogio.FormActivate(nil);
+      WriteLn('relogio: lmd=', fMonitorRelogio.lmdRelogio.Caption,
+        ' doubleBuffered=', fMonitorRelogio.pnlRelogio.DoubleBuffered);
+      Sleep(300);
+      Application.ProcessMessages;
+      fMonitorRelogio.Close;
+      WriteLn('relogio: depois Close Visible=', fMonitorRelogio.Visible);
       Application.Terminate;
     end;
 

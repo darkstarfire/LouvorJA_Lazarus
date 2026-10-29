@@ -135,14 +135,6 @@ type
     procedure lit_modItem_textoClick(Sender: TObject);
   end;
 
-  TfMonitorRelogio = class(TForm)
-  public
-    pnlRelogio: TPanel;
-    lmdRelogio: TLabel;
-    imgRelogio: TImage;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-  end;
-
   TfMonitorTextoInterativo = class(TForm)
   public
     RichEdit0: TMemo;
@@ -270,7 +262,6 @@ type
 
 var
   fmIndex: TfmIndexStub;
-  fMonitorRelogio: TfMonitorRelogio;
   fMonitorTextoInterativo: TfMonitorTextoInterativo;
   fMonitorPainelDinamico: TfMonitorPainelDinamico;
   fMonitorCronometro: TfMonitorCronometro;
@@ -677,14 +668,6 @@ end;
 // ---------------------------------------------------------------------------
 // Monitores
 // ---------------------------------------------------------------------------
-
-constructor TfMonitorRelogio.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  pnlRelogio := NovoP(Self, Self);
-  lmdRelogio := NovoL(Self, Self);
-  imgRelogio := NovoI(Self, Self);
-end;
 
 constructor TfMonitorTextoInterativo.CreateNew(AOwner: TComponent; Num: Integer);
 begin
