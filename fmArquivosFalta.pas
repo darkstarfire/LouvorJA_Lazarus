@@ -1,4 +1,4 @@
-unit fmArquivosFalta;
+﻿unit fmArquivosFalta;
 
 {$mode objfpc}{$H+}
 
@@ -6,7 +6,7 @@ interface
 
 uses
   Classes, SysUtils, Controls, Forms, Dialogs, Graphics, ExtCtrls, ComCtrls,
-  StdCtrls, Buttons
+  StdCtrls, Buttons, LCLIntf
 {$IFDEF MSWINDOWS}
   , Windows
 {$ELSE}
@@ -31,6 +31,8 @@ type
     btFechar: TButton;
     tmrFecha: TTimer;
     procedure FormActivate(Sender: TObject);
+    procedure pnlTopoMouseDown(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
     procedure verificaArquivos();
     procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure btBaixaClick(Sender: TObject);
@@ -63,6 +65,31 @@ begin
   Result := True; { TODO UNIX: checagem real de conexao }
 end;
 {$ENDIF}
+
+{$IFNDEF MSWINDOWS}
+function QWidget_windowHandle(AWidget: Pointer): Pointer; external 'libQt6Widgets.so';
+procedure QWindow_startSystemMove(AWindow: Pointer); external 'libQt6Gui.so';
+{$ENDIF}
+
+procedure TfArquivosFalta.pnlTopoMouseDown(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
+{$IFNDEF MSWINDOWS}
+var
+  qw: Pointer;
+{$ENDIF}
+begin
+  if (Button = mbLeft) then
+  begin
+    {$IFDEF MSWINDOWS}
+    ReleaseCapture;
+    {$ELSE}
+    { Qt6: arrasto nativo da janela frameless (equivale ao SC_MOVE/HTCAPTION) }
+    qw := QWidget_windowHandle(Pointer(Self.Handle));
+    if qw <> nil then
+      QWindow_startSystemMove(qw);
+    {$ENDIF}
+  end;
+end;
 
 procedure TfArquivosFalta.btVerificaClick(Sender: TObject);
 begin
@@ -185,7 +212,7 @@ begin
   begin
     if (fAtualiza.erro <> True) then
       application.MessageBox(PChar('Arquivos atualizados com sucesso!'),
-        fmMenu.fmIndex.titulo, mb_ok + mb_iconinformation);
+        fmMenu.fmIndex.titulo, mb_ok + MB_ICONINFORMATION);
     tmrFecha.Enabled := False;
     alerta := False;
     DM.qrARQUIVOS_SISTEMA.Last;
@@ -196,15 +223,15 @@ end;
 procedure TfArquivosFalta.FormActivate(Sender: TObject);
 begin
   { OnActivate dispara toda vez que a janela reganha o foco, inclusive
-    quando o fAtualiza interno fecha. Sem esta trava a verificacao do
-    acervo inteiro recomeca sozinha. O botao Verifica chama direto. }
+    quando o fAtualiza interno fecha. Sem esta trava a verificação do
+    acervo inteiro recomeca sozinha. O botão Verifica chama direto. }
   if verificado then
     Exit;
   verificado := True;
 
   { Harness de run automatizado (LOUVORJA_AUTOEXIT): o original stub
     auto-fechava; sem isto o MessageBox de verificaArquivos trava o
-    ShowModal do tmrVersao e o run nunca termina. Producao nao seta a env. }
+    ShowModal do tmrVersao e o run nunca termina. Produção não seta a env. }
   if GetEnvironmentVariable('LOUVORJA_AUTOEXIT') = '1' then
   begin
     ModalResult := mrOk;
@@ -226,16 +253,16 @@ begin
   Close;
 end;
 
-{ Existencia e tamanho numa chamada so ao sistema de arquivos, em vez de um
-  FileExists seguido de um FileSize. Pasta nao conta como arquivo.
+{ Existência e tamanho numa chamada só ao sistema de arquivos. Pasta não conta
+  como arquivo.
 
   O tamanho vinha de fmIndex.FileSize(url), com o caminho RELATIVO, enquanto a
-  existencia era conferida no caminho absoluto. Fora da pasta do exe o relativo
-  nao resolvia, o tamanho voltava -1 e a checagem de arquivo danificado nunca
-  rodava: truncado passava por integro.
+  existência era conferida no caminho absoluto. Fora da pasta do exe o relativo
+  não resolvia, o tamanho voltava -1 e a checagem de arquivo danificado nunca
+  rodava: truncado passava por íntegro.
 
-  No FPC, FileExists ja e falso para diretorios; usa fpstat (um syscall) onde
-  disponivel, senao FileExists+FileSize. }
+  No FPC, FileExists já é falso para diretórios; usa fpstat (um syscall) onde
+  disponível, senão FileExists+FileSize. }
 {$IFDEF MSWINDOWS}
 function dadosDoArquivo(const caminho: string; out tamanho: Int64): Boolean;
 var
@@ -307,7 +334,7 @@ begin
   mostraProgresso;
 
   { Sem isto o ListView recalcula o layout e repinta a cada item inserido.
-    Numa instalacao nova, com milhares de arquivos em falta, e o que trava a
+    Numa instalação nova, com milhares de arquivos em falta, é o que trava a
     tela: assim ele desenha a lista uma vez, no fim. }
   lvArquivos.Items.BeginUpdate;
   try
@@ -323,9 +350,9 @@ begin
       completo := ExtractFilePath(Application.ExeName) + url;
       existe := dadosDoArquivo(completo, tamanho);
 
-      { Transicao mp3 -> opus: quem ja tem o .mp3 de mesmo nome nao precisa
-        baixar o .opus. O TAMANHO do registro e o do opus, entao nesse caso
-        nao faz sentido conferir o tamanho do arquivo. }
+      { Transição mp3 -> opus: quem já tem o .mp3 de mesmo nome não precisa
+        baixar o .opus. O TAMANHO do registro é do opus, então nesse caso
+        não faz sentido conferir o tamanho do arquivo. }
       usa_mp3 := False;
       if not existe then
       begin

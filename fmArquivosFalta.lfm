@@ -23,8 +23,10 @@ object fArquivosFalta: TfArquivosFalta
     Align = alTop
     BevelOuter = bvNone
     Caption = ''
+    Color = clBtnFace
     ParentBackground = False
     TabOrder = 0
+    OnMouseDown = pnlTopoMouseDown
     object lbl1: TLabel
       Left = 10
       Top = 0
