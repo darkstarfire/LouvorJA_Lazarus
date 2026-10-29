@@ -135,18 +135,6 @@ type
     procedure lit_modItem_textoClick(Sender: TObject);
   end;
 
-  TfLiturgia = class(TForm)
-  public
-    cbItens: TComboBox;
-    txtItem: TEdit;
-    edtDiretorio: TEdit;
-    edtAnotacao: TEdit;
-    arquivoInicial: string;
-    id: string;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-    procedure btAddClick(Sender: TObject);
-  end;
-
   TfItensAgendados = class(TForm)
   public
     id: string;
@@ -201,7 +189,6 @@ type
 
 var
   fmIndex: TfmIndexStub;
-  fLiturgia: TfLiturgia;
   fItensAgendados: TfItensAgendados;
   fArquivosExcesso: TfArquivosExcesso;
   fEditorSlides: TfEditorSlides;
@@ -604,23 +591,6 @@ end;
 // ---------------------------------------------------------------------------
 // Demais forms
 // ---------------------------------------------------------------------------
-
-constructor TfLiturgia.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  cbItens := TComboBox.Create(Self);
-  cbItens.Parent := Self;
-  txtItem := TEdit.Create(Self);
-  txtItem.Parent := Self;
-  edtDiretorio := TEdit.Create(Self);
-  edtDiretorio.Parent := Self;
-  edtAnotacao := TEdit.Create(Self);
-  edtAnotacao.Parent := Self;
-end;
-
-procedure TfLiturgia.btAddClick(Sender: TObject);
-begin
-end;
 
 constructor TfItensAgendados.CreateNew(AOwner: TComponent; Num: Integer);
 begin

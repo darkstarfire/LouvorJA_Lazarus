@@ -793,3 +793,28 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
   lblTitulo/lblSubtitulo e `Close`; valida com `ExitCode=0`.
 - Validado (build Release, ws=qt6): janela 600x400, todos os controles
   presentes, lblTitulo/lblSubtitulo atualizados, `ExitCode=0`.
+
+## 2026-10-29 — fmLiturgia real ("Liturgia")
+
+### Commit — Porta fmLiturgia: editor de item de liturgia (versao simplificada, sem reproducao real de banco)
+
+- `TbsBusinessSkinForm`/`TFDQuery`/`TDataSource`/`TDBLookupComboBox`/`TbsSkin*`
+  descartados (BusinessSkinForm/FireDAC/ADO nao existem no LCL/Qt6): form
+  nativo LCL, BorderStyle=bsNone, 600x400, Panel1 branco alClient com
+  cbItens (TComboBox para tipo), txtItem (TEdit), btAdd/btDel (TSpeedButton),
+  pnlAnotacoes/pnlArquivo/pnlSite/pnlItensAgendados/pnlHinos (TPaneis com
+  controles respectivos), imgCapa (TImage).
+  Versao simplificada: logica completa de salvamento de item de liturgia
+  ainda nao implementada (pendencia: datasets FireDAC/ADO).
+- `fmStubs`: removido `TfLiturgia`; form registrado em `fmMenu.pas`,
+  `fmIniciando.pas`, `dmComponentes.pas` e `fmMenu_test.lpi` (Unit36).
+- `FormActivate` define btAdd.Caption/btDel.Visible conforme id vazio ou nao;
+  `cbItensChange` mostra/oculta paineis conforme tipo selecionado;
+  `CreateParams` define `WndParent := 0` quando `ckMesmaJanela` está
+  desligado. Contrato publico mantido: `id`, `arquivoInicial`.
+- `btAddClick` e `btDelClick` ficam como stubs (logica completa pendente).
+- Hook de diagnostico `LOUVORJA_OPEN=liturgia` em `fmIniciando.pas` (apos o
+  hook `menumusicas`): cria `TfLiturgia`, `Show`, define id/arquivoInicial,
+  `FormActivate`, `Close`; valida com `ExitCode=0`.
+- Validado (build Release, ws=qt6): janela 600x400, todos os controles
+  presentes, cbItens altera visibilidade de paineis, `ExitCode=0`.

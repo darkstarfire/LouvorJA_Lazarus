@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas;
+  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmLiturgia;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -1090,6 +1090,53 @@ begin
       Application.ProcessMessages;
       fMonitorMenuMusicas.Close;
       WriteLn('menumusicas: depois Close Visible=', fMonitorMenuMusicas.Visible);
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=liturgia): abre o editor de liturgia.
+      Versao simplificada (sem datasets FireDAC/ADO): valida criacao,
+      exibicao, mudanca de tipo de item via cbItens e fechamento. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'liturgia' then
+    begin
+      fIniciando.AppCreateForm(TfLiturgia, fLiturgia);
+      fLiturgia.Show;
+      WriteLn('liturgia: after Show Visible=', fLiturgia.Visible,
+        ' Left=', fLiturgia.Left, ' Top=', fLiturgia.Top,
+        ' Width=', fLiturgia.Width, ' Height=', fLiturgia.Height,
+        ' Panel1=nil=', fLiturgia.Panel1 = nil,
+        ' cbItens=nil=', fLiturgia.cbItens = nil,
+        ' txtItem=nil=', fLiturgia.txtItem = nil,
+        ' btAdd=nil=', fLiturgia.btAdd = nil,
+        ' btDel=nil=', fLiturgia.btDel = nil,
+        ' pnlAnotacoes=nil=', fLiturgia.pnlAnotacoes = nil,
+        ' pnlArquivo=nil=', fLiturgia.pnlArquivo = nil,
+        ' pnlSite=nil=', fLiturgia.pnlSite = nil,
+        ' pnlItensAgendados=nil=', fLiturgia.pnlItensAgendados = nil,
+        ' pnlHinos=nil=', fLiturgia.pnlHinos = nil,
+        ' imgCapa=nil=', fLiturgia.imgCapa = nil,
+        ' edtAnotacao=nil=', fLiturgia.edtAnotacao = nil,
+        ' edtDiretorio=nil=', fLiturgia.edtDiretorio = nil,
+        ' edtDiretorioInfo=nil=', fLiturgia.edtDiretorioInfo = nil,
+        ' urlSite=nil=', fLiturgia.urlSite = nil,
+        ' dblItem=nil=', fLiturgia.dblItem = nil);
+      fLiturgia.Left := 100;
+      fLiturgia.Top := 100;
+      fLiturgia.Width := 600;
+      fLiturgia.Height := 400;
+      fLiturgia.id := 'item_teste';
+      fLiturgia.arquivoInicial := '';
+      fLiturgia.FormActivate(nil);
+      WriteLn('liturgia: id=', fLiturgia.id,
+        ' cbItensIndex=', fLiturgia.cbItens.ItemIndex,
+        ' anotacoes_vis=', fLiturgia.pnlAnotacoes.Visible,
+        ' arquivo_vis=', fLiturgia.pnlArquivo.Visible,
+        ' site_vis=', fLiturgia.pnlSite.Visible,
+        ' itensag_vis=', fLiturgia.pnlItensAgendados.Visible,
+        ' hinos_vis=', fLiturgia.pnlHinos.Visible);
+      Sleep(300);
+      Application.ProcessMessages;
+      fLiturgia.Close;
+      WriteLn('liturgia: depois Close Visible=', fLiturgia.Visible);
       Application.Terminate;
     end;
 
