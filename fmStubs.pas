@@ -135,16 +135,6 @@ type
     procedure lit_modItem_textoClick(Sender: TObject);
   end;
 
-  TfMonitorCronometroCulto = class(TForm)
-  public
-    pnlEscSB: TPanel;
-    lmdEscSb: TLabel;
-    lmdEscSbR: TLabel;
-    imgEscSB: TImage;
-    gEscSbR: TProgressBar;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-  end;
-
   TfMonitorBibliaBusca = class(TForm)
   public
     pnlBibliaBusca: TPanel;
@@ -237,7 +227,6 @@ type
 
 var
   fmIndex: TfmIndexStub;
-  fMonitorCronometroCulto: TfMonitorCronometroCulto;
   fMonitorBibliaBusca: TfMonitorBibliaBusca;
   fMonitorBiblia: TfMonitorBiblia;
   fMonitorMenuMusicas: TfMonitorMenuMusicas;
@@ -640,17 +629,6 @@ end;
 // ---------------------------------------------------------------------------
 // Monitores
 // ---------------------------------------------------------------------------
-
-constructor TfMonitorCronometroCulto.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  pnlEscSB := NovoP(Self, Self);
-  lmdEscSb := NovoL(Self, Self);
-  lmdEscSbR := NovoL(Self, Self);
-  imgEscSB := NovoI(Self, Self);
-  gEscSbR := TProgressBar.Create(Self);
-  gEscSbR.Parent := Self;
-end;
 
 constructor TfMonitorBibliaBusca.CreateNew(AOwner: TComponent; Num: Integer);
 begin

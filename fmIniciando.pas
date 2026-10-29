@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro;
+  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -949,6 +949,45 @@ begin
       Application.ProcessMessages;
       fMonitorCronometro.Close;
       WriteLn('cronometro: depois Close Visible=', fMonitorCronometro.Visible);
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=cronometroculto): abre o monitor de
+      cronometro de culto. Sem skins do Delphi, mantem a aparencia (painel branco
+      com dois labels de tempo centralizados e barra de progresso na base).
+      Valida criacao, exibicao, atualizacao de lmdEscSb/lmdEscSbR.Caption e
+      gEscSbR.Position, e fechamento. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'cronometroculto' then
+    begin
+      fIniciando.AppCreateForm(TfMonitorCronometroCulto, fMonitorCronometroCulto);
+      fMonitorCronometroCulto.Show;
+      WriteLn('cronometroculto: after Show Visible=', fMonitorCronometroCulto.Visible,
+        ' Left=', fMonitorCronometroCulto.Left, ' Top=', fMonitorCronometroCulto.Top,
+        ' Width=', fMonitorCronometroCulto.Width, ' Height=', fMonitorCronometroCulto.Height,
+        ' pnlEscSB=nil=', fMonitorCronometroCulto.pnlEscSB = nil,
+        ' imgEscSB=nil=', fMonitorCronometroCulto.imgEscSB = nil,
+        ' lmdEscSb=nil=', fMonitorCronometroCulto.lmdEscSb = nil,
+        ' lmdEscSbR=nil=', fMonitorCronometroCulto.lmdEscSbR = nil,
+        ' gEscSbR=nil=', fMonitorCronometroCulto.gEscSbR = nil);
+      fMonitorCronometroCulto.Left := 100;
+      fMonitorCronometroCulto.Top := 100;
+      fMonitorCronometroCulto.Width := 600;
+      fMonitorCronometroCulto.Height := 400;
+      fMonitorCronometroCulto.lmdEscSb.Caption := '00:10:00';
+      fMonitorCronometroCulto.lmdEscSbR.Caption := '00:05:00';
+      fMonitorCronometroCulto.gEscSbR.Min := 0;
+      fMonitorCronometroCulto.gEscSbR.Max := 600;
+      fMonitorCronometroCulto.gEscSbR.Position := 250;
+      fMonitorCronometroCulto.pnlEscSB.DoubleBuffered := True;
+      fMonitorCronometroCulto.FormActivate(nil);
+      WriteLn('cronometroculto: lmdEscSb=', fMonitorCronometroCulto.lmdEscSb.Caption,
+        ' lmdEscSbR=', fMonitorCronometroCulto.lmdEscSbR.Caption,
+        ' gauge=', fMonitorCronometroCulto.gEscSbR.Position, '/',
+        fMonitorCronometroCulto.gEscSbR.Max);
+      Sleep(300);
+      Application.ProcessMessages;
+      fMonitorCronometroCulto.Close;
+      WriteLn('cronometroculto: depois Close Visible=', fMonitorCronometroCulto.Visible);
       Application.Terminate;
     end;
 

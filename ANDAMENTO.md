@@ -707,3 +707,30 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
   lmdCrono e gCrono e `Close`; valida com `ExitCode=0`.
 - Validado (build Release, ws=qt6): janela 600x400, todos os controles
   presentes, lmdCrono e gauge atualizados, `ExitCode=0`.
+
+## 2026-10-29 — fmMonitorCronometroCulto real ("Cronometro de Culto")
+
+### Commit — Porta fmMonitorCronometroCulto: monitor de cronometro de culto (sem skins do Delphi)
+
+- `TbsBusinessSkinForm`/`TbsSkinGauge` descartados (BusinessSkinForm nao
+  existe no LCL): form nativo LCL, BorderStyle=bsNone, 600x400,
+  pnlEscSB branco alClient com imgEscSB de fundo, dois labels de tempo
+  centralizados (lmdEscSb acima, lmdEscRb abaixo) e gEscSbR como
+  TProgressBar alBottom.
+- `fmStubs`: removido `TfMonitorCronometroCulto`; form registrado em
+  `fmMenu.pas`, `fmIniciando.pas`, `dmComponentes.pas` e
+  `fmMenu_test.lpi` (Unit32).
+- `FormActivate` define `btExp_EscolaSabatina.ImageIndex := 11`; `FormClose`
+  chama `fadeJanela` e restaura para `10`; `FormResize` reposiciona
+  lmdEscSb/lmdEscRb dentro de pnlEscSB (metade da altura cada); `CreateParams`
+  define `WndParent := 0` quando `ckMesmaJanela` está desligado. Contrato lido
+  por `fmMenu.pas` e `dmComponentes.pas` (lmdEscSb/lmdEscRb.Caption,
+  gEscSbR.Position/Max, pnlEscSB.Color, fontes).
+- Hook de diagnostico `LOUVORJA_OPEN=cronometroculto` em `fmIniciando.pas`
+  (apos o hook `cronometro`): cria `TfMonitorCronometroCulto`, `Show`,
+  atualiza labels e gauge e `Close`; valida com `ExitCode=0`.
+- Validado (build Release, ws=qt6): janela 600x400, todos os controles
+  presentes, lmdEscSb/lmdEscRb e gauge atualizados, `ExitCode=0`.
+- Nota: excecao pre-existente `EStringListError` durante o
+  `Application.ProcessMessages` do arranque (artefato de diagnostico, nao
+  relacionada a este form).

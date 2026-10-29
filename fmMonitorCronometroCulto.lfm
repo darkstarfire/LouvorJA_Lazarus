@@ -1,0 +1,89 @@
+object fMonitorCronometroCulto: TfMonitorCronometroCulto
+  Left = 0
+  Top = 0
+  BorderStyle = bsNone
+  Caption = 'Cronometro de Culto'
+  ClientHeight = 400
+  ClientWidth = 600
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  OldCreateOrder = False
+  OnActivate = FormActivate
+  OnClose = FormClose
+  OnKeyUp = FormKeyUp
+  OnResize = FormResize
+  PixelsPerInch = 96
+  TextHeight = 13
+  object pnlEscSB: TPanel
+    Left = 0
+    Top = 0
+    Width = 600
+    Height = 394
+    Align = alClient
+    BevelOuter = bvNone
+    Caption = ''
+    Color = clWhite
+    ParentBackground = False
+    TabOrder = 0
+    object imgEscSB: TImage
+      Left = 0
+      Top = 0
+      Width = 600
+      Height = 394
+      Center = True
+      Stretch = True
+      Transparent = True
+    end
+    object lmdEscSbR: TLabel
+      Left = 0
+      Top = 197
+      Width = 600
+      Height = 197
+      Alignment = taCenter
+      AutoSize = False
+      Caption = '00:00:00'
+      Color = clBtnFace
+      Font.Charset = ANSI_CHARSET
+      Font.Color = clBlack
+      Font.Height = -27
+      Font.Name = 'Arial Rounded MT Bold'
+      Font.Style = []
+      Layout = tlCenter
+      ParentColor = False
+      ParentFont = False
+      WordWrap = True
+    end
+    object lmdEscSb: TLabel
+      Left = 0
+      Top = 0
+      Width = 600
+      Height = 197
+      Alignment = taCenter
+      AutoSize = False
+      Caption = '00:00:00'
+      Color = clWhite
+      Font.Charset = ANSI_CHARSET
+      Font.Color = clBlack
+      Font.Height = -27
+      Font.Name = 'Arial Rounded MT Bold'
+      Font.Style = []
+      Layout = tlBottom
+      ParentColor = False
+      ParentFont = False
+      WordWrap = True
+    end
+  end
+  object gEscSbR: TProgressBar
+    Left = 0
+    Top = 394
+    Width = 600
+    Height = 6
+    Align = alBottom
+    TabOrder = 1
+  end
+end
