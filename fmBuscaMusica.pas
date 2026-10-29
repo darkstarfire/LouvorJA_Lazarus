@@ -52,8 +52,10 @@ type
     procedure FormResize(Sender: TObject);
     procedure DBGrid1DrawColumnCell(Sender: TObject; const Rect: TRect;
       DataCol: Integer; Column: TColumn; State: TGridDrawState);
+    procedure dsBUSCADataChange(Sender: TObject; Field: TField);
   public
     id: integer;
+    FIDSelecionado: Integer;
   end;
 
 var
@@ -67,17 +69,11 @@ uses
   fmMenu, dmComponentes;
 
 procedure TfBuscaMusica.DBGrid1DblClick(Sender: TObject);
-var
-  ds: TDataSet;
 begin
-  if (dbGrid1.DataSource <> nil) and Assigned(dbGrid1.DataSource.DataSet) then
+  if FIDSelecionado <> 0 then
   begin
-    ds := dbGrid1.DataSource.DataSet;
-    if ds.Active and (ds.RecordCount > 0) then
-    begin
-      id := ds.FieldByName('ID').AsInteger;
-      close;
-    end;
+    id := FIDSelecionado;
+    close;
   end;
 end;
 
@@ -142,6 +138,7 @@ end;
 procedure TfBuscaMusica.FormActivate(Sender: TObject);
 begin
   id := -1;
+  FIDSelecionado := 0;
   txtBusca.Text := '';
   txtBuscaChange(Sender);
 end;
@@ -209,6 +206,16 @@ begin
       dbGrid1.DataSource.DataSet.First;
     dbGrid1.SetFocus;
   end;
+
+  { Se houver mais de um resultado, selecionar a primeira linha para que
+    as teclas direcionais naveguem e o FIDSelecionado seja atualizado. }
+  if qrBUSCA.RecordCount > 0 then
+  begin
+    qrBUSCA.First;
+    if dbGrid1.DataSource.DataSet.RecordCount > 0 then
+      dbGrid1.DataSource.DataSet.First;
+    dbGrid1.SetFocus;
+  end;
 end;
 
 procedure TfBuscaMusica.txtBuscaKeyPress(Sender: TObject; var Key: Char);
@@ -234,6 +241,12 @@ procedure TfBuscaMusica.txtBuscaKeyUp(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
   fmIndex.edtKeyUp(Sender, Key, Shift);
+end;
+
+procedure TfBuscaMusica.dsBUSCADataChange(Sender: TObject; Field: TField);
+begin
+  if (dsBUSCA.DataSet <> nil) and dsBUSCA.DataSet.Active then
+    FIDSelecionado := dsBUSCA.DataSet.FieldByName('ID').AsInteger;
 end;
 
 end.
