@@ -48,6 +48,7 @@ type
     procedure DBGrid1DblClick(Sender: TObject);
     procedure txtBuscaKeyPress(Sender: TObject; var Key: Char);
     procedure DBGrid1KeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormResize(Sender: TObject);
     procedure DBGrid1DrawColumnCell(Sender: TObject; const Rect: TRect;
       DataCol: Integer; Column: TColumn; State: TGridDrawState);
@@ -136,6 +137,18 @@ begin
   txtBuscaChange(Sender);
 end;
 
+procedure TfBuscaMusica.FormKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  { Se houver um único resultado e apertar Enter em qualquer lugar do form,
+    executar a seleção (comportamento do Delphi). }
+  if (Key = 13) and (qrBUSCA.RecordCount = 1) then
+  begin
+    Key := 0;
+    DBGrid1DblClick(Sender);
+  end;
+end;
+
 procedure TfBuscaMusica.FormKeyUp(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
@@ -177,6 +190,16 @@ begin
     'm'#250'sicas encontrados', 'Nenhuma m'#250'sica encontrado');
   fmIndex.corCampoBusca(qrBUSCA, txtBusca, DBGrid1);
   dbGrid1.Columns[2].Width := dbGrid1.Width - dbGrid1.Columns[0].Width - dbGrid1.Columns[1].Width;
+
+  { Se houver um único resultado, selecionar a primeira linha para que
+    Enter execute imediatamente (comportamento do Delphi). }
+  if qrBUSCA.RecordCount = 1 then
+  begin
+    qrBUSCA.First;
+    if dbGrid1.DataSource.DataSet.RecordCount > 0 then
+      dbGrid1.DataSource.DataSet.First;
+    dbGrid1.SetFocus;
+  end;
 end;
 
 procedure TfBuscaMusica.txtBuscaKeyPress(Sender: TObject; var Key: Char);

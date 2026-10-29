@@ -9,6 +9,7 @@ object fBuscaMusica: TfBuscaMusica
   KeyPreview = True
   Position = poScreenCenter
   OnActivate = FormActivate
+  OnKeyDown = FormKeyDown
   OnKeyUp = FormKeyUp
   OnResize = FormResize
   LCLVersion = '4.4.0.1'
