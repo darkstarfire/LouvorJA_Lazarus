@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio;
+  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -848,6 +848,35 @@ begin
       Application.ProcessMessages;
       fMonitorRelogio.Close;
       WriteLn('relogio: depois Close Visible=', fMonitorRelogio.Visible);
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=textointerativo): abre o monitor de
+      texto interativo. Sem skins do Delphi, mantem a aparencia (TMemo
+      somente-leitura preenchendo a tela). Valida criacao, exibicao, carga de
+      texto em RichEdit0.Lines e mudanca de cor (como faz fmMenu), e fechamento. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'textointerativo' then
+    begin
+      fIniciando.AppCreateForm(TfMonitorTextoInterativo, fMonitorTextoInterativo);
+      fMonitorTextoInterativo.Show;
+      WriteLn('textointerativo: after Show Visible=', fMonitorTextoInterativo.Visible,
+        ' Left=', fMonitorTextoInterativo.Left, ' Top=', fMonitorTextoInterativo.Top,
+        ' Width=', fMonitorTextoInterativo.Width, ' Height=', fMonitorTextoInterativo.Height,
+        ' RichEdit0=nil=', fMonitorTextoInterativo.RichEdit0 = nil);
+      fMonitorTextoInterativo.Left := 100;
+      fMonitorTextoInterativo.Top := 100;
+      fMonitorTextoInterativo.Width := 600;
+      fMonitorTextoInterativo.Height := 400;
+      fMonitorTextoInterativo.RichEdit0.Lines.Add('Linha de teste do texto interativo');
+      fMonitorTextoInterativo.RichEdit0.Color := clYellow;
+      fMonitorTextoInterativo.FormActivate(nil);
+      WriteLn('textointerativo: linhas=', fMonitorTextoInterativo.RichEdit0.Lines.Count,
+        ' texto=', QuotedStr(fMonitorTextoInterativo.RichEdit0.Lines[0]),
+        ' cor=', fMonitorTextoInterativo.RichEdit0.Color);
+      Sleep(300);
+      Application.ProcessMessages;
+      fMonitorTextoInterativo.Close;
+      WriteLn('textointerativo: depois Close Visible=', fMonitorTextoInterativo.Visible);
       Application.Terminate;
     end;
 

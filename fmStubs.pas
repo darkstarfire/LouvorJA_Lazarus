@@ -135,12 +135,6 @@ type
     procedure lit_modItem_textoClick(Sender: TObject);
   end;
 
-  TfMonitorTextoInterativo = class(TForm)
-  public
-    RichEdit0: TMemo;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-  end;
-
   TfMonitorPainelDinamico = class(TForm)
   public
     pnlTxtPainelD: TPanel;
@@ -262,7 +256,6 @@ type
 
 var
   fmIndex: TfmIndexStub;
-  fMonitorTextoInterativo: TfMonitorTextoInterativo;
   fMonitorPainelDinamico: TfMonitorPainelDinamico;
   fMonitorCronometro: TfMonitorCronometro;
   fMonitorCronometroCulto: TfMonitorCronometroCulto;
@@ -668,13 +661,6 @@ end;
 // ---------------------------------------------------------------------------
 // Monitores
 // ---------------------------------------------------------------------------
-
-constructor TfMonitorTextoInterativo.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  RichEdit0 := TMemo.Create(Self);
-  RichEdit0.Parent := Self;
-end;
 
 constructor TfMonitorPainelDinamico.CreateNew(AOwner: TComponent; Num: Integer);
 begin

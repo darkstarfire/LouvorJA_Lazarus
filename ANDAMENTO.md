@@ -643,3 +643,24 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
   `Close`; valida com `ExitCode=0`.
 - Validado (build Release, ws=qt6): janela 600x400, todos os controles
   presentes, lmdRelogio atualizado, `ExitCode=0`.
+
+## 2026-10-29 — fmMonitorTextoInterativo real ("Texto Interativo")
+
+### Commit — Porta fmMonitorTextoInterativo: monitor de texto interativo (sem skins do Delphi)
+
+- `TbsSkinRichEdit` descartado (BusinessSkinForm nao existe no LCL): `TMemo`
+  somente-leitura, ScrollBars=ssBoth, alClient, preenchendo a tela (mesmo
+  mapeamento usado em fmLetra).
+- `fmStubs`: removido `TfMonitorTextoInterativo`; form registrado em
+  `fmMenu.pas`, `fmIniciando.pas`, `dmComponentes.pas` e `fmMenu_test.lpi`
+  (Unit29). Contrato lido por fmMenu (`RichEdit0.Lines.LoadFromStream` e
+  `RichEdit0.Color`).
+- `FormActivate` define `btExp_TextoInterativo.ImageIndex := 11`; `FormClose`
+  chama `fadeJanela` e restaura para `10`; `CreateParams` define
+  `WndParent := 0` quando `ckMesmaJanela` está desligado.
+- Hook de diagnostico `LOUVORJA_OPEN=textointerativo` em `fmIniciando.pas`
+  (apos o hook `relogio`): cria `TfMonitorTextoInterativo`, `Show`, carrega
+  texto em `RichEdit0.Lines`, muda a cor de fundo e `Close`; valida com
+  `ExitCode=0`.
+- Validado (build Release, ws=qt6): janela 600x400, RichEdit0 presente,
+  texto carregado e cor aplicada, `ExitCode=0`.

@@ -1,0 +1,39 @@
+object fMonitorTextoInterativo: TfMonitorTextoInterativo
+  Left = 0
+  Top = 0
+  BorderStyle = bsNone
+  Caption = 'Texto Interativo'
+  ClientHeight = 400
+  ClientWidth = 600
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  OldCreateOrder = False
+  OnActivate = FormActivate
+  OnClose = FormClose
+  OnKeyUp = FormKeyUp
+  PixelsPerInch = 96
+  TextHeight = 13
+  object RichEdit0: TMemo
+    Left = 0
+    Top = 0
+    Width = 600
+    Height = 400
+    Align = alClient
+    Color = clWhite
+    Font.Charset = ANSI_CHARSET
+    Font.Color = clWindowText
+    Font.Height = 13
+    Font.Name = 'Tahoma'
+    Font.Style = []
+    ParentFont = False
+    ReadOnly = True
+    ScrollBars = ssBoth
+    TabOrder = 0
+    WordWrap = False
+  end
+end
