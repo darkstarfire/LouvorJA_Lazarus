@@ -47,6 +47,7 @@ type
     procedure txtBuscaKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure DBGrid1DblClick(Sender: TObject);
     procedure txtBuscaKeyPress(Sender: TObject; var Key: Char);
+    procedure DBGrid1KeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormResize(Sender: TObject);
     procedure DBGrid1DrawColumnCell(Sender: TObject; const Rect: TRect;
       DataCol: Integer; Column: TColumn; State: TGridDrawState);
@@ -183,6 +184,16 @@ begin
   if Key = #13 then
   begin
     Key := #0;
+    DBGrid1DblClick(Sender);
+  end;
+end;
+
+procedure TfBuscaMusica.DBGrid1KeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  if Key = 13 then
+  begin
+    Key := 0;
     DBGrid1DblClick(Sender);
   end;
 end;

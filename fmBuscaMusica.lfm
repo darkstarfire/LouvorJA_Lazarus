@@ -53,9 +53,9 @@ object fBuscaMusica: TfBuscaMusica
     DataSource = dsBUSCA
     Font.Charset = DEFAULT_CHARSET
     Font.Color = clWindowText
-    Font.Height = -16
-    Font.Name = 'MS Sans Serif'
-    Font.Style = [fsBold]
+    Font.Height = -11
+    Font.Name = 'Tahoma'
+    Font.Style = []
     Options = [dgTitles, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete,
       dgCancelOnExit]
     OptionsExtra = []
@@ -64,6 +64,7 @@ object fBuscaMusica: TfBuscaMusica
     TitleFont.Style = [fsBold]
     OnDrawColumnCell = DBGrid1DrawColumnCell
     OnDblClick = DBGrid1DblClick
+    OnKeyDown = DBGrid1KeyDown
     Columns = <
       item
         FieldName = 'NOME_ALBUM_COM'
