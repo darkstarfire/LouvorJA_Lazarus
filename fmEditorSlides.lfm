@@ -1,0 +1,255 @@
+object fEditorSlides: TfEditorSlides
+  Left = 0
+  Top = 0
+  BorderStyle = bsNone
+  Caption = 'Editor de Slides'
+  ClientHeight = 600
+  ClientWidth = 800
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  OldCreateOrder = False
+  OnActivate = FormActivate
+  OnClose = FormClose
+  OnKeyUp = FormKeyUp
+  OnResize = FormResize
+  PixelsPerInch = 96
+  TextHeight = 13
+  object Panel1: TPanel
+    Left = 0
+    Top = 0
+    Width = 800
+    Height = 600
+    Align = alClient
+    BevelOuter = bvNone
+    Caption = ''
+    Color = clBtnFace
+    ParentBackground = False
+    TabOrder = 0
+    object dbGrid: TDBGrid
+      Left = 0
+      Top = 0
+      Width = 800
+      Height = 150
+      Align = alTop
+      DataSource = nil
+      FixedColor = clBtnFace
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = -11
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      Options = [dgTitles, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgAlwaysShowSelection, dgConfirmDelete, dgCancelOnExit]
+      ParentFont = False
+      TabOrder = 0
+      TitleFont.Charset = DEFAULT_CHARSET
+      TitleFont.Color = clWindowText
+      TitleFont.Height = -11
+      TitleFont.Name = 'Tahoma'
+      TitleFont.Style = []
+    end
+    object Panel4: TPanel
+      Left = 0
+      Top = 150
+      Width = 800
+      Height = 100
+      Align = alTop
+      BevelOuter = bvNone
+      Caption = ''
+      Color = clBtnFace
+      ParentBackground = False
+      TabOrder = 1
+      object lblLetra: TLabel
+        Left = 10
+        Top = 10
+        Width = 40
+        Height = 15
+        Caption = 'Letra'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
+      end
+      object lblLetra_aux: TLabel
+        Left = 10
+        Top = 50
+        Width = 48
+        Height = 15
+        Caption = 'Letra Aux'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
+      end
+      object textoLetra: TMemo
+        Left = 60
+        Top = 5
+        Width = 300
+        Height = 90
+        Align = alNone
+        Anchors = [akLeft, akTop, akRight]
+        TabOrder = 0
+        WordWrap = True
+      end
+      object textoLetraAux: TMemo
+        Left = 60
+        Top = 45
+        Width = 300
+        Height = 50
+        TabOrder = 1
+        WordWrap = True
+      end
+    end
+    object Panel5: TPanel
+      Left = 0
+      Top = 250
+      Width = 800
+      Height = 100
+      Align = alTop
+      BevelOuter = bvNone
+      Caption = ''
+      Color = clBtnFace
+      ParentBackground = False
+      TabOrder = 2
+      object tamanhoLetra: TEdit
+        Left = 10
+        Top = 10
+        Width = 80
+        Height = 22
+        TabOrder = 0
+        Text = '14'
+      end
+      object tamanhoLetra_aux: TEdit
+        Left = 100
+        Top = 10
+        Width = 80
+        Height = 22
+        TabOrder = 1
+        Text = '10'
+      end
+      object corLetra: TButton
+        Left = 190
+        Top = 10
+        Width = 60
+        Height = 25
+        Caption = 'Cor Letra'
+        TabOrder = 2
+      end
+      object corLetra_aux: TButton
+        Left = 260
+        Top = 10
+        Width = 60
+        Height = 25
+        Caption = 'Cor Aux'
+        TabOrder = 3
+      end
+      object corFundo: TButton
+        Left = 330
+        Top = 10
+        Width = 60
+        Height = 25
+        Caption = 'Cor Fundo'
+        TabOrder = 4
+      end
+      object fundoTransparente: TCheckBox
+        Left = 400
+        Top = 15
+        Width = 80
+        Height = 17
+        Caption = 'Fundo Transp.'
+        TabOrder = 5
+      end
+      object posicaoFundo: TComboBox
+        Left = 490
+        Top = 12
+        Width = 120
+        Height = 22
+        TabOrder = 6
+        Text = 'Centro'
+        Items.Strings = (
+          'Centro'
+          'Esquerda'
+          'Direita'
+          'Topo'
+          'Rodapé'
+        )
+      end
+    end
+    object Panel6: TPanel
+      Left = 0
+      Top = 350
+      Width = 800
+      Height = 200
+      Align = alClient
+      BevelOuter = bvNone
+      Caption = ''
+      Color = clBtnFace
+      ParentBackground = False
+      TabOrder = 3
+      object imgFundo: TImage
+        Left = 10
+        Top = 10
+        Width = 200
+        Height = 150
+        Stretch = True
+        Transparent = True
+      end
+      object imgFundoTexto: TImage
+        Left = 220
+        Top = 10
+        Width = 200
+        Height = 150
+        Stretch = True
+        Transparent = True
+      end
+      object lblSlides: TLabel
+        Left = 430
+        Top = 10
+        Width = 50
+        Height = 15
+        Caption = 'SLIDE 1 / 1'
+      end
+      object lbTempos: TListBox
+        Left = 430
+        Top = 30
+        Width = 140
+        Height = 110
+        TabOrder = 1
+      end
+    end
+    object Panel7: TPanel
+      Left = 0
+      Top = 550
+      Width = 800
+      Height = 50
+      Align = alBottom
+      BevelOuter = bvNone
+      Caption = ''
+      Color = clBtnFace
+      ParentBackground = False
+      TabOrder = 4
+      object gSlide: TProgressBar
+        Left = 10
+        Top = 10
+        Width = 200
+        Height = 15
+        TabOrder = 0
+      end
+      object gSlideTotal: TProgressBar
+        Left = 220
+        Top = 10
+        Width = 200
+        Height = 15
+        TabOrder = 1
+      end
+    end
+  end
+end

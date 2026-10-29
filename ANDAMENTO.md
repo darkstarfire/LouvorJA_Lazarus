@@ -870,3 +870,46 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
 - A janela (frameless) ganhou suporte a arrasto via `pnlTopoMouseDown` +
   `QWindow_startSystemMove` (modelo do `fmMenu.pas`), permitindo mover a
   janela sem decoraçoes do SO.
+
+## 2026-10-29 — fmEditorSlides real ("Editor de Slides")
+
+### Commit — Porta fmEditorSlides: editor de slides (versao simplificada, sem reproducao real de audio/banco)
+
+- `TbsRibbon`, `TbsSkinDBGrid`, `TbsSkinGrid`, `TFDQuery`, `BASS`, `TZipFile`
+  descartados (nao existem no LCL/Qt6): form nativo LCL, BorderStyle=bsNone,
+  800x600, Panel1 branco alClient com dbGrid (TDBGrid) alTop, Panel4 com
+  lblLetra/tamanhoLetra/corLetra, Panel6 com imgFundo/lblSlides, Panel7 com
+  gSlide/gSlideTotal, pbMenu lateral com TSpeedButton (DM.ico_24x24).
+  Versao simplificada: logica de audio BASS, datasets FireDAC, zip e
+  sincronizacao de tempo ainda nao implementadas.
+- `fmStubs`: removido `TfEditorSlides`; form registrado em `fmMenu.pas`,
+  `fmIniciando.pas`, `dmComponentes.pas` e `fmMenu_test.lpi` (Unit39).
+- `FormActivate` define lblSlides/tamanhoLetra/etc. Inicializa `param`
+  (TValueListEditor) e `lbTempos` (TListBox) se nil para evitar AV no
+  fmMenu.pas. `CreateParams` define `WndParent := 0` quando
+  `ckMesmaJanela` esta desligado.
+- Todos os metodos do fmMenu.pas (btProjetaClick, btGravaAClick,
+  btGravaRClick, carregaSlide, acaoSlide, pauseplay, btNovoClick,
+  btNovoSlideClick, btSalvarClick, btAbrirClick, btExcluiSlideClick,
+  btDuplicaSlideClick) ficam como stubs (logica completa pendente).
+- Contrato publico mantido: `param`, `dbGrid`, `lbTempos`, `lblLetra`,
+  `lblLetra_aux`, `lblSlides`, `imgFundo`, `imgFundoTexto`, `pnlLetra`,
+  `textoLetra`, `textoLetraAux`, `id`, `tipo`.
+- Hook de diagnostico `LOUVORJA_OPEN=editorslides` em `fmIniciando.pas`
+  (apos o hook `arquivosexcesso`): cria `TfEditorSlides`, `Show`,
+  `FormActivate`, `Close`; valida com `ExitCode=0`.
+- Validado (build Release, ws=qt6): janela 800x600, todos os controles
+  presentes, `ExitCode=0`.
+
+## 2026-10-29 — Port dos formularios concluido
+
+Todos os forms da ordem definida foram portados:
+1. TfLetra ✓  2. TfListaMusica ✓  3. TfHelp ✓  4. TfVideoOn ✓  5. TfPlayer ✓
+6. TfMonitorSorteio ✓  7. TfMonitorRelogio ✓  8. TfMonitorTextoInterativo ✓
+9. TfMonitorPainelDinamico ✓  10. TfMonitorCronometro ✓
+11. TfMonitorCronometroCulto ✓  12. TfMonitorBiblia ✓  13. TfMonitorBibliaBusca ✓
+14. TfMonitorMenuMusicas ✓  15. TfLiturgia ✓  16. TfItensAgendados ✓
+17. TfArquivosExcesso ✓  18. TfEditorSlides ✓ (ultimo)
+
+Pendencias conhecidas: BASS real, audio/gauges, tipo='CDS', album/"Reproduzir
+Todas" e multi-monitor.

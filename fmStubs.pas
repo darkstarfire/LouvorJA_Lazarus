@@ -135,31 +135,6 @@ type
     procedure lit_modItem_textoClick(Sender: TObject);
   end;
 
-  TfEditorSlides = class(TForm)
-  public
-    param: TPanel;
-    dbGrid: TDBGrid;
-    lbTempos: TListBox;
-    btNovo: TSpeedButton;
-    btNovoSlide: TSpeedButton;
-    btAbrir: TSpeedButton;
-    btSalvar: TSpeedButton;
-    btExcluiSlide: TSpeedButton;
-    btDuplicaSlide: TSpeedButton;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-    procedure acaoSlide(acao: string);
-    procedure pauseplay;
-    procedure carregaSlide;
-    procedure btNovoClick(Sender: TObject);
-    procedure btNovoSlideClick(Sender: TObject);
-    procedure btAbrirClick(Sender: TObject);
-    procedure btSalvarClick(Sender: TObject);
-    procedure btExcluiSlideClick(Sender: TObject);
-    procedure btGravaAClick(Sender: TObject);
-    procedure btGravaRClick(Sender: TObject);
-    procedure btProjetaClick(Sender: TObject);
-  end;
-
   TfIdentificaMonitores = class(TForm)
   public
     rotulo: TLabel;
@@ -177,7 +152,6 @@ type
 
 var
   fmIndex: TfmIndexStub;
-  fEditorSlides: TfEditorSlides;
   fIdentificaMonitores: TfIdentificaMonitores;
   fCopiaLiturgiaDia: TfCopiaLiturgiaDia;
 
@@ -577,66 +551,6 @@ end;
 // ---------------------------------------------------------------------------
 // Demais forms
 // ---------------------------------------------------------------------------
-
-constructor TfEditorSlides.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  param := NovoP(Self, Self);
-  dbGrid := TDBGrid.Create(Self);
-  dbGrid.Parent := Self;
-  lbTempos := TListBox.Create(Self);
-  lbTempos.Parent := Self;
-  btNovo := NovoB(Self, Self);
-  btNovoSlide := NovoB(Self, Self);
-  btAbrir := NovoB(Self, Self);
-  btSalvar := NovoB(Self, Self);
-  btExcluiSlide := NovoB(Self, Self);
-  btDuplicaSlide := NovoB(Self, Self);
-end;
-
-procedure TfEditorSlides.acaoSlide(acao: string);
-begin
-end;
-
-procedure TfEditorSlides.pauseplay;
-begin
-end;
-
-procedure TfEditorSlides.carregaSlide;
-begin
-end;
-
-procedure TfEditorSlides.btNovoClick(Sender: TObject);
-begin
-end;
-
-procedure TfEditorSlides.btNovoSlideClick(Sender: TObject);
-begin
-end;
-
-procedure TfEditorSlides.btAbrirClick(Sender: TObject);
-begin
-end;
-
-procedure TfEditorSlides.btSalvarClick(Sender: TObject);
-begin
-end;
-
-procedure TfEditorSlides.btExcluiSlideClick(Sender: TObject);
-begin
-end;
-
-procedure TfEditorSlides.btGravaAClick(Sender: TObject);
-begin
-end;
-
-procedure TfEditorSlides.btGravaRClick(Sender: TObject);
-begin
-end;
-
-procedure TfEditorSlides.btProjetaClick(Sender: TObject);
-begin
-end;
 
 constructor TfIdentificaMonitores.CreateNew(AOwner: TComponent; Num: Integer);
 begin

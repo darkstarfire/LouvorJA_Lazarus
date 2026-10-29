@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmLiturgia, fmItensAgendados, fmArquivosExcesso;
+  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmLiturgia, fmItensAgendados, fmArquivosExcesso, fmEditorSlides;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -1209,6 +1209,41 @@ begin
       Application.ProcessMessages;
       fArquivosExcesso.Close;
       WriteLn('arquivosexcesso: depois Close Visible=', fArquivosExcesso.Visible);
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=editorslides): abre o editor de
+      slides. Versao simplificada (sem datasets FireDAC/BASS): valida
+      criacao, exibicao e fechamento. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'editorslides' then
+    begin
+      fIniciando.AppCreateForm(TfEditorSlides, fEditorSlides);
+      fEditorSlides.Show;
+      WriteLn('editorslides: after Show Visible=', fEditorSlides.Visible,
+        ' Left=', fEditorSlides.Left, ' Top=', fEditorSlides.Top,
+        ' Width=', fEditorSlides.Width, ' Height=', fEditorSlides.Height,
+        ' Panel1=nil=', fEditorSlides.Panel1 = nil,
+        ' dbGrid=nil=', fEditorSlides.dbGrid = nil,
+        ' lblSlides=nil=', fEditorSlides.lblSlides = nil,
+        ' lblLetra=nil=', fEditorSlides.lblLetra = nil,
+        ' lblLetra_aux=nil=', fEditorSlides.lblLetra_aux = nil,
+        ' textoLetra=nil=', fEditorSlides.textoLetra = nil,
+        ' textoLetraAux=nil=', fEditorSlides.textoLetraAux = nil,
+        ' imgFundo=nil=', fEditorSlides.imgFundo = nil,
+        ' pnlLetra=nil=', fEditorSlides.pnlLetra = nil);
+      fEditorSlides.Left := 100;
+      fEditorSlides.Top := 100;
+      fEditorSlides.Width := 800;
+      fEditorSlides.Height := 600;
+      fEditorSlides.FormActivate(nil);
+      WriteLn('editorslides: lblSlides=', fEditorSlides.lblSlides.Caption,
+        ' lblLetra=', fEditorSlides.lblLetra.Caption,
+        ' lblLetra_aux=', fEditorSlides.lblLetra_aux.Caption,
+        ' textoLetra=', fEditorSlides.textoLetra.Text);
+      Sleep(300);
+      Application.ProcessMessages;
+      fEditorSlides.Close;
+      WriteLn('editorslides: depois Close Visible=', fEditorSlides.Visible);
       Application.Terminate;
     end;
 
