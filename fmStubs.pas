@@ -144,15 +144,6 @@ type
     constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
   end;
 
-  TfMonitorBiblia = class(TForm)
-  public
-    pnlBiblia: TPanel;
-    lmdBibliaTxt: TLabel;
-    lmdBibliaInfo: TLabel;
-    imgBiblia: TImage;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-  end;
-
   TfMonitorMenuMusicas = class(TForm)
   public
     lblTitulo: TLabel;
@@ -228,7 +219,6 @@ type
 var
   fmIndex: TfmIndexStub;
   fMonitorBibliaBusca: TfMonitorBibliaBusca;
-  fMonitorBiblia: TfMonitorBiblia;
   fMonitorMenuMusicas: TfMonitorMenuMusicas;
   fLiturgia: TfLiturgia;
   fItensAgendados: TfItensAgendados;
@@ -637,15 +627,6 @@ begin
   lmdBibliaBuscaTxt := NovoL(Self, Self);
   lmdBibliaBuscaInfo := NovoL(Self, Self);
   imgBibliaBusca := NovoI(Self, Self);
-end;
-
-constructor TfMonitorBiblia.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  pnlBiblia := NovoP(Self, Self);
-  lmdBibliaTxt := NovoL(Self, Self);
-  lmdBibliaInfo := NovoL(Self, Self);
-  imgBiblia := NovoI(Self, Self);
 end;
 
 constructor TfMonitorMenuMusicas.CreateNew(AOwner: TComponent; Num: Integer);

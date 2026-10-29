@@ -734,3 +734,22 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
 - Nota: excecao pre-existente `EStringListError` durante o
   `Application.ProcessMessages` do arranque (artefato de diagnostico, nao
   relacionada a este form).
+
+## 2026-10-29 — fmMonitorBiblia real ("Biblia")
+
+### Commit — Porta fmMonitorBiblia: monitor de biblia (sem skins do Delphi)
+
+- `TbsBusinessSkinForm` descartado (BusinessSkinForm nao existe no LCL): form
+  nativo LCL, BorderStyle=bsNone, 600x400, pnlBiblia branco alClient com
+  imgBiblia de fundo e dois labels (lmdBibliaTxt e lmdBibliaInfo) sobre a imagem.
+- `fmStubs`: removido `TfMonitorBiblia`; form registrado em `fmMenu.pas`,
+  `fmIniciando.pas`, `dmComponentes.pas` e `fmMenu_test.lpi` (Unit33).
+- `FormActivate` define `btExp_Biblia.ImageIndex := 11`; `FormClose` chama
+  `fadeJanela` e restaura para `10`; `CreateParams` define `WndParent := 0`
+  quando `ckMesmaJanela` está desligado. Contrato lido por
+  `fmMenu.pas` (lmdBibliaTxt/lmdBibliaInfo.Caption, pnlBiblia.Color, fontes).
+- Hook de diagnostico `LOUVORJA_OPEN=biblia` em `fmIniciando.pas` (apos o
+  hook `cronometroculto`): cria `TfMonitorBiblia`, `Show`, atualiza os labels
+  e `Close`; valida com `ExitCode=0`.
+- Validado (build Release, ws=qt6): janela 600x400, todos os controles
+  presentes, lmdBibliaTxt/lmdBibliaInfo atualizados, `ExitCode=0`.

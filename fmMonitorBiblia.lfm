@@ -1,0 +1,80 @@
+object fMonitorBiblia: TfMonitorBiblia
+  Left = 0
+  Top = 0
+  BorderStyle = bsNone
+  Caption = 'Biblia'
+  ClientHeight = 400
+  ClientWidth = 600
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  OldCreateOrder = False
+  OnActivate = FormActivate
+  OnClose = FormClose
+  OnKeyUp = FormKeyUp
+  PixelsPerInch = 96
+  TextHeight = 13
+  object pnlBiblia: TPanel
+    Left = 0
+    Top = 0
+    Width = 600
+    Height = 400
+    Align = alClient
+    BevelOuter = bvNone
+    Caption = ''
+    Color = clWhite
+    ParentBackground = False
+    TabOrder = 0
+    object imgBiblia: TImage
+      Left = 0
+      Top = 0
+      Width = 600
+      Height = 400
+      Center = True
+      Stretch = True
+      Transparent = True
+    end
+    object lmdBibliaTxt: TLabel
+      Left = 10
+      Top = 10
+      Width = 200
+      Height = 30
+      Alignment = taCenter
+      AutoSize = False
+      Caption = 'Texto'
+      Color = clWhite
+      Font.Charset = ANSI_CHARSET
+      Font.Color = clBlack
+      Font.Height = -24
+      Font.Name = 'Arial Rounded MT Bold'
+      Font.Style = []
+      Layout = tlCenter
+      ParentColor = False
+      ParentFont = False
+      WordWrap = True
+    end
+    object lmdBibliaInfo: TLabel
+      Left = 10
+      Top = 50
+      Width = 200
+      Height = 24
+      Alignment = taRightJustify
+      AutoSize = False
+      Caption = 'Passagem'
+      Color = clWhite
+      Font.Charset = ANSI_CHARSET
+      Font.Color = clBlack
+      Font.Height = -16
+      Font.Name = 'Arial Rounded MT Bold'
+      Font.Style = []
+      Layout = tlCenter
+      ParentColor = False
+      ParentFont = False
+      WordWrap = True
+    end
+  end
+end

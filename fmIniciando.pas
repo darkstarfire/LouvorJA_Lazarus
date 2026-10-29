@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto;
+  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -988,6 +988,39 @@ begin
       Application.ProcessMessages;
       fMonitorCronometroCulto.Close;
       WriteLn('cronometroculto: depois Close Visible=', fMonitorCronometroCulto.Visible);
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=biblia): abre o monitor de biblia.
+      Sem skins do Delphi, mantem a aparencia (painel branco com imagem de
+      fundo e dois labels de texto). Valida criacao, exibicao, atualizacao de
+      lmdBibliaTxt/lmdBibliaInfo.Caption e fechamento. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'biblia' then
+    begin
+      fIniciando.AppCreateForm(TfMonitorBiblia, fMonitorBiblia);
+      fMonitorBiblia.Show;
+      WriteLn('biblia: after Show Visible=', fMonitorBiblia.Visible,
+        ' Left=', fMonitorBiblia.Left, ' Top=', fMonitorBiblia.Top,
+        ' Width=', fMonitorBiblia.Width, ' Height=', fMonitorBiblia.Height,
+        ' pnlBiblia=nil=', fMonitorBiblia.pnlBiblia = nil,
+        ' imgBiblia=nil=', fMonitorBiblia.imgBiblia = nil,
+        ' lmdBibliaTxt=nil=', fMonitorBiblia.lmdBibliaTxt = nil,
+        ' lmdBibliaInfo=nil=', fMonitorBiblia.lmdBibliaInfo = nil);
+      fMonitorBiblia.Left := 100;
+      fMonitorBiblia.Top := 100;
+      fMonitorBiblia.Width := 600;
+      fMonitorBiblia.Height := 400;
+      fMonitorBiblia.lmdBibliaTxt.Caption := 'Joao 3:16';
+      fMonitorBiblia.lmdBibliaInfo.Caption := 'Porque Deus amou o mundo';
+      fMonitorBiblia.pnlBiblia.DoubleBuffered := True;
+      fMonitorBiblia.FormActivate(nil);
+      WriteLn('biblia: txt=', fMonitorBiblia.lmdBibliaTxt.Caption,
+        ' info=', fMonitorBiblia.lmdBibliaInfo.Caption,
+        ' doubleBuffered=', fMonitorBiblia.pnlBiblia.DoubleBuffered);
+      Sleep(300);
+      Application.ProcessMessages;
+      fMonitorBiblia.Close;
+      WriteLn('biblia: depois Close Visible=', fMonitorBiblia.Visible);
       Application.Terminate;
     end;
 
