@@ -1,0 +1,91 @@
+object fMonitorCronometro: TfMonitorCronometro
+  Left = 0
+  Top = 0
+  BorderStyle = bsNone
+  Caption = 'Cronometro'
+  ClientHeight = 400
+  ClientWidth = 600
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  OldCreateOrder = False
+  OnActivate = FormActivate
+  OnClose = FormClose
+  OnKeyUp = FormKeyUp
+  PixelsPerInch = 96
+  TextHeight = 13
+  object pnlCrono: TPanel
+    Left = 0
+    Top = 0
+    Width = 450
+    Height = 400
+    Align = alClient
+    BevelOuter = bvNone
+    Caption = ''
+    Color = clWhite
+    ParentBackground = False
+    TabOrder = 0
+    object imgCrono: TImage
+      Left = 0
+      Top = 0
+      Width = 450
+      Height = 394
+      Center = True
+      Stretch = True
+      Transparent = True
+    end
+    object lmdCrono: TLabel
+      Left = 0
+      Top = 0
+      Width = 450
+      Height = 394
+      Align = alClient
+      Alignment = taCenter
+      AutoSize = False
+      Caption = '00:00:00'
+      Color = clWhite
+      Font.Charset = ANSI_CHARSET
+      Font.Color = clBlack
+      Font.Height = -27
+      Font.Name = 'Arial Rounded MT Bold'
+      Font.Style = []
+      Layout = tlCenter
+      ParentColor = False
+      ParentFont = False
+      WordWrap = True
+    end
+    object gCrono: TProgressBar
+      Left = 0
+      Top = 394
+      Width = 450
+      Height = 6
+      Align = alBottom
+      TabOrder = 0
+    end
+  end
+  object pnlTempoGravado: TPanel
+    Left = 450
+    Top = 0
+    Width = 150
+    Height = 400
+    Align = alRight
+    BevelOuter = bvNone
+    Caption = 'Tempos gravados:'
+    Color = clBtnFace
+    ParentBackground = False
+    TabOrder = 1
+    object lbCrono: TListBox
+      Left = 1
+      Top = 21
+      Width = 148
+      Height = 378
+      Align = alClient
+      ItemHeight = 13
+      TabOrder = 0
+    end
+  end
+end

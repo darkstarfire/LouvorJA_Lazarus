@@ -135,17 +135,6 @@ type
     procedure lit_modItem_textoClick(Sender: TObject);
   end;
 
-  TfMonitorCronometro = class(TForm)
-  public
-    pnlCrono: TPanel;
-    pnlTempoGravado: TPanel;
-    lmdCrono: TLabel;
-    imgCrono: TImage;
-    gCrono: TProgressBar;
-    lbCrono: TCheckListBox;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-  end;
-
   TfMonitorCronometroCulto = class(TForm)
   public
     pnlEscSB: TPanel;
@@ -248,7 +237,6 @@ type
 
 var
   fmIndex: TfmIndexStub;
-  fMonitorCronometro: TfMonitorCronometro;
   fMonitorCronometroCulto: TfMonitorCronometroCulto;
   fMonitorBibliaBusca: TfMonitorBibliaBusca;
   fMonitorBiblia: TfMonitorBiblia;
@@ -652,20 +640,6 @@ end;
 // ---------------------------------------------------------------------------
 // Monitores
 // ---------------------------------------------------------------------------
-
-constructor TfMonitorCronometro.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  pnlCrono := NovoP(Self, Self);
-  pnlTempoGravado := NovoP(Self, Self);
-  lmdCrono := NovoL(Self, Self);
-  lmdCrono.Caption := '00:00:00';
-  imgCrono := NovoI(Self, Self);
-  gCrono := TProgressBar.Create(Self);
-  gCrono.Parent := Self;
-  lbCrono := TCheckListBox.Create(Self);
-  lbCrono.Parent := Self;
-end;
 
 constructor TfMonitorCronometroCulto.CreateNew(AOwner: TComponent; Num: Integer);
 begin

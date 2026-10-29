@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico;
+  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -907,6 +907,48 @@ begin
       Application.ProcessMessages;
       fMonitorPainelDinamico.Close;
       WriteLn('paneldinamico: depois Close Visible=', fMonitorPainelDinamico.Visible);
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=cronometro): abre o monitor de
+      cronometro. Sem skins do Delphi, mantem a aparencia (painel branco com
+      label centralizado, barra de progresso na base e lista lateral de tempos
+      gravados). Valida criacao, exibicao, atualizacao de lmdCrono.Caption e
+      gCrono.Position, e fechamento. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'cronometro' then
+    begin
+      fIniciando.AppCreateForm(TfMonitorCronometro, fMonitorCronometro);
+      fMonitorCronometro.Show;
+      WriteLn('cronometro: after Show Visible=', fMonitorCronometro.Visible,
+        ' Left=', fMonitorCronometro.Left, ' Top=', fMonitorCronometro.Top,
+        ' Width=', fMonitorCronometro.Width, ' Height=', fMonitorCronometro.Height,
+        ' pnlCrono=nil=', fMonitorCronometro.pnlCrono = nil,
+        ' lmdCrono=nil=', fMonitorCronometro.lmdCrono = nil,
+        ' imgCrono=nil=', fMonitorCronometro.imgCrono = nil,
+        ' gCrono=nil=', fMonitorCronometro.gCrono = nil,
+        ' pnlTempoGravado=nil=', fMonitorCronometro.pnlTempoGravado = nil,
+        ' lbCrono=nil=', fMonitorCronometro.lbCrono = nil);
+      fMonitorCronometro.Left := 100;
+      fMonitorCronometro.Top := 100;
+      fMonitorCronometro.Width := 600;
+      fMonitorCronometro.Height := 400;
+      fMonitorCronometro.lmdCrono.Caption := '00:05:30';
+      fMonitorCronometro.gCrono.Min := 0;
+      fMonitorCronometro.gCrono.Max := 600;
+      fMonitorCronometro.gCrono.Position := 330;
+      fMonitorCronometro.pnlCrono.DoubleBuffered := True;
+      fMonitorCronometro.pnlTempoGravado.DoubleBuffered := True;
+      fMonitorCronometro.lbCrono.Items.Add('Tempo gravado 1');
+      fMonitorCronometro.lbCrono.Items.Add('Tempo gravado 2');
+      fMonitorCronometro.FormActivate(nil);
+      WriteLn('cronometro: lmd=', fMonitorCronometro.lmdCrono.Caption,
+        ' gauge=', fMonitorCronometro.gCrono.Position, '/',
+        fMonitorCronometro.gCrono.Max,
+        ' tempos=', fMonitorCronometro.lbCrono.Items.Count);
+      Sleep(300);
+      Application.ProcessMessages;
+      fMonitorCronometro.Close;
+      WriteLn('cronometro: depois Close Visible=', fMonitorCronometro.Visible);
       Application.Terminate;
     end;
 

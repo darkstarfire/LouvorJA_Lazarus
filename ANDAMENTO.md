@@ -684,3 +684,26 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
   atualiza lmdTxtPainelD e `Close`; valida com `ExitCode=0`.
 - Validado (build Release, ws=qt6): janela 600x400, todos os controles
   presentes, lmdTxtPainelD atualizado, `ExitCode=0`.
+
+## 2026-10-29 — fmMonitorCronometro real ("Cronometro")
+
+### Commit — Porta fmMonitorCronometro: monitor de cronometro (sem skins do Delphi)
+
+- `TbsBusinessSkinForm`/`TbsSkinExPanel`/`TbsSkinGauge`/`TbsSkinOfficeListBox`
+  descartados (BusinessSkinForm nao existe no LCL): form nativo LCL,
+  BorderStyle=bsNone, 600x400, pnlCrono branco alClient com lmdCrono grande
+  centralizado e imgCrono de fundo, gCrono como TProgressBar alBottom,
+  pnlTempoGravado como TPanel alRight com lbCrono como TListBox alClient.
+- `fmStubs`: removido `TfMonitorCronometro`; form registrado em
+  `fmMenu.pas`, `fmIniciando.pas`, `dmComponentes.pas` e
+  `fmMenu_test.lpi` (Unit31).
+- `FormActivate` define `btExp_Cronometro.ImageIndex := 11`; `FormClose` chama
+  `fadeJanela` e restaura para `10`; `CreateParams` define `WndParent := 0`
+  quando `ckMesmaJanela` está desligado. Contrato lido por
+  `dmComponentes.pas` (lmdCrono.Caption, gCrono.Position/Max,
+  pnlCrono.DoubleBuffered).
+- Hook de diagnostico `LOUVORJA_OPEN=cronometro` em `fmIniciando.pas` (apos
+  o hook `paneldinamico`): cria `TfMonitorCronometro`, `Show`, atualiza
+  lmdCrono e gCrono e `Close`; valida com `ExitCode=0`.
+- Validado (build Release, ws=qt6): janela 600x400, todos os controles
+  presentes, lmdCrono e gauge atualizados, `ExitCode=0`.
