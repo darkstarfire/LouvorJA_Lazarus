@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmLiturgia, fmItensAgendados;
+  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmLiturgia, fmItensAgendados, fmArquivosExcesso;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -1173,6 +1173,42 @@ begin
       Application.ProcessMessages;
       fItensAgendados.Close;
       WriteLn('itensagendados: depois Close Visible=', fItensAgendados.Visible);
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=arquivosexcesso): abre o verificador
+      de arquivos em excesso. Versao simplificada (sem consulta ao banco de
+      dados via TFDQuery): valida criacao, exibicao, listagem de arquivos do
+      sistema e fechamento. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'arquivosexcesso' then
+    begin
+      fIniciando.AppCreateForm(TfArquivosExcesso, fArquivosExcesso);
+      fArquivosExcesso.Show;
+      WriteLn('arquivosexcesso: after Show Visible=', fArquivosExcesso.Visible,
+        ' Left=', fArquivosExcesso.Left, ' Top=', fArquivosExcesso.Top,
+        ' Width=', fArquivosExcesso.Width, ' Height=', fArquivosExcesso.Height,
+        ' bsSkinPanel2=nil=', fArquivosExcesso.bsSkinPanel2 = nil,
+        ' lvArquivos=nil=', fArquivosExcesso.lvArquivos = nil,
+        ' lbArquivos=nil=', fArquivosExcesso.lbArquivos = nil,
+        ' gProgresso=nil=', fArquivosExcesso.gProgresso = nil,
+        ' lblStatus=nil=', fArquivosExcesso.lblStatus = nil,
+        ' btFechar=nil=', fArquivosExcesso.btFechar = nil,
+        ' btApaga=nil=', fArquivosExcesso.btApaga = nil,
+        ' btVerifica=nil=', fArquivosExcesso.btVerifica = nil,
+        ' btMarcarTodos=nil=', fArquivosExcesso.btMarcarTodos = nil,
+        ' btDesmarcarTodos=nil=', fArquivosExcesso.btDesmarcarTodos = nil,
+        ' btInverter=nil=', fArquivosExcesso.btInverter = nil);
+      fArquivosExcesso.Left := 100;
+      fArquivosExcesso.Top := 100;
+      fArquivosExcesso.Width := 673;
+      fArquivosExcesso.Height := 316;
+      fArquivosExcesso.FormActivate(nil);
+      WriteLn('arquivosexcesso: itens=', fArquivosExcesso.lvArquivos.Items.Count,
+        ' lblStatus=', fArquivosExcesso.lblStatus.Caption);
+      Sleep(300);
+      Application.ProcessMessages;
+      fArquivosExcesso.Close;
+      WriteLn('arquivosexcesso: depois Close Visible=', fArquivosExcesso.Visible);
       Application.Terminate;
     end;
 

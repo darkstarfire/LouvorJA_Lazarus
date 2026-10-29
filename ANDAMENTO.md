@@ -842,3 +842,28 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
   id/tipo, `FormActivate`, `Close`; valida com `ExitCode=0`.
 - Validado (build Release, ws=qt6): janela 518x140, todos os controles
   presentes, tipo altera visibilidade de paineis, `ExitCode=0`.
+
+## 2026-10-29 — fmArquivosExcesso real ("Verificar arquivos em excesso")
+
+### Commit — Porta fmArquivosExcesso: verificador de arquivos em excesso (versao simplificada, sem consulta ao banco)
+
+- `TbsBusinessSkinForm`/`TbsSkinListView`/`TbsSkinButton`/`TbsSkinStdLabel`/`TbsSkinScrollBar`/`TGridPanel`/`TFDQuery`
+  descartados (BusinessSkinForm/TGridPanel/TFDQuery nao existem no LCL/Qt6):
+  form nativo LCL, BorderIcons=[], 673x316, bsSkinPanel2 (alTop) com lbl1,
+  gpBotoes (alRight) com 3 TSpeedButton, lvArquivos (TListView com
+  Checkboxes, vsReport, alClient), lbArquivos (TListBox, invisível), 
+  gProgresso (TProgressBar alBottom), bsSkinPanel1 (alBottom) com lblStatus +
+  btFechar/btApaga/btVerifica (TSpeedButton com DM.ico_24x24).
+  Versao simplificada: consulta ao banco via TFDQuery (qrVERIFICA) fica como
+  stub; listagem usa FindFirst/FindNext no sistema de arquivos.
+- `fmStubs`: removido `TfArquivosExcesso`; form registrado em `fmMenu.pas`,
+  `fmIniciando.pas`, `dmComponentes.pas` e `fmMenu_test.lpi` (Unit38).
+- `FormActivate` chama `verificaArquivos()` que lista arquivos do sistema de
+  arquivos e os exibe no TListView com checkboxes.
+- `btMarcarTodos`/`btDesmarcarTodos`/`btInverter` alternam checkboxes;
+  `btApaga` apaga selecionados; `btVerifica` reexecuta; `btFechar` fecha.
+- Hook de diagnostico `LOUVORJA_OPEN=arquivosexcesso` em `fmIniciando.pas`
+  (apos o hook `itensagendados`): cria `TfArquivosExcesso`, `Show`,
+  `FormActivate`, `Close`; valida com `ExitCode=0`.
+- Validado (build Release, ws=qt6): janela 673x316, todos os controles
+  presentes, listagem de arquivos funciona, `ExitCode=0`.

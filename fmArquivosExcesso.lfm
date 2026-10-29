@@ -1,0 +1,281 @@
+object fArquivosExcesso: TfArquivosExcesso
+  Left = 0
+  Top = 0
+  BorderIcons = []
+  BorderStyle = bsNone
+  Caption = 'Verificar arquivos em excesso'
+  ClientHeight = 316
+  ClientWidth = 673
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  OldCreateOrder = False
+  OnActivate = FormActivate
+  OnKeyUp = FormKeyUp
+  PixelsPerInch = 96
+  TextHeight = 13
+  object bsSkinPanel2: TPanel
+    Left = 0
+    Top = 0
+    Width = 673
+    Height = 32
+    Align = alTop
+    BevelOuter = bvNone
+    Caption = ''
+    Color = clBtnFace
+    ParentBackground = False
+    TabOrder = 0
+    object lbl1: TLabel
+      Left = 10
+      Top = 3
+      Width = 283
+      Height = 26
+      Align = alClient
+      Alignment = taCenter
+      AutoSize = False
+      Caption = 'Verifica��o de arquivos desnecess��rios:'
+      Color = clBtnFace
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = -11
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      Layout = tlCenter
+      ParentColor = False
+      ParentFont = False
+      WordWrap = True
+    end
+    object gpBotoes: TPanel
+      Left = 296
+      Top = 0
+      Width = 377
+      Height = 32
+      Align = alRight
+      BevelOuter = bvNone
+      Caption = ''
+      Color = clBtnFace
+      ParentBackground = False
+      TabOrder = 1
+      object btMarcarTodos: TSpeedButton
+        Left = 3
+        Top = 3
+        Width = 119
+        Height = 26
+        Align = alClient
+        Caption = ' Marcar Todos'
+        Flat = True
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
+        Transparent = True
+        Images = DM.ico_24x24
+        ImageIndex = 68
+        NumGlyphs = 1
+        Margin = 5
+        Spacing = 1
+        ShowCaption = True
+        OnClick = btMarcarTodosClick
+      end
+      object btDesmarcarTodos: TSpeedButton
+        Left = 128
+        Top = 3
+        Width = 119
+        Height = 26
+        Align = alClient
+        Caption = ' Desmarcar Todos'
+        Flat = True
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
+        Transparent = True
+        Images = DM.ico_24x24
+        ImageIndex = 70
+        NumGlyphs = 1
+        Margin = 5
+        Spacing = 1
+        ShowCaption = True
+        OnClick = btDesmarcarTodosClick
+      end
+      object btInverter: TSpeedButton
+        Left = 253
+        Top = 3
+        Width = 121
+        Height = 26
+        Align = alClient
+        Caption = ' Inverter Sele��o'
+        Flat = True
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
+        Transparent = True
+        Images = DM.ico_24x24
+        ImageIndex = 69
+        NumGlyphs = 1
+        Margin = 5
+        Spacing = 1
+        ShowCaption = True
+        OnClick = btInverterClick
+      end
+    end
+  end
+  object lvArquivos: TListView
+    Left = 0
+    Top = 32
+    Width = 673
+    Height = 154
+    Align = alClient
+    Checkboxes = True
+    Columns = <
+      item
+        Caption = 'Arquivo'
+        Width = 200
+      end
+      item
+        Caption = 'Diretorio'
+        Width = 300
+      end>
+    Font.Charset = DEFAULT_CHARSET
+    Font.Color = clWindowText
+    Font.Height = -11
+    Font.Name = 'Tahoma'
+    Font.Style = []
+    ParentFont = False
+    TabOrder = 1
+    ViewStyle = vsReport
+  end
+  object lbArquivos: TListBox
+    Left = 0
+    Top = 192
+    Width = 673
+    Height = 82
+    Align = alBottom
+    ItemHeight = 13
+    TabOrder = 2
+    Visible = False
+  end
+  object gProgresso: TProgressBar
+    Left = 0
+    Top = 186
+    Width = 673
+    Height = 6
+    Align = alBottom
+    TabOrder = 3
+    Visible = False
+  end
+  object bsSkinPanel1: TPanel
+    Left = 0
+    Top = 274
+    Width = 673
+    Height = 42
+    Align = alBottom
+    BevelOuter = bvNone
+    Caption = ''
+    Color = clBtnFace
+    ParentBackground = False
+    TabOrder = 4
+    object lblStatus: TLabel
+      Left = 10
+      Top = 3
+      Width = 198
+      Height = 36
+      Align = alClient
+      Alignment = taCenter
+      AutoSize = False
+      Caption = ''
+      Color = clBtnFace
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = -11
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      Layout = tlCenter
+      ParentColor = False
+      ParentFont = False
+      WordWrap = True
+    end
+    object btFechar: TSpeedButton
+      Left = 576
+      Top = 5
+      Width = 92
+      Height = 32
+      Align = alRight
+      Caption = ' Fechar'
+      Flat = True
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = -11
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      ParentFont = False
+      Transparent = True
+      Images = DM.ico_24x24
+      ImageIndex = 1
+      NumGlyphs = 1
+      Margin = 5
+      Spacing = 1
+      ShowCaption = True
+      OnClick = btFecharClick
+    end
+    object btApaga: TSpeedButton
+      Left = 216
+      Top = 5
+      Width = 198
+      Height = 32
+      Align = alRight
+      Caption = ' Apagar arquivos selecionados'
+      Enabled = False
+      Flat = True
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = -11
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      ParentFont = False
+      Transparent = True
+      Images = DM.ico_24x24
+      ImageIndex = 80
+      NumGlyphs = 1
+      Margin = 5
+      Spacing = 1
+      ShowCaption = True
+      OnClick = btApagaClick
+    end
+    object btVerifica: TSpeedButton
+      Left = 424
+      Top = 5
+      Width = 142
+      Height = 32
+      Align = alRight
+      Caption = ' Verificar Novamente'
+      Enabled = False
+      Flat = True
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = -11
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      ParentFont = False
+      Transparent = True
+      Images = DM.ico_24x24
+      ImageIndex = 72
+      NumGlyphs = 1
+      Margin = 5
+      Spacing = 1
+      ShowCaption = True
+      OnClick = btVerificaClick
+    end
+  end
+end
