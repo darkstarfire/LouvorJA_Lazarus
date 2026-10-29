@@ -135,15 +135,6 @@ type
     procedure lit_modItem_textoClick(Sender: TObject);
   end;
 
-  TfMonitorBibliaBusca = class(TForm)
-  public
-    pnlBibliaBusca: TPanel;
-    lmdBibliaBuscaTxt: TLabel;
-    lmdBibliaBuscaInfo: TLabel;
-    imgBibliaBusca: TImage;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-  end;
-
   TfMonitorMenuMusicas = class(TForm)
   public
     lblTitulo: TLabel;
@@ -218,7 +209,6 @@ type
 
 var
   fmIndex: TfmIndexStub;
-  fMonitorBibliaBusca: TfMonitorBibliaBusca;
   fMonitorMenuMusicas: TfMonitorMenuMusicas;
   fLiturgia: TfLiturgia;
   fItensAgendados: TfItensAgendados;
@@ -619,15 +609,6 @@ end;
 // ---------------------------------------------------------------------------
 // Monitores
 // ---------------------------------------------------------------------------
-
-constructor TfMonitorBibliaBusca.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  pnlBibliaBusca := NovoP(Self, Self);
-  lmdBibliaBuscaTxt := NovoL(Self, Self);
-  lmdBibliaBuscaInfo := NovoL(Self, Self);
-  imgBibliaBusca := NovoI(Self, Self);
-end;
 
 constructor TfMonitorMenuMusicas.CreateNew(AOwner: TComponent; Num: Integer);
 begin

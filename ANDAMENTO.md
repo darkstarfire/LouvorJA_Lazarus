@@ -753,3 +753,22 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
   e `Close`; valida com `ExitCode=0`.
 - Validado (build Release, ws=qt6): janela 600x400, todos os controles
   presentes, lmdBibliaTxt/lmdBibliaInfo atualizados, `ExitCode=0`.
+
+## 2026-10-29 — fmMonitorBibliaBusca real ("Busca Biblica")
+
+### Commit — Porta fmMonitorBibliaBusca: monitor de busca biblica (sem skins do Delphi)
+
+- `TbsBusinessSkinForm` descartado (BusinessSkinForm nao existe no LCL): form
+  nativo LCL, BorderStyle=bsNone, 600x400, pnlBibliaBusca branco alClient com
+  imgBibliaBusca de fundo e dois labels (lmdBibliaBuscaTxt e lmdBibliaBuscaInfo)
+  sobre a imagem.
+- `fmStubs`: removido `TfMonitorBibliaBusca`; form registrado em `fmMenu.pas`,
+  `fmIniciando.pas`, `dmComponentes.pas` e `fmMenu_test.lpi` (Unit34).
+- `FormActivate` define `btExp_BibliaBusca.ImageIndex := 11`; `FormClose` chama
+  `fadeJanela` e restaura para `10`; `CreateParams` define `WndParent := 0`
+  quando `ckMesmaJanela` está desligado.
+- Hook de diagnostico `LOUVORJA_OPEN=bibliabusca` em `fmIniciando.pas` (apos o
+  hook `biblia`): cria `TfMonitorBibliaBusca`, `Show`, atualiza os labels e
+  `Close`; valida com `ExitCode=0`.
+- Validado (build Release, ws=qt6): janela 600x400, todos os controles
+  presentes, lmdBibliaBuscaTxt/lmdBibliaBuscaInfo atualizados, `ExitCode=0`.

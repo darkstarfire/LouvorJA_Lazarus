@@ -73,6 +73,7 @@
       <Unit31><Filename Value="fmMonitorCronometro.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorCronometro"/></Unit31>
       <Unit32><Filename Value="fmMonitorCronometroCulto.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorCronometroCulto"/></Unit32>
       <Unit33><Filename Value="fmMonitorBiblia.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorBiblia"/></Unit33>
+      <Unit34><Filename Value="fmMonitorBibliaBusca.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorBibliaBusca"/></Unit34>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

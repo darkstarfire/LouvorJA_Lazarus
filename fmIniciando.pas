@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia;
+  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -1021,6 +1021,39 @@ begin
       Application.ProcessMessages;
       fMonitorBiblia.Close;
       WriteLn('biblia: depois Close Visible=', fMonitorBiblia.Visible);
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=bibliabusca): abre o monitor de
+      busca biblica. Sem skins do Delphi, mantem a aparencia (painel branco
+      com imagem de fundo e dois labels de texto). Valida criacao, exibicao,
+      atualizacao de lmdBibliaBuscaTxt/lmdBibliaBuscaInfo.Caption e fechamento. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'bibliabusca' then
+    begin
+      fIniciando.AppCreateForm(TfMonitorBibliaBusca, fMonitorBibliaBusca);
+      fMonitorBibliaBusca.Show;
+      WriteLn('bibliabusca: after Show Visible=', fMonitorBibliaBusca.Visible,
+        ' Left=', fMonitorBibliaBusca.Left, ' Top=', fMonitorBibliaBusca.Top,
+        ' Width=', fMonitorBibliaBusca.Width, ' Height=', fMonitorBibliaBusca.Height,
+        ' pnlBibliaBusca=nil=', fMonitorBibliaBusca.pnlBibliaBusca = nil,
+        ' imgBibliaBusca=nil=', fMonitorBibliaBusca.imgBibliaBusca = nil,
+        ' lmdBibliaBuscaTxt=nil=', fMonitorBibliaBusca.lmdBibliaBuscaTxt = nil,
+        ' lmdBibliaBuscaInfo=nil=', fMonitorBibliaBusca.lmdBibliaBuscaInfo = nil);
+      fMonitorBibliaBusca.Left := 100;
+      fMonitorBibliaBusca.Top := 100;
+      fMonitorBibliaBusca.Width := 600;
+      fMonitorBibliaBusca.Height := 400;
+      fMonitorBibliaBusca.lmdBibliaBuscaTxt.Caption := 'Salmo 23';
+      fMonitorBibliaBusca.lmdBibliaBuscaInfo.Caption := 'O Senhor e o meu pastor';
+      fMonitorBibliaBusca.pnlBibliaBusca.DoubleBuffered := True;
+      fMonitorBibliaBusca.FormActivate(nil);
+      WriteLn('bibliabusca: txt=', fMonitorBibliaBusca.lmdBibliaBuscaTxt.Caption,
+        ' info=', fMonitorBibliaBusca.lmdBibliaBuscaInfo.Caption,
+        ' doubleBuffered=', fMonitorBibliaBusca.pnlBibliaBusca.DoubleBuffered);
+      Sleep(300);
+      Application.ProcessMessages;
+      fMonitorBibliaBusca.Close;
+      WriteLn('bibliabusca: depois Close Visible=', fMonitorBibliaBusca.Visible);
       Application.Terminate;
     end;
 
