@@ -67,12 +67,17 @@ uses
   fmMenu, dmComponentes;
 
 procedure TfBuscaMusica.DBGrid1DblClick(Sender: TObject);
+var
+  ds: TDataSet;
 begin
-  if (qrBUSCA.Active) and (qrBUSCA.RecordCount > 0) then
+  if (dbGrid1.DataSource <> nil) and Assigned(dbGrid1.DataSource.DataSet) then
   begin
-    qrBUSCA.First;
-    id := qrBUSCA.FieldByName('ID').AsInteger;
-    close;
+    ds := dbGrid1.DataSource.DataSet;
+    if ds.Active and (ds.RecordCount > 0) then
+    begin
+      id := ds.FieldByName('ID').AsInteger;
+      close;
+    end;
   end;
 end;
 
