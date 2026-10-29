@@ -68,8 +68,12 @@ uses
 
 procedure TfBuscaMusica.DBGrid1DblClick(Sender: TObject);
 begin
-  id := qrBUSCA.FieldByName('ID').AsInteger;
-  close;
+  if (qrBUSCA.Active) and (qrBUSCA.RecordCount > 0) then
+  begin
+    qrBUSCA.First;
+    id := qrBUSCA.FieldByName('ID').AsInteger;
+    close;
+  end;
 end;
 
 procedure TfBuscaMusica.DBGrid1DrawColumnCell(Sender: TObject;

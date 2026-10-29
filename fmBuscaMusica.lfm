@@ -118,7 +118,6 @@ object fBuscaMusica: TfBuscaMusica
     end
   end
   object qrBUSCA: TSQLQuery
-    Filtered = True
     Database = DM.ADO
     SQL.Strings = (
       'SELECT DISTINCT '#39#39' AS ICONE1,'#39#39' AS ICONE2,'#39#39' AS ICONE3, M.ID ID,'
