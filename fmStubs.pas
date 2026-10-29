@@ -135,14 +135,6 @@ type
     procedure lit_modItem_textoClick(Sender: TObject);
   end;
 
-  TfMonitorMenuMusicas = class(TForm)
-  public
-    lblTitulo: TLabel;
-    lblSubtitulo: TLabel;
-    imgCapa: TImage;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-  end;
-
   TfLiturgia = class(TForm)
   public
     cbItens: TComboBox;
@@ -209,7 +201,6 @@ type
 
 var
   fmIndex: TfmIndexStub;
-  fMonitorMenuMusicas: TfMonitorMenuMusicas;
   fLiturgia: TfLiturgia;
   fItensAgendados: TfItensAgendados;
   fArquivosExcesso: TfArquivosExcesso;
@@ -609,14 +600,6 @@ end;
 // ---------------------------------------------------------------------------
 // Monitores
 // ---------------------------------------------------------------------------
-
-constructor TfMonitorMenuMusicas.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  lblTitulo := NovoL(Self, Self);
-  lblSubtitulo := NovoL(Self, Self);
-  imgCapa := NovoI(Self, Self);
-end;
 
 // ---------------------------------------------------------------------------
 // Demais forms

@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca;
+  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -1054,6 +1054,42 @@ begin
       Application.ProcessMessages;
       fMonitorBibliaBusca.Close;
       WriteLn('bibliabusca: depois Close Visible=', fMonitorBibliaBusca.Visible);
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=menumusicas): abre o monitor de
+      menu de musicas. Sem skins do Delphi, mantem a aparencia (painel
+      superior com titulo/subtitulo/capa e grade de musicas abaixo).
+      Valida criacao, exibicao, atualizacao de lblTitulo/lblSubtitulo.Caption
+      e fechamento. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'menumusicas' then
+    begin
+      fIniciando.AppCreateForm(TfMonitorMenuMusicas, fMonitorMenuMusicas);
+      fMonitorMenuMusicas.Show;
+      WriteLn('menumusicas: after Show Visible=', fMonitorMenuMusicas.Visible,
+        ' Left=', fMonitorMenuMusicas.Left, ' Top=', fMonitorMenuMusicas.Top,
+        ' Width=', fMonitorMenuMusicas.Width, ' Height=', fMonitorMenuMusicas.Height,
+        ' Panel1=nil=', fMonitorMenuMusicas.Panel1 = nil,
+        ' DBCtrlGrid=nil=', fMonitorMenuMusicas.DBCtrlGrid = nil,
+        ' Panel4=nil=', fMonitorMenuMusicas.Panel4 = nil,
+        ' imgCapa=nil=', fMonitorMenuMusicas.imgCapa = nil,
+        ' lblTitulo=nil=', fMonitorMenuMusicas.lblTitulo = nil,
+        ' lblSubtitulo=nil=', fMonitorMenuMusicas.lblSubtitulo = nil);
+      fMonitorMenuMusicas.Left := 100;
+      fMonitorMenuMusicas.Top := 100;
+      fMonitorMenuMusicas.Width := 600;
+      fMonitorMenuMusicas.Height := 400;
+      fMonitorMenuMusicas.lblTitulo.Caption := 'Nosso Sol e Jesus';
+      fMonitorMenuMusicas.lblSubtitulo.Caption := '1992.bmp - 6 musicas';
+      fMonitorMenuMusicas.Panel4.DoubleBuffered := True;
+      fMonitorMenuMusicas.Panel1.DoubleBuffered := True;
+      fMonitorMenuMusicas.FormActivate(nil);
+      WriteLn('menumusicas: titulo=', fMonitorMenuMusicas.lblTitulo.Caption,
+        ' subtitulo=', fMonitorMenuMusicas.lblSubtitulo.Caption);
+      Sleep(300);
+      Application.ProcessMessages;
+      fMonitorMenuMusicas.Close;
+      WriteLn('menumusicas: depois Close Visible=', fMonitorMenuMusicas.Visible);
       Application.Terminate;
     end;
 

@@ -772,3 +772,24 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
   `Close`; valida com `ExitCode=0`.
 - Validado (build Release, ws=qt6): janela 600x400, todos os controles
   presentes, lmdBibliaBuscaTxt/lmdBibliaBuscaInfo atualizados, `ExitCode=0`.
+
+## 2026-10-29 — fmMonitorMenuMusicas real ("Menu de Musicas")
+
+### Commit — Porta fmMonitorMenuMusicas: monitor de menu de musicas (sem skins do Delphi)
+
+- `TbsBusinessSkinForm`/`TDBCtrlGrid`/`TbsSkinDBText`/`TbsPngImageView`
+  descartados (BusinessSkinForm/tdbctrlgrid nao existem no LCL): form nativo
+  LCL, BorderStyle=bsNone, 600x400, Panel1 branco alClient com DBCtrlGrid
+  (TDBGrid) alClient abaixo e Panel4 branco alTop acima com imgCapa (alLeft)
+  e lblTitulo/lblSubtitulo empilhados (alClient nas duas metades).
+  Linhas da grade de 52px, fundo #232323, separador #5395026.
+- `fmStubs`: removido `TfMonitorMenuMusicas`; form registrado em `fmMenu.pas`,
+  `fmIniciando.pas`, `dmComponentes.pas` e `fmMenu_test.lpi` (Unit35).
+- `FormActivate`/`FormClose` sem acao em btExp_MenuMusicas (o botao esta no
+  fmListaMusica, nao acessavel do monitor); `CreateParams` define
+  `WndParent := 0` quando `ckMesmaJanela` está desligado.
+- Hook de diagnostico `LOUVORJA_OPEN=menumusicas` em `fmIniciando.pas` (apos
+  o hook `bibliabusca`): cria `TfMonitorMenuMusicas`, `Show`, atualiza
+  lblTitulo/lblSubtitulo e `Close`; valida com `ExitCode=0`.
+- Validado (build Release, ws=qt6): janela 600x400, todos os controles
+  presentes, lblTitulo/lblSubtitulo atualizados, `ExitCode=0`.
