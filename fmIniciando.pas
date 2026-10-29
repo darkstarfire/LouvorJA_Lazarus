@@ -73,7 +73,7 @@ uses
 {$ENDIF}
   fmMenu, fmStubs, dmComponentes, fmTransmitir, fmAtualiza, fmArquivosFalta,
   fmBuscaMusica, uMensagens, fmMusica, fmMusicaOperador, fmMusicaRetorno,
-  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo;
+  fmLetra, fmListaMusica, fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico;
 
 function TfIniciando.ConectadoInternet: Boolean;
 {$IFDEF MSWINDOWS}
@@ -877,6 +877,36 @@ begin
       Application.ProcessMessages;
       fMonitorTextoInterativo.Close;
       WriteLn('textointerativo: depois Close Visible=', fMonitorTextoInterativo.Visible);
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=paneldinamico): abre o monitor de
+      painel dinamico. Sem skins do Delphi, mantem a aparencia (painel branco
+      com label centralizado). Valida criacao, exibicao, atualizacao de
+      lmdTxtPainelD.Caption e fechamento. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'paneldinamico' then
+    begin
+      fIniciando.AppCreateForm(TfMonitorPainelDinamico, fMonitorPainelDinamico);
+      fMonitorPainelDinamico.Show;
+      WriteLn('paneldinamico: after Show Visible=', fMonitorPainelDinamico.Visible,
+        ' Left=', fMonitorPainelDinamico.Left, ' Top=', fMonitorPainelDinamico.Top,
+        ' Width=', fMonitorPainelDinamico.Width, ' Height=', fMonitorPainelDinamico.Height,
+        ' pnlTxtPainelD=nil=', fMonitorPainelDinamico.pnlTxtPainelD = nil,
+        ' lmdTxtPainelD=nil=', fMonitorPainelDinamico.lmdTxtPainelD = nil,
+        ' imgTxtPainelD=nil=', fMonitorPainelDinamico.imgTxtPainelD = nil);
+      fMonitorPainelDinamico.Left := 100;
+      fMonitorPainelDinamico.Top := 100;
+      fMonitorPainelDinamico.Width := 600;
+      fMonitorPainelDinamico.Height := 400;
+      fMonitorPainelDinamico.lmdTxtPainelD.Caption := 'Texto dinamico de teste';
+      fMonitorPainelDinamico.pnlTxtPainelD.DoubleBuffered := True;
+      fMonitorPainelDinamico.FormActivate(nil);
+      WriteLn('paneldinamico: lmd=', fMonitorPainelDinamico.lmdTxtPainelD.Caption,
+        ' doubleBuffered=', fMonitorPainelDinamico.pnlTxtPainelD.DoubleBuffered);
+      Sleep(300);
+      Application.ProcessMessages;
+      fMonitorPainelDinamico.Close;
+      WriteLn('paneldinamico: depois Close Visible=', fMonitorPainelDinamico.Visible);
       Application.Terminate;
     end;
 

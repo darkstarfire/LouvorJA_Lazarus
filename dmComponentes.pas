@@ -326,7 +326,7 @@ implementation
   TfmIndexStub do fmStubs (este continua para fMonitor*/...). }
 uses
   fmStubs, fmMenu, fmIniciando, fmTransmitir, xmldatapacketreader,
-  fmArquivosFalta, fmAtualiza, fmHelp, fmVideoOn, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo;
+  fmArquivosFalta, fmAtualiza, fmHelp, fmVideoOn, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico;
 
 {$R *.lfm}
 

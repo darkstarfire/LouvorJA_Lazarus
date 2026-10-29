@@ -135,14 +135,6 @@ type
     procedure lit_modItem_textoClick(Sender: TObject);
   end;
 
-  TfMonitorPainelDinamico = class(TForm)
-  public
-    pnlTxtPainelD: TPanel;
-    lmdTxtPainelD: TLabel;
-    imgTxtPainelD: TImage;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-  end;
-
   TfMonitorCronometro = class(TForm)
   public
     pnlCrono: TPanel;
@@ -256,7 +248,6 @@ type
 
 var
   fmIndex: TfmIndexStub;
-  fMonitorPainelDinamico: TfMonitorPainelDinamico;
   fMonitorCronometro: TfMonitorCronometro;
   fMonitorCronometroCulto: TfMonitorCronometroCulto;
   fMonitorBibliaBusca: TfMonitorBibliaBusca;
@@ -661,14 +652,6 @@ end;
 // ---------------------------------------------------------------------------
 // Monitores
 // ---------------------------------------------------------------------------
-
-constructor TfMonitorPainelDinamico.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  pnlTxtPainelD := NovoP(Self, Self);
-  lmdTxtPainelD := NovoL(Self, Self);
-  imgTxtPainelD := NovoI(Self, Self);
-end;
 
 constructor TfMonitorCronometro.CreateNew(AOwner: TComponent; Num: Integer);
 begin

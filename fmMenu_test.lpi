@@ -69,6 +69,7 @@
       <Unit27><Filename Value="fmMonitorSorteio.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorSorteio"/></Unit27>
       <Unit28><Filename Value="fmMonitorRelogio.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorRelogio"/></Unit28>
       <Unit29><Filename Value="fmMonitorTextoInterativo.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorTextoInterativo"/></Unit29>
+      <Unit30><Filename Value="fmMonitorPainelDinamico.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorPainelDinamico"/></Unit30>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

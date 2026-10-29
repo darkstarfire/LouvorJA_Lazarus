@@ -664,3 +664,23 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
   `ExitCode=0`.
 - Validado (build Release, ws=qt6): janela 600x400, RichEdit0 presente,
   texto carregado e cor aplicada, `ExitCode=0`.
+
+## 2026-10-29 — fmMonitorPainelDinamico real ("Texto Dinamico")
+
+### Commit — Porta fmMonitorPainelDinamico: monitor de painel dinamico (sem skins do Delphi)
+
+- `TbsBusinessSkinForm` descartado (BusinessSkinForm nao existe no LCL): form
+  nativo LCL, BorderStyle=bsNone, 600x400, pnlTxtPainelD branco alClient com
+  lmdTxtPainelD grande centralizado e imgTxtPainelD de fundo.
+- `fmStubs`: removido `TfMonitorPainelDinamico`; form registrado em
+  `fmMenu.pas`, `fmIniciando.pas`, `dmComponentes.pas` e `fmMenu_test.lpi`
+  (Unit30).
+- `FormActivate` define `btExp_PainelD.ImageIndex := 11`; `FormClose` chama
+  `fadeJanela` e restaura para `10`; `CreateParams` define `WndParent := 0`
+  quando `ckMesmaJanela` está desligado. Contrato lido por
+  `fmMenu.pas:6490-6533` (lmdTxtPainelD.Caption, Align, Font, Picture).
+- Hook de diagnostico `LOUVORJA_OPEN=paneldinamico` em `fmIniciando.pas`
+  (apos o hook `textointerativo`): cria `TfMonitorPainelDinamico`, `Show`,
+  atualiza lmdTxtPainelD e `Close`; valida com `ExitCode=0`.
+- Validado (build Release, ws=qt6): janela 600x400, todos os controles
+  presentes, lmdTxtPainelD atualizado, `ExitCode=0`.
