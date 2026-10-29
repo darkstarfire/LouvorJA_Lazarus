@@ -867,3 +867,6 @@ Precisa de fmMusicaOperador e fmMusicaRetorno para funcionalidade completa.
   `FormActivate`, `Close`; valida com `ExitCode=0`.
 - Validado (build Release, ws=qt6): janela 673x316, todos os controles
   presentes, listagem de arquivos funciona, `ExitCode=0`.
+- A janela (frameless) ganhou suporte a arrasto via `pnlTopoMouseDown` +
+  `QWindow_startSystemMove` (modelo do `fmMenu.pas`), permitindo mover a
+  janela sem decoraçoes do SO.

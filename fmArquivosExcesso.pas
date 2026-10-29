@@ -37,7 +37,7 @@ interface
 
 uses
   Classes, SysUtils, Graphics, Controls, Forms, StdCtrls, ExtCtrls, Buttons,
-  ComCtrls, LCLType;
+  ComCtrls, LCLIntf, LCLType;
 
 type
   TfArquivosExcesso = class(TForm)
@@ -57,6 +57,8 @@ type
     tmrFecha: TTimer;
     btVerifica: TSpeedButton;
     procedure FormActivate(Sender: TObject);
+    procedure pnlTopoMouseDown(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
     procedure verificaArquivos();
     function listaArquivos(raiz, dir: string): TStringList;
     procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -81,7 +83,28 @@ implementation
 {$R *.lfm}
 
 uses
-  fmMenu, fmIniciando;
+  fmMenu, fmIniciando,
+  qt6, qtwidgets, qtobjects;
+
+procedure TfArquivosExcesso.pnlTopoMouseDown(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
+{$IFNDEF MSWINDOWS}
+var
+  qw: QWindowH;
+{$ENDIF}
+begin
+  if (Button = mbLeft) then
+  begin
+    {$IFDEF MSWINDOWS}
+    ReleaseCapture;
+    {$ELSE}
+    { Qt6: arrasto nativo da janela frameless (equivale ao SC_MOVE/HTCAPTION) }
+    qw := QWidget_windowHandle(TQtWidget(Self.Handle).Widget);
+    if qw <> nil then
+      QWindow_startSystemMove(qw);
+    {$ENDIF}
+  end;
+end;
 
 procedure TfArquivosExcesso.btFecharClick(Sender: TObject);
 begin
