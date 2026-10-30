@@ -598,6 +598,8 @@ begin
     musica := fmIndex.audioComAlternativaMp3(musica);
     if (Trim(musica) = '') then audio := false;
 
+    fmIndex.gravaLog('carregaMusica: musicaID=' + IntToStr(musicaID) + ' musica=' + musica + ' audio=' + BoolToStr(audio));
+
     if (audio) and not (FileExists(musica)) then
     begin
       if (musicaID <= 0) then
@@ -640,16 +642,21 @@ begin
       except
         //
       end;
+      fmIndex.gravaLog('carregaMusica: BASS_Init done, error=' + IntToStr(BASS_ErrorGetCode));
 
       try
         fmIndex.carregaPluginsBass;
         bass_musica := BASS_SampleLoad(False, PChar(musica), 0, 0, 3, BASS_SAMPLE_OVER_POS or BASS_UNICODE);
         bass_channel := BASS_SampleGetChannel(bass_musica, False);
+        fmIndex.gravaLog('carregaMusica: BASS_SampleLoad bass_musica=' + IntToStr(Integer(bass_musica)) + ' error=' + IntToStr(BASS_ErrorGetCode));
         if not BASS_ChannelPlay(bass_channel, False) then
         begin
           Error('Erro ao reproduzir áudio "' + musica + '"!');
           audio := false;
-        end;
+          fmIndex.gravaLog('carregaMusica: BASS_ChannelPlay FAILED error=' + IntToStr(BASS_ErrorGetCode));
+        end
+        else
+          fmIndex.gravaLog('carregaMusica: BASS_ChannelPlay OK');
       except
         Application.MessageBox(PChar('O programa travou ao tentar reproduzir áudio "' + musica + '"'), fmIndex.TITULO, MB_OK + MB_IconError);
         audio := false;
