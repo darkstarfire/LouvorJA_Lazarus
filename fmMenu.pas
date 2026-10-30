@@ -10019,10 +10019,30 @@ begin
 
   corCampoBusca(DM.qrBUSCA, txtBusca, DBGrid2);
   pnlStatusBuscaMusicas1.Caption := qtItens(DM.qrBUSCA,'música encontrada','músicas encontradas','Nenhuma música encontrada');;
-  dbGrid2.Columns[2].Width := dbGrid2.Width - dbGrid2.Columns[0].Width - dbGrid2.Columns[1].Width - dbGrid2.Columns[3].Width;
+  DBGrid2.Columns[2].Width := dbGrid2.Width - dbGrid2.Columns[0].Width - dbGrid2.Columns[1].Width - dbGrid2.Columns[3].Width;
   loadCol.Strings.Values['BUSCA:STATUS'] := '';
 
-  DBGrid2CellClick(nil);
+  // Atualiza estado dos botões baseado no resultado da busca
+  // (equivalente a DBGrid2CellClick, mas sem tocar no grid para não mudar o foco)
+  if DM.qrBUSCA.Active and (DM.qrBUSCA.RecordCount > 0) then
+  begin
+    btExportarMusica.Enabled := not(DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') and not(DM.qrBUSCA.fieldbyname('TIPO_PERSO').AsString = 'S');
+    btMusicaSlideMusicaPB.Enabled := (DM.qrBUSCA.fieldbyname('URL_INSTRUMENTAL').AsString <> '');
+    btMusicaAudioMusicaPB.Enabled := (DM.qrBUSCA.fieldbyname('URL_INSTRUMENTAL').AsString <> '');
+    btMusicaSlideMusicaSA.Enabled := not(DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') and not(DM.qrBUSCA.fieldbyname('TIPO_PERSO').AsString = 'S');
+    btMusicaAudioMusica.Enabled := not(DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') and not(DM.qrBUSCA.fieldbyname('TIPO_PERSO').AsString = 'S');
+    btMusicaLetra.Enabled := not(DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') and not(DM.qrBUSCA.fieldbyname('TIPO_PERSO').AsString = 'S');
+  end
+  else
+  begin
+    btExportarMusica.Enabled := False;
+    btMusicaSlideMusicaPB.Enabled := False;
+    btMusicaAudioMusicaPB.Enabled := False;
+    btMusicaSlideMusicaSA.Enabled := False;
+    btMusicaAudioMusica.Enabled := False;
+    btMusicaLetra.Enabled := False;
+  end;
+
   Application.ProcessMessages;
   txtBusca.SetFocus;
 end;
