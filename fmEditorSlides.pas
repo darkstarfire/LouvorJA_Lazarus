@@ -119,7 +119,7 @@ implementation
 {$R *.lfm}
 
 uses
-  fmMenu, fmIniciando;
+  fmMenu, fmIniciando, dmComponentes;
 
 procedure TfEditorSlides.CreateParams(var Params: TCreateParams);
 begin
@@ -152,6 +152,9 @@ begin
     lbTempos.Parent := Self;
     lbTempos.Visible := False;
   end;
+
+  { Liga o evento do botão Projetar (não pode ser via LFM/RTTI) }
+  btProjeta.OnClick := @btProjetaClick;
 end;
 
 procedure TfEditorSlides.FormClose(Sender: TObject; var aAction: TCloseAction);
@@ -171,8 +174,24 @@ begin
 end;
 
 procedure TfEditorSlides.btProjetaClick(Sender: TObject);
+var
+  audio: boolean;
+  arq: string;
 begin
-  { Stub: projetar slide na tela estendida. }
+  if btProjeta.Enabled = false then exit;
+
+  if (param.Values['audio']) <> ''
+    then audio := true
+    else audio := false;
+
+  { Salva o dataset de slides em arquivo temporário no formato CDS e pede
+    projeção via abreLetraMusica('CDS', ...) — igual ao Delphi original. }
+  arq := fmIndex.dir_temp + PathDelim + '~cds.tmp';
+  if not DM.cdsSLIDE_MUSICA2.Active then
+    DM.cdsSLIDE_MUSICA2.CreateDataSet;
+  DM.cdsSLIDE_MUSICA2.SaveToFile(arq);
+
+  fmIndex.abreLetraMusica('CDS', arq, -1, audio);
 end;
 
 procedure TfEditorSlides.btGravaAClick(Sender: TObject);

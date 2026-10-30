@@ -250,6 +250,13 @@ object fEditorSlides: TfEditorSlides
         Height = 15
         TabOrder = 1
       end
+      object btProjeta: TSpeedButton
+        Left = 450
+        Top = 10
+        Width = 100
+        Height = 25
+        Caption = 'Projetar (CDS)'
+      end
     end
   end
 end

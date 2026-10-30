@@ -913,8 +913,25 @@ Todos os forms da ordem definida foram portados:
 14. TfMonitorMenuMusicas ✓  15. TfLiturgia ✓  16. TfItensAgendados ✓
 17. TfArquivosExcesso ✓  18. TfEditorSlides ✓ (ultimo)
 
-Pendencias conhecidas: BASS real, audio/gauges, tipo='CDS', album/"Reproduzir
+Pendencias conhecidas: BASS real, audio/gauges, album/"Reproduzir
 Todas" e multi-monitor.
+
+## 2026-10-30 — tipo='CDS' no Editor de Slides
+
+Implementado o branch `tipo='CDS'` do `TfMusica.carregaSlides` (igual ao Delphi
+original em `desktop/fmMusica.pas`):
+
+- `fmEditorSlides.btProjetaClick`: salva `DM.cdsSLIDE_MUSICA2` em arquivo
+  temporário (`dir_temp/~cds.tmp`) via `TBufDataset.SaveToFile` e chama
+  `fmIndex.abreLetraMusica('CDS', arq, -1, audio)` — igual ao Delphi
+  (`desktop/fmEditorSlides.pas:474-488`).
+- Botão `btProjeta` (TSpeedButton, "Projetar (CDS)") adicionado ao LFM
+  (Panel7, linha inferior) e ligado via `btProjeta.OnClick := @btProjetaClick`
+  no `FormActivate` (o LFM/RTTI do Qt6 nao resolve o OnClick de TSpeedButton).
+- `uses` de `fmEditorSlides` acrescentou `dmComponentes` (precisa de
+  `DM.cdsSLIDE_MUSICA2`).
+- Validado: `LOUVORJA_OPEN=editorslides` abre a janela 800x600 com todos os
+  controles, `ExitCode=0`.
 
 ## 2026-10-29 — Suporte de audio real (BASS oficial)
 
