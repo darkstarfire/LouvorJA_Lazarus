@@ -1077,3 +1077,8 @@ Correção:
 - Removido Filtered = True do qrBUSCA no dmComponentes.lfm (igual ao Delphi)
 - Adicionado DM.qrBUSCA.Filtered := False antes de reabrir o dataset em
   buscaMusicas(), como defesa adicional
+- Adicionado DM.qrBUSCA.First após DM.qrBUSCA.Open em buscaMusicas()
+- Em btMusicaSlideMusicaClick: sincronizar RecNo com
+  DBGrid2.SelectedIndex antes de ler o ID da música
+- Corrigido DBGrid2KeyUp para tratar Enter (VK_RETURN) chamando
+  DBGrid2DblClick, igual ao Delphi original
