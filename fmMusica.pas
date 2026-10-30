@@ -1045,12 +1045,13 @@ end;
 
 procedure TfMusica.FormActivate(Sender: TObject);
 begin
-  fmIndex.gravaLog('FormActivate: inicio=' + BoolToStr(inicio) + ' musicaID=' + IntToStr(musicaID) + ' albumID=' + IntToStr(albumID));
+  fmIndex.gravaLog('FormActivate: INICIO inicio=' + BoolToStr(inicio) + ' musicaID=' + IntToStr(musicaID) + ' albumID=' + IntToStr(albumID));
   ult_format := '';
 
   if fmIndex.ckMusicaTopo.Checked then
     FormStyle := fsStayOnTop;
   fmIndex.desenvolvedor(fmIndex.pnlModDes.Visible);
+  fmIndex.gravaLog('FormActivate: apos desenvolvedor');
   if not DM.cdsSLIDE_MUSICA.Active then
   begin
     DM.cdsSLIDE_MUSICA.CreateDataSet;
@@ -1063,6 +1064,7 @@ begin
     inativo. A projecao sempre usa ORDEM. }
   DM.cdsSLIDE_MUSICA.IndexName := '';
   DM.cdsSLIDE_MUSICA.IndexFieldNames := 'ORDEM';
+  fmIndex.gravaLog('FormActivate: apos IndexFieldNames');
 
     slideInfo('');
     lblLetra.Font.Name := 'DIN Condensed';
