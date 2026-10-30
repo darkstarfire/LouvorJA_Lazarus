@@ -913,7 +913,19 @@ Todos os forms da ordem definida foram portados:
 14. TfMonitorMenuMusicas ✓  15. TfLiturgia ✓  16. TfItensAgendados ✓
 17. TfArquivosExcesso ✓  18. TfEditorSlides ✓ (ultimo)
 
-Pendencias conhecidas: BASS real.
+Pendencias conhecidas: (nenhuma grande restante).
+
+## 2026-10-30 — BASS real: suporte de audio oficial (ja implementado)
+
+BASS real ja implementado no commit `9251f5e`:
+
+- `bass.pas` oficial 2.4 com 3 patches minimos ($mode delphi, win: THandle,
+  wrappers que mascaram BASS_UNICODE nas 5 funcoes de filename).
+- `libbass.so` 2.4.19 + `libbassopus.so` ao lado do binario (rpath $ORIGIN).
+- Escola Sabatina restaurada (tocaAudioES/paraAudioES/audioESTocando);
+  mpMusica removido.
+- `TMediaPlayer` sobre BASS (uMediaPlayer) com contrato VCL.
+- Smoke LOUVORJA_SMOKE_BASS verde (mp3 e opus).
 
 ## 2026-10-30 — Album / "Reproduzir Todas"
 
