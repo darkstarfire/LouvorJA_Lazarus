@@ -1039,8 +1039,6 @@ begin
   DM.cdsSLIDE_MUSICA.IndexName := '';
   DM.cdsSLIDE_MUSICA.IndexFieldNames := 'ORDEM';
 
-  if (inicio <> true) then
-  begin
     slideInfo('');
     lblLetra.Font.Name := 'DIN Condensed';
     lblLetra_aux.Font.Name := 'DIN Condensed';
@@ -1104,14 +1102,12 @@ begin
       fMusicaRetorno.pnlLetra.DoubleBuffered := pnlLetra.DoubleBuffered;
     end;
 
+    fmIndex.gravaLog('FormActivate: chama carregaMusica, musicaID=' + IntToStr(musicaID) + ' audio=' + BoolToStr(audio));
     if (albumID > 0)
       then carregaAlbum()
       else carregaMusica();
 
     inicio := True;
-  end
-  else
-    fmIndex.gravaLog('FormActivate: inicio ja era True, pulando carregaMusica');
 end;
 
 procedure TfMusica.FormClose(Sender: TObject; var aAction: TCloseAction);
