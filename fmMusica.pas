@@ -1067,6 +1067,8 @@ begin
     FormActivate antigo so configurava o indice quando o dataset estava
     inativo. A projecao sempre usa ORDEM. }
   fmIndex.gravaLog('FormActivate: apos CreateDataSet');
+  if DM.cdsSLIDE_MUSICA.Active then
+    DM.cdsSLIDE_MUSICA.Close;
   fmIndex.gravaLog('FormActivate: antes IndexName');
   try
     DM.cdsSLIDE_MUSICA.IndexName := '';
