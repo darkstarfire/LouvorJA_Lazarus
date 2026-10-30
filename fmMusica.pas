@@ -99,6 +99,7 @@ type
     uslide: integer;
     pcTexto: Integer;
     pcTexto_aux: Integer;
+    ultima_musica_id: Integer;
     uImagem: string;
     uPosicao: Integer;
     imgPosicao: Integer;
@@ -569,6 +570,16 @@ var
   musica: string;
   lista: TStringList;
 begin
+  fmIndex.gravaLog('carregaMusica: entrada musicaID=' + IntToStr(musicaID) + ' ultima_musica_id=' + IntToStr(ultima_musica_id) + ' audio=' + BoolToStr(audio));
+
+  // Se a mesma musica ja esta carregada, nao recarrega o BASS (evita
+  // BASS_ERROR_ALREADY e sobreposicao de amostras de audio)
+  if (musicaID = ultima_musica_id) and (ultima_musica_id > 0) then
+  begin
+    fmIndex.gravaLog('carregaMusica: mesma musica ja carregada, pulando BASS');
+    Exit;
+  end;
+
   carregaSlides();
   carregaTempos();
 
@@ -636,6 +647,14 @@ begin
         audio := false;
       end;
 
+      // Libera recursos do BASS da música anterior antes de carregar a nova
+      if (bass_channel <> 0) then
+        BASS_ChannelStop(bass_channel);
+      if (bass_musica <> 0) then
+        BASS_SampleFree(bass_musica);
+      bass_channel := 0;
+      bass_musica := 0;
+
       // Initialize audio - default device, 44100hz, stereo, 16 bits
       try
         BASS_Init(-1, 44100, 0, Handle, nil);
@@ -662,7 +681,9 @@ begin
         audio := false;
       end;
 
-      converteTempos();
+    ultima_musica_id := musicaID;
+
+    converteTempos();
       if (audio) then
         next_time := StrToInt(lbTempos.Items[DM.cdsSLIDE_MUSICA.RecNo]);
 
