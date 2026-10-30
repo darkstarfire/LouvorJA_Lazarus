@@ -160,8 +160,16 @@ begin
 
   if (audio) then
   begin
-    BASS_MusicFree(bass_musica);
-    BASS_Free();
+    // Parar o canal antes de liberar (evita que o BASS fique travado
+    // com o sample da música anterior quando uma nova e carregada)
+    if (bass_channel <> 0) then
+      BASS_ChannelStop(bass_channel);
+    if (bass_musica <> 0) then
+      BASS_SampleFree(bass_musica);
+    bass_channel := 0;
+    bass_musica := 0;
+    // Nao chamar BASS_Free() aqui: ele libera todo o dispositivo BASS
+    // e pode quebrar outras instancias do player no mesmo processo.
   end;
   uslide := -1;
   musicaID := DM.qrSLIDE_MUSICA_ALBUM.FieldByName('ID').AsInteger;
@@ -206,8 +214,16 @@ begin
 
   if (audio) then
   begin
-    BASS_MusicFree(bass_musica);
-    BASS_Free();
+    // Parar o canal antes de liberar (evita que o BASS fique travado
+    // com o sample da música anterior quando uma nova e carregada)
+    if (bass_channel <> 0) then
+      BASS_ChannelStop(bass_channel);
+    if (bass_musica <> 0) then
+      BASS_SampleFree(bass_musica);
+    bass_channel := 0;
+    bass_musica := 0;
+    // Nao chamar BASS_Free() aqui: ele libera todo o dispositivo BASS
+    // e pode quebrar outras instancias do player no mesmo processo.
   end;
 
   uslide := -1;
@@ -1104,8 +1120,16 @@ begin
 
   if (audio) then
   begin
-    BASS_MusicFree(bass_musica);
-    BASS_Free();
+    // Parar o canal antes de liberar (evita que o BASS fique travado
+    // com o sample da música anterior quando uma nova e carregada)
+    if (bass_channel <> 0) then
+      BASS_ChannelStop(bass_channel);
+    if (bass_musica <> 0) then
+      BASS_SampleFree(bass_musica);
+    bass_channel := 0;
+    bass_musica := 0;
+    // Nao chamar BASS_Free() aqui: ele libera todo o dispositivo BASS
+    // e pode quebrar outras instancias do player no mesmo processo.
   end;
   tmrTempo.Enabled := False;
 
