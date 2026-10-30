@@ -916,7 +916,7 @@ Todas" e multi-monitor.
 
 ## 2026-10-29 — Suporte de audio real (BASS oficial)
 
-### Sem commit (alterações pendentes) — player interno, projecao, Escola Sabatina e fmPlayer sobre BASS
+### Commit `9251f5e` — player interno, projecao, Escola Sabatina e fmPlayer sobre BASS (Suporte de audio real)
 
 Ultima pendencia grande do port ("BASS real, audio") resolvida com a lib
 oficial do un4seen (mesma do Delphi), nao com stub.
