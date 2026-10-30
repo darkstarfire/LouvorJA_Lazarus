@@ -9930,6 +9930,7 @@ begin
 
 
   DM.qrBUSCA.Close;
+  DM.qrBUSCA.Filtered := False;
   DM.qrBUSCA.ParamByName('TIPO').AsString := opc_colet;
   DM.qrBUSCA.ParamByName('VALOR').AsString := termo_busca(valor);
 
