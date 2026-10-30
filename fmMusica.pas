@@ -1020,6 +1020,7 @@ end;
 
 procedure TfMusica.FormActivate(Sender: TObject);
 begin
+  fmIndex.gravaLog('FormActivate: inicio=' + BoolToStr(inicio) + ' musicaID=' + IntToStr(musicaID) + ' albumID=' + IntToStr(albumID));
   ult_format := '';
 
   if fmIndex.ckMusicaTopo.Checked then
@@ -1108,7 +1109,9 @@ begin
       else carregaMusica();
 
     inicio := True;
-  end;
+  end
+  else
+    fmIndex.gravaLog('FormActivate: inicio ja era True, pulando carregaMusica');
 end;
 
 procedure TfMusica.FormClose(Sender: TObject; var aAction: TCloseAction);
