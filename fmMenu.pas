@@ -9973,7 +9973,6 @@ begin
 
   DM.qrBUSCA.Open;
   DM.qrBUSCA.First;
-  DBGrid2.Refresh;
   gravaLog('buscaMusicas: valor=' + valor + ' RecNo=' + IntToStr(DM.qrBUSCA.RecNo) + ' RecordCount=' + IntToStr(DM.qrBUSCA.RecordCount) + ' ID=' + IntToStr(DM.qrBUSCA.FieldByName('ID').AsInteger));
 
   pnlStatusBuscaMusicas1.Caption := qtItens(DM.qrBUSCA,'música encontrada','músicas encontradas','Nenhuma música encontrada');
@@ -10024,6 +10023,7 @@ begin
   loadCol.Strings.Values['BUSCA:STATUS'] := '';
 
   DBGrid2CellClick(nil);
+  txtBusca.SetFocus;
 end;
 
 procedure TfmIndex.btplFecharClick(Sender: TObject);
