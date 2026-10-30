@@ -1066,7 +1066,10 @@ begin
     DBGrid/RecNo falhar com "Could not find the requested record", porque o
     FormActivate antigo so configurava o indice quando o dataset estava
     inativo. A projecao sempre usa ORDEM. }
+  fmIndex.gravaLog('FormActivate: apos CreateDataSet');
+  fmIndex.gravaLog('FormActivate: antes IndexName');
   DM.cdsSLIDE_MUSICA.IndexName := '';
+  fmIndex.gravaLog('FormActivate: apos IndexName');
   DM.cdsSLIDE_MUSICA.IndexFieldNames := 'ORDEM';
   fmIndex.gravaLog('FormActivate: apos IndexFieldNames');
 
