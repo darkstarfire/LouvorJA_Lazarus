@@ -3866,10 +3866,10 @@ begin
   fMusica.show;
 
   { No Qt6 o Show nem sempre dispara OnActivate quando outra janela do
-    operador ja esta ativa; sem isso a projecao fica vazia. O inicio evita
-    carregar duas vezes se o OnActivate real chegar depois. }
-  if not fMusica.inicio then
-    fMusica.FormActivate(nil);
+    operador ja esta ativa. Forcar o ProcessMessages para permitir que o
+    OnActivate dispare naturalmente. Evita chamar FormActivate diretamente,
+    que causava Access Violation ao reutilizar o form apos um Close. }
+  Application.ProcessMessages;
 
   fadeJanela(fMusica, 255);
 end;

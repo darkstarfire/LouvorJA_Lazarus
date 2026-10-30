@@ -170,6 +170,7 @@ begin
     bass_channel := 0;
     bass_musica := 0;
     ultima_musica_id := 0;
+    inicio := False;
     // Nao chamar BASS_Free() aqui: ele libera todo o dispositivo BASS
     // e pode quebrar outras instancias do player no mesmo processo.
   end;
@@ -225,6 +226,7 @@ begin
     bass_channel := 0;
     bass_musica := 0;
     ultima_musica_id := 0;
+    inicio := False;
     // Nao chamar BASS_Free() aqui: ele libera todo o dispositivo BASS
     // e pode quebrar outras instancias do player no mesmo processo.
   end;
@@ -1158,6 +1160,7 @@ begin
     bass_channel := 0;
     bass_musica := 0;
     ultima_musica_id := 0;
+    inicio := False;
     // Nao chamar BASS_Free() aqui: ele libera todo o dispositivo BASS
     // e pode quebrar outras instancias do player no mesmo processo.
   end;
