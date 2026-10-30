@@ -757,623 +757,6 @@ object fmIndex: TfmIndex
     Align = alTop
     TabIndex = 11
     ActivePage = bsLiturgia
-    object bsUtilitarios: TTabSheet
-      Left = 1
-      Top = 26
-      Width = 1368
-      Height = 86
-      Caption = 'Utilit'#225'rios'
-      object bsRibbonGroup23: TGroupBox
-        Left = 0
-        Top = 0
-        Width = 273
-        Height = 86
-        TabOrder = 0
-        Align = alLeft
-        Caption = 'Igreja'
-        object bsSkinSpeedButton25: TSpeedButton
-          Left = 164
-          Top = 2
-          Width = 107
-          Height = 65
-          ImageIndex = 27
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Cron'#244'metro de Culto'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alClient
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton25Click
-          Images = DM.ico_40x40
-        end
-        object bsSkinSpeedButton26: TSpeedButton
-          Left = 2
-          Top = 2
-          Width = 66
-          Height = 65
-          ImageIndex = 18
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Liturgia'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alLeft
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton26Click
-          Images = DM.ico_40x40
-        end
-        object bsSkinSpeedButton5: TSpeedButton
-          Left = 68
-          Top = 2
-          Width = 96
-          Height = 65
-          ImageIndex = 47
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Itens Agendados'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alLeft
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton5Click
-          Images = DM.ico_40x40
-        end
-      end
-      object bsRibbonGroup24: TGroupBox
-        Left = 273
-        Top = 0
-        Width = 116
-        Height = 86
-        TabOrder = 1
-        Align = alLeft
-        Caption = 'Sorteador'
-        object bsSkinSpeedButton30: TSpeedButton
-          Left = 2
-          Top = 2
-          Width = 112
-          Height = 65
-          ImageIndex = 22
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Sorteio'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alClient
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton30Click
-          Images = DM.ico_40x40
-        end
-      end
-      object bsRibbonGroup34: TGroupBox
-        Left = 529
-        Top = 0
-        Width = 275
-        Height = 86
-        TabOrder = 3
-        Align = alLeft
-        Caption = 'Textos'
-        object bsSkinSpeedButton31: TSpeedButton
-          Left = 184
-          Top = 2
-          Width = 89
-          Height = 65
-          ImageIndex = 30
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Texto Interativo'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alClient
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton31Click
-          Images = DM.ico_40x40
-        end
-        object bsSkinSpeedButton27: TSpeedButton
-          Left = 97
-          Top = 2
-          Width = 87
-          Height = 65
-          ImageIndex = 29
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Texto Din'#226'mico'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alLeft
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton27Click
-          Images = DM.ico_40x40
-        end
-        object bsSkinSpeedButton1: TSpeedButton
-          Left = 2
-          Top = 2
-          Width = 95
-          Height = 65
-          ImageIndex = 44
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Editor de M'#250'sicas'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alLeft
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton1Click
-          Images = DM.ico_40x40
-        end
-      end
-      object bsRibbonGroup13: TGroupBox
-        Left = 389
-        Top = 0
-        Width = 140
-        Height = 86
-        TabOrder = 2
-        Align = alLeft
-        Caption = 'Tempo'
-        object bsSkinSpeedButton29: TSpeedButton
-          Left = 65
-          Top = 2
-          Width = 73
-          Height = 65
-          ImageIndex = 27
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Cron'#244'metro'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alClient
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton29Click
-          Images = DM.ico_40x40
-        end
-        object bsSkinSpeedButton50: TSpeedButton
-          Left = 2
-          Top = 2
-          Width = 63
-          Height = 65
-          ImageIndex = 35
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Rel'#243'gio'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alLeft
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton50Click
-          Images = DM.ico_40x40
-        end
-      end
-    end
-    object bsBiblia: TTabSheet
-      Left = 1
-      Top = 26
-      Width = 1368
-      Height = 86
-      Caption = 'B'#237'blia'
-      object bsRibbonGroup2: TGroupBox
-        Left = 0
-        Top = 0
-        Width = 178
-        Height = 86
-        TabOrder = 0
-        Align = alLeft
-        Caption = 'Geral'
-        object bsSkinSpeedButton10: TSpeedButton
-          Left = 89
-          Top = 2
-          Width = 87
-          Height = 65
-          ImageIndex = 7
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Busca B'#237'blica'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alClient
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton10Click
-          Images = DM.ico_40x40
-        end
-        object bsSkinSpeedButton9: TSpeedButton
-          Left = 2
-          Top = 2
-          Width = 87
-          Height = 65
-          ImageIndex = 6
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'B'#237'blia Sagrada'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alLeft
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton9Click
-          Images = DM.ico_40x40
-        end
-      end
-    end
-    object bsColetPerso: TTabSheet
-      Tag = -1
-      Left = 1
-      Top = 26
-      Width = 1368
-      Height = 86
-      Caption = 'Configurar Colet'#226'neas Personalizadas'
-      object btPersoClipBoard: TSpeedButton
-        Left = 432
-        Top = 0
-        Width = 80
-        Height = 86
-        Visible = False
-        ImageIndex = 17
-        Transparent = True
-        Flat = True
-        Down = False
-        GroupIndex = -1
-        Caption = 'CLIPBOARD'
-        ShowCaption = True
-        NumGlyphs = 1
-        Align = alLeft
-        Spacing = 1
-        Layout = blGlyphTop
-        OnClick = btPersoClipBoardClick
-        Images = DM.ico_40x40
-      end
-      object bsRibbonGroup22: TGroupBox
-        Left = 0
-        Top = 0
-        Width = 432
-        Height = 86
-        TabOrder = 0
-        Align = alLeft
-        Caption = 'Geral'
-        object btAddColPerso: TSpeedButton
-          Left = 2
-          Top = 2
-          Width = 87
-          Height = 65
-          ImageIndex = 15
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = -1
-          Caption = 'Adicionar'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alLeft
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = btAddColPersoClick
-          Images = DM.ico_40x40
-        end
-        object btAltColPerso: TSpeedButton
-          Left = 278
-          Top = 2
-          Width = 58
-          Height = 65
-          ImageIndex = 17
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = -1
-          Caption = 'Alterar'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alLeft
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = btAltColPersoClick
-          Images = DM.ico_40x40
-        end
-        object bsSkinSpeedButton24: TSpeedButton
-          Left = 89
-          Top = 2
-          Width = 87
-          Height = 65
-          ImageIndex = 16
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Adicionar V'#225'rias'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alLeft
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton24Click
-          Images = DM.ico_40x40
-        end
-        object bsSkinSpeedButton46: TSpeedButton
-          Tag = 3
-          Left = 351
-          Top = 2
-          Width = 79
-          Height = 65
-          ImageIndex = 34
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Excluir'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alClient
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton46Click
-          Images = DM.ico_40x40
-        end
-        object bsSkinSpeedButton7: TSpeedButton
-          Left = 176
-          Top = 2
-          Width = 87
-          Height = 65
-          ImageIndex = 53
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Adicionar Pasta'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alLeft
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton7Click
-          Images = DM.ico_40x40
-        end
-      end
-      object txtUrlInfoColetV: TEdit
-        Left = 485
-        Top = 40
-        Width = 261
-        Height = 19
-        Text = ''
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clBlack
-        Font.Height = -11
-        Font.Name = 'MS Sans Serif'
-        Font.Style = []
-        ParentFont = False
-        TabOrder = 1
-        Visible = False
-      end
-    end
-    object bsColetaneasOnline: TTabSheet
-      Left = 1
-      Top = 26
-      Width = 1368
-      Height = 86
-      Caption = 'Colet'#226'neas On-line'
-      object bsRibbonGroup60: TGroupBox
-        Left = 0
-        Top = 0
-        Width = 115
-        Height = 86
-        TabOrder = 0
-        Align = alLeft
-        Caption = 'Geral'
-        object bsSkinSpeedButton58: TSpeedButton
-          Left = 2
-          Top = 2
-          Width = 111
-          Height = 65
-          ImageIndex = 37
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'V'#237'deos On-line'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alClient
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton58Click
-          Images = DM.ico_40x40
-        end
-      end
-      object bsRibbonGroup64: TGroupBox
-        Left = 750
-        Top = 0
-        Width = 91
-        Height = 86
-        TabOrder = 3
-        Align = alLeft
-        Caption = 'Busca'
-        object bsSkinSpeedButton59: TSpeedButton
-          Left = 2
-          Top = 2
-          Width = 87
-          Height = 65
-          ImageIndex = 5
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Localizar M'#250'sicas'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alClient
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton59Click
-          Images = DM.ico_40x40
-        end
-      end
-      object bsRibbonGroup65: TGroupBox
-        Left = 115
-        Top = 0
-        Width = 115
-        Height = 86
-        TabOrder = 1
-        Align = alLeft
-        Caption = 'Usu'#225'rio'
-        object btColetaneasOnlinePerso: TSpeedButton
-          Left = 2
-          Top = 2
-          Width = 111
-          Height = 65
-          ImageIndex = 39
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'V'#237'deos Personalizados'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alClient
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = btColetaneasOnlinePersoClick
-          Images = DM.ico_40x40
-        end
-      end
-      object bsRibbonGroup66: TGroupBox
-        Left = 230
-        Top = 0
-        Width = 520
-        Height = 86
-        TabOrder = 2
-        Align = alLeft
-        Caption = 'Link do Youtube'
-        object btUrlVideoOn2: TSpeedButton
-          Left = 242
-          Top = 2
-          Width = 87
-          Height = 65
-          ImageIndex = 20
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Executar'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alRight
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = btUrlVideoOn2Click
-          Images = DM.ico_40x40
-        end
-        object bsSkinSpeedButton66: TSpeedButton
-          Left = 329
-          Top = 2
-          Width = 87
-          Height = 65
-          ImageIndex = 15
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Salvar Link'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alRight
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton66Click
-          Images = DM.ico_40x40
-        end
-        object bsSkinSpeedButton64: TSpeedButton
-          Tag = 9
-          Left = 431
-          Top = 2
-          Width = 87
-          Height = 65
-          ImageIndex = 38
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Fechar V'#237'deo'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alRight
-          Spacing = 1
-          Layout = blGlyphTop
-          OnClick = bsSkinSpeedButton62Click
-          Images = DM.ico_40x40
-        end
-        object GridPanel83: TPanel
-          Left = 2
-          Top = 2
-          Width = 240
-          Height = 65
-          Align = alClient
-          BevelOuter = bvNone
-          TabOrder = 0
-          object bsSkinStdLabel99: TLabel
-            Left = 0
-            Top = 8
-            Width = 127
-            Height = 13
-            Caption = 'Executar URL do Youtube:'
-            Layout = tlCenter
-            WordWrap = True
-          end
-          object txtUrlVideoOn2: TEdit
-            Left = 30
-            Top = 32
-            Width = 210
-            Height = 19
-            Text = ''
-            Font.Charset = DEFAULT_CHARSET
-            Font.Color = clBlack
-            Font.Height = 13
-            Font.Name = 'Tahoma'
-            Font.Style = []
-            MaxLength = -1
-            ParentFont = False
-            TabOrder = 0
-            OnKeyUp = txtUrlVideoOn2KeyUp
-          end
-          object Image23: TImage
-            Left = 0
-            Top = 27
-            Width = 16
-            Height = 16
-            ImageIndex = 82
-            Center = True
-            Images = DM.ico_16x16
-          end
-        end
-      end
-    end
     object bsColetaneas: TTabSheet
       Left = 1
       Top = 26
@@ -1597,6 +980,725 @@ object fmIndex: TfmIndex
         end
       end
     end
+    object bsColetaneasOnline: TTabSheet
+      Left = 1
+      Top = 26
+      Width = 1368
+      Height = 86
+      Caption = 'Colet'#226'neas On-line'
+      object bsRibbonGroup60: TGroupBox
+        Left = 0
+        Top = 0
+        Width = 115
+        Height = 86
+        TabOrder = 0
+        Align = alLeft
+        Caption = 'Geral'
+        object bsSkinSpeedButton58: TSpeedButton
+          Left = 2
+          Top = 2
+          Width = 111
+          Height = 65
+          ImageIndex = 37
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'V'#237'deos On-line'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alClient
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton58Click
+          Images = DM.ico_40x40
+        end
+      end
+      object bsRibbonGroup64: TGroupBox
+        Left = 750
+        Top = 0
+        Width = 91
+        Height = 86
+        TabOrder = 3
+        Align = alLeft
+        Caption = 'Busca'
+        object bsSkinSpeedButton59: TSpeedButton
+          Left = 2
+          Top = 2
+          Width = 87
+          Height = 65
+          ImageIndex = 5
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Localizar M'#250'sicas'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alClient
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton59Click
+          Images = DM.ico_40x40
+        end
+      end
+      object bsRibbonGroup65: TGroupBox
+        Left = 115
+        Top = 0
+        Width = 115
+        Height = 86
+        TabOrder = 1
+        Align = alLeft
+        Caption = 'Usu'#225'rio'
+        object btColetaneasOnlinePerso: TSpeedButton
+          Left = 2
+          Top = 2
+          Width = 111
+          Height = 65
+          ImageIndex = 39
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'V'#237'deos Personalizados'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alClient
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = btColetaneasOnlinePersoClick
+          Images = DM.ico_40x40
+        end
+      end
+      object bsRibbonGroup66: TGroupBox
+        Left = 230
+        Top = 0
+        Width = 520
+        Height = 86
+        TabOrder = 2
+        Align = alLeft
+        Caption = 'Link do Youtube'
+        object btUrlVideoOn2: TSpeedButton
+          Left = 242
+          Top = 2
+          Width = 87
+          Height = 65
+          ImageIndex = 20
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Executar'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alRight
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = btUrlVideoOn2Click
+          Images = DM.ico_40x40
+        end
+        object bsSkinSpeedButton66: TSpeedButton
+          Left = 329
+          Top = 2
+          Width = 87
+          Height = 65
+          ImageIndex = 15
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Salvar Link'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alRight
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton66Click
+          Images = DM.ico_40x40
+        end
+        object bsSkinSpeedButton64: TSpeedButton
+          Tag = 9
+          Left = 431
+          Top = 2
+          Width = 87
+          Height = 65
+          ImageIndex = 38
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Fechar V'#237'deo'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alRight
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton62Click
+          Images = DM.ico_40x40
+        end
+        object GridPanel83: TPanel
+          Left = 2
+          Top = 2
+          Width = 240
+          Height = 65
+          Align = alClient
+          BevelOuter = bvNone
+          TabOrder = 0
+          object bsSkinStdLabel99: TLabel
+            Left = 0
+            Top = 8
+            Width = 127
+            Height = 13
+            Caption = 'Executar URL do Youtube:'
+            Layout = tlCenter
+            WordWrap = True
+          end
+          object txtUrlVideoOn2: TEdit
+            Left = 30
+            Top = 32
+            Width = 210
+            Height = 19
+            Text = ''
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clBlack
+            Font.Height = 13
+            Font.Name = 'Tahoma'
+            Font.Style = []
+            MaxLength = -1
+            ParentFont = False
+            TabOrder = 0
+            OnKeyUp = txtUrlVideoOn2KeyUp
+          end
+          object Image23: TImage
+            Left = 0
+            Top = 27
+            Width = 16
+            Height = 16
+            ImageIndex = 82
+            Center = True
+            Images = DM.ico_16x16
+          end
+        end
+      end
+    end
+    object bsBiblia: TTabSheet
+      Left = 1
+      Top = 26
+      Width = 1368
+      Height = 86
+      Caption = 'B'#237'blia'
+      object bsRibbonGroup2: TGroupBox
+        Left = 0
+        Top = 0
+        Width = 178
+        Height = 86
+        TabOrder = 0
+        Align = alLeft
+        Caption = 'Geral'
+        object bsSkinSpeedButton10: TSpeedButton
+          Left = 89
+          Top = 2
+          Width = 87
+          Height = 65
+          ImageIndex = 7
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Busca B'#237'blica'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alClient
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton10Click
+          Images = DM.ico_40x40
+        end
+        object bsSkinSpeedButton9: TSpeedButton
+          Left = 2
+          Top = 2
+          Width = 87
+          Height = 65
+          ImageIndex = 6
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'B'#237'blia Sagrada'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alLeft
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton9Click
+          Images = DM.ico_40x40
+        end
+      end
+    end
+    object bsUtilitarios: TTabSheet
+      Left = 1
+      Top = 26
+      Width = 1368
+      Height = 86
+      Caption = 'Utilit'#225'rios'
+      object bsRibbonGroup23: TGroupBox
+        Left = 0
+        Top = 0
+        Width = 273
+        Height = 86
+        TabOrder = 0
+        Align = alLeft
+        Caption = 'Igreja'
+        object bsSkinSpeedButton25: TSpeedButton
+          Left = 164
+          Top = 2
+          Width = 107
+          Height = 65
+          ImageIndex = 27
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Cron'#244'metro de Culto'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alClient
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton25Click
+          Images = DM.ico_40x40
+        end
+        object bsSkinSpeedButton26: TSpeedButton
+          Left = 2
+          Top = 2
+          Width = 66
+          Height = 65
+          ImageIndex = 18
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Liturgia'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alLeft
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton26Click
+          Images = DM.ico_40x40
+        end
+        object bsSkinSpeedButton5: TSpeedButton
+          Left = 68
+          Top = 2
+          Width = 96
+          Height = 65
+          ImageIndex = 47
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Itens Agendados'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alLeft
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton5Click
+          Images = DM.ico_40x40
+        end
+      end
+      object bsRibbonGroup24: TGroupBox
+        Left = 273
+        Top = 0
+        Width = 116
+        Height = 86
+        TabOrder = 1
+        Align = alLeft
+        Caption = 'Sorteador'
+        object bsSkinSpeedButton30: TSpeedButton
+          Left = 2
+          Top = 2
+          Width = 112
+          Height = 65
+          ImageIndex = 22
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Sorteio'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alClient
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton30Click
+          Images = DM.ico_40x40
+        end
+      end
+      object bsRibbonGroup34: TGroupBox
+        Left = 529
+        Top = 0
+        Width = 275
+        Height = 86
+        TabOrder = 3
+        Align = alLeft
+        Caption = 'Textos'
+        object bsSkinSpeedButton31: TSpeedButton
+          Left = 184
+          Top = 2
+          Width = 89
+          Height = 65
+          ImageIndex = 30
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Texto Interativo'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alClient
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton31Click
+          Images = DM.ico_40x40
+        end
+        object bsSkinSpeedButton27: TSpeedButton
+          Left = 97
+          Top = 2
+          Width = 87
+          Height = 65
+          ImageIndex = 29
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Texto Din'#226'mico'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alLeft
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton27Click
+          Images = DM.ico_40x40
+        end
+        object bsSkinSpeedButton1: TSpeedButton
+          Left = 2
+          Top = 2
+          Width = 95
+          Height = 65
+          ImageIndex = 44
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Editor de M'#250'sicas'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alLeft
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton1Click
+          Images = DM.ico_40x40
+        end
+      end
+      object bsRibbonGroup13: TGroupBox
+        Left = 389
+        Top = 0
+        Width = 140
+        Height = 86
+        TabOrder = 2
+        Align = alLeft
+        Caption = 'Tempo'
+        object bsSkinSpeedButton29: TSpeedButton
+          Left = 65
+          Top = 2
+          Width = 73
+          Height = 65
+          ImageIndex = 27
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Cron'#244'metro'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alClient
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton29Click
+          Images = DM.ico_40x40
+        end
+        object bsSkinSpeedButton50: TSpeedButton
+          Left = 2
+          Top = 2
+          Width = 63
+          Height = 65
+          ImageIndex = 35
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Rel'#243'gio'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alLeft
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton50Click
+          Images = DM.ico_40x40
+        end
+      end
+    end
+    object bsFavoritos: TTabSheet
+      Left = 1
+      Top = 26
+      Width = 1368
+      Height = 86
+      Caption = 'Favoritos'
+      object bsRibbonGroup68: TGroupBox
+        Left = 273
+        Top = 0
+        Width = 569
+        Height = 86
+        TabOrder = 1
+        Align = alLeft
+        Caption = 'Favoritos'
+        object ogFavoritos: TListBox
+          Left = 2
+          Top = 2
+          Width = 565
+          Height = 65
+          TabOrder = 0
+          ItemIndex = -1
+          Align = alClient
+          OnClick = ogFavoritosItemClick
+        end
+      end
+      object bsRibbonGroup69: TGroupBox
+        Left = 0
+        Top = 0
+        Width = 273
+        Height = 86
+        TabOrder = 0
+        Align = alLeft
+        Caption = 'A'#231#245'es'
+        object btAddFav: TSpeedButton
+          Left = 2
+          Top = 2
+          Width = 118
+          Height = 65
+          ImageIndex = 40
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Adicionar aos Favoritos'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alLeft
+          Spacing = 1
+          Layout = blGlyphTop
+          Enabled = False
+          OnClick = btAddFavClick
+          Images = DM.ico_40x40
+        end
+        object GridPanel85: TPanel
+          Left = 120
+          Top = 2
+          Width = 151
+          Height = 65
+          Align = alClient
+          BevelOuter = bvNone
+          TabOrder = 0
+          object btDelFav: TSpeedButton
+            Left = 0
+            Top = 0
+            Width = 151
+            Height = 32
+            ImageIndex = 11
+            Transparent = True
+            Flat = True
+            Down = False
+            GroupIndex = 0
+            Caption = 'Remover dos Favoritos'
+            ShowCaption = True
+            NumGlyphs = 1
+            Spacing = 1
+            Enabled = False
+            OnClick = btDelFavClick
+            Margin = 5
+            Images = DM.ico_24x24
+          end
+          object btOrdFav: TSpeedButton
+            Left = 0
+            Top = 32
+            Width = 151
+            Height = 33
+            ImageIndex = 73
+            Transparent = True
+            Flat = True
+            Down = False
+            GroupIndex = 0
+            Caption = 'Alterar Ordem'
+            ShowCaption = True
+            NumGlyphs = 1
+            Spacing = 1
+            OnClick = btOrdFavClick
+            Margin = 5
+            Images = DM.ico_24x24
+          end
+        end
+      end
+    end
+    object bsColetPerso: TTabSheet
+      Tag = -1
+      Left = 1
+      Top = 26
+      Width = 1368
+      Height = 86
+      Caption = 'Configurar Colet'#226'neas Personalizadas'
+      TabVisible = False
+      object btPersoClipBoard: TSpeedButton
+        Left = 432
+        Top = 0
+        Width = 80
+        Height = 86
+        Visible = False
+        ImageIndex = 17
+        Transparent = True
+        Flat = True
+        Down = False
+        GroupIndex = -1
+        Caption = 'CLIPBOARD'
+        ShowCaption = True
+        NumGlyphs = 1
+        Align = alLeft
+        Spacing = 1
+        Layout = blGlyphTop
+        OnClick = btPersoClipBoardClick
+        Images = DM.ico_40x40
+      end
+      object bsRibbonGroup22: TGroupBox
+        Left = 0
+        Top = 0
+        Width = 432
+        Height = 86
+        TabOrder = 0
+        Align = alLeft
+        Caption = 'Geral'
+        object btAddColPerso: TSpeedButton
+          Left = 2
+          Top = 2
+          Width = 87
+          Height = 65
+          ImageIndex = 15
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = -1
+          Caption = 'Adicionar'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alLeft
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = btAddColPersoClick
+          Images = DM.ico_40x40
+        end
+        object btAltColPerso: TSpeedButton
+          Left = 278
+          Top = 2
+          Width = 58
+          Height = 65
+          ImageIndex = 17
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = -1
+          Caption = 'Alterar'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alLeft
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = btAltColPersoClick
+          Images = DM.ico_40x40
+        end
+        object bsSkinSpeedButton24: TSpeedButton
+          Left = 89
+          Top = 2
+          Width = 87
+          Height = 65
+          ImageIndex = 16
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Adicionar V'#225'rias'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alLeft
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton24Click
+          Images = DM.ico_40x40
+        end
+        object bsSkinSpeedButton46: TSpeedButton
+          Tag = 3
+          Left = 351
+          Top = 2
+          Width = 79
+          Height = 65
+          ImageIndex = 34
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Excluir'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alClient
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton46Click
+          Images = DM.ico_40x40
+        end
+        object bsSkinSpeedButton7: TSpeedButton
+          Left = 176
+          Top = 2
+          Width = 87
+          Height = 65
+          ImageIndex = 53
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Adicionar Pasta'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alLeft
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = bsSkinSpeedButton7Click
+          Images = DM.ico_40x40
+        end
+      end
+      object txtUrlInfoColetV: TEdit
+        Left = 485
+        Top = 40
+        Width = 261
+        Height = 19
+        Text = ''
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clBlack
+        Font.Height = -11
+        Font.Name = 'MS Sans Serif'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 1
+        Visible = False
+      end
+    end
     object bsConfigColetaneasOnlinePerso: TTabSheet
       Tag = -1
       Left = 1
@@ -1604,6 +1706,7 @@ object fmIndex: TfmIndex
       Width = 1368
       Height = 86
       Caption = 'Configurar V'#237'deos Personalizados'
+      TabVisible = False
       object bsRibbonGroup67: TGroupBox
         Left = 0
         Top = 0
@@ -1828,6 +1931,7 @@ object fmIndex: TfmIndex
       Width = 1368
       Height = 86
       Caption = 'Configurar Busca B'#237'blica'
+      TabVisible = False
       object bsRibbonGroup15: TGroupBox
         Left = 0
         Top = 0
@@ -2046,6 +2150,7 @@ object fmIndex: TfmIndex
       Width = 1368
       Height = 86
       Caption = 'Configurar B'#237'blia'
+      TabVisible = False
       object bsRibbonGroup3: TGroupBox
         Left = 0
         Top = 0
@@ -2259,6 +2364,7 @@ object fmIndex: TfmIndex
       Width = 1368
       Height = 86
       Caption = 'Op'#231#245'es de Busca'
+      TabVisible = False
       object bsRibbonGroup11: TGroupBox
         Left = 473
         Top = 0
@@ -2559,6 +2665,7 @@ object fmIndex: TfmIndex
       Width = 1368
       Height = 86
       Caption = 'Configurar Hinos'
+      TabVisible = False
       object bsRibbonGroup32: TGroupBox
         Left = 0
         Top = 0
@@ -2834,6 +2941,7 @@ object fmIndex: TfmIndex
       Width = 1368
       Height = 86
       Caption = 'Configurar Hinos'
+      TabVisible = False
       object bsRibbonGroup5: TGroupBox
         Left = 0
         Top = 0
@@ -3102,107 +3210,6 @@ object fmIndex: TfmIndex
         end
       end
     end
-    object bsFavoritos: TTabSheet
-      Left = 1
-      Top = 26
-      Width = 1368
-      Height = 86
-      Caption = 'Favoritos'
-      object bsRibbonGroup68: TGroupBox
-        Left = 273
-        Top = 0
-        Width = 569
-        Height = 86
-        TabOrder = 1
-        Align = alLeft
-        Caption = 'Favoritos'
-        object ogFavoritos: TListBox
-          Left = 2
-          Top = 2
-          Width = 565
-          Height = 65
-          TabOrder = 0
-          ItemIndex = -1
-          Align = alClient
-          OnClick = ogFavoritosItemClick
-        end
-      end
-      object bsRibbonGroup69: TGroupBox
-        Left = 0
-        Top = 0
-        Width = 273
-        Height = 86
-        TabOrder = 0
-        Align = alLeft
-        Caption = 'A'#231#245'es'
-        object btAddFav: TSpeedButton
-          Left = 2
-          Top = 2
-          Width = 118
-          Height = 65
-          ImageIndex = 40
-          Transparent = True
-          Flat = True
-          Down = False
-          GroupIndex = 0
-          Caption = 'Adicionar aos Favoritos'
-          ShowCaption = True
-          NumGlyphs = 1
-          Align = alLeft
-          Spacing = 1
-          Layout = blGlyphTop
-          Enabled = False
-          OnClick = btAddFavClick
-          Images = DM.ico_40x40
-        end
-        object GridPanel85: TPanel
-          Left = 120
-          Top = 2
-          Width = 151
-          Height = 65
-          Align = alClient
-          BevelOuter = bvNone
-          TabOrder = 0
-          object btDelFav: TSpeedButton
-            Left = 0
-            Top = 0
-            Width = 151
-            Height = 32
-            ImageIndex = 11
-            Transparent = True
-            Flat = True
-            Down = False
-            GroupIndex = 0
-            Caption = 'Remover dos Favoritos'
-            ShowCaption = True
-            NumGlyphs = 1
-            Spacing = 1
-            Enabled = False
-            OnClick = btDelFavClick
-            Margin = 5
-            Images = DM.ico_24x24
-          end
-          object btOrdFav: TSpeedButton
-            Left = 0
-            Top = 32
-            Width = 151
-            Height = 33
-            ImageIndex = 73
-            Transparent = True
-            Flat = True
-            Down = False
-            GroupIndex = 0
-            Caption = 'Alterar Ordem'
-            ShowCaption = True
-            NumGlyphs = 1
-            Spacing = 1
-            OnClick = btOrdFavClick
-            Margin = 5
-            Images = DM.ico_24x24
-          end
-        end
-      end
-    end
     object bsItensAgendados: TTabSheet
       Tag = -1
       Left = 1
@@ -3210,6 +3217,7 @@ object fmIndex: TfmIndex
       Width = 1368
       Height = 86
       Caption = 'Configurar Itens Agendados'
+      TabVisible = False
       object bsRibbonGroup72: TGroupBox
         Left = 0
         Top = 0
@@ -3287,6 +3295,7 @@ object fmIndex: TfmIndex
       Width = 1368
       Height = 86
       Caption = 'Configurar V'#237'deos'
+      TabVisible = False
       object bsRibbonGroup61: TGroupBox
         Left = 0
         Top = 0
@@ -3434,6 +3443,7 @@ object fmIndex: TfmIndex
       Width = 1368
       Height = 86
       Caption = 'Configurar Rel'#243'gio'
+      TabVisible = False
       object bsRibbonGroup57: TGroupBox
         Left = 159
         Top = 0
@@ -3569,6 +3579,7 @@ object fmIndex: TfmIndex
       Width = 1368
       Height = 86
       Caption = 'Configurar Texto Interativo'
+      TabVisible = False
       object bsRibbonGroup52: TGroupBox
         Left = 663
         Top = 0
@@ -4038,6 +4049,7 @@ object fmIndex: TfmIndex
       Width = 1368
       Height = 86
       Caption = 'Configurar Painel Din'#226'mico'
+      TabVisible = False
       object bsRibbonGroup49: TGroupBox
         Left = 329
         Top = 0
@@ -4180,6 +4192,7 @@ object fmIndex: TfmIndex
       Width = 1368
       Height = 86
       Caption = 'Configurar Cron'#244'metro'
+      TabVisible = False
       object bsRibbonGroup46: TGroupBox
         Left = 739
         Top = 0
@@ -4445,6 +4458,7 @@ object fmIndex: TfmIndex
       Width = 1368
       Height = 86
       Caption = 'Configurar Sorteio'
+      TabVisible = False
       object bsRibbonGroup35: TGroupBox
         Left = 587
         Top = 0
@@ -4876,6 +4890,7 @@ object fmIndex: TfmIndex
       Width = 1368
       Height = 86
       Caption = 'Configurar Escola Sabatina'
+      TabVisible = False
       object bsRibbonGroup28: TGroupBox
         Left = 0
         Top = 0
@@ -5415,6 +5430,7 @@ object fmIndex: TfmIndex
       Width = 1368
       Height = 86
       Caption = 'Configurar Liturgia'
+      TabVisible = False
       object btLitClipBoard: TSpeedButton
         Left = 684
         Top = 0
