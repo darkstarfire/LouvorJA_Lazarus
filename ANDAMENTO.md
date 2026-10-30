@@ -913,8 +913,24 @@ Todos os forms da ordem definida foram portados:
 14. TfMonitorMenuMusicas ✓  15. TfLiturgia ✓  16. TfItensAgendados ✓
 17. TfArquivosExcesso ✓  18. TfEditorSlides ✓ (ultimo)
 
-Pendencias conhecidas: BASS real, album/"Reproduzir
-Todas".
+Pendencias conhecidas: BASS real.
+
+## 2026-10-30 — Album / "Reproduzir Todas"
+
+Album e "Reproduzir Todas" ja implementados no port:
+
+- `fmListaMusica.bsSkinSpeedButton6Click` (botao "Reproduzir Todas"):
+  se for coletanea personalizada, chama `fmIndex.abreSlidesPasta(dir)`;
+  se for album do banco, chama `fmIndex.abreLetraMusicaAlbum(ID_ALBUM)`.
+- `fmIndex.abreLetraMusicaAlbum(albumID, musicaID)`: cria
+  `fMusicaOperador`, `fMusicaRetorno` (sempre, mesmo quando ModoRetorno
+  desligado) e `fMusica`; posiciona nos monitores configurados;
+  `fadeJanela(fMusica, 255)`.
+- `fmIndex.abreSlidesPasta(dir)`: varre pasta de .slja/.lja, monta fila
+  (cantada + playback), chama `abreLetraMusica('EXT', ...)` e
+  `fMusica.defineFila(arquivos, 0)`.
+- `TfMusica.defineFila(lista, indice)`: define a fila de reproducao.
+- Validado: build OK (ws=qt6).
 
 ## 2026-10-30 — Audio/gauges: barra de progresso do player BASS
 
