@@ -10023,6 +10023,7 @@ begin
   loadCol.Strings.Values['BUSCA:STATUS'] := '';
 
   DBGrid2CellClick(nil);
+  Application.ProcessMessages;
   txtBusca.SetFocus;
 end;
 
