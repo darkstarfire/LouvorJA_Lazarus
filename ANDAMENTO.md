@@ -913,8 +913,23 @@ Todos os forms da ordem definida foram portados:
 14. TfMonitorMenuMusicas ✓  15. TfLiturgia ✓  16. TfItensAgendados ✓
 17. TfArquivosExcesso ✓  18. TfEditorSlides ✓ (ultimo)
 
-Pendencias conhecidas: BASS real, audio/gauges, album/"Reproduzir
+Pendencias conhecidas: BASS real, album/"Reproduzir
 Todas".
+
+## 2026-10-30 — Audio/gauges: barra de progresso do player BASS
+
+Audio/gauges ja implementados no port:
+
+- `pbPlayer` (TProgressBar na janela principal): `Max` definido ao abrir o
+  arquivo BASS; `Position` atualizado em tempo real por
+  `playerBassTick`, chamado via `tmrPlayerTimer` quando `origemPlayer='BASS'`
+  (dmComponentes.tmrPlayerTimer já despacha para BASS).
+- `gSlide`/`gSlideTotal`/`lblTempo` (fmMusicaOperador/fmMusicaRetorno):
+  atualizados por `tmrTempoTimer` (Interval=100ms) usando
+  `BASS_ChannelGetPosition`/`BASS_ChannelGetLength` do BASS.
+- `btplFecharClick`: desliga `tmrPlayer`, zera `pbPlayer.Position`, fecha o
+  device BASS via `fechaPlayerBass`.
+- Validado: build OK (ws=qt6); smoke LOUVORJA_SMOKE_BASS verde (mp3 e opus).
 
 ## 2026-10-30 — Multi-monitor: TfIdentificaMonitores real
 
