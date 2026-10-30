@@ -1061,3 +1061,19 @@ deste toolchain FPC 3.2.2 dorme o argumento em **SEGUNDOS** (montagem:
 `tv_sec := ms`; comprovado com strace `nanosleep({tv_sec=100})` para um pedido
 de 100ms) — qualquer teste que use `fpSleep` parece "travar". `Sleep` (SysUtils)
 e `fpselect` funcionam normalmente. O projeto nao usa `fpSleep` em lugar nenhum.
+
+## 2026-10-30 — Bug: segunda busca na 'Localizar Músicas' tocava sempre o primeiro resultado
+
+Corrigido o bug em que, ao fazer uma segunda busca na janela de Localizar
+Músicas e mandar tocar, tocava sempre o resultado da primeira busca.
+
+Causa raiz: o TSQLQuery qrBUSCA estava com Filtered = True no LFM
+(dmComponentes.lfm), enquanto o Delphi original não tem essa propriedade.
+Quando Filtered = True e o dataset é fechado/reaberto com novos parâmetros,
+o filtro antigo era aplicado aos novos resultados, fazendo com que a segunda
+busca retornasse dados filtrados pelo critério da primeira busca.
+
+Correção:
+- Removido Filtered = True do qrBUSCA no dmComponentes.lfm (igual ao Delphi)
+- Adicionado DM.qrBUSCA.Filtered := False antes de reabrir o dataset em
+  buscaMusicas(), como defesa adicional
