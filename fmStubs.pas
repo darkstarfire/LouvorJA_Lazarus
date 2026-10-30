@@ -135,13 +135,6 @@ type
     procedure lit_modItem_textoClick(Sender: TObject);
   end;
 
-  TfIdentificaMonitores = class(TForm)
-  public
-    rotulo: TLabel;
-    detalhes: TLabel;
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-  end;
-
   TfCopiaLiturgiaDia = class(TForm)
   public
     constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
@@ -152,7 +145,6 @@ type
 
 var
   fmIndex: TfmIndexStub;
-  fIdentificaMonitores: TfIdentificaMonitores;
   fCopiaLiturgiaDia: TfCopiaLiturgiaDia;
 
 implementation
@@ -551,13 +543,6 @@ end;
 // ---------------------------------------------------------------------------
 // Demais forms
 // ---------------------------------------------------------------------------
-
-constructor TfIdentificaMonitores.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-  rotulo := NovoL(Self, Self);
-  detalhes := NovoL(Self, Self);
-end;
 
 constructor TfCopiaLiturgiaDia.CreateNew(AOwner: TComponent; Num: Integer);
 begin

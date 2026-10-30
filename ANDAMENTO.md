@@ -914,7 +914,26 @@ Todos os forms da ordem definida foram portados:
 17. TfArquivosExcesso ✓  18. TfEditorSlides ✓ (ultimo)
 
 Pendencias conhecidas: BASS real, audio/gauges, album/"Reproduzir
-Todas" e multi-monitor.
+Todas".
+
+## 2026-10-30 — Multi-monitor: TfIdentificaMonitores real
+
+Port do form `TfIdentificaMonitores` (Delphi `desktop/fmIdentificaMonitores.*`):
+janela flutuante (BorderStyle=bsNone, fundo preto) que exibe o numero e as
+dimensoes de cada monitor, fechando sozinha apos 5 segundos via Timer1.
+
+- `fmIdentificaMonitores.pas` + `fmIdentificaMonitores.lfm` (novos): rotulo
+  (numero) e detalhes (W x H) em branco sobre preto, alinhados ao cliente/
+  fundo.
+- `fmStubs.pas`: removido `TfIdentificaMonitores` (classe, construtor
+  `CreateNew` e variavel global `fIdentificaMonitores`).
+- `fmMenu.pas`: `fmIdentificaMonitores` adicionado ao uses de implementacao;
+  `identifica_monitores()` cria o form para cada monitor (`Screen.MonitorCount`)
+  posicionado em `monitorInfo(i)`, com `rotulo` e `detalhes` preenchidos.
+- `lista_monitores()` / `monitorInfo()` / `monitores()` / `carrega_monitores()`
+  ja existiam no port usando `Screen.MonitorCount`/`Screen.Monitors` do LCL.
+- `TfIdentificaMonitores` ainda esta na lista de stubs remanescentes do
+  `ANDAMENTO.md` (foi a ultima stub de form a ser portada).
 
 ## 2026-10-30 — tipo='CDS' no Editor de Slides
 
