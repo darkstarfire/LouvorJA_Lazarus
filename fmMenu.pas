@@ -3827,6 +3827,7 @@ begin
   fMusica.audio := audio;
   fMusica.inicio := false;
   fMusica.monitor := mon;
+  gravaLog('abreLetraMusica: tipo=' + tipo + ' ppar=' + ppar + ' musicaID=' + IntToStr(musicaID) + ' audio=' + BoolToStr(audio));
 
   if ckMusicaJanela.Checked then
     fMusica.BorderStyle := bsNone
@@ -8355,6 +8356,8 @@ begin
   if (DBGrid2.SelectedIndex >= 0) then
     DM.qrBUSCA.RecNo := DBGrid2.SelectedIndex + 1;
 
+  gravaLog('btMusicaSlideMusicaClick: Tag=' + IntToStr(TComponent(Sender).Tag) + ' RecNo=' + IntToStr(DM.qrBUSCA.RecNo) + ' SelectedIndex=' + IntToStr(DBGrid2.SelectedIndex) + ' ID=' + IntToStr(DM.qrBUSCA.FieldByName('ID').AsInteger));
+
   if (DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') then
   begin
     if (TComponent(Sender).Tag) = 2
@@ -9967,6 +9970,7 @@ begin
 
   DM.qrBUSCA.Open;
   DM.qrBUSCA.First;
+  gravaLog('buscaMusicas: valor=' + valor + ' RecNo=' + IntToStr(DM.qrBUSCA.RecNo) + ' RecordCount=' + IntToStr(DM.qrBUSCA.RecordCount) + ' ID=' + IntToStr(DM.qrBUSCA.FieldByName('ID').AsInteger));
 
   pnlStatusBuscaMusicas1.Caption := qtItens(DM.qrBUSCA,'música encontrada','músicas encontradas','Nenhuma música encontrada');
   loadCol.Strings.Values['BUSCA:STATUS'] := '';
