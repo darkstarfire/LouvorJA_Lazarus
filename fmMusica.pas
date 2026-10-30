@@ -1068,9 +1068,17 @@ begin
     inativo. A projecao sempre usa ORDEM. }
   fmIndex.gravaLog('FormActivate: apos CreateDataSet');
   fmIndex.gravaLog('FormActivate: antes IndexName');
-  DM.cdsSLIDE_MUSICA.IndexName := '';
+  try
+    DM.cdsSLIDE_MUSICA.IndexName := '';
+  except
+    fmIndex.gravaLog('FormActivate: excecao em IndexName');
+  end;
   fmIndex.gravaLog('FormActivate: apos IndexName');
-  DM.cdsSLIDE_MUSICA.IndexFieldNames := 'ORDEM';
+  try
+    DM.cdsSLIDE_MUSICA.IndexFieldNames := 'ORDEM';
+  except
+    fmIndex.gravaLog('FormActivate: excecao em IndexFieldNames');
+  end;
   fmIndex.gravaLog('FormActivate: apos IndexFieldNames');
 
     slideInfo('');
