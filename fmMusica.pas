@@ -1054,8 +1054,12 @@ begin
   fmIndex.gravaLog('FormActivate: apos desenvolvedor');
   if not DM.cdsSLIDE_MUSICA.Active then
   begin
+    fmIndex.gravaLog('FormActivate: antes CreateDataSet');
     DM.cdsSLIDE_MUSICA.CreateDataSet;
-  end;
+    fmIndex.gravaLog('FormActivate: apos CreateDataSet');
+  end
+  else
+    fmIndex.gravaLog('FormActivate: cdsSLIDE_MUSICA ja ativo');
 
   { O dmComponentes deixa o cdsSLIDE_MUSICA ativo com o indice padrao do
     TBufDataset (DEFAULT_ORDER). No caminho real do operador isso fazia o
