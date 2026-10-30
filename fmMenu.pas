@@ -5059,7 +5059,13 @@ end;
 procedure TfmIndex.DBGrid2KeyUp(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
-  DBGrid2CellClick(nil);
+  if Key = VK_RETURN then
+  begin
+    Key := 0;
+    DBGrid2DblClick(Sender);
+  end
+  else
+    DBGrid2CellClick(nil);
 end;
 
 procedure TfmIndex.DBGrid4DblClick(Sender: TObject);
@@ -8344,6 +8350,11 @@ begin
     Exit;
   end;
 
+  // Garantir que o dataset esteja posicionado na linha selecionada do grid
+  // (após uma nova busca, o RecNo pode não estar sincronizado com a seleção visual)
+  if (DBGrid2.SelectedIndex >= 0) then
+    DM.qrBUSCA.RecNo := DBGrid2.SelectedIndex + 1;
+
   if (DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') then
   begin
     if (TComponent(Sender).Tag) = 2
@@ -9955,6 +9966,7 @@ begin
     DM.qrBUSCA.ParamByName('INICIAL').AsString := '';
 
   DM.qrBUSCA.Open;
+  DM.qrBUSCA.First;
 
   pnlStatusBuscaMusicas1.Caption := qtItens(DM.qrBUSCA,'música encontrada','músicas encontradas','Nenhuma música encontrada');
   loadCol.Strings.Values['BUSCA:STATUS'] := '';
