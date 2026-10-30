@@ -18,7 +18,9 @@ uses
 
 type
   TAutoExit = class
+    FaseBass: Integer;
     procedure OnTimer(Sender: TObject);
+    procedure OnSmokeBassTimer(Sender: TObject);
     procedure OnException(Sender: TObject; E: Exception);
   end;
 
@@ -29,6 +31,86 @@ begin
   // O arranque real esconde o fIniciando e mostra o fmIndex; fechar o
   // fmIndex nao encerra o app (o MainForm continua sendo o fIniciando),
   // entao o teste termina o loop direto.
+  Application.Terminate;
+end;
+
+// LOUVORJA_SMOKE_BASS=<arquivo>: valida o audio de ponta a ponta no app real.
+// Fase 1 chama playerBass (mesmo caminho do .opus em abrirArquivo); fase 2
+// confere se o tmrPlayer foi ligado, que so acontece quando BASS_Init +
+// StreamCreateFile + ChannelPlay deram certo. Fases 3 e 4 fazem o mesmo com
+// o TMediaPlayer sobre BASS (uMediaPlayer), usado pelo player de arquivo.
+procedure TAutoExit.OnSmokeBassTimer(Sender: TObject);
+var
+  T: TTimer;
+  arq: string;
+begin
+  T := TTimer(Sender);
+  T.Enabled := False;
+  Inc(FaseBass);
+  arq := GetEnvironmentVariable('LOUVORJA_SMOKE_BASS');
+  if FaseBass = 1 then
+  begin
+    // fmIndex nasce no arranque do fIniciando: se ainda nao existe, reagenda
+    if fmIndex = nil then
+    begin
+      Dec(FaseBass);
+      T.Enabled := True;
+      Exit;
+    end;
+    fmIndex.playerBass(arq);
+    T.Interval := 1200;
+    T.Enabled := True;
+    Exit;
+  end;
+  if FaseBass = 2 then
+  begin
+    if not ((fmIndex <> nil) and DM.tmrPlayer.Enabled) then
+    begin
+      WriteLn(StdErr, 'SMOKE_BASS FAIL (playerBass)');
+      Flush(StdErr);
+      ExitCode := 1;
+      Application.Terminate;
+      Exit;
+    end;
+    fmIndex.fechaPlayerBass;
+    DM.tmrPlayer.Enabled := False;
+    // TMediaPlayer sobre BASS: mesmo contrato do VCL (abre, toca, mede)
+    try
+      fmIndex.MediaPlayer1.FileName := arq;
+      fmIndex.MediaPlayer1.Open;
+      fmIndex.MediaPlayer1.Play;
+    except
+      on E: Exception do
+      begin
+        WriteLn(StdErr, 'SMOKE_BASS FAIL (MediaPlayer1): ', E.ClassName, ': ',
+          E.Message);
+        Flush(StdErr);
+        ExitCode := 1;
+        Application.Terminate;
+        Exit;
+      end;
+    end;
+    T.Interval := 1000;
+    T.Enabled := True;
+    Exit;
+  end;
+  // Fase 3: stream aberto, tocando e avancando (tudo em ms, como no VCL)
+  if (fmIndex <> nil) and (fmIndex.MediaPlayer1.DeviceID <> 0) and
+     (fmIndex.MediaPlayer1.Length > 0) and (fmIndex.MediaPlayer1.Position > 0)
+  then
+  begin
+    WriteLn('SMOKE_BASS OK (BASS=', fmIndex.MediaPlayer1.Length, 'ms pos=',
+      fmIndex.MediaPlayer1.Position, 'ms)');
+    Flush(Output);
+    fmIndex.MediaPlayer1.Close;
+    ExitCode := 0;
+  end
+  else
+  begin
+    WriteLn(StdErr, 'SMOKE_BASS FAIL (MediaPlayer1 pos/length)');
+    Flush(StdErr);
+    ExitCode := 1;
+  end;
   Application.Terminate;
 end;
 
@@ -45,6 +127,7 @@ end;
 var
   AutoExit: TAutoExit;
   AutoExitTimer: TTimer;
+  SmokeBassTimer: TTimer;
   ms, c: Integer;
 
 begin
@@ -79,6 +162,15 @@ begin
       AutoExitTimer.Interval := ms;
       AutoExitTimer.OnTimer := @AutoExit.OnTimer;
       AutoExitTimer.Enabled := True;
+    end;
+    // Smoke test do player interno (BASS): dispara depois do arranque, quando
+    // o fmIndex ja existe.
+    if GetEnvironmentVariable('LOUVORJA_SMOKE_BASS') <> '' then
+    begin
+      SmokeBassTimer := TTimer.Create(nil);
+      SmokeBassTimer.Interval := 2500;
+      SmokeBassTimer.OnTimer := @AutoExit.OnSmokeBassTimer;
+      SmokeBassTimer.Enabled := True;
     end;
     Application.Run;
     WriteLn('after run, ExitCode=', ExitCode);

@@ -2,12 +2,13 @@ unit fmPlayer;
 
 { Port de fmPlayer.pas/.dfm (Delphi + Vcl.MPlayer/MCI).
 
-  O player de arquivo local exibe o v�deo num TPanel (Display do MediaPlayer1)
-  preservando a propor��o original. No port o MediaPlayer1 � o stub de
-  uMediaPlayer (reprodu��o real ainda n�o implementada: pend�ncia "BASS real,
-  áudio/gauges"), ent�o o form mant�e a apar�ncia (painel preto) e exp�e o
-  Panel1 para que fmMenu.player defina MediaPlayer1.Display := fPlayer.Panel1.
-  ajustaProporcao fica como no-op at� o player real ser integrado. }
+  O player de arquivo local exibe o video num TPanel (Display do MediaPlayer1)
+  preservando a proporcao original. No port o MediaPlayer1 e o uMediaPlayer
+  implementado sobre o BASS: audio (mp3 etc) reproduz de verdade; video nao tem
+  decoder no player interno, entao o Open falha, o fmMenu classifica o erro e
+  cai no player externo. O form mantem o painel preto e expoe o Panel1 para
+  que fmMenu.player defina MediaPlayer1.Display := fPlayer.Panel1.
+  ajustaProporcao continua no-op (sem video interno a ajustar). }
 
 {$mode objfpc}{$H+}
 

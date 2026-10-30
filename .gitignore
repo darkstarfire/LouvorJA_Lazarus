@@ -1,0 +1,19 @@
+# Artefatos de build (lazbuild)
+lib/
+*_test
+*.o
+*.ppu
+*.or
+*.res
+*.compiled
+*.lps
+*.dbg
+*.exe
+
+# Runtime / dados da aplicacao (database, musicas, imagens, configs)
+config/
+.louvorja.lock
+*.db-journal
+
+# Arquivo acidental com nome de path do Windows (0 bytes)
+D:*

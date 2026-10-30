@@ -913,3 +913,70 @@ Todos os forms da ordem definida foram portados:
 
 Pendencias conhecidas: BASS real, audio/gauges, tipo='CDS', album/"Reproduzir
 Todas" e multi-monitor.
+
+## 2026-10-29 — Suporte de audio real (BASS oficial)
+
+### Sem commit (alterações pendentes) — player interno, projecao, Escola Sabatina e fmPlayer sobre BASS
+
+Ultima pendencia grande do port ("BASS real, audio") resolvida com a lib
+oficial do un4seen (mesma do Delphi), nao com stub.
+
+- **`bass.pas`**: unit oficial do BASS 2.4 (vinda de `desktop/components/bass24/delphi/`,
+  assinaturas `mem: BOOL`), com 3 patches mínimos documentados no próprio arquivo:
+  1. `{$IFDEF FPC}{$mode delphi}{$H+}{$ENDIF}` (o original nao declara modo);
+  2. `BASS_Init`: `win: THandle` fora do Windows (no Delphi e HWND; em Linux o
+     parametro e ignorado pelo BASS, validado com a lib real);
+  3. **Wrappers `BASS_UNICODE`**: no Windows a flag significa "filename UTF-16" e
+     PChar = WideChar, entao os call sites do Delphi (PChar + BASS_UNICODE) estao
+     corretos la. No FPC/Linux PChar = AnsiString (UTF-8) e a flag faz o BASS ler
+     os bytes UTF-8 como UTF-16 -> falha sempre com BASS_ERROR_FILEOPEN (validado).
+     Como o BASS em Linux ja trata filenames sem a flag como UTF-8, 5 funcoes
+     (PluginLoad/MusicLoad/SampleLoad/StreamCreateFile/StreamCreateURL) ganharam
+     wrapper no `implementation` que mascaram `flags and not BASS_UNICODE` antes de
+     chamar a lib (externals internos `...Lib`). Call sites continuam identicos ao
+     Delphi. No Windows as funcoes continuam externas diretas.
+  Backup do stub anterior em `backup/bass_stub.pas`.
+- **Libs compartilhadas ao lado do binario** (sem instalar no sistema):
+  `libbass.so` 2.4.19 e `libbassopus.so` (add-on Opus) na raiz do projeto;
+  os `.lpi` ganharam `<LibraryFiles Value="."/>` e `-k-rpath=$ORIGIN`, entao o
+  binario acha as libs quando estao no mesmo diretorio (`readelf -d` confirma
+  NEEDED + RPATH $ORIGIN).
+- **`carregaPluginsBass`**: `{$IFDEF MSWINDOWS} bassopus.dll {$ELSE} libbassopus.so
+  {$ENDIF}` e a mensagem de erro usa `ExtractFileName(arquivo)`.
+- **Escola Sabatina (gap do port)**: o port havia trocado o BASS do Delphi por um
+  `mpMusica: TMediaPlayer` inventado. Restaurado fiel ao Delphi:
+  `tocaAudioES`/`paraAudioES`/`audioESTocando` + campos `bass_escsb`/`arquivo_escsb`;
+  `selMusica` so seta `arquivo_escsb`; religados `btOuvirClick`, `cbMusicaChange`,
+  `btLigarClick`, `bsAddTClick` e os blocos 00:05:10/00:01:10 do cronometro com
+  `paraAudioES`; `dmComponentes.tmrMediaPlayerTimer` restaurado ao original
+  (`audioESTocando`). `mpMusica` removido do `.pas` e `.lfm`.
+- **`uMediaPlayer.pas` (TMediaPlayer sobre BASS)**: o stub virou implementacao
+  real preservando o contrato VCL usado pelo fmMenu/fmPlayer: Position/Length em
+  milissegundos, Play/Pause/Stop/Resume (Stop nao rebobina, como no MCI; Play no
+  fim reinicia do 0), Open/Close, FileName, Display (aceito e ignorado: BASS nao
+  decodifica video), DeviceID (1 quando aberto) e Error. `Open` falha levantando
+  `EMCIDeviceError` com Error mapeado para codigos MCI (BASS_ERROR_FILEOPEN ->
+  MCIERR_FILE_NOT_FOUND 275; demais -> MCIERR_INTERNAL 277), que e o contrato do
+  fluxo de erro do `fmMenu` (`mciErroDeCodec` classifica e cai no player externo).
+- **`fmMenu.player`**: para os arquivos que o player interno nao toca, cai no
+  player externo como no Delphi (video e codecs sem decoder).
+- **`fmPlayer.pas`**: comentario de cabecalho atualizado (agora usa uMediaPlayer
+  sobre BASS; audio reproduz de verdade, video cai no player externo).
+
+Validação (ws=qt6, build dos 3 projetos de teste: fmMenu_test, fmTransmitir_test,
+dmComponentes_test — os dois ultimos tambem precisaram do caminho Indy corrigido
+para `/home/logan/fpcupdeluxe/ccr/indy/Lib/lib/x86_64-linux/`):
+- Harness `LOUVORJA_SMOKE_BASS=<arquivo>` no `fmMenu_test.lpr` (fases: playerBass
+  -> confere DM.tmrPlayer.Enabled -> MediaPlayer1 Open/Play -> confere
+  DeviceID/Length/Position):
+  - mp3 com acento no nome (`A Bênção.mp3`, 8s): `SMOKE_BASS OK (BASS=8000ms pos=1004ms)`;
+  - `.opus` (plugin libbassopus.so): `SMOKE_BASS OK (BASS=3000ms pos=903ms)`.
+  Ambos exit=0, sem excecoes.
+- Smoke isolado da lib (`/tmp/opencode/basstest`): open/play/posicao/duracao OK
+  em varios devices (-1, 1, 9=pulse, 2=HDMI, 3=analogico).
+
+Gotcha encontrado no ambiente (NAO e bug do projeto): o `fpSleep`/`fpnanosleep`
+deste toolchain FPC 3.2.2 dorme o argumento em **SEGUNDOS** (montagem:
+`tv_sec := ms`; comprovado com strace `nanosleep({tv_sec=100})` para um pedido
+de 100ms) — qualquer teste que use `fpSleep` parece "travar". `Sleep` (SysUtils)
+e `fpselect` funcionam normalmente. O projeto nao usa `fpSleep` em lugar nenhum.

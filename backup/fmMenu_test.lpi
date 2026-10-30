@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <ProjectOptions>
+    <Version Value="12"/>
+    <General>
+      <Flags><CompatibilityMode Value="True"/></Flags>
+      <SessionStorage Value="InProjectDir"/>
+      <MainUnit Value="0"/>
+      <Title Value="fmMenu_test"/>
+      <ResourceType Value="res"/>
+      <UseXPManifest Value="True"/>
+      <Icon Value="0"/>
+    </General>
+    <BuildModes Count="2">
+      <Item1 Name="Default" Default="True"/>
+      <Item2 Name="Release">
+        <CompilerOptions>
+          <Version Value="11"/>
+          <Target><Filename Value="fmMenu_test"/></Target>
+          <SearchPaths>
+            <IncludeFiles Value="."/>
+            <OtherUnitFiles Value=".;/home/logan/fpcupdeluxe/lazarus/components/Indy10/lib/x86_64-linux"/>
+            <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
+          </SearchPaths>
+          <CodeGeneration>
+            <SmartLinkUnit Value="True"/>
+            <Optimizations>
+              <OptimizationLevel Value="2"/>
+            </Optimizations>
+          </CodeGeneration>
+          <Linking>
+            <Debugging>
+              <GenerateDebugInfo Value="False"/>
+            </Debugging>
+            <LinkSmart Value="True"/>
+          </Linking>
+        </CompilerOptions>
+      </Item2>
+    </BuildModes>
+    <RequiredPackages Count="1"><Item1><PackageName Value="LCL"/></Item1></RequiredPackages>
+    <Units Count="18">
+      <Unit0><Filename Value="fmMenu_test.lpr"/><IsPartOfProject Value="True"/></Unit0>
+      <Unit1><Filename Value="fmMenu.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMenu"/></Unit1>
+      <Unit2><Filename Value="dmComponentes.pas"/><IsPartOfProject Value="True"/><UnitName Value="dmComponentes"/></Unit2>
+      <Unit3><Filename Value="fmStubs.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmStubs"/></Unit3>
+      <Unit4><Filename Value="uMediaPlayer.pas"/><IsPartOfProject Value="True"/><UnitName Value="uMediaPlayer"/></Unit4>
+      <Unit5><Filename Value="fmTransmitir.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmTransmitir"/></Unit5>
+      <Unit6><Filename Value="uInstanciaUnica.pas"/><IsPartOfProject Value="True"/><UnitName Value="uInstanciaUnica"/></Unit6>
+      <Unit7><Filename Value="fmQRCode.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmQRCode"/></Unit7>
+      <Unit8><Filename Value="bass.pas"/><IsPartOfProject Value="True"/><UnitName Value="BASS"/></Unit8>
+      <Unit9><Filename Value="fmIniciando.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmIniciando"/></Unit9>
+      <Unit10><Filename Value="fmFavoritos.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmFavoritos"/></Unit10>
+      <Unit11><Filename Value="fmArquivosFalta.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmArquivosFalta"/></Unit11>
+      <Unit12><Filename Value="fmAtualiza.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmAtualiza"/></Unit12>
+      <Unit13><Filename Value="uArquivosWeb.pas"/><IsPartOfProject Value="True"/><UnitName Value="uArquivosWeb"/></Unit13>
+      <Unit14><Filename Value="uHttpClient.pas"/><IsPartOfProject Value="True"/><UnitName Value="uHttpClient"/></Unit14>
+      <Unit15><Filename Value="uMensagens.pas"/><IsPartOfProject Value="True"/><UnitName Value="uMensagens"/></Unit15>
+      <Unit16><Filename Value="fmBuscaMusica.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmBuscaMusica"/></Unit16>
+      <Unit17><Filename Value="fmNovaVersao.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmNovaVersao"/></Unit17>
+      <Unit18><Filename Value="fmMusicaOperador.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMusicaOperador"/></Unit18>
+      <Unit19><Filename Value="fmCommon.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmCommon"/></Unit19>
+      <Unit20><Filename Value="fmMusica.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMusica"/></Unit20>
+      <Unit21><Filename Value="fmMusicaRetorno.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMusicaRetorno"/></Unit21>
+      <Unit22><Filename Value="fmLetra.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmLetra"/></Unit22>
+      <Unit23><Filename Value="fmListaMusica.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmListaMusica"/></Unit23>
+      <Unit24><Filename Value="fmHelp.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmHelp"/></Unit24>
+      <Unit25><Filename Value="fmVideoOn.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmVideoOn"/></Unit25>
+      <Unit26><Filename Value="fmPlayer.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmPlayer"/></Unit26>
+      <Unit27><Filename Value="fmMonitorSorteio.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorSorteio"/></Unit27>
+      <Unit28><Filename Value="fmMonitorRelogio.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorRelogio"/></Unit28>
+      <Unit29><Filename Value="fmMonitorTextoInterativo.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorTextoInterativo"/></Unit29>
+      <Unit30><Filename Value="fmMonitorPainelDinamico.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorPainelDinamico"/></Unit30>
+      <Unit31><Filename Value="fmMonitorCronometro.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorCronometro"/></Unit31>
+      <Unit32><Filename Value="fmMonitorCronometroCulto.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorCronometroCulto"/></Unit32>
+      <Unit33><Filename Value="fmMonitorBiblia.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorBiblia"/></Unit33>
+      <Unit34><Filename Value="fmMonitorBibliaBusca.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorBibliaBusca"/></Unit34>
+      <Unit35><Filename Value="fmMonitorMenuMusicas.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmMonitorMenuMusicas"/></Unit35>
+      <Unit36><Filename Value="fmLiturgia.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmLiturgia"/></Unit36>
+      <Unit37><Filename Value="fmItensAgendados.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmItensAgendados"/></Unit37>
+      <Unit38><Filename Value="fmArquivosExcesso.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmArquivosExcesso"/></Unit38>
+      <Unit39><Filename Value="fmEditorSlides.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmEditorSlides"/></Unit39>
+    </Units>
+  </ProjectOptions>
+  <CompilerOptions>
+    <Version Value="11"/>
+    <Target><Filename Value="fmMenu_test"/></Target>
+    <SearchPaths>
+      <IncludeFiles Value="."/>
+      <OtherUnitFiles Value=".;/home/logan/fpcupdeluxe/lazarus/components/Indy10/lib/x86_64-linux"/>
+      <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
+    </SearchPaths>
+    <CustomOptions Value="-gl"/>
+  </CompilerOptions>
+</CONFIG>

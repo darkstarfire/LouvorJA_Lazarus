@@ -24,8 +24,12 @@
     <Target><Filename Value="dmComponentes_test"/></Target>
     <SearchPaths>
       <IncludeFiles Value="."/>
-      <OtherUnitFiles Value=".;/home/logan/fpcupdeluxe/lazarus/components/Indy10/lib/x86_64-linux"/>
+      <LibraryFiles Value="."/>
+      <OtherUnitFiles Value=".;/home/logan/fpcupdeluxe/ccr/indy/Lib/lib/x86_64-linux/"/>
       <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
     </SearchPaths>
+    <Linking>
+      <CustomOptions Value="-k-rpath=$ORIGIN"/>
+    </Linking>
   </CompilerOptions>
 </CONFIG>

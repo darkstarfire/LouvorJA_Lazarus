@@ -9526,8 +9526,6 @@ object fmIndex: TfmIndex
       Caption = 'Cron'#244'metro de Culto'
       ImageIndex = 44
       OnShow = tsCronoCultoShow
-      object mpMusica: TMediaPlayer
-      end
       object pnlFormatEscSB: TPanel
         Tag = 3
         Left = 0
