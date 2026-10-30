@@ -7449,8 +7449,7 @@ begin
     // Silencioso se mmLog falhar
   end;
 
-  // Persistência em disco só em modo desenvolvedor
-  if (pnlModDes = nil) or (not pnlModDes.Visible) then Exit;
+  // Persistência em disco sempre (para debug via terminal com tail -f)
   if dir_dados = '' then Exit;
 
   Inc(FLogChamadas);
