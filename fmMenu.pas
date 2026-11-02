@@ -2897,14 +2897,48 @@ begin
       EscondeAppMenu;
       Key := 0;
     end
-    else if (Screen.ActiveForm.Name <> 'fmIndex') then
-      Screen.ActiveForm.Close
+    else if (Screen.ActiveForm <> nil) and (Screen.ActiveForm.Name <> 'fmIndex') then
+    begin
+      if Screen.ActiveForm = fMusica then
+      begin
+        fMusica.Close;
+        fMusica := nil;
+      end
+      else if Screen.ActiveForm = fMusicaOperador then
+      begin
+        fMusicaOperador.Close;
+        fMusicaOperador := nil;
+      end
+      else if Screen.ActiveForm = fMusicaRetorno then
+      begin
+        fMusicaRetorno.Close;
+        fMusicaRetorno := nil;
+      end
+      else if Screen.ActiveForm = fPlayer then
+      begin
+        fPlayer.Close;
+        fPlayer := nil;
+      end
+      else if Screen.ActiveForm = fVideoOn then
+      begin
+        fVideoOn.Close;
+        fVideoOn := nil;
+      end
+      else
+        Screen.ActiveForm.Close;
+    end
     else
     begin
       if (fMusica <> nil) and (fMusica.Visible) then
-        fMusica.Close
+      begin
+        fMusica.Close;
+        fMusica := nil;
+      end
       else if (fVideoOn <> nil) and (fVideoOn.Visible) then
-        fVideoOn.Close
+      begin
+        fVideoOn.Close;
+        fVideoOn := nil;
+      end
       ;
     end;
   end
@@ -3776,13 +3810,22 @@ begin
     monitor_ope := monitor_ope - 1;
 
   if fMusica <> nil then
+  begin
     fMusica.Close;
+    fMusica := nil;
+  end;
 
   if fMusicaOperador <> nil then
+  begin
     fMusicaOperador.Close;
+    fMusicaOperador := nil;
+  end;
 
   if fMusicaRetorno <> nil then
+  begin
     fMusicaRetorno.Close;
+    fMusicaRetorno := nil;
+  end;
 
   fIniciando.AppCreateForm(TfMusicaOperador, fMusicaOperador);
   fIniciando.AppCreateForm(TfMusicaRetorno, fMusicaRetorno);
@@ -3897,14 +3940,23 @@ begin
     monitor_ope := monitor_ope - 1;
 
   if fMusica <> nil then
+  begin
     fMusica.Close;
+    fMusica := nil;
+  end;
 
 
   if fMusicaOperador <> nil then
+  begin
     fMusicaOperador.Close;
+    fMusicaOperador := nil;
+  end;
 
   if fMusicaRetorno <> nil then
+  begin
     fMusicaRetorno.Close;
+    fMusicaRetorno := nil;
+  end;
 
   fIniciando.AppCreateForm(TfMusicaOperador, fMusicaOperador);
 
@@ -8103,10 +8155,14 @@ begin
 
   carregaPluginsBass;
 
-  try
-    BASS_Init(-1, 44100, 0, Handle, nil);
-  except
-  end;
+  // BASS ja deve estar inicializado pelo player principal. Re-inicializar
+  // apenas se ainda nao estiver; se falhar por outro motivo, loga e sai.
+  if not BASS_Init(-1, 44100, 0, Handle, nil) then
+    if BASS_ErrorGetCode <> BASS_ERROR_INIT then
+    begin
+      gravaLog('BASS_Init falhou (erro ' + IntToStr(BASS_ErrorGetCode) + ')');
+      Exit;
+    end;
 
   bass_escsb := BASS_StreamCreateFile(False, PChar(arquivo_escsb), 0, 0,
     BASS_UNICODE);
@@ -8150,12 +8206,23 @@ procedure TfmIndex.selMusica;
 begin
   if not rbgAudioES.Visible then Exit;
 
+  // Tenta o arquivo selecionado; se nao existir, cai para um arquivo disponivel
   if (cbMusica.ItemIndex = 0) then
     arquivo_escsb := dir_config + 'abertura_escsb.mp3'
   else if (cbMusica.ItemIndex = 1) then
     arquivo_escsb := dir_config + '5minutos_escsb.mp3'
   else
     arquivo_escsb := dir_config + '1minuto_escsb.mp3';
+
+  if not FileExists(arquivo_escsb) then
+  begin
+    if FileExists(dir_config + '5minutos_escsb.mp3') then
+      arquivo_escsb := dir_config + '5minutos_escsb.mp3'
+    else if FileExists(dir_config + '1minuto_escsb.mp3') then
+      arquivo_escsb := dir_config + '1minuto_escsb.mp3'
+    else if FileExists(dir_config + 'abertura_escsb.mp3') then
+      arquivo_escsb := dir_config + 'abertura_escsb.mp3';
+  end;
 end;
 
 function TfmIndex.maiorLista(L: string): string;
@@ -10066,12 +10133,20 @@ begin
     //reprodução; o MediaPlayer1 não está envolvido
     if (fVideoOn <> nil) and (fVideoOn.Visible) then
       fVideoOn.Close;
+    // Fecha janelas de slides
+    if (fMusica <> nil) then begin fMusica.Close; fMusica := nil; end;
+    if (fMusicaOperador <> nil) then begin fMusicaOperador.Close; fMusicaOperador := nil; end;
+    if (fMusicaRetorno <> nil) then begin fMusicaRetorno.Close; fMusicaRetorno := nil; end;
     Exit;
   end;
 
   if (eraBass) then
   begin
     fechaPlayerBass;
+    // Fecha janelas de slides
+    if (fMusica <> nil) then begin fMusica.Close; fMusica := nil; end;
+    if (fMusicaOperador <> nil) then begin fMusicaOperador.Close; fMusicaOperador := nil; end;
+    if (fMusicaRetorno <> nil) then begin fMusicaRetorno.Close; fMusicaRetorno := nil; end;
     Exit;
   end;
 
@@ -10084,6 +10159,11 @@ begin
 
   if (fPlayer <> nil) and (fPlayer.Visible) then
     fPlayer.Close;
+
+  // Fecha janelas de slides (fMusic, operador, retorno)
+  if (fMusica <> nil) then begin fMusica.Close; fMusica := nil; end;
+  if (fMusicaOperador <> nil) then begin fMusicaOperador.Close; fMusicaOperador := nil; end;
+  if (fMusicaRetorno <> nil) then begin fMusicaRetorno.Close; fMusicaRetorno := nil; end;
 end;
 
 procedure TfmIndex.btplPauseClick(Sender: TObject);
@@ -16609,6 +16689,14 @@ var
   MonitorsArray: TMonitorInfoArray;
 begin
   MonitorsArray := lista_monitores();
+  if (index < 0) or (index >= length(MonitorsArray)) then
+  begin
+    result.Left := 0;
+    result.Top := 0;
+    result.Width := Screen.DesktopWidth;
+    result.Height := Screen.DesktopHeight;
+    Exit;
+  end;
   result := MonitorsArray[index];
 end;
 

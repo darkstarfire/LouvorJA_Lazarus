@@ -1161,6 +1161,7 @@ begin
   // A fila so vale para esta exibicao: some junto com a janela
   FreeAndNil(filaArquivos);
   filaIndice := 0;
+  aAction := caFree;  // libera o form ao fechar; AppCreateForm recria quando necessario
 
   if (fTransmitir.btServidor.ImageIndex <> 8) then
   begin

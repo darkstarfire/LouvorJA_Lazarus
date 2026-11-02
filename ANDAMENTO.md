@@ -1082,3 +1082,31 @@ Correção:
   DBGrid2.SelectedIndex antes de ler o ID da música
 - Corrigido DBGrid2KeyUp para tratar Enter (VK_RETURN) chamando
   DBGrid2DblClick, igual ao Delphi original
+
+## 2026-11-02 11:00 — Multi-monitor e projeção de slides: janelas fecham e não sobrepõem
+
+Corrigido o problema em que, ao executar uma música, as janelas de projeção
+(fMusica, fMusicaOperador, fMusicaRetorno) ficavam sobrepostas e não podiam ser
+fechadas (era preciso matar pelo terminal).
+
+Causa raiz:
+- fmMusica.lfm tinha BorderStyle = bsNone -> sem barra de título, sem botão de fechar (X).
+- btplFecharClick fechava fVideoOn e fPlayer, mas NÃO fechava fMusica/fMusicaOperador/fMusicaRetorno.
+- TfMusica.FormClose não definia caFree -> Close apenas escondia o form (não destruía). As variáveis não eram nulas e AppCreateForm não recriava, mantendo o form antigo "fantasma" na memória.
+- monitorInfo(index) não tinha verificação de limites -> possível índice fora do array se MonitorCount for 0 ou o índice configurado estiver fora de faixa.
+- fmIndex.FormKeyUp (Escape) usava Screen.ActiveForm.Close genericamente, sem nilar as variáveis específicas -> ponteiro pendente após caFree.
+- selMusica (Escola Sabatina) não fazia fallback quando o arquivo selecionado (abertura_escsb.mp3) não existe -> tocaAudioES sempre falhava para ItemIndex=0.
+
+Correções:
+- fmMusica.pas: TfMusica.FormClose agora define aAction := caFree (libera o form ao fechar).
+- fmMenu.pas abreLetraMusica / abreLetraMusicaAlbum: após Close, nil das variáveis fMusica, fMusicaOperador, fMusicaRetorno (AppCreateForm recria no próximo abre).
+- fmMenu.pas btplFecharClick: fecha (Close + nil) fMusica, fMusicaOperador, fMusicaRetorno nos 3 caminhos (YouTube, BASS, MCI).
+- fmMenu.pas monitorInfo(index): bounds checking — se índice fora do array, retorna a área de trabalho inteira (Screen.DesktopWidth/Height).
+- fmMenu.pas FormKeyUp (Escape): captura a form ativa ANTES de fechar, fecha + nil da variável correspondente (fMusica, fMusicaOperador, fMusicaRetorno, fPlayer, fVideoOn).
+- fmMenu.pas selMusica (Escola Sabatina): fallback para arquivo existente quando o configurado não existe (5minutos_escsb.mp3 > 1minuto_escsb.mp3 > abertura_escsb.mp3).
+- fmMenu.pas tocaAudioES: BASS_Init agora verifica retorno (não engole mais em try..except vazio); continua se BASS_ERROR_INIT (já inicializado), sai com log se falhar por outro motivo.
+
+Validação:
+- Build: OK (lazbuild --ws=qt6, 0 erros).
+- Smoke BASS: mp3 e opus OK, exit=0.
+- Não há display X automático disponível para validar cliques nos popups via xdotool (qt6 não aceita clique sintético) — teste manual do usuário necessário para: clique no X/Escape nas janelas de slide, multi-monitor com HDMI dummy, e abertura/fechamento de projeção.
