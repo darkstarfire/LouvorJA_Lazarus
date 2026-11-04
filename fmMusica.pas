@@ -565,8 +565,10 @@ end;
 function TfMusica.caminhoArquivo(const arq: string): string;
 begin
   Result := StringReplace(arq, '*', ExtractFilePath(Application.ExeName), [rfIgnoreCase, rfReplaceAll]);
+  {$IFDEF MSWINDOWS}
   Result := StringReplace(Result, '/', '\', [rfIgnoreCase, rfReplaceAll]);
   Result := StringReplace(Result, '\\', '\', [rfIgnoreCase, rfReplaceAll]);
+  {$ENDIF}
   if FileExists(ExtractFilePath(param) + PathDelim + Result) then
     Result := ExtractFilePath(param) + PathDelim + Result;
 end;

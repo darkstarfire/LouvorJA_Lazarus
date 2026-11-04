@@ -1125,3 +1125,30 @@ Validação:
 - Build: OK (lazbuild --ws=qt6, 0 erros) — binário gerado como `./LouvorJA`
 - Smoke BASS: OK (mp3, BASS=8000ms pos=911ms), exit=0
 - O antigo binário `fmMenu_test` ainda existe no diretório (build anterior); pode ser removido manualmente.
+
+## 2026-11-04 — Bug: música não encontrada após download (barras \ vs / no Linux)
+
+Corrigido o bug em que, ao tentar executar uma música ainda não baixada, o programa
+fazia o download mas depois não encontrava o arquivo, exibindo
+"Não foi possível baixar o arquivo" e tocando sem áudio.
+
+Causa raiz:
+- `TfMusica.caminhoArquivo` (fmMusica.pas, linha 568) converte TODAS as barras `/`
+  para `\` sem proteção de plataforma. No Windows isso é correto, mas no Linux
+  `FileExists` não reconhece `\` como separador de diretório — `\` é um caractere
+  válido em nomes de arquivo no Linux.
+- Fluxo: `carregaMusica` chama `caminhoArquivo` (linha 609) que converte o caminho
+  para barras `\`; o download salva o arquivo com barras normais `/` (PathDelim
+  do Linux, fmAtualiza.pas linha 263); após o download, `FileExists(musica)` (linha
+  635) falha porque `musica` ainda tem barras `\`, então o arquivo existe no disco
+  mas não é encontrado.
+
+Correção:
+- fmMusica.pas `caminhoArquivo`: envolveu as conversões de `/` para `\` e `\\` para `\`
+  em `{$IFDEF MSWINDOWS} ... {$ENDIF}`, para que no Linux o caminho mantenha barras `/`
+  que o `FileExists` reconhece corretamente.
+
+Validação:
+- Build: OK (lazbuild --ws=qt6, 0 erros).
+- Smoke BASS: OK (mp3, BASS=8000ms pos=911ms), exit=0.
+- Teste manual necessário: baixar uma música não baixada e verificar se toca após o download.
