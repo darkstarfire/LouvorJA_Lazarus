@@ -7,7 +7,7 @@
         <CompatibilityMode Value="True"/>
       </Flags>
       <SessionStorage Value="InProjectDir"/>
-      <Title Value="fmMenu_test"/>
+      <Title Value="LouvorJA"/>
       <ResourceType Value="res"/>
       <UseXPManifest Value="True"/>
     </General>
@@ -17,7 +17,7 @@
         <CompilerOptions>
           <Version Value="11"/>
           <Target>
-            <Filename Value="fmMenu_test"/>
+            <Filename Value="LouvorJA"/>
           </Target>
           <SearchPaths>
             <IncludeFiles Value="."/>
@@ -138,7 +138,7 @@
   <CompilerOptions>
     <Version Value="11"/>
     <Target>
-      <Filename Value="fmMenu_test"/>
+      <Filename Value="LouvorJA"/>
     </Target>
     <SearchPaths>
       <IncludeFiles Value="."/>

@@ -1110,3 +1110,18 @@ Validação:
 - Build: OK (lazbuild --ws=qt6, 0 erros).
 - Smoke BASS: mp3 e opus OK, exit=0.
 - Não há display X automático disponível para validar cliques nos popups via xdotool (qt6 não aceita clique sintético) — teste manual do usuário necessário para: clique no X/Escape nas janelas de slide, multi-monitor com HDMI dummy, e abertura/fechamento de projeção.
+
+## 2026-11-04 — Renomear binário para LouvorJA (igual ao Delphi)
+
+Alterado o nome do binário gerado pelo projeto Lazarus de `fmMenu_test` para `LouvorJA`, igual ao nome do programa no Delphi (`program LouvorJA;` no `LouvorJA.dpr`, binário `LouvorJA.exe` no Windows, `LouvorJA` no Linux sem extensão).
+
+Correções:
+- fmMenu_test.lpi: `<Title Value="fmMenu_test"/>` → `<Title Value="LouvorJA"/>`
+- fmMenu_test.lpi: BuildMode Release Target Filename `fmMenu_test` → `LouvorJA`
+- fmMenu_test.lpi: CompilerOptions Target Filename `fmMenu_test` → `LouvorJA`
+- rpath `$ORIGIN` mantido (lib ao lado do binário, sem instalar no sistema)
+
+Validação:
+- Build: OK (lazbuild --ws=qt6, 0 erros) — binário gerado como `./LouvorJA`
+- Smoke BASS: OK (mp3, BASS=8000ms pos=911ms), exit=0
+- O antigo binário `fmMenu_test` ainda existe no diretório (build anterior); pode ser removido manualmente.
