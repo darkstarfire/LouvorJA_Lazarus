@@ -2165,8 +2165,8 @@ TfmIndex = class(TForm)
     move: Boolean;
     FLogChamadas: Integer;  // contador para checagem de truncamento do louvorja.log
     arquivo_recebido: string;  // caminho enviado por outra instância (WM_COPYDATA)
+    FUltimoGridIndex: Integer;  // salva SelectedIndex do DBGrid2 antes de abrir janela de musica
     {$IFNDEF MSWINDOWS}
-    //Glyph ('x'=maximizar / 'r'=restaurar) do botao de maximizar da title bar,
     //usado porque a janela e frameless e os botoes sao os controles reais.
     FGlyphMaximizado: Char;
     //Maximize/restaurar manuais da janela frameless: no Qt6, WindowState em
@@ -3411,6 +3411,14 @@ end;
 procedure TfmIndex.FormActivate(Sender: TObject);
 begin
   //ROTINAS DE INICIALIZAÇÃO NO FORM FMINICANDO....
+
+  { Restaura a selecao do DBGrid2 apos fechar janela de musica (abreLetraMusica),
+    para o foco nao pular para a primeira linha. }
+  if (FUltimoGridIndex >= 0) and (DBGrid2 <> nil) then
+  begin
+    DBGrid2.SelectedIndex := FUltimoGridIndex;
+    FUltimoGridIndex := -1;
+  end;
 end;
 
 procedure TfmIndex.tsHinarioNShow(Sender: TObject);
@@ -8491,7 +8499,12 @@ begin
     end;
   end
   else
+  begin
+    { Salva o indice selecionado no grid antes de abrir a janela de musica.
+      Ao fechar a janela, o FormActivate restaura a selecao para nao pular p/ primeira linha. }
+    FUltimoGridIndex := DBGrid2.SelectedIndex;
     abreLetraMusica('BD',txt,DM.qrBUSCA.FieldByName('ID').AsInteger,(TComponent(Sender).Tag) < 3);
+  end;
 end;
 
 procedure TfmIndex.lit_modItem_bteditClick(Sender: TObject);
