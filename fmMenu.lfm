@@ -21464,6 +21464,7 @@ object fmIndex: TfmIndex
           OnCellClick = DBGrid2CellClick
           OnDrawColumnCell = DBGrid2DrawColumnCell
           OnDblClick = DBGrid2DblClick
+          OnKeyDown = DBGrid2KeyDown
           OnKeyUp = DBGrid2KeyUp
           Columns = <
             item
