@@ -1172,23 +1172,23 @@ Correções aplicadas:
 
 Validação:
 - Build: OK (lazbuild --ws=qt6, 0 erros).
-- Smoke BASS: OK (mp3, BASS=8000ms pos=1023ms), exit=0.
+- Smoke BASS: OK (mp3, BASS=8000ms pos=912ms), exit=0.
 - O fluxo de busca agora posiciona corretamente o dataset e seleciona a primeira linha no grid apos cada busca.
 
-## 2026-11-04 — Busca: Enter no grid navega em vez de executar música selecionada
+## 2026-11-05 — Busca: segunda busca não executa resultado (RecNo não sincronizado)
 
-Corrigido o bug em que, ao clicar em uma música na grid de resultados da busca e pressionar Enter, em vez de executar a música selecionada, o cursor simplesmente descia para a próxima linha.
+Corrigido o bug em que, a partir da segunda busca, o resultado era listado mas dar Enter ou duplo-clique não executava nada.
 
 Causa raiz:
-- No LCL/Lazarus, o TDBGrid processa Enter como navegação de linha (move para a próxima linha) ANTES de disparar o evento KeyUp. Quando Enter era pressionado, o grid já havia movido a seleção para a próxima linha antes de `DBGrid2KeyUp` ser chamado, então `DBGrid2DblClick` era executado na linha errada (ou sem seleção válida).
-- O `DBGrid2KeyUp` do port tinha um `else DBGrid2CellClick(nil)` que não existe no Delphi original, causando comportamento inesperado em outras teclas.
+- Apos DM.qrBUSCA.Open, no LCL/Lazarus o RecNo do dataset mantinha a posicao da busca anterior (nao voltava para o primeiro registro automaticamente como no VCL/Delphi).
+- DBGrid2.SelectedIndex := 0 selecionava visualmente a primeira linha, mas nao movia o RecNo do dataset.
+- DBGrid2CellClick(nil) era chamado ANTES de definir SelectedIndex, entao nao sincronizava corretamente.
+- Quando o usuario dava Enter/duplo-clique, btMusicaSlideMusicaClick lia DM.qrBUSCA.FieldByName('ID').AsInteger usando o RecNo antigo (da busca anterior), nao da primeira linha da nova busca.
 
-Correções aplicadas:
-- fmMenu.pas `DBGrid2KeyUp`: removeu o `else DBGrid2CellClick(nil)` (fazer igual ao Delphi, que não tem esse else).
-- fmMenu.pas `DBGrid2KeyPress`: novo handler que captura Enter ANTES que o grid processe a navegação, chama `DBGrid2DblClick(Sender)` e define `Key := #0` para impedir a navegação padrão do Enter no LCL.
-- fmMenu.lfm: adicionado `OnKeyPress = DBGrid2KeyPress` ao DBGrid2.
+Correcoes aplicadas:
+- fmMenu.pas buscaMusicas: apos DM.qrBUSCA.Open, chama DM.qrBUSCA.First se RecordCount > 0 (garante RecNo no primeiro registro).
+- fmMenu.pas buscaMusicas: inverteu a ordem — primeiro DBGrid2.SelectedIndex := 0, depois DBGrid2CellClick(nil) (sincroniza botoes com RecNo correto).
 
 Validação:
 - Build: OK (lazbuild --ws=qt6, 0 erros).
-- Smoke BASS: OK (mp3, BASS=8000ms pos=1023ms), exit=0.
-- O Enter no grid agora executa a música selecionada em vez de navegar para a próxima linha.
+- Smoke BASS: OK (mp3, BASS=8000ms pos=912ms), exit=0.

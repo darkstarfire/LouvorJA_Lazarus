@@ -1969,6 +1969,7 @@ TfmIndex = class(TForm)
     procedure gravaLog(txt:string);
     procedure corFundoMusicaChangeColor(Sender: TObject);
     procedure bsSkinSpeedButton1Click(Sender: TObject);
+    procedure DBGrid2KeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure DBGrid2KeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure DBGrid2CellClick(Column: TColumn);
     procedure cbFormatoChange(Sender: TObject);
@@ -5109,6 +5110,18 @@ begin
       FreeAndNil(icone);
     end;
   end;
+end;
+
+procedure TfmIndex.DBGrid2KeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  { Port: no LCL o TDBGrid processa Enter como navegacao de linha (move para a
+    proxima linha) DENTRO do KeyDown. Capturamos aqui ANTES do processamento
+    padrao, definindo Key := 0 para impedir a navegacao indesejada.
+    Equivalente ao comportamento do Delphi (VCL nao move a linha ao pressionar
+    Enter no grid). }
+  if Key = VK_RETURN then
+    Key := 0;
 end;
 
 procedure TfmIndex.DBGrid2KeyUp(Sender: TObject; var Key: Word;
@@ -10027,6 +10040,12 @@ begin
     DM.qrBUSCA.ParamByName('INICIAL').AsString := '';
 
   DM.qrBUSCA.Open;
+  { Port: no VCL/Delphi, apos Open o grid automaticamente seleciona a primeira
+    linha e posiciona o RecNo nela. No LCL/Lazarus isso nao acontece
+    automaticamente, entao precisamos mover o RecNo para o primeiro registro
+    e selecionar a primeira linha no grid manualmente. }
+  if DM.qrBUSCA.RecordCount > 0 then
+    DM.qrBUSCA.First;
   gravaLog('buscaMusicas: valor=' + valor + ' RecNo=' + IntToStr(DM.qrBUSCA.RecNo) + ' RecordCount=' + IntToStr(DM.qrBUSCA.RecordCount) + ' ID=' + IntToStr(DM.qrBUSCA.FieldByName('ID').AsInteger));
 
   pnlStatusBuscaMusicas1.Caption := qtItens(DM.qrBUSCA,'música encontrada','músicas encontradas','Nenhuma música encontrada');
@@ -10076,14 +10095,13 @@ begin
   DBGrid2.Columns[2].Width := dbGrid2.Width - dbGrid2.Columns[0].Width - dbGrid2.Columns[1].Width - dbGrid2.Columns[3].Width;
   loadCol.Strings.Values['BUSCA:STATUS'] := '';
 
-  DBGrid2CellClick(nil);
-
-  { Após a busca, garantir que a primeira linha esteja selecionada no grid.
-    Sem isso, DBGrid2.SelectedIndex fica -1 e Enter/clique no resultado não
-    executam nada (equivalente ao comportamento do Delphi onde o grid segue
-    automaticamente o dataset após Open). }
+  { Seleciona a primeira linha no grid ANTES de sincronizar os botoes.
+    No LCL, SelectedIndex := 0 seleciona visualmente, mas nao move o RecNo.
+    Como ja chamamos First acima, o RecNo ja esta no primeiro registro. }
   if DM.qrBUSCA.RecordCount > 0 then
     DBGrid2.SelectedIndex := 0;
+
+  DBGrid2CellClick(nil);
 
   Application.ProcessMessages;
   txtBusca.SetFocus;
