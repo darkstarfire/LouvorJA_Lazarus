@@ -1174,3 +1174,21 @@ Validação:
 - Build: OK (lazbuild --ws=qt6, 0 erros).
 - Smoke BASS: OK (mp3, BASS=8000ms pos=1023ms), exit=0.
 - O fluxo de busca agora posiciona corretamente o dataset e seleciona a primeira linha no grid após cada busca, evitando que Enter/clique no resultado não execute nada.
+
+## 2026-11-04 — Busca: Enter no grid navega em vez de executar música selecionada
+
+Corrigido o bug em que, ao clicar em uma música na grid de resultados da busca e pressionar Enter, em vez de executar a música selecionada, o cursor simplesmente descia para a próxima linha.
+
+Causa raiz:
+- No LCL/Lazarus, o TDBGrid processa Enter como navegação de linha (move para a próxima linha) ANTES de disparar o evento KeyUp. Quando Enter era pressionado, o grid já havia movido a seleção para a próxima linha antes de `DBGrid2KeyUp` ser chamado, então `DBGrid2DblClick` era executado na linha errada (ou sem seleção válida).
+- O `DBGrid2KeyUp` do port tinha um `else DBGrid2CellClick(nil)` que não existe no Delphi original, causando comportamento inesperado em outras teclas.
+
+Correções aplicadas:
+- fmMenu.pas `DBGrid2KeyUp`: removeu o `else DBGrid2CellClick(nil)` (fazer igual ao Delphi, que não tem esse else).
+- fmMenu.pas `DBGrid2KeyPress`: novo handler que captura Enter ANTES que o grid processe a navegação, chama `DBGrid2DblClick(Sender)` e define `Key := #0` para impedir a navegação padrão do Enter no LCL.
+- fmMenu.lfm: adicionado `OnKeyPress = DBGrid2KeyPress` ao DBGrid2.
+
+Validação:
+- Build: OK (lazbuild --ws=qt6, 0 erros).
+- Smoke BASS: OK (mp3, BASS=8000ms pos=1023ms), exit=0.
+- O Enter no grid agora executa a música selecionada em vez de navegar para a próxima linha.
