@@ -1170,42 +1170,30 @@ Correções aplicadas:
 - fmMenu.pas `btMusicaSlideMusicaClick`: removeu sincronização `RecNo`/`SelectedIndex` (workaround que causava o bug).
 - fmMenu.pas `buscaMusicas`: após `DBGrid2CellClick(nil)`, se `RecordCount > 0`, define `DBGrid2.SelectedIndex := 0` para garantir que a primeira linha esteja selecionada visualmente no grid. Sem isso, `SelectedIndex` fica -1 e Enter/clique no resultado não executam nada.
 
-Validação:
-- Build: OK (lazbuild --ws=qt6, 0 erros).
-- Smoke BASS: OK (mp3, BASS=8000ms pos=906ms), exit=0.
-- O fluxo de busca agora posiciona corretamente o dataset e seleciona a primeira linha no grid apos cada busca.
 
-## 2026-11-05 — Busca: reimplementacao completa Localizar Músicas (Base/Filtros/RecNo sincronizado)
+## 2026-11-05 — Busca: reimplementacao completa Localizar Músicas (RecNo sincronizado + Enter executa no grid)
 
 Reescreveu completamente a funcionalidade de Localizar Músicas no port Lazarus, alinhando fielmente com o Delphi original em /home/logan/Downloads/src/desktop/.
 
 Problema raiz identificado:
-- No LCL/Lazarus, `DBGrid2.SelectedIndex` (selecao visual) e
-  `DM.qrBUSCA.RecNo` (posicao do dataset) sao INDEPENDENTES. No Delphi/VCL o grid sincroniza automaticamente RecNo com a selecao visual; no LCL isso nao acontece.
+- No LCL/Lazarus, `DBGrid2.SelectedIndex` (selecao visual) e `DM.qrBUSCA.RecNo` (posicao do dataset) sao INDEPENDENTES. No Delphi/VCL o grid sincroniza automaticamente RecNo com a selecao visual; no LCL isso nao acontece.
 - Isso causava: apos segunda busca, Enter/duplo-clique executava a linha errada ou nada, porque o RecNo estava desposicionado da busca anterior.
+- O `DBGrid2KeyDown` so bloqueava a navegacao Enter mas NAO chamava o duplo-clique, entao Enter no grid (com foco no grid) nao executava nada.
 
-Correcoes aplicadas (todas em fmMenu.pas):
-1. `buscaMusicas`: apos `DM.qrBUSCA.Open`, chama `DM.qrBUSCA.First` (posiciona RecNo no primeiro registro) e `DBGrid2.SelectedIndex := 0` (seleciona primeira linha visualmente), depois `DBGrid2CellClick(nil)` para sincronizar botoes.
-2. `DBGrid2CellClick`: antes de ler qualquer campo, sincroniza `DM.qrBUSCA.RecNo := DBGrid2.SelectedIndex + 1` se SelectedIndex >= 0. Garante que qualquer operacao subsequente (Ex.: btMusicaSlideMusicaClick) leia o registro correto.
-3. `btMusicaSlideMusicaClick`: mantida a sincronizacao RecNo/SelectedIndex como defesa adicional.
-4. `DBGrid2KeyDown`: bloqueia navegacao Enter no LCL (Key := 0 quando VK_RETURN), evitando que o grid mude a linha antes do duplo-clique.
-5. `txtBuscaKeyPress`: Enter chama DBGrid2DblClick (executa linha selecionada), igual ao Delphi.
-6. `fmMenu.lfm`: DBGrid2 tem OnKeyDown = DBGrid2KeyDown.
+Correcoes aplicadas:
+1. fmMenu.pas `buscaMusicas`: apos `DM.qrBUSCA.Open`, chama `DM.qrBUSCA.First` (posiciona RecNo no primeiro registro) e `DBGrid2.SelectedIndex := 0` (seleciona primeira linha visualmente), depois `DBGrid2CellClick(nil)` para sincronizar botoes.
+2. fmMenu.pas `DBGrid2CellClick`: antes de ler qualquer campo, sincroniza `DM.qrBUSCA.RecNo := DBGrid2.SelectedIndex + 1` se SelectedIndex >= 0. Garante que qualquer operacao subsequente (Ex.: btMusicaSlideMusicaClick) leia o registro correto.
+3. fmMenu.pas `btMusicaSlideMusicaClick`: mantida a sincronizacao RecNo/SelectedIndex como defesa adicional.
+4. fmMenu.pas `DBGrid2KeyDown`: ao pressionar Enter, bloqueia navegacao (Key := 0) E chama `DBGrid2DblClick(Sender)` para executar a musica selecionada. Equivalente ao Delphi (VCL nao move linha ao pressionar Enter no grid; execucao vem do duplo-clique).
+5. fmMenu.pas `txtBuscaKeyPress`: Enter chama `DBGrid2DblClick` (executa linha selecionada), igual ao Delphi.
+6. fmMenu.lfm: DBGrid2 tem `OnKeyDown = DBGrid2KeyDown`.
 
 Comportamento agora (fiel ao Delphi):
-- Clique simples na linha: seleciona e atualiza botoes, sincroniza RecNo.
+- Clique simples na linha: seleciona, sincroniza RecNo, atualiza botoes.
 - Enter no campo de busca: executa linha selecionada.
+- Enter no grid (com foco no grid): executa linha selecionada.
 - Duplo-clique no grid: executa linha selecionada.
 
 Validacao:
 - Build: OK (lazbuild --ws=qt6, 0 erros).
 - Smoke BASS: OK (mp3, BASS=8000ms pos=906ms), exit=0.
-  `DM.qrBUSCA.RecNo := DBGrid2.SelectedIndex + 1` se `SelectedIndex >= 0`,
-  garantindo que o ID lido corresponda sempre a linha selecionada no grid.
-- fmMenu.pas `buscaMusicas`: apos `Open`, chama `First` e define
-  `SelectedIndex := 0` ANTES de `DBGrid2CellClick(nil)` para inicializar
-  corretamente o estado inicial.
-
-Validação:
-- Build: OK (lazbuild --ws=qt6, 0 erros).
-- Smoke BASS: OK (mp3, BASS=8000ms pos=912ms), exit=0.

@@ -5125,11 +5125,15 @@ procedure TfmIndex.DBGrid2KeyDown(Sender: TObject; var Key: Word;
 begin
   { Port: no LCL o TDBGrid processa Enter como navegacao de linha (move para a
     proxima linha) DENTRO do KeyDown. Capturamos aqui ANTES do processamento
-    padrao, definindo Key := 0 para impedir a navegacao indesejada.
+    padrao, definindo Key := 0 para impedir a navegacao indesejada e
+    chamando DBGrid2DblClick para executar a musica selecionada.
     Equivalente ao comportamento do Delphi (VCL nao move a linha ao pressionar
-    Enter no grid). }
+    Enter no grid; a execucao vem do duplo-clique). }
   if Key = VK_RETURN then
+  begin
     Key := 0;
+    DBGrid2DblClick(Sender);
+  end;
 end;
 
 procedure TfmIndex.DBGrid2KeyUp(Sender: TObject; var Key: Word;
