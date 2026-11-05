@@ -8419,13 +8419,6 @@ begin
     Exit;
   end;
 
-  // Garantir que o dataset esteja posicionado na linha selecionada do grid
-  // (após uma nova busca, o RecNo pode não estar sincronizado com a seleção visual)
-  if (DBGrid2.SelectedIndex >= 0) then
-    DM.qrBUSCA.RecNo := DBGrid2.SelectedIndex + 1
-  else
-    DM.qrBUSCA.First;
-
   gravaLog('btMusicaSlideMusicaClick: Tag=' + IntToStr(TComponent(Sender).Tag) + ' RecNo=' + IntToStr(DM.qrBUSCA.RecNo) + ' SelectedIndex=' + IntToStr(DBGrid2.SelectedIndex) + ' ID=' + IntToStr(DM.qrBUSCA.FieldByName('ID').AsInteger));
 
   if (DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') then
@@ -10039,7 +10032,6 @@ begin
     DM.qrBUSCA.ParamByName('INICIAL').AsString := '';
 
   DM.qrBUSCA.Open;
-  DM.qrBUSCA.First;
   gravaLog('buscaMusicas: valor=' + valor + ' RecNo=' + IntToStr(DM.qrBUSCA.RecNo) + ' RecordCount=' + IntToStr(DM.qrBUSCA.RecordCount) + ' ID=' + IntToStr(DM.qrBUSCA.FieldByName('ID').AsInteger));
 
   pnlStatusBuscaMusicas1.Caption := qtItens(DM.qrBUSCA,'música encontrada','músicas encontradas','Nenhuma música encontrada');
@@ -10089,26 +10081,7 @@ begin
   DBGrid2.Columns[2].Width := dbGrid2.Width - dbGrid2.Columns[0].Width - dbGrid2.Columns[1].Width - dbGrid2.Columns[3].Width;
   loadCol.Strings.Values['BUSCA:STATUS'] := '';
 
-  // Atualiza estado dos botões baseado no resultado da busca
-  // (equivalente a DBGrid2CellClick, mas sem tocar no grid para não mudar o foco)
-  if DM.qrBUSCA.Active and (DM.qrBUSCA.RecordCount > 0) then
-  begin
-    btExportarMusica.Enabled := not(DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') and not(DM.qrBUSCA.fieldbyname('TIPO_PERSO').AsString = 'S');
-    btMusicaSlideMusicaPB.Enabled := (DM.qrBUSCA.fieldbyname('URL_INSTRUMENTAL').AsString <> '');
-    btMusicaAudioMusicaPB.Enabled := (DM.qrBUSCA.fieldbyname('URL_INSTRUMENTAL').AsString <> '');
-    btMusicaSlideMusicaSA.Enabled := not(DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') and not(DM.qrBUSCA.fieldbyname('TIPO_PERSO').AsString = 'S');
-    btMusicaAudioMusica.Enabled := not(DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') and not(DM.qrBUSCA.fieldbyname('TIPO_PERSO').AsString = 'S');
-    btMusicaLetra.Enabled := not(DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') and not(DM.qrBUSCA.fieldbyname('TIPO_PERSO').AsString = 'S');
-  end
-  else
-  begin
-    btExportarMusica.Enabled := False;
-    btMusicaSlideMusicaPB.Enabled := False;
-    btMusicaAudioMusicaPB.Enabled := False;
-    btMusicaSlideMusicaSA.Enabled := False;
-    btMusicaAudioMusica.Enabled := False;
-    btMusicaLetra.Enabled := False;
-  end;
+  DBGrid2CellClick(nil);
 
   Application.ProcessMessages;
   txtBusca.SetFocus;

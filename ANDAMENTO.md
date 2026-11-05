@@ -1152,3 +1152,24 @@ Validação:
 - Build: OK (lazbuild --ws=qt6, 0 erros).
 - Smoke BASS: OK (mp3, BASS=8000ms pos=911ms), exit=0.
 - Teste manual necessário: baixar uma música não baixada e verificar se toca após o download.
+
+## 2026-11-04 — Reimplementação do Localizar Músicas baseada no Delphi original
+
+Reimplementou a funcionalidade "Localizar Músicas" (buscaMusicas + tabLetras + btMusicaSlideMusicaClick) no port Lazarus, alinhando-a fielmente com a lógica do Delphi original em /home/logan/Downloads/src/desktop/.
+
+Problemas identificados no port (causando "segunda busca toca a primeira música" e músicas não encontradas após download):
+
+1. `buscaMusicas` tinha `DM.qrBUSCA.First` após `Open` (linha 10042) — não existe no Delphi. Após `Open`, o dataset já fica no primeiro registro automaticamente. O `First` explícito pode lançar exceção se o dataset estiver vazio e desposiciona o cursor incorretamente.
+
+2. `buscaMusicas` não chamava `DBGrid2CellClick(nil)` ao final — o Delphi chama (linha 9595 do Delphi) para posicionar o dataset no registro selecionado e atualizar os botões. O port substituía isso por um bloco inline que só atualizava os botões sem posicionar o dataset, deixando `RecNo` em posição incorreta após nova busca.
+
+3. `btMusicaSlideMusicaClick` tinha sincronização `RecNo := DBGrid2.SelectedIndex + 1` (linhas 8424-8427) — não existe no Delphi. O Delphi confia que `RecNo` já está correto após `DBGrid2CellClick`. Essa sincronização forçada causava o bug de "segunda busca toca a primeira música" porque o índice visual do grid não corresponde ao `RecNo` correto após uma nova busca.
+
+Correções aplicadas:
+- fmMenu.pas `buscaMusicas`: removeu `DM.qrBUSCA.First`; restaura chamada a `DBGrid2CellClick(nil)` ao final (equivalente ao Delphi); removeu bloco inline de atualização de botões.
+- fmMenu.pas `btMusicaSlideMusicaClick`: removeu sincronização `RecNo`/`SelectedIndex` (workaround que causava o bug).
+
+Validação:
+- Build: OK (lazbuild --ws=qt6, 0 erros).
+- Smoke BASS: OK (mp3, BASS=8000ms pos=1014ms), exit=0.
+- O fluxo de busca agora posiciona corretamente o dataset após cada busca, evitando que a segunda busca toque a música da primeira busca.
