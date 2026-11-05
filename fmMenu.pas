@@ -10083,6 +10083,13 @@ begin
 
   DBGrid2CellClick(nil);
 
+  { Após a busca, garantir que a primeira linha esteja selecionada no grid.
+    Sem isso, DBGrid2.SelectedIndex fica -1 e Enter/clique no resultado não
+    executam nada (equivalente ao comportamento do Delphi onde o grid segue
+    automaticamente o dataset após Open). }
+  if DM.qrBUSCA.RecordCount > 0 then
+    DBGrid2.SelectedIndex := 0;
+
   Application.ProcessMessages;
   txtBusca.SetFocus;
 end;

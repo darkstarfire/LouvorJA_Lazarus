@@ -1168,8 +1168,9 @@ Problemas identificados no port (causando "segunda busca toca a primeira música
 Correções aplicadas:
 - fmMenu.pas `buscaMusicas`: removeu `DM.qrBUSCA.First`; restaura chamada a `DBGrid2CellClick(nil)` ao final (equivalente ao Delphi); removeu bloco inline de atualização de botões.
 - fmMenu.pas `btMusicaSlideMusicaClick`: removeu sincronização `RecNo`/`SelectedIndex` (workaround que causava o bug).
+- fmMenu.pas `buscaMusicas`: após `DBGrid2CellClick(nil)`, se `RecordCount > 0`, define `DBGrid2.SelectedIndex := 0` para garantir que a primeira linha esteja selecionada visualmente no grid. Sem isso, `SelectedIndex` fica -1 e Enter/clique no resultado não executam nada.
 
 Validação:
 - Build: OK (lazbuild --ws=qt6, 0 erros).
-- Smoke BASS: OK (mp3, BASS=8000ms pos=1014ms), exit=0.
-- O fluxo de busca agora posiciona corretamente o dataset após cada busca, evitando que a segunda busca toque a música da primeira busca.
+- Smoke BASS: OK (mp3, BASS=8000ms pos=1023ms), exit=0.
+- O fluxo de busca agora posiciona corretamente o dataset e seleciona a primeira linha no grid após cada busca, evitando que Enter/clique no resultado não execute nada.
