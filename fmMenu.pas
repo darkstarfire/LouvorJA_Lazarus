@@ -5040,6 +5040,14 @@ begin
   if (DM.qrBUSCA.Active = false) then Exit;
   if (DM.qrBUSCA.RecordCount <= 0) then Exit;
 
+  { Port: no LCL/Lazarus, DBGrid2.SelectedIndex (selecao visual) e
+    DM.qrBUSCA.RecNo (posicao do dataset) sao independentes. Sincronizamos
+    RecNo com a linha selecionada no grid para que qualquer operacao que leia
+    o ID (Ex.: btMusicaSlideMusicaClick) sempre use o registro correto.
+    No Delphi/VCL isso eh sincronizado automaticamente pelo grid. }
+  if (DBGrid2.SelectedIndex >= 0) then
+    DM.qrBUSCA.RecNo := DBGrid2.SelectedIndex + 1;
+
   gravaLog('DBGrid2CellClick: RecNo=' + IntToStr(DM.qrBUSCA.RecNo) + ' SelectedIndex=' + IntToStr(DBGrid2.SelectedIndex) + ' ID=' + IntToStr(DM.qrBUSCA.FieldByName('ID').AsInteger));
 
   btExportarMusica.Enabled := not(DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') and not(DM.qrBUSCA.fieldbyname('TIPO_PERSO').AsString = 'S');
