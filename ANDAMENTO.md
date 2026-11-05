@@ -1173,7 +1173,7 @@ Correções aplicadas:
 Validação:
 - Build: OK (lazbuild --ws=qt6, 0 erros).
 - Smoke BASS: OK (mp3, BASS=8000ms pos=1023ms), exit=0.
-- O fluxo de busca agora posiciona corretamente o dataset e seleciona a primeira linha no grid após cada busca, evitando que Enter/clique no resultado não execute nada.
+- O fluxo de busca agora posiciona corretamente o dataset e seleciona a primeira linha no grid apos cada busca.
 
 ## 2026-11-04 — Busca: Enter no grid navega em vez de executar música selecionada
 

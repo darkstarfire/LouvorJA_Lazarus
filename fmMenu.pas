@@ -1970,7 +1970,6 @@ TfmIndex = class(TForm)
     procedure corFundoMusicaChangeColor(Sender: TObject);
     procedure bsSkinSpeedButton1Click(Sender: TObject);
     procedure DBGrid2KeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
-    procedure DBGrid2KeyPress(Sender: TObject; var Key: Char);
     procedure DBGrid2CellClick(Column: TColumn);
     procedure cbFormatoChange(Sender: TObject);
     procedure tsMusicasInfantisShow(Sender: TObject);
@@ -5115,26 +5114,9 @@ end;
 procedure TfmIndex.DBGrid2KeyUp(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
-  if Key = VK_RETURN then
-  begin
-    Key := 0;
-    DBGrid2DblClick(Sender);
-  end;
+  DBGrid2CellClick(nil);
 end;
 
-procedure TfmIndex.DBGrid2KeyPress(Sender: TObject; var Key: Char);
-begin
-  { Port: no LCL o TDBGrid processa Enter como navecao de linha (move para a
-    proxima linha) ANTES do KeyUp. Capturamos aqui no KeyPress, antes do
-    processamento padrao, chamando o DblClick e anulando a tecla para impedir
-    a navecao indesejada. Equivalente ao comportamento do Delphi (VCL nao
-    move a linha ao pressionar Enter no grid). }
-  if Key = #13 then
-  begin
-    Key := #0;
-    DBGrid2DblClick(Sender);
-  end;
-end;
 
 procedure TfmIndex.DBGrid4DblClick(Sender: TObject);
 begin
