@@ -8427,6 +8427,14 @@ begin
     Exit;
   end;
 
+  { Port: no LCL/Lazarus, DBGrid2.SelectedIndex (selecao visual) e
+    DM.qrBUSCA.RecNo (posicao do dataset) sao independentes. Definir um nao
+    afeta o outro. Antes de ler o ID, sincronizamos o RecNo com a linha
+    selecionada no grid. Equivalente ao comportamento do Delphi/VCL, onde o
+    grid sincroniza automaticamente RecNo com a selecao visual. }
+  if (DBGrid2.SelectedIndex >= 0) then
+    DM.qrBUSCA.RecNo := DBGrid2.SelectedIndex + 1;
+
   gravaLog('btMusicaSlideMusicaClick: Tag=' + IntToStr(TComponent(Sender).Tag) + ' RecNo=' + IntToStr(DM.qrBUSCA.RecNo) + ' SelectedIndex=' + IntToStr(DBGrid2.SelectedIndex) + ' ID=' + IntToStr(DM.qrBUSCA.FieldByName('ID').AsInteger));
 
   if (DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') then

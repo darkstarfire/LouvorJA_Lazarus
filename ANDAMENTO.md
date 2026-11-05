@@ -1175,19 +1175,30 @@ Validação:
 - Smoke BASS: OK (mp3, BASS=8000ms pos=912ms), exit=0.
 - O fluxo de busca agora posiciona corretamente o dataset e seleciona a primeira linha no grid apos cada busca.
 
-## 2026-11-05 — Busca: segunda busca não executa resultado (RecNo não sincronizado)
+## 2026-11-05 — Busca: duplo-clique/Enter executa linha errada apos segunda busca (RecNo vs SelectedIndex)
 
-Corrigido o bug em que, a partir da segunda busca, o resultado era listado mas dar Enter ou duplo-clique não executava nada.
+Corrigido o bug em que, apos uma segunda busca, dar Enter ou duplo-clique no resultado executava a linha errada (ou nada).
 
 Causa raiz:
-- Apos DM.qrBUSCA.Open, no LCL/Lazarus o RecNo do dataset mantinha a posicao da busca anterior (nao voltava para o primeiro registro automaticamente como no VCL/Delphi).
-- DBGrid2.SelectedIndex := 0 selecionava visualmente a primeira linha, mas nao movia o RecNo do dataset.
-- DBGrid2CellClick(nil) era chamado ANTES de definir SelectedIndex, entao nao sincronizava corretamente.
-- Quando o usuario dava Enter/duplo-clique, btMusicaSlideMusicaClick lia DM.qrBUSCA.FieldByName('ID').AsInteger usando o RecNo antigo (da busca anterior), nao da primeira linha da nova busca.
+- No LCL/Lazarus, `DBGrid2.SelectedIndex` (selecao visual) e
+  `DM.qrBUSCA.RecNo` (posicao do dataset) sao INDEPENDENTES. Definir um nao
+  afeta o outro.
+- Apos `qrBUSCA.Open` + `First` + `SelectedIndex := 0`, o RecNo estava no
+  primeiro registro mas qualquer interacao anterior podia deixa-lo em outra
+  posicao.
+- Quando o usuario dava Enter/duplo-clique, `btMusicaSlideMusicaClick` lia
+  `DM.qrBUSCA.FieldByName('ID').AsInteger` usando o RecNo atual, que nao
+  correspondia necessariamente a linha selecionada visualmente no grid.
+- No Delphi/VCL, o grid sincroniza automaticamente RecNo com a selecao
+  visual; no LCL isso nao acontece.
 
 Correcoes aplicadas:
-- fmMenu.pas buscaMusicas: apos DM.qrBUSCA.Open, chama DM.qrBUSCA.First se RecordCount > 0 (garante RecNo no primeiro registro).
-- fmMenu.pas buscaMusicas: inverteu a ordem — primeiro DBGrid2.SelectedIndex := 0, depois DBGrid2CellClick(nil) (sincroniza botoes com RecNo correto).
+- fmMenu.pas `btMusicaSlideMusicaClick`: antes de ler o ID, sincroniza
+  `DM.qrBUSCA.RecNo := DBGrid2.SelectedIndex + 1` se `SelectedIndex >= 0`,
+  garantindo que o ID lido corresponda sempre a linha selecionada no grid.
+- fmMenu.pas `buscaMusicas`: apos `Open`, chama `First` e define
+  `SelectedIndex := 0` ANTES de `DBGrid2CellClick(nil)` para inicializar
+  corretamente o estado inicial.
 
 Validação:
 - Build: OK (lazbuild --ws=qt6, 0 erros).
