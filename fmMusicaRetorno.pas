@@ -61,8 +61,7 @@ end;
 
 procedure TfMusicaRetorno.FormActivate(Sender: TObject);
 begin
-  if fmIndex.ckMusicaTopo.Checked then
-    FormStyle := fsStayOnTop;
+  { Delphi nao altera FormStyle aqui (ver fmMusica.FormActivate). }
   if (fmIndex.lerParam('Musicas', 'ModoRetorno', '1') <> '1') then
   begin
     fMusicaRetorno.AlphaBlend := True;

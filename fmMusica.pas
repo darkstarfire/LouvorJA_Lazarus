@@ -1052,8 +1052,9 @@ begin
   fmIndex.gravaLog('FormActivate: INICIO inicio=' + BoolToStr(inicio) + ' musicaID=' + IntToStr(musicaID) + ' albumID=' + IntToStr(albumID));
   ult_format := '';
 
-  if fmIndex.ckMusicaTopo.Checked then
-    FormStyle := fsStayOnTop;
+  { Delphi nao altera FormStyle aqui: a opcao Topo apenas grava o parametro.
+    Deixar a janela de projecao em fsStayOnTop no Qt6/KWin gera troca de foco
+    a cada ativacao. }
   fmIndex.desenvolvedor(fmIndex.pnlModDes.Visible);
   fmIndex.gravaLog('FormActivate: apos desenvolvedor');
   if not DM.cdsSLIDE_MUSICA.Active then
