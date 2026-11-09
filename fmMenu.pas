@@ -3846,7 +3846,6 @@ begin
     fMusicaOperador.Top := monitorInfo(monitor_ope).Top;
     fMusicaOperador.Width := monitorInfo(monitor_ope).Width;
     fMusicaOperador.Height := monitorInfo(monitor_ope).Height;
-    fMusicaOperador.Show;
   end;
 
   if (lerParam('Musicas', 'ModoRetorno', '1') = '1') then
@@ -3860,7 +3859,15 @@ begin
     fMusicaRetorno.Top := monitorInfo(monitor_ret).Top;
     fMusicaRetorno.Width := monitorInfo(monitor_ret).Width;
     fMusicaRetorno.Height := monitorInfo(monitor_ret).Height;
+  end;
+
+  { A retorno precisa estar mostrada (com o tamanho final) antes de a
+    projecao calcular o texto: o Qt so aplica o tamanho depois do Show. }
+  if (lerParam('Musicas', 'ModoRetorno', '1') = '1') then
+  begin
     fMusicaRetorno.Show;
+    fMusicaRetorno.SetBounds(monitorInfo(monitor_ret).Left, monitorInfo(monitor_ret).Top,
+      monitorInfo(monitor_ret).Width, monitorInfo(monitor_ret).Height);
   end;
 
   fIniciando.AppCreateForm(TfMusica, fMusica);
@@ -3911,13 +3918,38 @@ begin
   end;
 
   fMusica.show;
+  if not pnlModDes.Visible then
+  begin
+    { Reaplica a posicao do monitor depois do Show (como no Delphi). }
+    if fMusica.BorderStyle = bsNone then
+      fMusica.SetBounds(monitorInfo(mon).Left, monitorInfo(mon).Top,
+        monitorInfo(mon).Width, monitorInfo(mon).Height)
+    else
+      fMusica.SetBounds(monitorInfo(mon).Left, monitorInfo(mon).Top, 800, 600);
+  end;
 
   { No Qt6 o Show nem sempre dispara OnActivate quando outra janela do
     operador ja esta ativa. Forcar o ProcessMessages para permitir que o
     OnActivate dispare naturalmente. Evita chamar FormActivate diretamente,
     que causava Access Violation ao reutilizar o form apos um Close. }
   Application.ProcessMessages;
+  { Se o OnActivate nao disparou (Qt6 com outra janela ativa), o dataset da
+    projecao nao e criado e o operador fica sem lista e com "inactive dataset"
+    nos cliques. Mesma garantia do caminho de album. }
+  if not fMusica.inicio then
+    fMusica.FormActivate(nil);
 
+  { O operador e a retorno so aparecem depois que a projecao carregou os
+    slides: assim o dataset ja esta aberto quando o operador ativa. }
+  if (lerParam('Musicas', 'ModoOperador', '1') = '1') then
+  begin
+    fMusicaOperador.Show;
+    fMusicaOperador.SetBounds(monitorInfo(monitor_ope).Left, monitorInfo(monitor_ope).Top,
+      monitorInfo(monitor_ope).Width, monitorInfo(monitor_ope).Height);
+  end;
+
+  if fMusica <> nil then
+    fMusica.ReajustaFundoOperador;
   fadeJanela(fMusica, 255);
 end;
 
@@ -3990,7 +4022,6 @@ begin
     fMusicaOperador.Top := monitorInfo(monitor_ope).Top;
     fMusicaOperador.Width := monitorInfo(monitor_ope).Width;
     fMusicaOperador.Height := monitorInfo(monitor_ope).Height;
-    fMusicaOperador.Show;
   end;
 
   //Mesmo tratamento do caminho normal (abreLetraMusica)
@@ -4005,7 +4036,15 @@ begin
     fMusicaRetorno.Top := monitorInfo(monitor_ret).Top;
     fMusicaRetorno.Width := monitorInfo(monitor_ret).Width;
     fMusicaRetorno.Height := monitorInfo(monitor_ret).Height;
+  end;
+
+  { A retorno precisa estar mostrada (com o tamanho final) antes de a
+    projecao calcular o texto: o Qt so aplica o tamanho depois do Show. }
+  if (lerParam('Musicas', 'ModoRetorno', '1') = '1') then
+  begin
     fMusicaRetorno.Show;
+    fMusicaRetorno.SetBounds(monitorInfo(monitor_ret).Left, monitorInfo(monitor_ret).Top,
+      monitorInfo(monitor_ret).Width, monitorInfo(monitor_ret).Height);
   end;
 
   fIniciando.AppCreateForm(TfMusica, fMusica);
@@ -4040,12 +4079,30 @@ begin
   end;
 
   fMusica.show;
+  if not pnlModDes.Visible then
+  begin
+    { Reaplica a posicao do monitor depois do Show (como no Delphi). }
+    if fMusica.BorderStyle = bsNone then
+      fMusica.SetBounds(monitorInfo(mon).Left, monitorInfo(mon).Top,
+        monitorInfo(mon).Width, monitorInfo(mon).Height)
+    else
+      fMusica.SetBounds(monitorInfo(mon).Left, monitorInfo(mon).Top, 800, 600);
+  end;
 
   { Mesmo tratamento do caminho normal: o Qt6 pode nao disparar OnActivate
     quando outra janela do operador ja esta ativa. }
   if not fMusica.inicio then
     fMusica.FormActivate(nil);
 
+  { O operador so aparece depois que a projecao carregou os slides. }
+  if (lerParam('Musicas', 'ModoOperador', '1') = '1') then
+  begin
+    fMusicaOperador.Show;
+    fMusicaOperador.SetBounds(monitorInfo(monitor_ope).Left, monitorInfo(monitor_ope).Top,
+      monitorInfo(monitor_ope).Width, monitorInfo(monitor_ope).Height);
+  end;
+  if fMusica <> nil then
+    fMusica.ReajustaFundoOperador;
   fadeJanela(fMusica, 255);
 end;
 

@@ -16,7 +16,7 @@ unit fmMusicaRetorno;
 
 interface
 
-uses
+uses fmFontes,
   SysUtils, Classes, Graphics, Controls, Forms, Dialogs, StdCtrls, ExtCtrls,
   ComCtrls, LCLType;
 
@@ -61,6 +61,7 @@ end;
 
 procedure TfMusicaRetorno.FormActivate(Sender: TObject);
 begin
+  SubstituiFontesAusentes(Self);
   { Delphi nao altera FormStyle aqui (ver fmMusica.FormActivate). }
   if (fmIndex.lerParam('Musicas', 'ModoRetorno', '1') <> '1') then
   begin
@@ -80,8 +81,11 @@ begin
   if (fmIndex.lerParam('Musicas', 'ModoRetorno', '1') <> '1') then
   begin
     fMusicaRetorno.Tag := 0;
-    fMusica.fecharSlidesRetorno := True;
-    fMusica.Close;
+    if fMusica <> nil then
+    begin
+      fMusica.fecharSlidesRetorno := True;
+      fMusica.Close;
+    end;
   end
   else
   begin
@@ -94,8 +98,11 @@ begin
       end;
       fMusicaRetorno.Tag := 0;
     end;
-    fMusica.fecharSlidesRetorno := True;
-    fMusica.Close;
+    if fMusica <> nil then
+    begin
+      fMusica.fecharSlidesRetorno := True;
+      fMusica.Close;
+    end;
   end;
 end;
 

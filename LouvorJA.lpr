@@ -19,10 +19,12 @@ uses
 type
   TAutoExit = class
     FaseBass: Integer;
+    FaseMusica: Integer;
     procedure OnTimer(Sender: TObject);
     procedure OnSmokeBassTimer(Sender: TObject);
     procedure OnSmokeMusicaTimer(Sender: TObject);
     procedure OnException(Sender: TObject; E: Exception);
+    procedure OnFocoMudou(Sender: TObject);
   end;
 
 procedure TAutoExit.OnTimer(Sender: TObject);
@@ -131,9 +133,39 @@ begin
     T.Enabled := True;
     Exit;
   end;
-  Val(GetEnvironmentVariable('LOUVORJA_SMOKE_MUSICA'), id, c2);
-  if c2 <> 0 then Exit;
-  fmIndex.abreLetraMusica('BD', '', id, True);
+  { Fase 1: primeira musica (LOUVORJA_SMOKE_MUSICA). Fase 2 (opcional):
+    segunda musica (LOUVORJA_SMOKE_MUSICA2), 8 s depois. }
+  if FaseMusica = 0 then
+  begin
+    Val(GetEnvironmentVariable('LOUVORJA_SMOKE_MUSICA'), id, c2);
+    if c2 <> 0 then Exit;
+    FaseMusica := 1;
+    fmIndex.abreLetraMusica('BD', '', id, True);
+    if GetEnvironmentVariable('LOUVORJA_SMOKE_MUSICA2') <> '' then
+    begin
+      T.Interval := 8000;
+      T.Enabled := True;
+    end;
+    Exit;
+  end;
+  if FaseMusica = 1 then
+  begin
+    FaseMusica := 2;
+    Val(GetEnvironmentVariable('LOUVORJA_SMOKE_MUSICA2'), id, c2);
+    if c2 = 0 then fmIndex.abreLetraMusica('BD', '', id, True);
+  end;
+end;
+
+{ DIAG temporario (LOUVORJA_DIAG_FOCO=1): registra cada troca de janela ativa. }
+procedure TAutoExit.OnFocoMudou(Sender: TObject);
+var
+  nome: string;
+begin
+  if GetEnvironmentVariable('LOUVORJA_DIAG_FOCO') <> '1' then Exit;
+  if Screen.ActiveForm <> nil then nome := Screen.ActiveForm.Name + ' cap=' + Copy(Screen.ActiveForm.Caption, 1, 30)
+  else nome := '(nenhuma)';
+  WriteLn(StdErr, 'FOCO ', FormatDateTime('hh:nn:ss.zzz', Now), ' ativo=', nome);
+  Flush(StdErr);
 end;
 
 procedure TAutoExit.OnException(Sender: TObject; E: Exception);
@@ -167,6 +199,7 @@ begin
   {$I mainicon.lrs}
   Application.Initialize;
   AutoExit := TAutoExit.Create;
+  Screen.OnActiveFormChange := @AutoExit.OnFocoMudou;
   Application.OnException := @AutoExit.OnException;
   // Mesma ordem do LouvorJA.dpr (DM, arranque e o resto criado pelo proprio
   // fIniciando). O TfPlayer do .dpr e stub no port: o fmMenu o cria sob

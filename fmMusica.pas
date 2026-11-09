@@ -20,7 +20,7 @@ unit fmMusica;
 
 interface
 
-uses
+uses fmFontes,
   SysUtils, Variants, Classes, Graphics, Controls, Forms, Dialogs,
   StdCtrls, ExtCtrls, DB, DBGrids, Grids, DBCtrls, ComCtrls,
   LCLType, LCLIntf,
@@ -128,6 +128,8 @@ type
     nslide: integer;
     nslideOrdem: integer;
     ult_format: string;
+    { Reajusta a imagem de fundo do operador ao tamanho final da janela. }
+    procedure ReajustaFundoOperador;
     property monitor: Integer read GetMonitor write SetMonitor;
   end;
 
@@ -296,18 +298,133 @@ begin
     slide(setPosicao);
 end;
 
+{ Quebra o texto em palavras dentro de 'largura' usando TextWidth do canvas.
+  O DrawText/CALCRECT do Qt6 devolve sempre a largura inteira, por isso a
+  quebra e feita aqui. Devolve a largura da linha mais longa e o numero de
+  linhas. }
+procedure MedeQuebraTexto(cv: TCanvas; const txt: string; largura: Integer;
+  out maxLinha, nLinhas: Integer);
+var
+  palavras: TStringList;
+  i: Integer;
+  atual, cand: string;
+begin
+  maxLinha := 0;
+  nLinhas := 0;
+  if Trim(txt) = '' then Exit;
+  { Margem de seguranca: o Qt desenha o texto alguns pixels mais largo que o
+    TextWidth; sem a margem a linha longa ultrapassa a janela e sai cortada. }
+  largura := largura - largura div 12;
+  palavras := TStringList.Create;
+  try
+    palavras.Delimiter := ' ';
+    palavras.StrictDelimiter := True;
+    palavras.DelimitedText := Trim(txt);
+    atual := '';
+    for i := 0 to palavras.Count - 1 do
+    begin
+      if palavras[i] = '' then Continue;
+      if atual = '' then
+        cand := palavras[i]
+      else
+        cand := atual + ' ' + palavras[i];
+      if (atual = '') or (cv.TextWidth(cand) <= largura) then
+        atual := cand
+      else
+      begin
+        if cv.TextWidth(atual) > maxLinha then maxLinha := cv.TextWidth(atual);
+        Inc(nLinhas);
+        atual := palavras[i];
+      end;
+    end;
+    if atual <> '' then
+    begin
+      if cv.TextWidth(atual) > maxLinha then maxLinha := cv.TextWidth(atual);
+      Inc(nLinhas);
+    end;
+  finally
+    palavras.Free;
+  end;
+end;
+
+{ Ajusta o rotulo como o AutoSize+WordWrap do VCL: a largura passa a ser a da
+  linha mais longa (nunca maior que a area disponivel) e a altura e o numero
+  de linhas vezes a altura da fonte. Assim o bloco fica encolhido ao texto e
+  um rotulo auxiliar posicionado em Left do principal comeca alinhado com a
+  primeira palavra. }
+function AjustaRotuloQuebrado(lbl: TLabel; largura: Integer; encolhe: Boolean;
+  out maxLinhaOut: Integer): Integer;
+var
+  bmp: TBitmap;
+  txt: string;
+  maxLinha, nLinhas, alturaLinha: Integer;
+begin
+  lbl.AutoSize := False;
+  txt := lbl.Caption;
+  bmp := TBitmap.Create;
+  try
+    bmp.Canvas.Font.Assign(lbl.Font);
+    alturaLinha := bmp.Canvas.TextHeight('Ag');
+    MedeQuebraTexto(bmp.Canvas, txt, largura, maxLinha, nLinhas);
+    if GetEnvironmentVariable('LOUVORJA_DIAG_TEXTO') = '1' then
+      WriteLn(StdErr, 'DIAGTXT ', lbl.Name, ' largura=', largura, ' fonte=', lbl.Font.Name,
+        ' fh=', lbl.Font.Height, ' linhas=', nLinhas, ' maxLinha=', maxLinha,
+        ' altLinha=', alturaLinha, ' txt=', Copy(txt, 1, 30));
+    if (nLinhas <= 0) or (alturaLinha <= 0) then
+    begin
+      { Sem texto medivel: mantem uma altura estimada, nunca zero. }
+      lbl.Width := largura;
+      maxLinhaOut := largura;
+      lbl.Height := Abs(lbl.Font.Height) * 2;
+      if lbl.Height <= 0 then lbl.Height := 40;
+    end
+    else
+    begin
+      if encolhe and (maxLinha > 0) and (maxLinha < largura) then
+        lbl.Width := maxLinha
+      else
+        lbl.Width := largura;
+      maxLinhaOut := maxLinha;
+      lbl.Height := nLinhas * alturaLinha;
+    end;
+  finally
+    bmp.Free;
+  end;
+  Result := lbl.Height;
+end;
+
+{ Base para o tamanho da fonte da operador/retorno: o painel de letra pode
+  estar zerado enquanto a janela ainda nao foi dimensionada (fonte com altura
+  0 deixa o texto invisivel). Usa a altura da janela nesse caso. }
+function BaseAlturaTexto(p: TPanel; f: TForm): Integer;
+begin
+  if (p <> nil) and (p.Height > 0) then
+    Result := p.Height
+  else if (f <> nil) and (f.Height > 0) then
+    Result := f.Height
+  else
+    Result := 768;
+end;
+
 procedure TfMusica.ajustaTexto();
 var
   vTop: Real;
+  mxLetra, mxOper, mxRet, mxAux: Integer;
 begin
+  { Trocar a fonte ausente ANTES de medir o texto (senao as larguras usam
+    a fonte substituta e o rotulo fica com o tamanho errado). }
+  SubstituiFontesAusentes(Self);
+  if fMusicaOperador <> nil then SubstituiFontesAusentes(fMusicaOperador);
+  { pcTexto e zerado durante a troca de slide (ver pcTexto := 0); com 0 a
+    fonte do rotulo fica com altura 0 e o texto some. Usa os mesmos padroes
+    do carregamento do slide. }
+  if pcTexto <= 0 then pcTexto := 14;
+  if pcTexto_aux <= 0 then pcTexto_aux := 10;
+  if fMusicaRetorno <> nil then SubstituiFontesAusentes(fMusicaRetorno);
   lblLetra.Font.Height := Trunc((Self.Height / 100) * pcTexto);
   lblLetra.Top := Self.Height;
   lblLetra.Left := Self.Width;
-  lblLetra.AutoSize := False;
-  lblLetra.Height := 1;
-  lblLetra.Width := Self.Width;
-  lblLetra.AutoSize := True;
-  lblLetra.Refresh;
+  AjustaRotuloQuebrado(lblLetra, Self.Width, False, mxLetra);
   vTop := 0.5;
   if (inicio) then
   begin
@@ -325,14 +442,10 @@ begin
   begin
     lblLetra_aux.Font.Height := Trunc((Self.Height / 100) * pcTexto_aux);
 
-    lblLetra_aux.AutoSize := False;
-    lblLetra_aux.Height := 1;
-    lblLetra_aux.Width := lblLetra.Width;
-    lblLetra_aux.AutoSize := True;
-    lblLetra_aux.Refresh;
+    AjustaRotuloQuebrado(lblLetra_aux, lblLetra.Width, True, mxAux);
 
     lblLetra_aux.Top := lblLetra.Top - lblLetra_aux.Height;
-    lblLetra_aux.Left := lblLetra.Left;
+    lblLetra_aux.Left := lblLetra.Left + (lblLetra.Width - mxLetra) div 2;
 
     imgFundoTexto.Top := lblLetra_aux.Top - 5;
     imgFundoTexto.Height := lblLetra_aux.Height + lblLetra.Height + 10;
@@ -340,14 +453,10 @@ begin
 
   if (fmIndex.lerParam('Musicas', 'ModoOperador', '1') = '1') then
   begin
-    fMusicaOperador.lblLetra.Font.Height := Trunc((fMusicaOperador.pnlLetra.Height / 100) * pcTexto);
+    fMusicaOperador.lblLetra.Font.Height := Trunc((BaseAlturaTexto(fMusicaOperador.pnlLetra, fMusicaOperador) / 100) * pcTexto);
     fMusicaOperador.lblLetra.Top := fMusicaOperador.pnlLetra.Height;
     fMusicaOperador.lblLetra.Left := fMusicaOperador.pnlLetra.Width;
-    fMusicaOperador.lblLetra.AutoSize := False;
-    fMusicaOperador.lblLetra.Height := 1;
-    fMusicaOperador.lblLetra.Width := fMusicaOperador.pnlLetra.Width;
-    fMusicaOperador.lblLetra.AutoSize := True;
-    fMusicaOperador.lblLetra.Refresh;
+    AjustaRotuloQuebrado(fMusicaOperador.lblLetra, fMusicaOperador.pnlLetra.Width, False, mxOper);
     if (inicio) then
     begin
       fMusicaOperador.lblLetra.Top := Trunc((fMusicaOperador.pnlLetra.Height * vTop) - (fMusicaOperador.lblLetra.Height / 2));
@@ -360,16 +469,12 @@ begin
 
     if (Trim(fMusicaOperador.lblLetra_aux.Caption) <> '') then
     begin
-      fMusicaOperador.lblLetra_aux.Font.Height := Trunc((fMusicaOperador.pnlLetra.Height / 100) * pcTexto_aux);
+      fMusicaOperador.lblLetra_aux.Font.Height := Trunc((BaseAlturaTexto(fMusicaOperador.pnlLetra, fMusicaOperador) / 100) * pcTexto_aux);
 
-      fMusicaOperador.lblLetra_aux.AutoSize := False;
-      fMusicaOperador.lblLetra_aux.Height := 1;
-      fMusicaOperador.lblLetra_aux.Width := fMusicaOperador.lblLetra.Width;
-      fMusicaOperador.lblLetra_aux.AutoSize := True;
-      fMusicaOperador.lblLetra_aux.Refresh;
+      AjustaRotuloQuebrado(fMusicaOperador.lblLetra_aux, fMusicaOperador.lblLetra.Width, True, mxAux);
 
       fMusicaOperador.lblLetra_aux.Top := fMusicaOperador.lblLetra.Top - fMusicaOperador.lblLetra_aux.Height;
-      fMusicaOperador.lblLetra_aux.Left := fMusicaOperador.lblLetra.Left;
+      fMusicaOperador.lblLetra_aux.Left := fMusicaOperador.lblLetra.Left + (fMusicaOperador.lblLetra.Width - mxOper) div 2;
 
       fMusicaOperador.imgFundoTexto.Top := fMusicaOperador.lblLetra_aux.Top - 5;
       fMusicaOperador.imgFundoTexto.Height := fMusicaOperador.lblLetra_aux.Height + fMusicaOperador.lblLetra.Height + 10;
@@ -381,11 +486,7 @@ begin
     fMusicaRetorno.lblLetra.Font.Height := Trunc((fMusicaRetorno.Height / 100) * StrToInt(fmIndex.seTamanhoTextoRetorno.Text));
     fMusicaRetorno.lblLetra.Top := fMusicaRetorno.Height;
     fMusicaRetorno.lblLetra.Left := fMusicaRetorno.Width;
-    fMusicaRetorno.lblLetra.AutoSize := False;
-    fMusicaRetorno.lblLetra.Height := 1;
-    fMusicaRetorno.lblLetra.Width := fMusicaRetorno.Width;
-    fMusicaRetorno.lblLetra.AutoSize := True;
-    fMusicaRetorno.lblLetra.Refresh;
+    AjustaRotuloQuebrado(fMusicaRetorno.lblLetra, fMusicaRetorno.Width, False, mxRet);
     if (inicio) then
     begin
       fMusicaRetorno.lblLetra.Top := Trunc((fMusicaRetorno.pnlLetra.Height * vTop) - (fMusicaRetorno.lblLetra.Height / 2));
@@ -396,14 +497,10 @@ begin
     begin
       fMusicaRetorno.lblLetra_aux.Font.Height := Trunc((fMusicaRetorno.Height / 100) * 10);
 
-      fMusicaRetorno.lblLetra_aux.AutoSize := False;
-      fMusicaRetorno.lblLetra_aux.Height := 1;
-      fMusicaRetorno.lblLetra_aux.Width := fMusicaRetorno.lblLetra.Width;
-      fMusicaRetorno.lblLetra_aux.AutoSize := True;
-      fMusicaRetorno.lblLetra_aux.Refresh;
+      AjustaRotuloQuebrado(fMusicaRetorno.lblLetra_aux, fMusicaRetorno.lblLetra.Width, True, mxAux);
 
       fMusicaRetorno.lblLetra_aux.Top := fMusicaRetorno.lblLetra.Top - fMusicaRetorno.lblLetra_aux.Height;
-      fMusicaRetorno.lblLetra_aux.Left := fMusicaRetorno.lblLetra.Left;
+      fMusicaRetorno.lblLetra_aux.Left := fMusicaRetorno.lblLetra.Left + (fMusicaRetorno.lblLetra.Width - mxRet) div 2;
     end;
 
     fMusicaRetorno.lblLetra_prox.Font.Height := Trunc((fMusicaRetorno.Height / 100) * 12);
@@ -510,6 +607,14 @@ begin
   carregaMusica;
 end;
 
+procedure TfMusica.ReajustaFundoOperador;
+begin
+  if (fMusicaOperador = nil) then Exit;
+  if (fMusicaOperador.imgFundo.Picture.Graphic = nil) then Exit;
+  if (fMusicaOperador.imgFundo.Picture.Height <= 0) then Exit;
+  fmIndex.ajustaImagem(fMusicaOperador.imgFundo, fMusicaOperador.pnlLetra, imgPosicao);
+end;
+
 procedure TfMusica.carregaImagem(dir: string);
 begin
   imgFundo.Visible := false;
@@ -565,6 +670,9 @@ end;
 function TfMusica.caminhoArquivo(const arq: string): string;
 begin
   Result := StringReplace(arq, '*', ExtractFilePath(Application.ExeName), [rfIgnoreCase, rfReplaceAll]);
+  { O banco guarda caminhos do Windows (\). No Linux o FileExists falhava e o
+    fundo nunca era carregado: converte para o separador do sistema. }
+  Result := StringReplace(Result, '\', PathDelim, [rfIgnoreCase, rfReplaceAll]);
   {$IFDEF MSWINDOWS}
   Result := StringReplace(Result, '/', '\', [rfIgnoreCase, rfReplaceAll]);
   Result := StringReplace(Result, '\\', '\', [rfIgnoreCase, rfReplaceAll]);
@@ -1049,6 +1157,7 @@ end;
 
 procedure TfMusica.FormActivate(Sender: TObject);
 begin
+  SubstituiFontesAusentes(Self);
   fmIndex.gravaLog('FormActivate: INICIO inicio=' + BoolToStr(inicio) + ' musicaID=' + IntToStr(musicaID) + ' albumID=' + IntToStr(albumID));
   ult_format := '';
 
@@ -1164,7 +1273,10 @@ begin
   // A fila so vale para esta exibicao: some junto com a janela
   FreeAndNil(filaArquivos);
   filaIndice := 0;
-  aAction := caFree;  // libera o form ao fechar; AppCreateForm recria quando necessario
+  { So esconde (regra do port): o ponteiro global fMusica continua valido;
+    com caFree ele apontava para um form destruido e o proximo Close da
+    abreLetraMusica dava Access Violation. }
+  aAction := caHide;
 
   if (fTransmitir.btServidor.ImageIndex <> 8) then
   begin

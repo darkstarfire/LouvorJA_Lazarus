@@ -4,7 +4,7 @@ unit fmMusicaOperador;
 
 interface
 
-uses
+uses fmFontes,
   SysUtils, Variants, Classes, Graphics, Controls, Forms, Dialogs,
   StdCtrls, ExtCtrls, DB, DBGrids, Grids, ComCtrls, Buttons,
   LCLType, LCLIntf,
@@ -164,7 +164,15 @@ end;
 
 procedure TfMusicaOperador.FormActivate(Sender: TObject);
 begin
+  SubstituiFontesAusentes(Self);
   DBGrid1.GridLineColor := 5395026;
+  if GetEnvironmentVariable('LOUVORJA_DIAG_TEXTO') = '1' then
+    WriteLn(StdErr, 'DIAGOPER activate grid=', DBGrid1.Left, ',', DBGrid1.Top, ',',
+      DBGrid1.Width, 'x', DBGrid1.Height, ' vis=', DBGrid1.Visible,
+      ' ds_active=', (DBGrid1.DataSource <> nil) and (DBGrid1.DataSource.DataSet <> nil) and DBGrid1.DataSource.DataSet.Active,
+      ' recs=', DM.dsSLIDE_MUSICA.DataSet.RecordCount, ' rowh=', DBGrid1.DefaultRowHeight,
+      ' lblLetra=', lblLetra.Width, 'x', lblLetra.Height, ' fonte_grid=', DBGrid1.Font.Name, ' ', DBGrid1.Font.Height,
+      ' DIN_no_sistema=', Screen.Fonts.IndexOf('DIN Condensed'), ' Arial_Narrow=', Screen.Fonts.IndexOf('Arial Narrow'));
 
   if (fmIndex.lerParam('Musicas', 'ModoOperador', '1') <> '1') then
   begin
@@ -185,8 +193,11 @@ begin
   if (fmIndex.lerParam('Musicas', 'ModoOperador', '1') <> '1') then
   begin
     Tag := 0;
-    TfMusica(fMusica).fecharSlides := True;
-    TfMusica(fMusica).Close;
+    if fMusica <> nil then
+    begin
+      TfMusica(fMusica).fecharSlides := True;
+      TfMusica(fMusica).Close;
+    end;
   end
   else
   begin
@@ -199,8 +210,11 @@ begin
       end;
       Tag := 0;
     end;
-    TfMusica(fMusica).fecharSlides := True;
-    TfMusica(fMusica).Close;
+    if fMusica <> nil then
+    begin
+      TfMusica(fMusica).fecharSlides := True;
+      TfMusica(fMusica).Close;
+    end;
   end;
 end;
 
