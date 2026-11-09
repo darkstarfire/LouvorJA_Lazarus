@@ -51,7 +51,7 @@ Regra LFM: props e binários de um objeto vêm **antes** dos filhos
 # build (rodar em port_lazarus/)
 /home/logan/fpcupdeluxe/lazarus/lazbuild --ws=qt6 \
   --lazarusdir=/home/logan/fpcupdeluxe/lazarus \
-  --primary-config-path=/home/logan/fpcupdeluxe/config_lazarus fmMenu_test.lpi
+  --primary-config-path=/home/logan/fpcupdeluxe/config_lazarus LouvorJA.lpi
 
 # run (precisa de DISPLAY; setsid evita a shell matar o app ao expirar)
 rm -f .louvorja.lock database.db-journal \
@@ -59,13 +59,13 @@ rm -f .louvorja.lock database.db-journal \
 setsid env LOUVORJA_DIR_CONFIG=/tmp/opencode/ljcfg2/ \
   LOUVORJA_DIR_DADOS=/tmp/opencode/ljdados2/ \
   LOUVORJA_DIR_TEMP=/tmp/opencode/ljtmp2/ \
-  DISPLAY=:0 ./fmMenu_test > /tmp/opencode/run.log 2>&1 < /dev/null & disown
+  DISPLAY=:0 ./LouvorJA > /tmp/opencode/run.log 2>&1 < /dev/null & disown
 
 # estabilidade (N runs seguidos, mata o que sobrar)
 RUNS=8 bash devtools/crashloop.sh
 ```
 
-Gotchas de teste: `pkill -x fmMenu_test` (nunca `-f` com o nome no mesmo
+Gotchas de teste: `pkill -x LouvorJA` (nunca `-f` com o nome no mesmo
 comando da shell); instância zumbi viva segura o SQLite e dá
 `ADO : database is locked` no arranque seguinte; API v2 em
 `http://127.0.0.1:7070/api/v2/...&token=<de configPT.ja [Servidor]>`.

@@ -2380,7 +2380,7 @@ object fmIndex: TfmIndex
           Height = 65
           TabOrder = 0
           Align = alClient
-          OnClick = ckgFiltrosClick
+          OnItemClick = ckgFiltrosItemClick
           Items.Strings = (
             'Nome da M'#250'sica'
             'Letra da M'#250'sica'
@@ -2430,7 +2430,7 @@ object fmIndex: TfmIndex
           Height = 65
           TabOrder = 0
           Align = alClient
-          OnClick = ckgColetaneasClick
+          OnItemClick = ckgColetaneasItemClick
           Items.Strings = (
             'Baixadas'
             'Web'

@@ -2142,6 +2142,8 @@ TfmIndex = class(TForm)
     function monitorInfo(index: integer): TMonitorInfo;
     procedure importColetaneasPerso();
     procedure ckgColetaneasClick(Sender: TObject);
+    procedure ckgColetaneasItemClick(Sender: TObject; Index: Integer);
+    procedure ckgFiltrosItemClick(Sender: TObject; Index: Integer);
     function arquivoCodificado(arq: string): TStringList;
     procedure bsknbtn1Click(Sender: TObject);
     procedure bsSkinSpeedButton7Click(Sender: TObject);
@@ -2165,7 +2167,7 @@ TfmIndex = class(TForm)
     move: Boolean;
     FLogChamadas: Integer;  // contador para checagem de truncamento do louvorja.log
     arquivo_recebido: string;  // caminho enviado por outra instância (WM_COPYDATA)
-    FUltimoGridIndex: Integer;  // salva SelectedIndex do DBGrid2 antes de abrir janela de musica
+    FColetItemIndex: Integer;  // equivale a ckgColetaneas.ItemIndex do Delphi (ultimo checkbox clicado, -1 = nenhum)
     {$IFNDEF MSWINDOWS}
     //usado porque a janela e frameless e os botoes sao os controles reais.
     FGlyphMaximizado: Char;
@@ -2832,6 +2834,7 @@ procedure TfmIndex.FormCreate(Sender: TObject);
 var
   i: Integer;
 begin
+  FColetItemIndex := -1;
   Application.OnDeactivate := @ApplicationDeactivate;
   Application.OnActivate := @ApplicationActivate;
   InstalaGanchoRoda;
@@ -3411,14 +3414,6 @@ end;
 procedure TfmIndex.FormActivate(Sender: TObject);
 begin
   //ROTINAS DE INICIALIZAÇÃO NO FORM FMINICANDO....
-
-  { Restaura a selecao do DBGrid2 apos fechar janela de musica (abreLetraMusica),
-    para o foco nao pular para a primeira linha. }
-  if (FUltimoGridIndex >= 0) and (DBGrid2 <> nil) then
-  begin
-    DBGrid2.SelectedIndex := FUltimoGridIndex;
-    FUltimoGridIndex := -1;
-  end;
 end;
 
 procedure TfmIndex.tsHinarioNShow(Sender: TObject);
@@ -5048,16 +5043,9 @@ begin
   if (DM.qrBUSCA.Active = false) then Exit;
   if (DM.qrBUSCA.RecordCount <= 0) then Exit;
 
-  { Port: no LCL/Lazarus, DBGrid2.SelectedIndex (selecao visual) e
-    DM.qrBUSCA.RecNo (posicao do dataset) sao independentes. Sincronizamos
-    RecNo com a linha selecionada no grid para que qualquer operacao que leia
-    o ID (Ex.: btMusicaSlideMusicaClick) sempre use o registro correto.
-    No Delphi/VCL isso eh sincronizado automaticamente pelo grid. }
-  if (DBGrid2.SelectedIndex >= 0) then
-    DM.qrBUSCA.RecNo := DBGrid2.SelectedIndex + 1;
-
-  gravaLog('DBGrid2CellClick: RecNo=' + IntToStr(DM.qrBUSCA.RecNo) + ' SelectedIndex=' + IntToStr(DBGrid2.SelectedIndex) + ' ID=' + IntToStr(DM.qrBUSCA.FieldByName('ID').AsInteger));
-
+  { O cursor do dataset (DM.qrBUSCA) ja acompanha a linha selecionada no grid,
+    como no Delphi. NAO usar DBGrid2.SelectedIndex: no LCL ele e o indice da
+    COLUNA (Col), nao da linha. }
   btExportarMusica.Enabled := not(DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') and not(DM.qrBUSCA.fieldbyname('TIPO_PERSO').AsString = 'S');
 
   btMusicaSlideMusicaPB.Enabled := (DM.qrBUSCA.fieldbyname('URL_INSTRUMENTAL').AsString <> '');
@@ -8447,16 +8435,6 @@ begin
     Exit;
   end;
 
-  { Port: no LCL/Lazarus, DBGrid2.SelectedIndex (selecao visual) e
-    DM.qrBUSCA.RecNo (posicao do dataset) sao independentes. Definir um nao
-    afeta o outro. Antes de ler o ID, sincronizamos o RecNo com a linha
-    selecionada no grid. Equivalente ao comportamento do Delphi/VCL, onde o
-    grid sincroniza automaticamente RecNo com a selecao visual. }
-  if (DBGrid2.SelectedIndex >= 0) then
-    DM.qrBUSCA.RecNo := DBGrid2.SelectedIndex + 1;
-
-  gravaLog('btMusicaSlideMusicaClick: Tag=' + IntToStr(TComponent(Sender).Tag) + ' RecNo=' + IntToStr(DM.qrBUSCA.RecNo) + ' SelectedIndex=' + IntToStr(DBGrid2.SelectedIndex) + ' ID=' + IntToStr(DM.qrBUSCA.FieldByName('ID').AsInteger));
-
   if (DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') then
   begin
     if (TComponent(Sender).Tag) = 2
@@ -8500,9 +8478,6 @@ begin
   end
   else
   begin
-    { Salva o indice selecionado no grid antes de abrir a janela de musica.
-      Ao fechar a janela, o FormActivate restaura a selecao para nao pular p/ primeira linha. }
-    FUltimoGridIndex := DBGrid2.SelectedIndex;
     abreLetraMusica('BD',txt,DM.qrBUSCA.FieldByName('ID').AsInteger,(TComponent(Sender).Tag) < 3);
   end;
 end;
@@ -10048,7 +10023,6 @@ begin
 
 
   DM.qrBUSCA.Close;
-  DM.qrBUSCA.Filtered := False;
   DM.qrBUSCA.ParamByName('TIPO').AsString := opc_colet;
   DM.qrBUSCA.ParamByName('VALOR').AsString := termo_busca(valor);
 
@@ -10073,13 +10047,6 @@ begin
     DM.qrBUSCA.ParamByName('INICIAL').AsString := '';
 
   DM.qrBUSCA.Open;
-  { Port: no VCL/Delphi, apos Open o grid automaticamente seleciona a primeira
-    linha e posiciona o RecNo nela. No LCL/Lazarus isso nao acontece
-    automaticamente, entao precisamos mover o RecNo para o primeiro registro
-    e selecionar a primeira linha no grid manualmente. }
-  if DM.qrBUSCA.RecordCount > 0 then
-    DM.qrBUSCA.First;
-  gravaLog('buscaMusicas: valor=' + valor + ' RecNo=' + IntToStr(DM.qrBUSCA.RecNo) + ' RecordCount=' + IntToStr(DM.qrBUSCA.RecordCount) + ' ID=' + IntToStr(DM.qrBUSCA.FieldByName('ID').AsInteger));
 
   pnlStatusBuscaMusicas1.Caption := qtItens(DM.qrBUSCA,'música encontrada','músicas encontradas','Nenhuma música encontrada');
   loadCol.Strings.Values['BUSCA:STATUS'] := '';
@@ -10088,9 +10055,9 @@ begin
 
   if (DM.qrBUSCA.RecordCount = 1) then
   begin
-    //TODO UNIX: TbsSkinCheckGroup.ItemIndex nao existe no TCheckGroup do LCL;
-    //aproximado por Checked[] (mesmas posicoes 0=Baixadas, 2=Personalizadas).
-    if (ckgColetaneas.Checked[0]) or ((ckgColetaneas.Checked[2]) and (DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString <> 'S') and (DM.qrBUSCA.fieldbyname('TIPO_PERSO').AsString <> 'S')) then
+    { Delphi: ckgColetaneas.ItemIndex = indice do ultimo checkbox clicado (-1 = nenhum).
+      Port: FColetItemIndex, preenchido em ckgColetaneasItemClick. }
+    if (FColetItemIndex = 0) or ((FColetItemIndex = 2) and (DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString <> 'S') and (DM.qrBUSCA.fieldbyname('TIPO_PERSO').AsString <> 'S')) then
     begin
       reBusca.Lines.Clear;
       DM.qrLETRA.Close;
@@ -10125,19 +10092,10 @@ begin
 
   corCampoBusca(DM.qrBUSCA, txtBusca, DBGrid2);
   pnlStatusBuscaMusicas1.Caption := qtItens(DM.qrBUSCA,'música encontrada','músicas encontradas','Nenhuma música encontrada');;
-  DBGrid2.Columns[2].Width := dbGrid2.Width - dbGrid2.Columns[0].Width - dbGrid2.Columns[1].Width - dbGrid2.Columns[3].Width;
+  dbGrid2.Columns[2].Width := dbGrid2.Width - dbGrid2.Columns[0].Width - dbGrid2.Columns[1].Width - dbGrid2.Columns[3].Width;
   loadCol.Strings.Values['BUSCA:STATUS'] := '';
 
-  { Seleciona a primeira linha no grid ANTES de sincronizar os botoes.
-    No LCL, SelectedIndex := 0 seleciona visualmente, mas nao move o RecNo.
-    Como ja chamamos First acima, o RecNo ja esta no primeiro registro. }
-  if DM.qrBUSCA.RecordCount > 0 then
-    DBGrid2.SelectedIndex := 0;
-
   DBGrid2CellClick(nil);
-
-  Application.ProcessMessages;
-  txtBusca.SetFocus;
 end;
 
 procedure TfmIndex.btplFecharClick(Sender: TObject);
@@ -17896,6 +17854,17 @@ begin
     gravaParam('Busca', 'Personalizadas', '1')
   else
     gravaParam('Busca', 'Personalizadas', '0');
+end;
+
+procedure TfmIndex.ckgColetaneasItemClick(Sender: TObject; Index: Integer);
+begin
+  FColetItemIndex := Index;
+  ckgColetaneasClick(Sender);
+end;
+
+procedure TfmIndex.ckgFiltrosItemClick(Sender: TObject; Index: Integer);
+begin
+  ckgFiltrosClick(Sender);
 end;
 
 procedure TfmIndex.ckgFiltrosClick(Sender: TObject);

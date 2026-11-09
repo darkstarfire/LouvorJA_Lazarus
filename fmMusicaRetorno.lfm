@@ -25,7 +25,7 @@ object fMusicaRetorno: TfMusicaRetorno
     Height = 421
     Align = alClient
     BevelOuter = bvNone
-    Caption = 'Panel'
+    Caption = ''
     Color = 2697513
     ParentBackground = False
     TabOrder = 0
@@ -55,7 +55,7 @@ object fMusicaRetorno: TfMusicaRetorno
       Height = 39
       Align = alBottom
       BevelOuter = bvNone
-      Caption = 'pnlProgress'
+      Caption = ''
       Color = clBlack
       ParentBackground = False
       TabOrder = 0
@@ -105,7 +105,7 @@ object fMusicaRetorno: TfMusicaRetorno
       Height = 41
       Align = alBottom
       BevelOuter = bvNone
-      Caption = 'Panel1'
+      Caption = ''
       Color = clBlack
       ParentBackground = False
       TabOrder = 1

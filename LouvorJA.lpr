@@ -1,4 +1,4 @@
-program fmMenu_test;
+program LouvorJA;
 {$mode objfpc}{$H+}
 
 uses
@@ -21,6 +21,7 @@ type
     FaseBass: Integer;
     procedure OnTimer(Sender: TObject);
     procedure OnSmokeBassTimer(Sender: TObject);
+    procedure OnSmokeMusicaTimer(Sender: TObject);
     procedure OnException(Sender: TObject; E: Exception);
   end;
 
@@ -114,6 +115,27 @@ begin
   Application.Terminate;
 end;
 
+// LOUVORJA_SMOKE_MUSICA=<ID>: abre a apresentacao da musica <ID> pelo mesmo
+// caminho da busca (abreLetraMusica: operador, retorno e janela de musica),
+// para inspecionar a projecao/multi-monitor com captura de tela.
+procedure TAutoExit.OnSmokeMusicaTimer(Sender: TObject);
+var
+  T: TTimer;
+  id: Integer;
+  c2: Integer;
+begin
+  T := TTimer(Sender);
+  T.Enabled := False;
+  if fmIndex = nil then
+  begin
+    T.Enabled := True;
+    Exit;
+  end;
+  Val(GetEnvironmentVariable('LOUVORJA_SMOKE_MUSICA'), id, c2);
+  if c2 <> 0 then Exit;
+  fmIndex.abreLetraMusica('BD', '', id, True);
+end;
+
 procedure TAutoExit.OnException(Sender: TObject; E: Exception);
 begin
   // Excecoes fora do try/except principal (ex.: dentro do OnTimer do
@@ -128,6 +150,7 @@ var
   AutoExit: TAutoExit;
   AutoExitTimer: TTimer;
   SmokeBassTimer: TTimer;
+  SmokeMusicaTimer: TTimer;
   ms, c: Integer;
 
 begin
@@ -171,6 +194,13 @@ begin
       SmokeBassTimer.Interval := 2500;
       SmokeBassTimer.OnTimer := @AutoExit.OnSmokeBassTimer;
       SmokeBassTimer.Enabled := True;
+    end;
+    if GetEnvironmentVariable('LOUVORJA_SMOKE_MUSICA') <> '' then
+    begin
+      SmokeMusicaTimer := TTimer.Create(nil);
+      SmokeMusicaTimer.Interval := 3000;
+      SmokeMusicaTimer.OnTimer := @AutoExit.OnSmokeMusicaTimer;
+      SmokeMusicaTimer.Enabled := True;
     end;
     Application.Run;
     WriteLn('after run, ExitCode=', ExitCode);
