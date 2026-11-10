@@ -181,9 +181,14 @@ begin
 end;
 
 { Teste: LOUVORJA_TAB=biblia|buscabiblica abre a aba correspondente do menu. }
+var
+  TabIdxTeste: Integer = -1;
+
 procedure TAutoExit.OnTabTimer(Sender: TObject);
 var
   T: TTimer;
+  lista, nome: string;
+  i, j, k: Integer;
 begin
   T := TTimer(Sender);
   T.Enabled := False;
@@ -195,7 +200,42 @@ begin
   if GetEnvironmentVariable('LOUVORJA_TAB') = 'biblia' then
     fmIndex.abrePagina(fmIndex.tsBiblia)
   else if GetEnvironmentVariable('LOUVORJA_TAB') = 'buscabiblica' then
-    fmIndex.abrePagina(fmIndex.tsBuscaBiblica);
+    fmIndex.abrePagina(fmIndex.tsBuscaBiblica)
+  else if GetEnvironmentVariable('LOUVORJA_TAB') = 'ja' then
+    fmIndex.abrePagina(fmIndex.tsJA)
+  else if GetEnvironmentVariable('LOUVORJA_TAB') <> '' then
+  begin
+    { TESTE: abre uma lista de abas (LOUVORJA_TAB=ja,div,dox,inf,lit,per,hin,bus) com 5 s entre elas }
+    if TabIdxTeste < 0 then TabIdxTeste := 0;
+    lista := GetEnvironmentVariable('LOUVORJA_TAB');
+    k := 0; i := 1;
+    while i <= Length(lista) do
+    begin
+      j := i;
+      while (j <= Length(lista)) and (lista[j] <> ',') do Inc(j);
+      if k = TabIdxTeste then
+      begin
+        nome := Copy(lista, i, j - i);
+        if nome = 'ja' then fmIndex.abrePagina(fmIndex.tsJA)
+        else if nome = 'div' then fmIndex.abrePagina(fmIndex.tsDiversas)
+        else if nome = 'dox' then fmIndex.abrePagina(fmIndex.tsDoxologia)
+        else if nome = 'inf' then fmIndex.abrePagina(fmIndex.tsMusicasInfantis)
+        else if nome = 'lit' then fmIndex.abrePagina(fmIndex.tsLiturgia)
+        else if nome = 'per' then fmIndex.abrePagina(fmIndex.tsPersonalizadas)
+        else if nome = 'hin' then fmIndex.abrePagina(fmIndex.tsHinario)
+        else if nome = 'bus' then fmIndex.abrePagina(fmIndex.tsBuscaMusica);
+        Inc(TabIdxTeste);
+        if i <= Length(lista) then
+        begin
+          T.Interval := 5000;
+          T.Enabled := True;
+        end;
+        Exit;
+      end;
+      Inc(k);
+      i := j + 1;
+    end;
+  end
 end;
 
 { DIAG temporario (LOUVORJA_DIAG_FOCO=1): registra cada troca de janela ativa. }

@@ -36,6 +36,22 @@ type
     Cor: TColor;
     CorFonte: TColor;
   end;
+  { Cartao de album (Coletaneas): como o TbsSkinButtonEx do Delphi -
+    titulo em negrito no topo, capa centralizada e subtitulo (ano) embaixo. }
+  TCardAlbum = class(TGraphicControl)
+  private
+    FTitulo: string;
+    FSubtitulo: string;
+    FCapa: TPicture;
+  protected
+    procedure Paint; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure CarregaCapa(const arquivo: string);
+    property Titulo: string read FTitulo write FTitulo;
+    property Subtitulo: string read FSubtitulo write FSubtitulo;
+  end;
   type
   { Port: replica minima do TbsSkinColorButton (bsColorCtrls). }
   TfmColorButton = class(TSpeedButton)
@@ -2096,6 +2112,11 @@ TfmIndex = class(TForm)
     procedure AplicaTemaJanela;
     procedure CriaGlyphMenuApp;
     procedure CriaAbasRibbon;
+    procedure CriaAbasConteudo;
+    procedure AbaConteudoPaint(Sender: TObject);
+    procedure AbaConteudoMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
+    function AbaConteudoLargura(pg: TTabSheet): Integer;
+    procedure FechaAbaConteudo(pg: TTabSheet);
     procedure AbaBarraPaint(Sender: TObject);
     procedure AbaBarraMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
     procedure AbaRibbonChange(Sender: TObject);
@@ -2419,6 +2440,7 @@ var
   FTemaCor, FTemaCorSel, FTemaCorEsc: TColor;
   FPgBg, FPgTexto, FComboBg, FComboTexto: TColor;
   FAbaBarra: TPaintBox;
+  FAbaConteudo: TPaintBox;
   FAbaFundo, FAbaTxt, FAbaAtivaFundo, FAbaTxtAtiva: TColor;
   FRibbonChangeAnt: TNotifyEvent;
 
@@ -2917,6 +2939,7 @@ begin
   AjustaPaginaSobre;
   CriaGlyphMenuApp;
   CriaAbasRibbon;
+  CriaAbasConteudo;
   { btAppMenu agora nasce (LFM) DENTRO de pnlTitForm, junto com o painel que
     ocupa a esquerda da barra de titulo - reparent em runtime nao fazia o
     TSpeedButton ser pintado no Qt6 (ficava invisivel); como filho direto do
@@ -3188,16 +3211,81 @@ begin
   MouseWheel('Up', Sender, Shift, MousePos, Handled);
 end;
 
+constructor TCardAlbum.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FCapa := TPicture.Create;
+  Cursor := crHandPoint;
+  Color := clWhite;
+end;
+
+destructor TCardAlbum.Destroy;
+begin
+  FCapa.Free;
+  inherited Destroy;
+end;
+
+procedure TCardAlbum.CarregaCapa(const arquivo: string);
+begin
+  if FileExists(arquivo) then
+  try
+    FCapa.LoadFromFile(arquivo);
+  except
+    { imagem invalida: o cartao fica sem capa, como um erro silencioso no Delphi }
+  end;
+end;
+
+procedure TCardAlbum.Paint;
+var
+  r, rImg: TRect;
+  w, h, x, y, tw, th: Integer;
+  txt: string;
+begin
+  r := ClientRect;
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := clWhite;
+  Canvas.FillRect(r);
+  Canvas.Pen.Color := RGB($C8, $C8, $C8);
+  Canvas.Pen.Style := psSolid;
+  Canvas.Rectangle(0, 0, Width, Height);
+
+  Canvas.Brush.Style := bsClear;
+  Canvas.Font.Name := 'Tahoma';
+  Canvas.Font.Size := 8;
+  Canvas.Font.Style := [fsBold];
+  Canvas.Font.Color := RGB($1F, $1F, $1F);
+  Canvas.TextOut(6, 4, FTitulo);
+
+  if (FCapa <> nil) and (FCapa.Width > 0) and (FCapa.Height > 0) then
+  begin
+    { capa centralizada, proporcional, dentro de 150 x 140 }
+    w := FCapa.Width;
+    h := FCapa.Height;
+    if w > 150 then begin h := Round(h * 150 / w); w := 150; end;
+    if h > 140 then begin w := Round(w * 140 / h); h := 140; end;
+    x := (Width - w) div 2;
+    y := 24 + (140 - h) div 2;
+    rImg := Rect(x, y, x + w, y + h);
+    Canvas.StretchDraw(rImg, FCapa.Graphic);
+  end;
+
+  Canvas.Font.Style := [];
+  Canvas.Font.Size := 9;
+  Canvas.Font.Color := RGB($1F, $1F, $1F);
+  txt := FSubtitulo;
+  tw := Canvas.TextWidth(txt);
+  th := Canvas.TextHeight(txt);
+  Canvas.TextOut((Width - tw) div 2, Height - th - 6, txt);
+end;
+
 procedure TfmIndex.fExibeColetaneas(Tipo: string; ScrollBox: TScrollBox);
 var
-  Button: TButton;
+  Button: TCardAlbum;
   gLeft, gTop, gWidth, gHeight: Integer;
   mLeft: integer;
   dirIMG: string;
   id: string;
   formWidth: Integer;
-  bitmap: TBitmap;
-  idimg: Integer;
 begin
   DM.qrALBUNS.Close;
   DM.qrALBUNS.ParamByName('TIPO').Value := Tipo;
@@ -3205,7 +3293,7 @@ begin
 
   formWidth := ScrollBox.Width;
 
-  ScrollBox.VertScrollBar.Position := 0; { Port: era VScroll(0) }
+  ScrollBox.VertScrollBar.Position := 0;
   gLeft := 0;
   gTop := 10;
   gWidth := 165;
@@ -3216,53 +3304,29 @@ begin
   mLeft := trunc((formWidth - (gLeft + gWidth + 10)) / 2);
   gLeft := mLeft;
 
-
   while not DM.qrALBUNS.Eof do
   begin
     id := DM.qrALBUNS.FieldByName('ID').AsString;
 
-    Button := TButton(FindComponent('gb_' + Tipo + '_' + id));
-    Button.Free;
+    Button := TCardAlbum(FindComponent('gb_' + Tipo + '_' + id));
     if Assigned(Button) then
+    begin
+      DM.qrALBUNS.Next;
       continue;
-
-    try
-      Button := TButton.Create(ScrollBox);
-      Button.Visible := False;
-      dirIMG := dir_config + 'capas\' + DM.qrALBUNS.FieldByName('IMAGEM').AsString;
-      with Button do
-      begin
-        Parent := ScrollBox;
-        Name := 'gb_' + Tipo + '_' + id;
-        Tag := DM.qrALBUNS.FieldByName('ID_ALBUM').AsInteger;
-        Caption := ' ' + DM.qrALBUNS.FieldByName('NOME').AsString + ' ';
-        Caption := DM.qrALBUNS.FieldByName('SUBTITULO').AsString + ' ';
-        OnClick := @sbClick;
-        { TODO UNIX: Layout/SkinData/ImageList do TbsSkinButtonEx }
-        if (fileexists(dirIMG) and (UpperCase(copy(dirIMG, length(dirIMG) - 3, 4)) = '.BMP')) then
-        begin
-          bitmap := TBitmap.Create;
-          bitmap.LoadFromFile(dirIMG);
-          bitmap.TransparentColor := clFuchsia;
-          bitmap.Transparent := false;
-          idimg := DM.imCapas.Add(bitmap, nil);
-          { TODO UNIX: ImageIndex nao existe em TButton; capa nao exibida }
-          bitmap.Free;
-        end;
-        Width := gWidth;
-        Height := gHeight;
-        Left := gLeft;
-        Top := gTop;
-      end;
-    except
-      with Button do
-      begin
-        Width := gWidth;
-        Height := gHeight;
-        Left := gLeft;
-        Top := gTop;
-      end;
     end;
+
+    Button := TCardAlbum.Create(ScrollBox);
+    Button.Visible := False;
+    Button.Parent := ScrollBox;
+    Button.Name := 'gb_' + Tipo + '_' + id;
+    Button.Tag := DM.qrALBUNS.FieldByName('ID_ALBUM').AsInteger;
+    Button.Titulo := DM.qrALBUNS.FieldByName('NOME').AsString;
+    Button.Subtitulo := DM.qrALBUNS.FieldByName('SUBTITULO').AsString;
+    { caminho com PathDelim (o Delphi usava 'capas\' e so BMP) }
+    dirIMG := dir_config + 'capas' + PathDelim + DM.qrALBUNS.FieldByName('IMAGEM').AsString;
+    Button.CarregaCapa(dirIMG);
+    Button.OnClick := @sbClick;
+    Button.SetBounds(gLeft, gTop, gWidth, gHeight);
     Button.Visible := True;
 
     if ((gLeft + gWidth + 10 + gWidth + 20) >= formWidth) then
@@ -3276,7 +3340,7 @@ begin
     DM.qrALBUNS.Next;
   end;
 
-  ScrollBox.VertScrollBar.Position := 0; { Port: era VScroll(0) }
+  ScrollBox.VertScrollBar.Position := 0;
   ScrollBox.VertScrollBar.Visible := True;
   ScrollBox.VertScrollBar.Position := 0;
 end;
@@ -3357,8 +3421,8 @@ var
   titulo_form: string;
 begin
   id_album := TComponent(Sender).Tag;
-  titulo_album := TButton(Sender).Caption;
-  subtitulo_album := TButton(Sender).Caption;
+  titulo_album := TCardAlbum(Sender).Titulo;
+  subtitulo_album := TCardAlbum(Sender).Subtitulo;
   titulo_form := titulo_album;
   if (trim(subtitulo_album) <> '') then
     titulo_form := titulo_form+' ('+trim(subtitulo_album)+')';
@@ -4179,6 +4243,11 @@ begin
 
   confereAbasAbertas();
   marcaAbaAberta(TabSheet);
+  if FAbaConteudo <> nil then
+  begin
+    FAbaConteudo.Visible := True;
+    FAbaConteudo.Invalidate;
+  end;
 end;
 
 procedure TfmIndex.abreVideoOn(videoID, videoTITULO: string);
@@ -4367,6 +4436,7 @@ procedure TfmIndex.tsJAShow(Sender: TObject);
 var
   i: Integer;
 begin
+
   PaginaMenuAtiva(bsColetaneas);
   marcaAbaAberta(tsJA);
   if (loadCol.Strings.Values['JA'] <> 'ok') then
@@ -4399,6 +4469,7 @@ end;
 
 procedure TfmIndex.tsMusicasInfantisShow(Sender: TObject);
 begin
+  PaginaMenuAtiva(bsColetaneas); { ribbon da Coletaneas (como JA/Diversas) }
   marcaAbaAberta(tsMusicasInfantis);
   carrega_opc := True;
 
@@ -4498,6 +4569,7 @@ var
   i: integer;
   dir: string;
 begin
+  PaginaMenuAtiva(bsColetaneas); { ribbon da Coletaneas (como JA/Diversas) }
   marcaAbaAberta(tsDoxologia);
   carrega_opc := True;
 
@@ -12194,6 +12266,147 @@ begin
   FAbaTxt := clWhite;
   FAbaAtivaFundo := RGB($F3, $F3, $F3);
   FAbaTxtAtiva := RGB($1F, $1F, $1F);
+end;
+
+{ Faixa de abas do CONTEUDO (Coletaneas, Sorteio, Biblia...). As abas nativas
+  do Qt nao avisam o LCL quando o usuario clica nelas (ActivePage nao muda e o
+  conteudo fica vazio). Escondemos a faixa nativa e desenhamos a faixa aqui,
+  com clique que usa o mesmo caminho do botao da ribbon (abrePagina). }
+procedure TfmIndex.CriaAbasConteudo;
+begin
+  PageControl1.ShowTabs := False;
+  FAbaConteudo := TPaintBox.Create(Self);
+  FAbaConteudo.Parent := PageControl1.Parent;
+  FAbaConteudo.Align := alTop;
+  FAbaConteudo.Height := 28;
+  FAbaConteudo.OnPaint := @AbaConteudoPaint;
+  FAbaConteudo.OnMouseDown := @AbaConteudoMouseDown;
+  PageControl1.Parent.SetControlIndex(FAbaConteudo, PageControl1.Parent.GetControlIndex(PageControl1));
+  { logo abaixo da ribbon (que termina em y=146): o conteudo desce 28 px }
+  FAbaConteudo.Top := 146;
+  FAbaConteudo.Visible := False; { aparece quando a primeira aba abrir }
+  PageControl1.Parent.Realign;
+end;
+
+{ Largura de uma aba: texto + icone + espaco do "x" (reservado em todas). }
+function TfmIndex.AbaConteudoLargura(pg: TTabSheet): Integer;
+begin
+  Result := FAbaConteudo.Canvas.TextWidth(pg.Caption) + 52;
+  if (PageControl1.Images <> nil) and (pg.ImageIndex >= 0) then
+    Result := Result + PageControl1.Images.Width + 4;
+end;
+
+{ Fecha a aba como o "x" do Delphi (PageControl1Close): esconde, tira o item do
+  menu de abas e seleciona outra aba visivel; sem abas, esconde o conteudo. }
+procedure TfmIndex.FechaAbaConteudo(pg: TTabSheet);
+var
+  i, t, prox: Integer;
+begin
+  t := pg.Tag;
+  pg.TabVisible := False;
+  if (t >= 0) and (t < bsPopupMenuRibon.Items.Count) then
+    bsPopupMenuRibon.Items.Delete(t);
+  confereAbasAbertas();
+
+  prox := -1;
+  for i := PageControl1.PageCount - 1 downto 0 do
+    if PageControl1.Pages[i].TabVisible then
+    begin
+      prox := i;
+      Break;
+    end;
+  if prox >= 0 then
+    abrePagina(PageControl1.Pages[prox])
+  else
+  begin
+    PageControl1.Visible := False;
+    FAbaConteudo.Visible := False;
+  end;
+  FAbaConteudo.Invalidate;
+end;
+
+procedure TfmIndex.AbaConteudoPaint(Sender: TObject);
+var
+  c: TCanvas;
+  i, x, w, ic: Integer;
+  pg: TTabSheet;
+  r: TRect;
+  txt: string;
+begin
+  c := FAbaConteudo.Canvas;
+  c.Brush.Style := bsSolid;
+  c.Brush.Color := RGB($0B, $1B, $2E);
+  c.FillRect(0, 0, FAbaConteudo.Width, FAbaConteudo.Height);
+  c.Font.Name := 'Tahoma';
+  c.Font.Size := 9;
+  x := 0;
+  for i := 0 to PageControl1.PageCount - 1 do
+  begin
+    pg := PageControl1.Pages[i];
+    if not pg.TabVisible then Continue;
+    txt := pg.Caption;
+    w := AbaConteudoLargura(pg);
+    r := Rect(x, 0, x + w, FAbaConteudo.Height);
+    if pg = PageControl1.ActivePage then
+    begin
+      c.Brush.Color := RGB($FF, $FF, $FF);
+      c.Font.Color := RGB($1F, $1F, $1F);
+    end
+    else
+    begin
+      c.Brush.Color := RGB($0B, $1B, $2E);
+      c.Font.Color := RGB($D8, $D8, $D8);
+    end;
+    c.FillRect(r);
+    c.Brush.Style := bsClear;
+    ic := x + 10;
+    if (PageControl1.Images <> nil) and (pg.ImageIndex >= 0) then
+    begin
+      PageControl1.Images.Draw(c, ic, (FAbaConteudo.Height - PageControl1.Images.Height) div 2, pg.ImageIndex);
+      ic := ic + PageControl1.Images.Width + 4;
+    end;
+    c.TextOut(ic, (FAbaConteudo.Height - c.TextHeight(txt)) div 2, txt);
+    { "x" de fechar em todas as abas, para fechar sem trocar de aba }
+    if pg = PageControl1.ActivePage then
+      c.Pen.Color := RGB($55, $55, $55)
+    else
+      c.Pen.Color := RGB($9A, $A8, $B8);
+    c.Pen.Width := 2;
+    c.MoveTo(r.Right - 16, FAbaConteudo.Height div 2 - 5);
+    c.LineTo(r.Right - 6, FAbaConteudo.Height div 2 + 5);
+    c.MoveTo(r.Right - 6, FAbaConteudo.Height div 2 - 5);
+    c.LineTo(r.Right - 16, FAbaConteudo.Height div 2 + 5);
+    c.Pen.Width := 1;
+    c.Brush.Style := bsSolid;
+    x := x + w;
+  end;
+end;
+
+procedure TfmIndex.AbaConteudoMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
+var
+  i, x, w: Integer;
+  pg: TTabSheet;
+begin
+  if Button <> mbLeft then Exit;
+  x := 0;
+  for i := 0 to PageControl1.PageCount - 1 do
+  begin
+    pg := PageControl1.Pages[i];
+    if not pg.TabVisible then Continue;
+    w := AbaConteudoLargura(pg);
+    if (MX >= x) and (MX < x + w) then
+    begin
+      if MX >= x + w - 20 then
+        FechaAbaConteudo(pg)
+      else
+      begin
+        abrePagina(pg);
+        FAbaConteudo.Invalidate;
+      end;
+      Exit;
+    end;
+    x := x + w;
+  end;
 end;
 
 procedure TfmIndex.AbaRibbonChange(Sender: TObject);
