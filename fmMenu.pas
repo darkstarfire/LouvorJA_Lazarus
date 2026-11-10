@@ -2095,6 +2095,10 @@ TfmIndex = class(TForm)
     procedure AplicaTemaPagina;
     procedure AplicaTemaJanela;
     procedure CriaGlyphMenuApp;
+    procedure CriaAbasRibbon;
+    procedure AbaBarraPaint(Sender: TObject);
+    procedure AbaBarraMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
+    procedure AbaRibbonChange(Sender: TObject);
     procedure AjustaPaginaSobre;
     procedure gpSobreResize(Sender: TObject);
     procedure bsAppMenu1ChangePage(Sender: TObject);
@@ -2414,6 +2418,9 @@ var
   FTemaEscuro: Boolean;
   FTemaCor, FTemaCorSel, FTemaCorEsc: TColor;
   FPgBg, FPgTexto, FComboBg, FComboTexto: TColor;
+  FAbaBarra: TPaintBox;
+  FAbaFundo, FAbaTxt, FAbaAtivaFundo, FAbaTxtAtiva: TColor;
+  FRibbonChangeAnt: TNotifyEvent;
 
 {$IFNDEF MSWINDOWS}
 { Compat: shims da API Win usada pelo form. Verificado no port:
@@ -2909,6 +2916,7 @@ begin
   CriaAppMenuItens;
   AjustaPaginaSobre;
   CriaGlyphMenuApp;
+  CriaAbasRibbon;
   { btAppMenu agora nasce (LFM) DENTRO de pnlTitForm, junto com o painel que
     ocupa a esquerda da barra de titulo - reparent em runtime nao fazia o
     TSpeedButton ser pintado no Qt6 (ficava invisivel); como filho direto do
@@ -12101,10 +12109,18 @@ begin
   else
   begin
     { mesmas cores de sistema que o Qt usa nas abas (texto e fundo da aba) }
-    cFundo := ColorToRGB(clWindow);
-    cTexto := ColorToRGB(clWindowText);
+    cFundo := RGB($F3, $F3, $F3);
+    cTexto := RGB($1F, $1F, $1F);
   end;
   bsRibbon1.Color := cFundo;
+  if FAbaBarra <> nil then
+  begin
+    FAbaFundo := pnlfmBarraTituloForm.Color;
+    FAbaTxt := ContrasteComFundo(FAbaFundo);
+    FAbaAtivaFundo := cFundo;
+    FAbaTxtAtiva := cTexto;
+    FAbaBarra.Invalidate;
+  end;
   { faixa das abas: cor da barra de titulo (tema) e texto das abas conforme o fundo }
   bsRibbon1.Font.Color := cTexto;
   for i := 0 to bsRibbon1.PageCount - 1 do
@@ -12152,6 +12168,100 @@ begin
     btAppMenu.NumGlyphs := 1;
   finally
     bmp.Free;
+  end;
+end;
+
+{ Faixa de abas da ribbon desenhada pelo programa (como o Delphi). O Qt6
+  nao permite pintar as abas do TPageControl, entao escondemos a faixa
+  nativa (ShowTabs) e desenhamos as abas num TPaintBox acima da ribbon. }
+procedure TfmIndex.CriaAbasRibbon;
+begin
+  bsRibbon1.ShowTabs := False;
+  FAbaBarra := TPaintBox.Create(Self);
+  FAbaBarra.Parent := bsRibbon1.Parent;
+  FAbaBarra.Align := alTop;
+  FAbaBarra.Height := 29;
+  FAbaBarra.OnPaint := @AbaBarraPaint;
+  FAbaBarra.OnMouseDown := @AbaBarraMouseDown;
+  { ordem do fluxo alTop: titulo, faixa de abas, ribbon (o conteudo vem depois) }
+  FAbaBarra.Top := pnlfmBarraTituloForm.Top + pnlfmBarraTituloForm.Height;
+  bsRibbon1.Top := FAbaBarra.Top + FAbaBarra.Height;
+  bsRibbon1.Parent.Realign;
+  bsRibbon1.Height := 86;
+  FRibbonChangeAnt := bsRibbon1.OnChange;
+  bsRibbon1.OnChange := @AbaRibbonChange;
+  FAbaFundo := clNavy;
+  FAbaTxt := clWhite;
+  FAbaAtivaFundo := RGB($F3, $F3, $F3);
+  FAbaTxtAtiva := RGB($1F, $1F, $1F);
+end;
+
+procedure TfmIndex.AbaRibbonChange(Sender: TObject);
+begin
+  if Assigned(FRibbonChangeAnt) then FRibbonChangeAnt(Sender);
+  if FAbaBarra <> nil then FAbaBarra.Invalidate;
+end;
+
+procedure TfmIndex.AbaBarraPaint(Sender: TObject);
+var
+  c: TCanvas;
+  i, x, w: Integer;
+  pg: TTabSheet;
+  r: TRect;
+  txt: string;
+begin
+  c := FAbaBarra.Canvas;
+  c.Brush.Style := bsSolid;
+  c.Brush.Color := FAbaFundo;
+  c.FillRect(0, 0, FAbaBarra.Width, FAbaBarra.Height);
+  c.Font.Name := 'Tahoma';
+  c.Font.Size := 9;
+  x := 0;
+  for i := 0 to bsRibbon1.PageCount - 1 do
+  begin
+    pg := bsRibbon1.Pages[i];
+    if not pg.TabVisible then Continue;
+    txt := pg.Caption;
+    w := c.TextWidth(txt) + 30;
+    r := Rect(x, 0, x + w, FAbaBarra.Height);
+    if pg = bsRibbon1.ActivePage then
+    begin
+      c.Brush.Color := FAbaAtivaFundo;
+      c.Font.Color := FAbaTxtAtiva;
+    end
+    else
+    begin
+      c.Brush.Color := FAbaFundo;
+      c.Font.Color := FAbaTxt;
+    end;
+    c.FillRect(r);
+    c.Brush.Style := bsClear;
+    c.TextOut(r.Left + (w - c.TextWidth(txt)) div 2, (FAbaBarra.Height - c.TextHeight(txt)) div 2, txt);
+    c.Brush.Style := bsSolid;
+    x := x + w;
+  end;
+end;
+
+procedure TfmIndex.AbaBarraMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
+var
+  i, x, w: Integer;
+  pg: TTabSheet;
+begin
+  if Button <> mbLeft then Exit;
+  x := 0;
+  for i := 0 to bsRibbon1.PageCount - 1 do
+  begin
+    pg := bsRibbon1.Pages[i];
+    if not pg.TabVisible then Continue;
+    w := FAbaBarra.Canvas.TextWidth(pg.Caption) + 30;
+    if (MX >= x) and (MX < x + w) then
+    begin
+      if bsRibbon1.ActivePage <> pg then
+        bsRibbon1.ActivePage := pg;
+      FAbaBarra.Invalidate;
+      Exit;
+    end;
+    x := x + w;
   end;
 end;
 
