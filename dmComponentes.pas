@@ -721,7 +721,7 @@ begin
   //aqui se le o ultimo valor recebido e se pede o proximo
   if (fmMenu.fmIndex.origemPlayer = 'YOUTUBE') then
   begin
-    if (fVideoOn = nil) or (not fVideoOn.Visible) then
+    if (fVideoOn = nil) or (not fVideoOn.Ativo) then
     begin
       fmMenu.fmIndex.btplFecharClick(Sender);
       Exit;

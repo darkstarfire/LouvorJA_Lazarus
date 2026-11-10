@@ -3001,7 +3001,7 @@ begin
       end
       else if Screen.ActiveForm = fVideoOn then
       begin
-        fVideoOn.Close;
+        fVideoOn.Encerra;
         fVideoOn := nil;
       end
       else
@@ -3014,9 +3014,9 @@ begin
         fMusica.Close;
         fMusica := nil;
       end
-      else if (fVideoOn <> nil) and (fVideoOn.Visible) then
+      else if (fVideoOn <> nil) and (fVideoOn.Ativo) then
       begin
-        fVideoOn.Close;
+        fVideoOn.Encerra;
         fVideoOn := nil;
       end
       ;
@@ -4283,29 +4283,10 @@ begin
   //nunca liberada, e cada uma mantém um navegador WebView2 com processo
   //próprio (~75 MB por vídeo aberto, medido)
   if fVideoOn = nil then
-    fIniciando.AppCreateForm(TfVideoOn, fVideoOn)
-  else
-    fVideoOn.Close;
+    fIniciando.AppCreateForm(TfVideoOn, fVideoOn);
 
-  fVideoOn.videoID := videoID;
-  fVideoOn.Caption := videoTITULO;
-
-  if ckVideoOnJanela.Checked then
-    fVideoOn.BorderStyle := bsNone
-  else
-    fVideoOn.BorderStyle := bsSizeable;
-
-  fVideoOn.AlphaBlend := True;
-  fVideoOn.AlphaBlendValue := 0;
-  fVideoOn.show;
-
-  fVideoOn.Left := monitorInfo(mon).Left;
-  fVideoOn.Top := monitorInfo(mon).Top;
-  fVideoOn.Width := monitorInfo(mon).Width;
-  fVideoOn.Height := monitorInfo(mon).Height;
-
-
-  fadeJanela(fVideoOn, 255);
+  //O video toca num mpv em tela cheia no monitor escolhido (ver fmVideoOn)
+  fVideoOn.AbreVideo(videoID, videoTITULO, mon);
 
   //O mesmo painel usado no player de arquivos passa a controlar o vídeo
   //online. A barra só ganha escala quando o YouTube informar a duração.
@@ -10390,8 +10371,8 @@ begin
   begin
     //A janela do vídeo online tem o próprio encerramento, que interrompe a
     //reprodução; o MediaPlayer1 não está envolvido
-    if (fVideoOn <> nil) and (fVideoOn.Visible) then
-      fVideoOn.Close;
+    if (fVideoOn <> nil) and (fVideoOn.Ativo) then
+      fVideoOn.Encerra;
     // Fecha janelas de slides
     if (fMusica <> nil) then begin fMusica.Close; fMusica := nil; end;
     if (fMusicaOperador <> nil) then begin fMusicaOperador.Close; fMusicaOperador := nil; end;
@@ -14075,8 +14056,8 @@ end;
 
 procedure TfmIndex.bsSkinSpeedButton62Click(Sender: TObject);
 begin
-  if (fVideoOn <> nil) and (fVideoOn.Visible) then
-    fVideoOn.Close
+  if (fVideoOn <> nil) and (fVideoOn.Ativo) then
+    fVideoOn.Encerra
   else
     application.MessageBox(PChar('Não há nenhum vídeo aberto para ser encerrado!'), titulo, mb_ok + mb_iconinformation);
 end;

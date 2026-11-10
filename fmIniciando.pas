@@ -702,44 +702,13 @@ begin
       Application.Terminate;
     end;
 
-    { Diagnostico do port (LOUVORJA_OPEN=videoon): abre o player de v�deo online.
-      Sem WebView2 no Linux, a janela mostra apenas o painel de carregamento;
-      valida cria��o, exibi��o, ajuste de limites e o contrato lido por
-      tmrPlayerTimer (duracao/tempoAtual/estado/tocando/terminou). }
+    { Teste automatico do player de video online (LOUVORJA_OPEN=videoon).
+      Usa LOUVORJA_VIDEO_URL (ex.: av://lavfi:testsrc=duration=60) no lugar do
+      YouTube. Resultado: linhas "TESTE n ..." no stdout. }
     if GetEnvironmentVariable('LOUVORJA_OPEN') = 'videoon' then
     begin
       fIniciando.AppCreateForm(TfVideoOn, fVideoOn);
-      fVideoOn.videoID := GetEnvironmentVariable('LOUVORJA_VIDEO_ID');
-      if fVideoOn.videoID = '' then
-        fVideoOn.videoID := 'dQw4w9WgXcQ';
-      fVideoOn.Caption := GetEnvironmentVariable('LOUVORJA_VIDEO_TITULO');
-      if fVideoOn.Caption = '' then
-        fVideoOn.Caption := 'V�deo Online';
-      fVideoOn.Show;
-      WriteLn('videoon: after Show Visible=', fVideoOn.Visible,
-        ' Left=', fVideoOn.Left, ' Top=', fVideoOn.Top,
-        ' Width=', fVideoOn.Width, ' Height=', fVideoOn.Height);
-      fVideoOn.Left := 100;
-      fVideoOn.Top := 100;
-      fVideoOn.Width := 640;
-      fVideoOn.Height := 360;
-      fVideoOn.FormActivate(nil);
-      WriteLn('videoon: estado=', fVideoOn.estado,
-        ' tempoAtual=', fVideoOn.tempoAtual:0:2,
-        ' duracao=', fVideoOn.duracao:0:2,
-        ' tocando=', fVideoOn.tocando, ' terminou=', fVideoOn.terminou);
-      fVideoOn.reproduz;
-      WriteLn('videoon: depois reproduz estado=', fVideoOn.estado,
-        ' tocando=', fVideoOn.tocando);
-      fVideoOn.pausa;
-      WriteLn('videoon: depois pausa estado=', fVideoOn.estado,
-        ' tocando=', fVideoOn.tocando);
-      fVideoOn.buscaSegundos(12.5);
-      WriteLn('videoon: depois buscaSegundos tempoAtual=', fVideoOn.tempoAtual:0:2);
-      Sleep(500);
-      Application.ProcessMessages;
-      fVideoOn.Close;
-      WriteLn('videoon: depois Close Visible=', fVideoOn.Visible);
+      fVideoOn.AutoTeste(GetEnvironmentVariable('LOUVORJA_VIDEO_ID'));
       Application.Terminate;
     end;
 
