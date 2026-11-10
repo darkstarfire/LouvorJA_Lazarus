@@ -443,6 +443,21 @@ var
   Linhas: TStringList;
 begin
   if not C.Visible then Exit;
+  { imagens do modelo (icones do cartao) }
+  if C is TImage then
+  begin
+    if Assigned(TImage(C).Picture.Graphic) and not TImage(C).Picture.Graphic.Empty then
+    begin
+      { icone no tamanho natural, centralizado (como o Delphi, Center=True) }
+      if (TImage(C).Picture.Width <= R.Right - R.Left) and (TImage(C).Picture.Height <= R.Bottom - R.Top) then
+        Canvas.Draw(R.Left + (R.Right - R.Left - TImage(C).Picture.Width) div 2,
+                    R.Top + (R.Bottom - R.Top - TImage(C).Picture.Height) div 2,
+                    TImage(C).Picture.Graphic)
+      else
+        Canvas.StretchDraw(R, TImage(C).Picture.Graphic);
+    end;
+    Exit;
+  end;
   if not (C is TCustomLabel) then Exit;
   Lbl := TCustomLabel(C);
   Acesso := TLabelAcesso(C);
@@ -536,15 +551,19 @@ procedure TDBCardGrid.DesenhaModelo(const Cartao: TRect; Modelo: TPanel);
   texto cabe em celulas menores que o modelo. }
 var
   i, passo: Integer;
-  rem, R: TRect;
+  rem, R, Caixa: TRect;
   C: TControl;
   w, h: Integer;
 begin
   if not Assigned(Modelo) then Exit;
+  { o cartao fica recuado do limite da celula pela posicao do modelo (4 px no
+    Delphi), e os filhos sao alinhados dentro desse retangulo }
+  Caixa := Rect(Cartao.Left + Modelo.Left, Cartao.Top + Modelo.Top,
+                Cartao.Right - Modelo.Left, Cartao.Bottom - Modelo.Top);
   Canvas.Brush.Style := bsSolid;
   Canvas.Brush.Color := Modelo.Color;
-  Canvas.FillRect(Cartao);
-  rem := Cartao;
+  Canvas.FillRect(Caixa);
+  rem := Caixa;
   for passo := 0 to 5 do
     for i := 0 to Modelo.ControlCount - 1 do
     begin
@@ -573,16 +592,22 @@ begin
            else Continue;
         3: if C.Align = alRight then
            begin
-             R := Rect(Max(rem.Left, rem.Right - w), rem.Top, rem.Right, rem.Bottom);
-             rem.Right := R.Left;
+             { posicao de projeto (Left) dentro do modelo, como o Delphi: os icones
+               ficam na ordem em que foram desenhados, nao na ordem de empilhamento }
+             { distancia da borda direita do modelo (preservada na celula) }
+             R := Rect(Max(Caixa.Left, Caixa.Right - (Modelo.Width - C.Left - C.Width) - w),
+                       rem.Top,
+                       Max(Caixa.Left, Caixa.Right - (Modelo.Width - C.Left - C.Width)),
+                       rem.Bottom);
+             rem.Right := Min(rem.Right, R.Left);
            end
            else Continue;
         4: if C.Align = alClient then R := rem
            else Continue;
         else
           if C.Align = alNone then
-            R := Rect(Cartao.Left + C.Left, Cartao.Top + C.Top,
-                      Cartao.Left + C.Left + w, Cartao.Top + C.Top + h)
+            R := Rect(Caixa.Left + C.Left - Modelo.Left, Caixa.Top + C.Top - Modelo.Top,
+                      Caixa.Left + C.Left - Modelo.Left + w, Caixa.Top + C.Top - Modelo.Top + h)
           else Continue;
       end;
       DesenhaControle(C, R);

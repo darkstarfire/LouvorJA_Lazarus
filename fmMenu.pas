@@ -662,7 +662,7 @@ TfmIndex = class(TForm)
     bgDoxologiaCate: TListBox;
     lbbgDoxologiaCate: TListBox;
     pnlDoxologiaMusicas: TPanel;
-    dbctrlDoxologiaMusicas: TDBGrid;
+    dbctrlDoxologiaMusicas: TDBCardGrid;
     Panel6: TPanel;
     bsSkinDBText4: TDBText;
     bsSkinPanel64: TPanel;
@@ -738,7 +738,7 @@ TfmIndex = class(TForm)
     bsSkinStdLabel107: TLabel;
     cbFormatoHora: TComboBox;
     tsMusicasInfantis: TTabSheet;
-    dbctrlMusicasInfantis: TDBGrid;
+    dbctrlMusicasInfantis: TDBCardGrid;
     Panel1: TPanel;
     bsSkinDBText3: TDBText;
     bsPngImageView6: TImage;
@@ -2123,6 +2123,8 @@ TfmIndex = class(TForm)
     procedure AbaRibbonChange(Sender: TObject);
     procedure AjustaPaginaSobre;
     procedure gpSobreResize(Sender: TObject);
+    procedure gradeCartoesResize(Sender: TObject);
+    procedure CarregaIconesCartoes;
     procedure bsAppMenu1ChangePage(Sender: TObject);
     procedure btAppMenuClick(Sender: TObject);
     procedure btAppMenuVoltarClick(Sender: TObject);
@@ -2939,6 +2941,8 @@ begin
   CriaAppMenuItens;
   AjustaPaginaSobre;
   CriaGlyphMenuApp;
+  dbctrlMusicasInfantis.OnResize := @gradeCartoesResize;
+  dbctrlDoxologiaMusicas.OnResize := @gradeCartoesResize;
   CriaAbasRibbon;
   CriaAbasConteudo;
   { btAppMenu agora nasce (LFM) DENTRO de pnlTitForm, junto com o painel que
@@ -4470,6 +4474,7 @@ end;
 
 procedure TfmIndex.tsMusicasInfantisShow(Sender: TObject);
 begin
+  CarregaIconesCartoes;
   PaginaMenuAtiva(bsColetaneas); { ribbon da Coletaneas (como JA/Diversas) }
   marcaAbaAberta(tsMusicasInfantis);
   carrega_opc := True;
@@ -4570,6 +4575,7 @@ var
   i: integer;
   dir: string;
 begin
+  CarregaIconesCartoes;
   PaginaMenuAtiva(bsColetaneas); { ribbon da Coletaneas (como JA/Diversas) }
   marcaAbaAberta(tsDoxologia);
   carrega_opc := True;
@@ -4585,9 +4591,14 @@ begin
     lbbgDoxologiaCate.Items.Clear;
     pnlDoxologiaMusicas.Visible := False;
     DM.ico_doxologia.Clear;
+    DM.ico_doxologia.Width := 88;
+    DM.ico_doxologia.Height := 88;
+    bgDoxologiaCate.Style := lbOwnerDrawFixed;
+    bgDoxologiaCate.ItemHeight := 92;
+    bgDoxologiaCate.OnDrawItem := @bgOnlListaDrawItem;
     while not DM.qrDOXOLOGIA_CATE.eof do
     begin
-      dir := dir_config + 'capas\';
+      dir := dir_config + 'capas' + PathDelim;
       bgDoxologiaCate.Items.Add(DM.qrDOXOLOGIA_CATE.FieldByName('NOME').AsString);
       lbbgDoxologiaCate.Items.Add(DM.qrDOXOLOGIA_CATE.FieldByName('ID').AsString);
       i := bgDoxologiaCate.Items.Count - 1;
@@ -5084,6 +5095,8 @@ end;
 procedure TfmIndex.bgDoxologiaCateButtonClicked(Sender: TObject;
   Index: Integer);
 begin
+  if Sender is TListBox then Index := TListBox(Sender).ItemIndex;
+  if (Index < 0) or (Index >= lbbgDoxologiaCate.Items.Count) then Exit;
   DM.qrMUSICAS.Close;
   DM.qrMUSICAS.ParamByName('ID_ALBUM').Value := lbbgDoxologiaCate.Items[Index];
   DM.qrMUSICAS.Open;
@@ -5109,7 +5122,9 @@ var
   palavras: TStringList;
 begin
   lb := TListBox(Control);
-  if lb = bgOnlPlaylists then il := DM.ico_on_playlists else il := DM.ico_on_canais;
+  if lb = bgOnlPlaylists then il := DM.ico_on_playlists
+  else if lb = bgDoxologiaCate then il := DM.ico_doxologia
+  else il := DM.ico_on_canais;
   lb.Canvas.Brush.Style := bsSolid;
   if odSelected in State then
     lb.Canvas.Brush.Color := RGB($C4, $C4, $C4)
@@ -10531,6 +10546,57 @@ end;
 procedure TfmIndex.bsAppMenu1Items10Click(Sender: TObject);
 begin
   DM.tmrSair.Enabled := True;
+end;
+
+{ Grades de cartoes (Infantis/Doxologia): recalcula colunas e linhas quando o
+  tamanho muda, como o Delphi faz ao abrir a aba (ClientWidth/ClientHeight). }
+procedure TfmIndex.gradeCartoesResize(Sender: TObject);
+var
+  g: TDBCardGrid;
+begin
+  g := TDBCardGrid(Sender);
+  if (g.ClientWidth <= 0) or (g.ClientHeight <= 0) then Exit;
+  if g = dbctrlMusicasInfantis then
+  begin
+    g.RowCount := Trunc(g.ClientHeight / 60);
+    g.ColCount := Trunc(g.ClientWidth / 350);
+  end
+  else if g = dbctrlDoxologiaMusicas then
+  begin
+    g.RowCount := Trunc(g.ClientHeight / 60);
+    g.ColCount := Trunc(g.ClientWidth / 350);
+  end;
+end;
+
+{ Icones dos cartoes de musica (Infantis e Doxologia): o Delphi usa
+  TbsPngImageView com ImageIndex da lista ico_24x24; no port os TImage recebem
+  a imagem dessa lista ao abrir a aba. }
+procedure TfmIndex.CarregaIconesCartoes;
+const
+  ICONES: array[0..11] of record nome: string; idx: Integer; end = (
+    (nome: 'bsPngImageView6'; idx: 76), (nome: 'bsPngImageView7'; idx: 77),
+    (nome: 'bsPngImageView8'; idx: 75), (nome: 'bsPngImageView9'; idx: 63),
+    (nome: 'bsPngImageView10'; idx: 82), (nome: 'bsPngImageView12'; idx: 35),
+    (nome: 'bsPngImageView5'; idx: 76), (nome: 'bsPngImageView14'; idx: 82),
+    (nome: 'bsPngImageView15'; idx: 77), (nome: 'bsPngImageView16'; idx: 75),
+    (nome: 'bsPngImageView17'; idx: 35), (nome: 'bsPngImageView18'; idx: 63));
+var
+  i: Integer;
+  img: TImage;
+  bmp: TBitmap;
+begin
+  for i := 0 to High(ICONES) do
+  begin
+    img := TImage(FindComponent(ICONES[i].nome));
+    if img = nil then Continue;
+    bmp := TBitmap.Create;
+    try
+      DM.ico_24x24.GetBitmap(ICONES[i].idx, bmp);
+      img.Picture.Assign(bmp);
+    finally
+      bmp.Free;
+    end;
+  end;
 end;
 
 procedure TfmIndex.AjustaPaginaSobre;

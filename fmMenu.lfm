@@ -20071,7 +20071,9 @@ object fmIndex: TfmIndex
         Visible = False
         Align = alClient
         Caption = 'M'#250'sicas'
-        object dbctrlDoxologiaMusicas: TDBGrid
+        object dbctrlDoxologiaMusicas: TDBCardGrid
+          PanelWidth = 1097
+          PanelHeight = 104
           Left = 1
           Top = 119
           Width = 1116
@@ -20080,7 +20082,7 @@ object fmIndex: TfmIndex
           Align = alClient
           DataSource = DM.dsMUSICAS
           TabOrder = 1
-          OnCellClick = dbctrlMusicasClick
+          OnClick = dbctrlMusicasClick
           object Panel6: TPanel
             Left = 4
             Top = 4
@@ -20229,6 +20231,9 @@ object fmIndex: TfmIndex
             Align = alLeft
           end
           object lblDoxologiaCate: TLabel
+            Font.Name = 'Tahoma'
+            Font.Height = -27
+            Font.Color = 2955528
             Left = 98
             Top = 3
             Width = 878
@@ -21050,7 +21055,9 @@ object fmIndex: TfmIndex
       Caption = 'M'#250'sicas Infantis'
       ImageIndex = 91
       OnShow = tsMusicasInfantisShow
-      object dbctrlMusicasInfantis: TDBGrid
+      object dbctrlMusicasInfantis: TDBCardGrid
+        PanelWidth = 1349
+        PanelHeight = 60
         Tag = 10
         Left = 0
         Top = 10
@@ -21060,7 +21067,7 @@ object fmIndex: TfmIndex
         Align = alClient
         DataSource = DM.dsMUSICAS_INFANTIS
         TabOrder = 0
-        OnCellClick = dbctrlMusicasClick
+        OnClick = dbctrlMusicasClick
         object Panel1: TPanel
           Tag = 10
           Left = 4
