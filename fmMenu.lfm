@@ -20547,7 +20547,7 @@ object fmIndex: TfmIndex
           Transparent = False
           Flat = False
           Down = False
-          GroupIndex = -1
+          GroupIndex = 1
           Caption = 'Segunda'
           ShowCaption = True
           NumGlyphs = 1
@@ -20565,7 +20565,7 @@ object fmIndex: TfmIndex
           Transparent = False
           Flat = False
           Down = False
-          GroupIndex = -1
+          GroupIndex = 1
           Caption = 'Ter'#231'a'
           ShowCaption = True
           NumGlyphs = 1
@@ -20583,7 +20583,7 @@ object fmIndex: TfmIndex
           Transparent = False
           Flat = False
           Down = False
-          GroupIndex = -1
+          GroupIndex = 1
           Caption = 'Quarta'
           ShowCaption = True
           NumGlyphs = 1
@@ -20601,7 +20601,7 @@ object fmIndex: TfmIndex
           Transparent = False
           Flat = False
           Down = False
-          GroupIndex = -1
+          GroupIndex = 1
           Caption = 'Quinta'
           ShowCaption = True
           NumGlyphs = 1
@@ -20619,7 +20619,7 @@ object fmIndex: TfmIndex
           Transparent = False
           Flat = False
           Down = False
-          GroupIndex = -1
+          GroupIndex = 1
           Caption = 'Sexta'
           ShowCaption = True
           NumGlyphs = 1
@@ -20637,7 +20637,7 @@ object fmIndex: TfmIndex
           Transparent = False
           Flat = False
           Down = False
-          GroupIndex = -1
+          GroupIndex = 1
           Caption = 'S'#225'bado'
           ShowCaption = True
           NumGlyphs = 1
@@ -20655,7 +20655,7 @@ object fmIndex: TfmIndex
           Transparent = False
           Flat = False
           Down = False
-          GroupIndex = -1
+          GroupIndex = 1
           Caption = 'Domingo'
           ShowCaption = True
           NumGlyphs = 1
@@ -20674,6 +20674,16 @@ object fmIndex: TfmIndex
         Visible = False
         Align = alRight
         Caption = 'Anota'#231#245'es'
+        object lblAnotacoesTitulo: TLabel
+          Left = 0
+          Top = 0
+          Width = 292
+          Height = 21
+          Align = alTop
+          Alignment = taCenter
+          Layout = tlCenter
+          Caption = 'Anota'#231#245'es'
+        end
         object RichEdit1: TMemo
           Tag = 1
           Left = 1

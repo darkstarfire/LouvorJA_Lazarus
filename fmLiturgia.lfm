@@ -1,188 +1,384 @@
 object fLiturgia: TfLiturgia
   Left = 0
   Top = 0
-  BorderStyle = bsNone
-  Caption = 'Liturgia'
-  ClientHeight = 400
-  ClientWidth = 600
+  BorderStyle = bsDialog
+  Position = poScreenCenter
+  BorderIcons = [biSystemMenu]
+  Caption = 'Adicionar Item'
+  ClientHeight = 167
+  ClientWidth = 686
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
   Font.Height = -11
-  Font.Name = 'Tahoma'
   Font.Style = []
   KeyPreview = True
   OldCreateOrder = False
   OnActivate = FormActivate
   OnClose = FormClose
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
   OnKeyUp = FormKeyUp
   PixelsPerInch = 96
   TextHeight = 13
   object Panel1: TPanel
     Left = 0
     Top = 0
-    Width = 600
-    Height = 400
+    Width = 686
+    Height = 167
     Align = alClient
     BevelOuter = bvNone
     Caption = ''
-    Color = clWhite
+    Color = clBtnFace
     ParentBackground = False
     TabOrder = 0
-    object cbItens: TComboBox
-      Left = 10
-      Top = 10
-      Width = 200
-      Height = 22
-      Style = csDropDownList
+    object pnlTopo: TPanel
+      Left = 0
+      Top = 0
+      Width = 686
+      Height = 29
+      Align = alTop
+      BevelOuter = bvNone
+      Caption = ''
+      Color = clBtnFace
+      ParentBackground = False
       TabOrder = 0
-      Text = 'Anotacao'
-      Items.Strings = (
-        'Anotacao'
-        'Arquivo'
-        'Categoria'
-        'Itens Agendados'
-        'Musica'
-        'Site'
-      )
-    end
-    object lblItem: TLabel
-      Left = 10
-      Top = 45
-      Width = 32
-      Height = 15
-      Caption = 'Item'
-    end
-    object txtItem: TEdit
-      Left = 10
-      Top = 65
-      Width = 200
-      Height = 22
-      TabOrder = 1
-      Text = ''
-    end
-    object btAdd: TSpeedButton
-      Left = 220
-      Top = 65
-      Width = 100
-      Height = 32
-      Caption = ' Adicionar'
-      OnClick = nil
-    end
-    object btDel: TSpeedButton
-      Left = 330
-      Top = 65
-      Width = 80
-      Height = 32
-      Caption = ' Excluir'
-      OnClick = nil
-    end
-    object pnlAnotacoes: TPanel
-      Left = 10
-      Top = 100
-      Width = 580
-      Height = 100
-      BevelOuter = bvNone
-      Caption = ''
-      Color = clWhite
-      ParentBackground = False
-      TabOrder = 2
-      Visible = True
-      object edtAnotacao: TEdit
+      object lblTipo: TLabel
         Left = 10
-        Top = 10
-        Width = 560
-        Height = 80
-        TabOrder = 0
-        Text = ''
+        Top = 8
+        Width = 68
+        Height = 13
+        Caption = 'Tipo de Item:'
       end
-    end
-    object pnlArquivo: TPanel
-      Left = 10
-      Top = 100
-      Width = 580
-      Height = 100
-      BevelOuter = bvNone
-      Caption = ''
-      Color = clWhite
-      ParentBackground = False
-      TabOrder = 3
-      Visible = False
-      object edtDiretorio: TEdit
-        Left = 10
-        Top = 10
-        Width = 400
-        Height = 22
-        TabOrder = 0
-        Text = ''
-      end
-      object edtDiretorioInfo: TEdit
-        Left = 420
-        Top = 10
+      object cbItens: TComboBox
+        Left = 84
+        Top = 5
         Width = 150
-        Height = 22
+        Height = 21
+        Style = csDropDownList
+        Color = clWhite
+        Font.Color = clBlack
+        ItemIndex = -1
+        TabOrder = 0
+        OnChange = cbItensChange
+      end
+      object lblItem: TLabel
+        Left = 249
+        Top = 8
+        Width = 75
+        Height = 13
+        Caption = 'Nome do Item:'
+      end
+      object txtItem: TEdit
+        Left = 330
+        Top = 5
+        Width = 252
+        Height = 21
+        Anchors = [akTop, akLeft, akRight]
+        Color = clWhite
+        Font.Color = clBlack
         TabOrder = 1
         Text = ''
       end
-    end
-    object pnlSite: TPanel
-      Left = 10
-      Top = 100
-      Width = 580
-      Height = 100
-      BevelOuter = bvNone
-      Caption = ''
-      Color = clWhite
-      ParentBackground = False
-      TabOrder = 4
-      Visible = False
-      object urlSite: TEdit
-        Left = 10
-        Top = 10
-        Width = 560
-        Height = 22
-        TabOrder = 0
-        Text = ''
+      object lblCor: TLabel
+        Left = 597
+        Top = 8
+        Width = 25
+        Height = 13
+        Anchors = [akTop, akRight]
+        Caption = 'Cor:'
+      end
+      object csCor: TPanel
+        Left = 628
+        Top = 4
+        Width = 48
+        Height = 21
+        Anchors = [akTop, akRight]
+        BevelOuter = bvLowered
+        Caption = ''
+        Color = 5242880
+        Cursor = crHandPoint
+        ParentBackground = False
+        TabOrder = 2
+        OnClick = csCorClick
       end
     end
-    object pnlItensAgendados: TPanel
-      Left = 10
-      Top = 100
-      Width = 580
-      Height = 100
+    object pnlCorpo: TPanel
+      Left = 0
+      Top = 29
+      Width = 686
+      Height = 95
+      Align = alClient
       BevelOuter = bvNone
       Caption = ''
-      Color = clWhite
+      Color = clBtnFace
       ParentBackground = False
-      TabOrder = 5
-      Visible = False
-      object dblItem: TComboBox
-        Left = 10
-        Top = 10
-        Width = 300
-        Height = 22
+      TabOrder = 1
+      object pnlAnotacoes: TPanel
+        Left = 0
+        Top = 0
+        Width = 686
+        Height = 41
+        Anchors = [akTop, akLeft, akRight]
+        BevelOuter = bvNone
+        Caption = ''
+        Color = clBtnFace
+        ParentBackground = False
         TabOrder = 0
-        Text = ''
+        Visible = False
+        object lblAnotacao: TLabel
+          Left = 10
+          Top = 8
+          Width = 50
+          Height = 13
+          Caption = ''
+        end
+        object edtAnotacao: TEdit
+          Left = 73
+          Top = 5
+          Width = 603
+          Height = 21
+          Anchors = [akTop, akLeft, akRight]
+          Color = clWhite
+          Font.Color = clBlack
+          TabOrder = 0
+          Text = ''
+        end
+      end
+      object pnlSite: TPanel
+        Left = 0
+        Top = 0
+        Width = 686
+        Height = 41
+        Anchors = [akTop, akLeft, akRight]
+        BevelOuter = bvNone
+        Caption = ''
+        Color = clBtnFace
+        ParentBackground = False
+        TabOrder = 1
+        Visible = False
+        object lblSite: TLabel
+          Left = 10
+          Top = 8
+          Width = 22
+          Height = 13
+          Caption = ''
+        end
+        object urlSite: TEdit
+          Left = 45
+          Top = 5
+          Width = 530
+          Height = 21
+          Anchors = [akTop, akLeft, akRight]
+          Color = clWhite
+          Font.Color = clBlack
+          TabOrder = 0
+          Text = ''
+          OnExit = urlSiteExit
+        end
+        object btTestarLink: TSpeedButton
+          Left = 581
+          Top = 3
+          Width = 95
+          Height = 25
+          Anchors = [akTop, akRight]
+          Caption = ''
+          OnClick = btTestarLinkClick
+        end
+      end
+      object pnlArquivo: TPanel
+        Left = 0
+        Top = 0
+        Width = 686
+        Height = 41
+        Anchors = [akTop, akLeft, akRight]
+        BevelOuter = bvNone
+        Caption = ''
+        Color = clBtnFace
+        ParentBackground = False
+        TabOrder = 2
+        Visible = False
+        object lblArquivo: TLabel
+          Left = 10
+          Top = 8
+          Width = 86
+          Height = 13
+          Caption = ''
+        end
+        object edtDiretorio: TEdit
+          Left = 150
+          Top = 5
+          Width = 360
+          Height = 21
+          Anchors = [akTop, akLeft, akRight]
+          Color = clWhite
+          Font.Color = clBlack
+          TabOrder = 0
+          Text = ''
+          OnEnter = edtDiretorioEnter
+          OnExit = edtDiretorioExit
+        end
+        object btArquivoDlg: TSpeedButton
+          Left = 516
+          Top = 3
+          Width = 77
+          Height = 25
+          Anchors = [akTop, akRight]
+          Caption = ''
+          OnClick = btArquivoDlgClick
+        end
+        object btDiretorioDlg: TSpeedButton
+          Left = 599
+          Top = 3
+          Width = 77
+          Height = 25
+          Anchors = [akTop, akRight]
+          Caption = ''
+          OnClick = btDiretorioDlgClick
+        end
+        object edtDiretorioInfo: TEdit
+          Left = 520
+          Top = 5
+          Width = 28
+          Height = 21
+          Color = clWhite
+          Font.Color = clBlack
+          TabOrder = 1
+          Text = ''
+          Visible = False
+        end
+      end
+      object pnlItensAgendados: TPanel
+        Left = 0
+        Top = 0
+        Width = 686
+        Height = 41
+        Anchors = [akTop, akLeft, akRight]
+        BevelOuter = bvNone
+        Caption = ''
+        Color = clBtnFace
+        ParentBackground = False
+        TabOrder = 3
+        Visible = False
+        object lblItemAgendado: TLabel
+          Left = 10
+          Top = 8
+          Width = 26
+          Height = 13
+          Caption = ''
+        end
+        object dblItem: TComboBox
+          Left = 49
+          Top = 5
+          Width = 627
+          Height = 21
+          Style = csDropDownList
+          Anchors = [akTop, akLeft, akRight]
+          Color = clWhite
+          Font.Color = clBlack
+          TabOrder = 0
+        end
+      end
+      object pnlHinos: TPanel
+        Left = 0
+        Top = 0
+        Width = 686
+        Height = 72
+        Anchors = [akTop, akLeft, akRight]
+        BevelOuter = bvNone
+        Caption = ''
+        Color = clBtnFace
+        ParentBackground = False
+        TabOrder = 4
+        Visible = False
+        object opcHinosOpc1: TRadioButton
+          Left = 10
+          Top = 8
+          Width = 242
+          Height = 19
+          Caption = ''
+          TabOrder = 0
+          OnClick = opcHinosOpc1Click
+        end
+        object pnlHinosOpc1: TPanel
+          Left = 0
+          Top = 36
+          Width = 686
+          Height = 31
+          Anchors = [akTop, akLeft, akRight]
+          BevelOuter = bvNone
+          Caption = ''
+          Color = clBtnFace
+          ParentBackground = False
+          TabOrder = 1
+          object skLitLabel: TLabel
+            Left = 10
+            Top = 8
+            Width = 36
+            Height = 13
+            Caption = ''
+          end
+          object dbLitHinoLista: TComboBox
+            Left = 59
+            Top = 5
+            Width = 588
+            Height = 21
+            Style = csDropDownList
+            Anchors = [akTop, akLeft, akRight]
+            Color = clWhite
+            Font.Color = clBlack
+            TabOrder = 0
+          end
+          object bsSkinSpeedButton1: TSpeedButton
+            Left = 653
+            Top = 3
+            Width = 23
+            Height = 25
+            Anchors = [akTop, akRight]
+            Caption = '...'
+            OnClick = btBuscaMusicaClick
+          end
+        end
+        object imgCapa: TImage
+          Left = 10
+          Top = 5
+          Width = 100
+          Height = 85
+          Stretch = True
+          Transparent = True
+          Visible = False
+        end
       end
     end
-    object pnlHinos: TPanel
-      Left = 10
-      Top = 100
-      Width = 580
-      Height = 100
+    object pnlRodape: TPanel
+      Left = 0
+      Top = 124
+      Width = 686
+      Height = 43
+      Align = alBottom
       BevelOuter = bvNone
       Caption = ''
-      Color = clWhite
+      Color = clBtnFace
       ParentBackground = False
-      TabOrder = 6
-      Visible = False
-      object imgCapa: TImage
-        Left = 10
-        Top = 10
+      TabOrder = 2
+      object btDel: TSpeedButton
+        Left = 476
+        Top = 5
         Width = 100
-        Height = 80
-        Stretch = True
-        Transparent = True
+        Height = 33
+        Anchors = [akTop, akRight]
+        Caption = ' Excluir'
+        Visible = False
+        OnClick = btDelClick
+      end
+      object btAdd: TSpeedButton
+        Left = 581
+        Top = 5
+        Width = 100
+        Height = 33
+        Anchors = [akTop, akRight]
+        Caption = ' Adicionar'
+        OnClick = btAddClick
       end
     end
   end

@@ -895,6 +895,7 @@ TfmIndex = class(TForm)
     bsSkinButton41: TButton;
     cbAnotacoesLiturgia: TCheckBox;
     pnlAnotacoesLiturgia: TPanel;
+    lblAnotacoesTitulo: TLabel;
     RichEdit1: TMemo;
     bsSkinScrollBar5: TScrollBar;
     bsPopupExpand: TPopupMenu;
@@ -7119,9 +7120,13 @@ begin
         else slabel.Caption := 'Não há arquivo agendado para esta data!';
     end
     else slabel.Caption := lerParam(item, 'subitem', '', arq_liturgia);
+    { Fundo do rotulo e claro: o texto precisa ser escuro, senao o tema
+      escuro do Qt deixa o clWindowText (claro) sem contraste. }
+    slabel.Font.Color := clBlack;
     slabel := TLabel(CopyComponent(lit_modItem_titulo,pnl2,item+'_titulo'));
     slabel.OnClick := lit_modItem_titulo.OnClick;
     slabel.Caption := lerParam(item, 'item', '', arq_liturgia);
+    slabel.Font.Color := clBlack;
     slabel.Align := alTop;
     checkbox := TCheckBox(CopyComponent(lit_modItem_checkb,panel,item+'_checkb'));
     checkbox.OnClick := lit_modItem_checkb.OnClick;
@@ -12377,6 +12382,11 @@ begin
   pnlOnlPlaylists.Color := RGB($F0, $F0, $F0);
   pnlOnlVideos.Color := RGB($F0, $F0, $F0);
   tsColetaneasOnline.Color := RGB($F0, $F0, $F0);
+  { Liturgia (como o Delphi): area da lista e cabecalho das anotacoes claros }
+  sbLiturgia.Color := RGB($F0, $F0, $F0);
+  gpLiturgiaDes.Color := RGB($F0, $F0, $F0);
+  lblAnotacoesTitulo.Color := RGB($D6, $D6, $D6);
+  lblAnotacoesTitulo.Font.Color := RGB($1F, $1F, $1F);
   bsSkinStatusBar1.Color := cFundo;
   for i := 0 to bsSkinStatusBar1.ControlCount - 1 do
     if bsSkinStatusBar1.Controls[i] is TPanel then
@@ -15527,7 +15537,14 @@ begin
     dia_semana := TComponent(Sender).Tag;
   loadCol.Strings.Values['LITURGIA:SEMANA'] := inttostr(dia_semana);
   for i := 1 to 7 do
+  begin
     TSpeedButton(FindComponent('lcal_' + inttostr(i)) as TSpeedButton).Down := (TSpeedButton(FindComponent('lcal_' + inttostr(i)) as TSpeedButton).Tag = dia_semana);
+    { o Qt nao desenha o estado pressionado: o dia atual fica em negrito }
+    if TSpeedButton(FindComponent('lcal_' + inttostr(i)) as TSpeedButton).Tag = dia_semana then
+      TSpeedButton(FindComponent('lcal_' + inttostr(i)) as TSpeedButton).Font.Style := [fsBold]
+    else
+      TSpeedButton(FindComponent('lcal_' + inttostr(i)) as TSpeedButton).Font.Style := [];
+  end;
 
   RichEdit1.Lines.Clear;
   if FileExists(dir_dados+'AnotacoesLiturgia_'+IntToStr(dia_semana)+'.rtf') then
