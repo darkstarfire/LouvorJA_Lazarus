@@ -136,6 +136,12 @@ type
 var
   fMusica: TfMusica;
 
+{ Medicao de rotulos com quebra de linha (usado tambem pela Biblia). }
+procedure MedeQuebraTexto(cv: TCanvas; const txt: string; largura: Integer;
+  out maxLinha, nLinhas: Integer);
+function AjustaRotuloQuebrado(lbl: TLabel; largura: Integer; encolhe: Boolean;
+  out maxLinhaOut: Integer): Integer;
+
 implementation
 
 {$R *.lfm}

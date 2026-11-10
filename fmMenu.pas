@@ -6449,6 +6449,9 @@ begin
       DM.qrBIBLIA_BUSCA.SQL.Add('ORDER BY BIBLIA.LIVRO,BIBLIA.CAPITULO,BIBLIA.VERSICULO');
 
       DM.qrBIBLIA_BUSCA.Open;
+      { a grade nao recebe o aviso de dados deste TSQLQuery: repinta explicitamente }
+      DBCtrlGridBibliaBusca.ScrollBy(0);
+      DBCtrlGridBibliaBusca.Invalidate;
     end;
   end;
 end;
@@ -7940,6 +7943,8 @@ begin
 end;
 
 procedure TfmIndex.ajustaTexto(pagina: string;areaExpandida: Boolean);
+var
+  mxBusca: Integer;
 begin
   if (pagina = 'BIBLIA') then
   begin
@@ -7995,24 +8000,16 @@ begin
   begin
     if not (areaExpandida) then
     begin
-      lmdBibliaBuscaTxt.Top := pnlBibliaBusca.Height;
-      lmdBibliaBuscaTxt.Left := pnlBibliaBusca.Width;
-      lmdBibliaBuscaTxt.AutoSize := False;
-      lmdBibliaBuscaTxt.Height := 1;
-      lmdBibliaBuscaTxt.Width := pnlBibliaBusca.Width-20;
-      lmdBibliaBuscaTxt.AutoSize := True;
-      lmdBibliaBuscaTxt.Top := Trunc((pnlBibliaBusca.Height/2) - (lmdBibliaBuscaTxt.Height/2));
-      lmdBibliaBuscaTxt.Left := Trunc((pnlBibliaBusca.Width/2) - (lmdBibliaBuscaTxt.Width/2));
+      { como o Delphi (AutoSize + WordWrap): largura = area - 20, altura pelas
+        linhas; o bloco fica centralizado e a passagem fica abaixo do texto }
+      AjustaRotuloQuebrado(lmdBibliaBuscaTxt, pnlBibliaBusca.Width - 20, False, mxBusca);
+      lmdBibliaBuscaTxt.Left := (pnlBibliaBusca.Width - lmdBibliaBuscaTxt.Width) div 2;
+      lmdBibliaBuscaTxt.Top := (pnlBibliaBusca.Height - lmdBibliaBuscaTxt.Height) div 2;
       lmdBibliaBuscaTxt.Refresh;
 
-      lmdBibliaBuscaInfo.Top := pnlBibliaBusca.Height;
-      lmdBibliaBuscaInfo.Left := pnlBibliaBusca.Width;
-      lmdBibliaBuscaInfo.AutoSize := False;
-      lmdBibliaBuscaInfo.Height := 1;
-      lmdBibliaBuscaInfo.Width := pnlBibliaBusca.Width-20;
-      lmdBibliaBuscaInfo.AutoSize := True;
+      AjustaRotuloQuebrado(lmdBibliaBuscaInfo, pnlBibliaBusca.Width - 20, True, mxBusca);
       lmdBibliaBuscaInfo.Top := lmdBibliaBuscaTxt.Top + lmdBibliaBuscaTxt.Height;
-      lmdBibliaBuscaInfo.Left := Trunc((pnlBibliaBusca.Width) - (lmdBibliaBuscaInfo.Width))-10;
+      lmdBibliaBuscaInfo.Left := pnlBibliaBusca.Width - lmdBibliaBuscaInfo.Width - 10;
       lmdBibliaBuscaInfo.Refresh;
     end
     else
@@ -12208,6 +12205,22 @@ begin
       end;
     end;
   end;
+  { combos de versao da Biblia (ribbon): fundo branco e texto preto fixos,
+    reafirmados como no ReaplicaCoresFixas (o Qt sobrescreve no tema escuro) }
+  { caixa de busca da Biblia: fundo branco e texto preto (como o Delphi) }
+  txtBibLocaliza.Color := clRed; txtBibLocaliza.Color := clWhite;
+  txtBibLocaliza.Font.Color := clRed; txtBibLocaliza.Font.Color := clBlack;
+  dblBibVersao.Color := clRed; dblBibVersao.Color := clWhite;
+  dblBibVersao.Font.Color := clRed; dblBibVersao.Font.Color := clBlack;
+  dblBibVersao.Font.Name := 'Tahoma'; dblBibVersao.Font.Height := -13;
+  dblBibVersao2.Font.Name := 'Tahoma'; dblBibVersao2.Font.Height := -13;
+  { filtros de busca (listas de livros) da ribbon: fundo branco, texto preto }
+  ckLivros.Color := clRed; ckLivros.Color := clWhite;
+  ckLivros.Font.Color := clRed; ckLivros.Font.Color := clBlack;
+  ckLivros2.Color := clRed; ckLivros2.Color := clWhite;
+  ckLivros2.Font.Color := clRed; ckLivros2.Font.Color := clBlack;
+  dblBibVersao2.Color := clRed; dblBibVersao2.Color := clWhite;
+  dblBibVersao2.Font.Color := clRed; dblBibVersao2.Font.Color := clBlack;
   bsSkinStatusBar1.Color := cFundo;
   for i := 0 to bsSkinStatusBar1.ControlCount - 1 do
     if bsSkinStatusBar1.Controls[i] is TPanel then

@@ -74,7 +74,8 @@ type
     procedure AtualizaScroll;
     procedure GarantirVisivel;
     procedure DesenhaModelo(const Cartao: TRect; Modelo: TPanel);
-    procedure DesenhaControle(C: TControl; const Origem: TPoint);
+    procedure DesenhaControle(C: TControl; const R: TRect);
+    function QuebraLinhas(const Texto: string; Largura: Integer): TStringList;
   protected
     procedure Paint; override;
     procedure Loaded; override;
@@ -287,6 +288,9 @@ end;
 
 { Como o DBCtrlGrid do Delphi: quando ColCount/RowCount sao definidos, a celula
   ocupa a area da grade dividida por eles; senao usa PanelWidth/PanelHeight. }
+const
+  MargemTopo = 8;
+
 function TDBCardGrid.CelulaLargura: Integer;
 begin
   if FColCount > 0 then Result := Max(1, ClientWidth div FColCount)
@@ -394,9 +398,41 @@ begin
   AtualizaScroll;
 end;
 
-procedure TDBCardGrid.DesenhaControle(C: TControl; const Origem: TPoint);
+function TDBCardGrid.QuebraLinhas(const Texto: string; Largura: Integer): TStringList;
 var
-  R: TRect;
+  palavras: TStringList;
+  i: Integer;
+  atual, cand: string;
+begin
+  Result := TStringList.Create;
+  palavras := TStringList.Create;
+  try
+    palavras.Delimiter := ' ';
+    palavras.StrictDelimiter := True;
+    palavras.DelimitedText := Trim(Texto);
+    atual := '';
+    for i := 0 to palavras.Count - 1 do
+    begin
+      if palavras[i] = '' then Continue;
+      if atual = '' then cand := palavras[i] else cand := atual + ' ' + palavras[i];
+      if (atual = '') or (Canvas.TextWidth(cand) <= Largura) then
+        atual := cand
+      else
+      begin
+        Result.Add(atual);
+        atual := palavras[i];
+      end;
+    end;
+    if atual <> '' then Result.Add(atual);
+  finally
+    palavras.Free;
+  end;
+  if Result.Count = 0 then Result.Add('');
+end;
+
+procedure TDBCardGrid.DesenhaControle(C: TControl; const R: TRect);
+var
+  RT: TRect;
   Texto: string;
   Estilo: TTextStyle;
   Lbl: TCustomLabel;
@@ -404,13 +440,12 @@ var
   DS: TDataSource;
   Recorte: TRect;
   X, Y, H: Integer;
+  Linhas: TStringList;
 begin
   if not C.Visible then Exit;
   if not (C is TCustomLabel) then Exit;
   Lbl := TCustomLabel(C);
   Acesso := TLabelAcesso(C);
-  R := Rect(Origem.X + C.Left, Origem.Y + C.Top,
-            Origem.X + C.Left + C.Width, Origem.Y + C.Top + C.Height);
 
   Texto := Lbl.Caption;
   if (Lbl is TDBText) and (TDBText(Lbl).DataField <> '') then
@@ -447,6 +482,11 @@ begin
   Estilo.ShowPrefix := False;
 
   { Desenha so dentro da celula do cartao (o texto do rotulo pode ser maior). }
+  { margem interna de 4 px para textos alinhados a esquerda/direita (como o
+    recuo dos rotulos do DBCtrlGrid do Delphi) }
+  RT := R;
+  if Acesso.AlinhamentoTexto <> taCenter then
+    RT := Rect(R.Left + 4, R.Top, R.Right - 4, R.Bottom);
   Recorte := Canvas.ClipRect;
   Canvas.ClipRect := Rect(Max(R.Left, FCelula.Left), Max(R.Top, FCelula.Top),
     Min(R.Right, FCelula.Right), Min(R.Bottom, FCelula.Bottom));
@@ -455,36 +495,98 @@ begin
   begin
     H := Canvas.TextHeight(Texto);
     case Acesso.LayoutTexto of
-      tlTop: Y := R.Top;
-      tlBottom: Y := R.Bottom - H;
-      else Y := R.Top + (R.Bottom - R.Top - H) div 2;
+      tlTop: Y := RT.Top;
+      tlBottom: Y := RT.Bottom - H;
+      else Y := RT.Top + (RT.Bottom - RT.Top - H) div 2;
     end;
-    X := R.Left;
-    Canvas.TextRect(R, X, Y, Texto, Estilo);
+    X := RT.Left;
+    Canvas.TextRect(RT, X, Y, Texto, Estilo);
   end
   else
-    Canvas.TextRect(R, R.Left, R.Top, Texto, Estilo);
+  begin
+    { quebra de linha feita aqui (medida com TextWidth): o TextRect do Qt
+      nao quebra todos os textos do cartao de forma confiavel }
+    Linhas := QuebraLinhas(Texto, RT.Right - RT.Left);
+    H := Canvas.TextHeight('Ag') * Linhas.Count;
+    case Acesso.LayoutTexto of
+      tlTop: Y := RT.Top;
+      tlBottom: Y := RT.Bottom - H;
+      else Y := RT.Top + (RT.Bottom - RT.Top - H) div 2;
+    end;
+    for X := 0 to Linhas.Count - 1 do
+    begin
+      case Estilo.Alignment of
+        taLeftJustify: H := RT.Left;
+        taRightJustify: H := RT.Right - Canvas.TextWidth(Linhas[X]);
+        else H := RT.Left + (RT.Right - RT.Left - Canvas.TextWidth(Linhas[X])) div 2;
+      end;
+      Canvas.TextOut(H, Y + X * Canvas.TextHeight('Ag'), Linhas[X]);
+    end;
+    Linhas.Free;
+  end;
   finally
     Canvas.ClipRect := Recorte;
   end;
 end;
 
 procedure TDBCardGrid.DesenhaModelo(const Cartao: TRect; Modelo: TPanel);
+{ Os filhos do modelo sao posicionados como no DBCtrlGrid do Delphi: pelo
+  Align (topo, base, esquerda, direita e depois o restante = alClient) dentro
+  da celula do cartao; sem Align, usam as coordenadas de projeto. Assim o
+  texto cabe em celulas menores que o modelo. }
 var
-  i: Integer;
-  Origem: TPoint;
-  R: TRect;
+  i, passo: Integer;
+  rem, R: TRect;
+  C: TControl;
+  w, h: Integer;
 begin
   if not Assigned(Modelo) then Exit;
-  { O fundo ocupa a celula do cartao (nao o tamanho do modelo), para que
-    cartoes menores que o modelo nao se sobreponham. }
-  Origem := Point(Cartao.Left + Modelo.Left, Cartao.Top + Modelo.Top);
-  R := Cartao;
   Canvas.Brush.Style := bsSolid;
   Canvas.Brush.Color := Modelo.Color;
-  Canvas.FillRect(R);
-  for i := 0 to Modelo.ControlCount - 1 do
-    DesenhaControle(Modelo.Controls[i], Origem);
+  Canvas.FillRect(Cartao);
+  rem := Cartao;
+  for passo := 0 to 5 do
+    for i := 0 to Modelo.ControlCount - 1 do
+    begin
+      C := Modelo.Controls[i];
+      if not C.Visible then Continue;
+      w := C.Width;
+      h := C.Height;
+      case passo of
+        0: if C.Align = alTop then
+           begin
+             R := Rect(rem.Left, rem.Top, rem.Right, Min(rem.Bottom, rem.Top + h));
+             rem.Top := R.Bottom;
+           end
+           else Continue;
+        1: if C.Align = alBottom then
+           begin
+             R := Rect(rem.Left, Max(rem.Top, rem.Bottom - h), rem.Right, rem.Bottom);
+             rem.Bottom := R.Top;
+           end
+           else Continue;
+        2: if C.Align = alLeft then
+           begin
+             R := Rect(rem.Left, rem.Top, Min(rem.Right, rem.Left + w), rem.Bottom);
+             rem.Left := R.Right;
+           end
+           else Continue;
+        3: if C.Align = alRight then
+           begin
+             R := Rect(Max(rem.Left, rem.Right - w), rem.Top, rem.Right, rem.Bottom);
+             rem.Right := R.Left;
+           end
+           else Continue;
+        4: if C.Align = alClient then R := rem
+           else Continue;
+        else
+          if C.Align = alNone then
+            R := Rect(Cartao.Left + C.Left, Cartao.Top + C.Top,
+                      Cartao.Left + C.Left + w, Cartao.Top + C.Top + h)
+          else Continue;
+      end;
+      DesenhaControle(C, R);
+    end;
 end;
 
 procedure TDBCardGrid.Paint;
@@ -511,8 +613,9 @@ begin
       begin
         rec := (FTopRow + r) * cols + c + 1;
         if rec > ds.RecordCount then Continue;
-        Cartao := Rect(c * CelulaLargura, r * CelulaAltura,
-                       c * CelulaLargura + CelulaLargura, r * CelulaAltura + CelulaAltura);
+        { margem superior de 8 px: o primeiro cartao nao encosta na barra de cima }
+        Cartao := Rect(c * CelulaLargura, MargemTopo + r * CelulaAltura,
+                       c * CelulaLargura + CelulaLargura, MargemTopo + r * CelulaAltura + CelulaAltura);
         ds.RecNo := rec;
         FCelula := Cartao;
         if Assigned(FOnPaintPanel) then
@@ -533,7 +636,7 @@ begin
   if not DataSetAtivo then Exit;
   if Button <> mbLeft then Exit;
   c := X div CelulaLargura;
-  r := Y div CelulaAltura;
+  r := (Y - MargemTopo) div CelulaAltura;
   if (c < 0) or (c >= ColunasVisiveis) or (r < 0) or (r >= LinhasVisiveis) then Exit;
   rec := (FTopRow + r) * ColunasVisiveis + c + 1;
   if (rec < 1) or (rec > DataSource.DataSet.RecordCount) then Exit;

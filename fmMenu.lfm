@@ -2046,6 +2046,8 @@ object fmIndex: TfmIndex
         Align = alLeft
         Caption = 'Filtros de Busca'
         object ckLivros: TCheckListBox
+          Color = clWhite
+          Font.Color = clBlack
           Left = 2
           Top = 2
           Width = 145
@@ -2056,7 +2058,6 @@ object fmIndex: TfmIndex
           MultiSelect = False
           Sorted = False
           Font.Charset = DEFAULT_CHARSET
-          Font.Color = clBlack
           Font.Height = -11
           Font.Name = 'MS Sans Serif'
           Font.Style = []
@@ -2083,6 +2084,11 @@ object fmIndex: TfmIndex
           Layout = tlBottom
         end
         object dblBibVersao2: TDBLookupComboBox
+          ParentFont = False
+          Font.Name = 'Tahoma'
+          Font.Height = -13
+          Color = clWhite
+          Font.Color = clBlack
           Tag = 9999
           Left = 6
           Top = 29
@@ -2297,6 +2303,11 @@ object fmIndex: TfmIndex
           Layout = tlBottom
         end
         object dblBibVersao: TDBLookupComboBox
+          ParentFont = False
+          Font.Name = 'Tahoma'
+          Font.Height = -13
+          Color = clWhite
+          Font.Color = clBlack
           Tag = 9999
           Left = 6
           Top = 29
@@ -8794,6 +8805,7 @@ object fmIndex: TfmIndex
         end
       end
       object pnlBibliaHistorico: TPanel
+        Color = 15790320
         Left = 1135
         Top = 0
         Width = 233
@@ -8802,13 +8814,13 @@ object fmIndex: TfmIndex
         Align = alRight
         Caption = 'Hist'#243'rico'
         object DBCtrlGridBibliaHistorico: TDBCardGrid
+          Color = 15790320
           Left = 1
           Top = 21
           Width = 231
           Height = 375
           Cursor = crHandPoint
           Align = alClient
-          Color = clBtnFace
           DataSource = DM.dsBIBLIA_HISTORICO
           ParentColor = False
           TabOrder = 0
@@ -8978,6 +8990,8 @@ object fmIndex: TfmIndex
           BevelOuter = bvNone
           TabOrder = 2
           object ckLivros2: TCheckListBox
+            Color = clWhite
+            Font.Color = clBlack
             Left = 5
             Top = 5
             Width = 221
@@ -8988,7 +9002,6 @@ object fmIndex: TfmIndex
             MultiSelect = False
             Sorted = False
             Font.Charset = DEFAULT_CHARSET
-            Font.Color = clBlack
             Font.Height = -11
             Font.Name = 'MS Sans Serif'
             Font.Style = []
