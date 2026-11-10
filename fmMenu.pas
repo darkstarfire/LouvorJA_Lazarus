@@ -1844,6 +1844,7 @@ TfmIndex = class(TForm)
     procedure tsColetaneasOnlineShow(Sender: TObject);
     function DownloadArquivo(const Origem, Destino: string): Boolean;
     procedure bgOnlCanaisButtonClicked(Sender: TObject; Index: Integer);
+    procedure bgOnlListaDrawItem(Control: TWinControl; Index: Integer; ARect: TRect; State: TOwnerDrawState);
     procedure pnlOnlPlaylistsClose(Sender: TObject);
     procedure bsSkinButton24Click(Sender: TObject);
     procedure bgOnlPlaylistsButtonClicked(Sender: TObject; Index: Integer);
@@ -5097,8 +5098,75 @@ begin
   tsDoxologiaShow(Sender);
 end;
 
+{ Item da lista de canais/listas: miniatura (ImageList do DM) + nome, como no
+  botao com imagem do Delphi. Selecionado em cinza claro. }
+procedure TfmIndex.bgOnlListaDrawItem(Control: TWinControl; Index: Integer; ARect: TRect; State: TOwnerDrawState);
+var
+  lb: TListBox;
+  il: TImageList;
+  txt, linha1, linha2: string;
+  x, i, largTxt, altLinha: Integer;
+  palavras: TStringList;
+begin
+  lb := TListBox(Control);
+  if lb = bgOnlPlaylists then il := DM.ico_on_playlists else il := DM.ico_on_canais;
+  lb.Canvas.Brush.Style := bsSolid;
+  if odSelected in State then
+    lb.Canvas.Brush.Color := RGB($C4, $C4, $C4)
+  else
+    lb.Canvas.Brush.Color := RGB($F0, $F0, $F0);
+  lb.Canvas.FillRect(ARect);
+  x := ARect.Left + 4;
+  if (il <> nil) and (Index >= 0) and (Index < il.Count) then
+  begin
+    il.Draw(lb.Canvas, x, ARect.Top + (ARect.Height - il.Height) div 2, Index);
+    x := x + il.Width + 8;
+  end;
+  txt := lb.Items[Index];
+  lb.Canvas.Brush.Style := bsClear;
+  lb.Canvas.Font.Name := 'Tahoma';
+  lb.Canvas.Font.Size := 9;
+  lb.Canvas.Font.Color := RGB($1F, $1F, $1F);
+  { quebra em ate duas linhas dentro da largura restante }
+  largTxt := ARect.Right - x - 6;
+  linha1 := ''; linha2 := '';
+  palavras := TStringList.Create;
+  try
+    palavras.Delimiter := ' ';
+    palavras.StrictDelimiter := True;
+    palavras.DelimitedText := Trim(txt);
+    for i := 0 to palavras.Count - 1 do
+    begin
+      if (linha1 = '') or (lb.Canvas.TextWidth(linha1 + ' ' + palavras[i]) <= largTxt) then
+      begin
+        if linha1 = '' then linha1 := palavras[i] else linha1 := linha1 + ' ' + palavras[i];
+      end
+      else
+        linha2 := linha2 + IfThen(linha2 = '', '', ' ') + palavras[i];
+    end;
+  finally
+    palavras.Free;
+  end;
+  { segunda linha cortada com reticencias se ainda nao couber }
+  while (linha2 <> '') and (lb.Canvas.TextWidth(linha2) > largTxt) and (Length(linha2) > 1) do
+    linha2 := Copy(linha2, 1, Length(linha2) - 1);
+  if (linha2 <> '') and (lb.Canvas.TextWidth(linha2) > largTxt - 0) then
+    linha2 := Copy(linha2, 1, Length(linha2) - 1) + '...';
+  altLinha := lb.Canvas.TextHeight('Ag');
+  if linha2 = '' then
+    lb.Canvas.TextOut(x, ARect.Top + (ARect.Height - altLinha) div 2, linha1)
+  else
+  begin
+    lb.Canvas.TextOut(x, ARect.Top + (ARect.Height - 2 * altLinha) div 2, linha1);
+    lb.Canvas.TextOut(x, ARect.Top + (ARect.Height - 2 * altLinha) div 2 + altLinha, linha2);
+  end;
+end;
+
 procedure TfmIndex.bgOnlCanaisButtonClicked(Sender: TObject; Index: Integer);
 begin
+  { TListBox: o indice vem como coordenada; usa o item selecionado }
+  if Sender is TListBox then Index := TListBox(Sender).ItemIndex;
+  if (Index < 0) or (Index >= lbbgOnlCanais.Items.Count) then Exit;
   bgOnlPlaylists.Items.Clear;
   pnlOnlPlaylists.Visible := True;
 
@@ -5113,6 +5181,8 @@ end;
 
 procedure TfmIndex.bgOnlPlaylistsButtonClicked(Sender: TObject; Index: Integer);
 begin
+  if Sender is TListBox then Index := TListBox(Sender).ItemIndex;
+  if (Index < 0) or (Index >= lbbgOnlPlaylists.Items.Count) then Exit;
   bgOnlVideos.Items.Clear;
   pnlOnlVideos.Visible := True;
   imgYoutubeCapa.Visible := not pnlOnlVideos.Visible;
@@ -9170,6 +9240,12 @@ begin
     pnlOnlPlaylists.Visible := False;
     pnlOnlVideos.Visible := False;
     DM.ico_on_canais.Clear;
+    DM.ico_on_canais.Width := 88;
+    DM.ico_on_canais.Height := 88;
+    { miniaturas do canal ao lado do nome (o Delphi usa o botao com imagem) }
+    bgOnlCanais.Style := lbOwnerDrawFixed;
+    bgOnlCanais.ItemHeight := 92;
+    bgOnlCanais.OnDrawItem := @bgOnlListaDrawItem;
     dir := dir_temp + 'imagens_onl\canais\';
     while not DM.qrONL_CANAIS.eof do
     begin
@@ -9217,6 +9293,11 @@ begin
     lbbgOnlPlaylists.Items.Clear;
     pnlOnlVideos.Visible := False;
     DM.ico_on_playlists.Clear;
+    DM.ico_on_playlists.Width := 120;
+    DM.ico_on_playlists.Height := 90;
+    bgOnlPlaylists.Style := lbOwnerDrawFixed;
+    bgOnlPlaylists.ItemHeight := 96;
+    bgOnlPlaylists.OnDrawItem := @bgOnlListaDrawItem;
     dir := dir_temp + 'imagens_onl\playlists\';
     while not DM.qrONL_PLAYLISTS.eof do
     begin
@@ -12221,6 +12302,15 @@ begin
   ckLivros2.Font.Color := clRed; ckLivros2.Font.Color := clBlack;
   dblBibVersao2.Color := clRed; dblBibVersao2.Color := clWhite;
   dblBibVersao2.Font.Color := clRed; dblBibVersao2.Font.Color := clBlack;
+  { Coletaneas On-line (como o Delphi): caixa de URL, listas e paineis claros }
+  bgOnlCanais.Color := RGB($F0, $F0, $F0);
+  bgOnlPlaylists.Color := RGB($F0, $F0, $F0);
+  txtUrlVideoOn2.Color := clRed; txtUrlVideoOn2.Color := clWhite;
+  txtUrlVideoOn2.Font.Color := clRed; txtUrlVideoOn2.Font.Color := clBlack;
+  bsSkinExPanel6.Color := RGB($F0, $F0, $F0);
+  pnlOnlPlaylists.Color := RGB($F0, $F0, $F0);
+  pnlOnlVideos.Color := RGB($F0, $F0, $F0);
+  tsColetaneasOnline.Color := RGB($F0, $F0, $F0);
   bsSkinStatusBar1.Color := cFundo;
   for i := 0 to bsSkinStatusBar1.ControlCount - 1 do
     if bsSkinStatusBar1.Controls[i] is TPanel then

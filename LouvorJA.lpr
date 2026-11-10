@@ -223,7 +223,9 @@ begin
         else if nome = 'lit' then fmIndex.abrePagina(fmIndex.tsLiturgia)
         else if nome = 'per' then fmIndex.abrePagina(fmIndex.tsPersonalizadas)
         else if nome = 'hin' then fmIndex.abrePagina(fmIndex.tsHinario)
-        else if nome = 'bus' then fmIndex.abrePagina(fmIndex.tsBuscaMusica);
+        else if nome = 'bus' then fmIndex.abrePagina(fmIndex.tsBuscaMusica)
+        else if nome = 'onl' then fmIndex.abrePagina(fmIndex.tsColetaneasOnline)
+        else if nome = 'onlp' then fmIndex.abrePagina(fmIndex.tsColetaneasOnlinePerso);
         Inc(TabIdxTeste);
         if i <= Length(lista) then
         begin
