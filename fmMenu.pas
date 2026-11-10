@@ -10,7 +10,7 @@ uses
   OleCtrls, OleCtnrs, urlmon, RichEdit,{$ELSE} qt6, qtwidgets, qtobjects,{$ENDIF}
   SysUtils, Variants, Classes, Graphics, Controls, Forms, LMessages,
   Dialogs, StdCtrls, Buttons, DB, ComCtrls, ImgList, Grids,
-  DBGrids, IniFiles, Menus, ExtCtrls, IdBaseComponent, IdIPWatch,
+  DBGrids, dbcardgrid, IniFiles, Menus, ExtCtrls, IdBaseComponent, IdIPWatch,
   IdAntiFreeze, BufDataset, IdHTTP, ValEdit, MaskEdit, DateUtils,
   Spin, editbtn, groupededit, sqldb, calendar,
   DBCtrls, CheckLst, ClipBrd, Zipper, IdStack, Types, Generics.Collections,
@@ -976,16 +976,16 @@ TfmIndex = class(TForm)
     bsSkinExPanel7: TPanel;
     bsSkinExPanel8: TPanel;
     bsSkinExPanel5: TPanel;
-    DBCtrlGridBibliaLivro: TDBGrid;
-    DBCtrlGridBibliaCapitulo: TDBGrid;
-    DBCtrlGridBibliaVersiculo: TDBGrid;
+    DBCtrlGridBibliaLivro: TDBCardGrid;
+    DBCtrlGridBibliaCapitulo: TDBCardGrid;
+    DBCtrlGridBibliaVersiculo: TDBCardGrid;
     bsSkinStdLabel137: TLabel;
     bsSkinStdLabel136: TLabel;
     bsSkinStdLabel138: TLabel;
     busBibliaVersiculo: TEdit;
     bsRibbonGroup77: TGroupBox;
     pnlBibliaHistorico: TPanel;
-    DBCtrlGridBibliaHistorico: TDBGrid;
+    DBCtrlGridBibliaHistorico: TDBCardGrid;
     GridPanel70: TPanel;
     bsSkinButton20: TButton;
     bsSkinPanel4: TPanel;
@@ -1032,7 +1032,7 @@ TfmIndex = class(TForm)
     bsSkinStdLabel20: TLabel;
     btBibLocaliza: TButton;
     txtBibLocaliza: TEdit;
-    DBCtrlGridBibliaBusca: TDBGrid;
+    DBCtrlGridBibliaBusca: TDBCardGrid;
     pnlBibliaBusca: TPanel;
     imgBibliaBusca: TImage;
     lmdBibliaBuscaTxt: TLabel;
@@ -2073,15 +2073,15 @@ TfmIndex = class(TForm)
     procedure cbLayoutChange(Sender: TObject);
     procedure ckSlideImgFormatPersoClick(Sender: TObject);
     procedure bsSkinButton2Click(Sender: TObject);
-    procedure DBCtrlGridBibliaLivroPaintPanel(DBCtrlGrid: TDBGrid;
+    procedure DBCtrlGridBibliaLivroPaintPanel(DBCtrlGrid: TDBCardGrid;
       Index: Integer; Cnvs: TCanvas; ClRect: TRect);
-    procedure DBCtrlGridBibliaCapituloPaintPanel(DBCtrlGrid: TDBGrid;
+    procedure DBCtrlGridBibliaCapituloPaintPanel(DBCtrlGrid: TDBCardGrid;
       Index: Integer; Cnvs: TCanvas; ClRect: TRect);
-    procedure DBCtrlGridBibliaVersiculoPaintPanel(DBCtrlGrid: TDBGrid;
+    procedure DBCtrlGridBibliaVersiculoPaintPanel(DBCtrlGrid: TDBCardGrid;
       Index: Integer; Cnvs: TCanvas; ClRect: TRect);
-    procedure DBCtrlGridBibliaHistoricoPaintPanel(DBCtrlGrid: TDBGrid;
+    procedure DBCtrlGridBibliaHistoricoPaintPanel(DBCtrlGrid: TDBCardGrid;
       Index: Integer; Cnvs: TCanvas; ClRect: TRect);
-    procedure DBCtrlGridBibliaBuscaPaintPanel(DBCtrlGrid: TDBGrid;
+    procedure DBCtrlGridBibliaBuscaPaintPanel(DBCtrlGrid: TDBCardGrid;
       Index: Integer; Cnvs: TCanvas; ClRect: TRect);
     procedure bsAppMenu1Click(Sender: TObject);
     procedure bsAppMenu1Items1Click(Sender: TObject);
@@ -2259,7 +2259,7 @@ TfmIndex = class(TForm)
     //As listas de livros e capítulos são desenhadas em colunas. Quando o total
     //de itens não fecha a última coluna, o fim da rolagem embaralha a ordem
     //visual. Completa a consulta com registros vazios até fechar a coluna.
-    procedure completaColunasGrade(q: TSQLQuery; grade: TDBGrid;
+    procedure completaColunasGrade(q: TSQLQuery; grade: TDBCardGrid;
       const campoChave: string);
     //True quando o registro atual é um desses registros de preenchimento,
     //que não corresponde a item nenhum
@@ -3346,7 +3346,7 @@ begin
   Result := q.Active and q.FieldByName(campoChave).IsNull;
 end;
 
-procedure TfmIndex.completaColunasGrade(q: TSQLQuery; grade: TDBGrid;
+procedure TfmIndex.completaColunasGrade(q: TSQLQuery; grade: TDBCardGrid;
   const campoChave: string);
 var
   colunas, faltam, i: integer;
@@ -3373,8 +3373,8 @@ begin
     //Port FPC: RecordCount so conta o ja buscado; sem FetchAll (FireDAC)
     //a conta pode sair errada em resultado maior que o lote
 
-    { Port FPC: TDBGrid nao tem ColCount; grade de 1 coluna }
-    colunas := 1;
+    { Mesmo do Delphi: completa a ultima linha com registros em branco. }
+    colunas := grade.ColCountEfetivo;
     if (colunas < 2) then
       Exit;
 
@@ -8442,7 +8442,8 @@ begin
 
   if (loadCol.Strings.Values['BIBLIA_BUSCA'] <> 'ok') then
   begin
-    { TODO UNIX: RowCount/ColCount do TDBCtrlGrid (TDBGrid nao tem) }
+    DBCtrlGridBibliaBusca.RowCount := Trunc(DBCtrlGridBibliaBusca.ClientHeight / 75);
+    DBCtrlGridBibliaBusca.ColCount := 1;
 
     loadCol.Strings.Values['BIBLIA_BUSCA'] := 'ok';
     loadCol.Strings.Values['BIBLIA_BUSCA_IMG'] := '|';
@@ -14438,14 +14439,22 @@ begin
   if (loadCol.Strings.Values['BIBLIA'] <> 'ok') then
   begin
     loadCol.Strings.Values['BIBLIA'] := 'ok';
-    { TODO UNIX: RowCount/ColCount do TDBCtrlGrid (TDBGrid nao tem) }
+
+    DBCtrlGridBibliaLivro.RowCount := Trunc(DBCtrlGridBibliaLivro.ClientHeight / 75);
+    DBCtrlGridBibliaLivro.ColCount := Trunc(DBCtrlGridBibliaLivro.ClientWidth / 75);
     //A consulta pode ter sido aberta antes da grade saber quantas colunas tem
     completaColunasLivros;
-    { TODO UNIX: RowCount/ColCount do TDBCtrlGrid (TDBGrid nao tem) }
+
+    DBCtrlGridBibliaCapitulo.RowCount := Trunc(DBCtrlGridBibliaCapitulo.ClientHeight / 40);
+    DBCtrlGridBibliaCapitulo.ColCount := Trunc(DBCtrlGridBibliaCapitulo.ClientWidth / 40);
     //A consulta pode ter sido aberta antes da grade saber quantas colunas tem
     completaColunasCapitulos;
-    { TODO UNIX: RowCount/ColCount do TDBCtrlGrid (TDBGrid nao tem) }
-    { TODO UNIX: RowCount/ColCount do TDBCtrlGrid (TDBGrid nao tem) }
+
+    DBCtrlGridBibliaVersiculo.RowCount := Trunc(DBCtrlGridBibliaVersiculo.ClientHeight / 80);
+    DBCtrlGridBibliaVersiculo.ColCount := 1;
+
+    DBCtrlGridBibliaHistorico.RowCount := Trunc(DBCtrlGridBibliaHistorico.ClientHeight / 90);
+    DBCtrlGridBibliaHistorico.ColCount := 1;
 
     loadCol.Strings.Values['BIBLIA'] := 'ok';
     loadCol.Strings.Values['BIBLIA_IMG'] := '|';
@@ -17317,7 +17326,7 @@ begin
 end;
 
 procedure TfmIndex.DBCtrlGridBibliaBuscaPaintPanel(
-  DBCtrlGrid: TDBGrid; Index: Integer; Cnvs: TCanvas; ClRect: TRect);
+  DBCtrlGrid: TDBCardGrid; Index: Integer; Cnvs: TCanvas; ClRect: TRect);
 var
   R: TRect;
 begin
@@ -17376,7 +17385,7 @@ begin
 end;
 
 procedure TfmIndex.DBCtrlGridBibliaCapituloPaintPanel(
-  DBCtrlGrid: TDBGrid; Index: Integer; Cnvs: TCanvas; ClRect: TRect);
+  DBCtrlGrid: TDBCardGrid; Index: Integer; Cnvs: TCanvas; ClRect: TRect);
 var
   R: TRect;
 begin
@@ -17442,7 +17451,7 @@ begin
 end;
 
 procedure TfmIndex.DBCtrlGridBibliaHistoricoPaintPanel(
-  DBCtrlGrid: TDBGrid; Index: Integer; Cnvs: TCanvas; ClRect: TRect);
+  DBCtrlGrid: TDBCardGrid; Index: Integer; Cnvs: TCanvas; ClRect: TRect);
 var
   R: TRect;
 begin
@@ -17508,7 +17517,7 @@ begin
 end;
 
 procedure TfmIndex.DBCtrlGridBibliaLivroPaintPanel(
-  DBCtrlGrid: TDBGrid; Index: Integer; Cnvs: TCanvas; ClRect: TRect);
+  DBCtrlGrid: TDBCardGrid; Index: Integer; Cnvs: TCanvas; ClRect: TRect);
 var
   R: TRect;
 begin
@@ -17605,7 +17614,7 @@ begin
 end;
 
 procedure TfmIndex.DBCtrlGridBibliaVersiculoPaintPanel(
-  DBCtrlGrid: TDBGrid; Index: Integer; Cnvs: TCanvas; ClRect: TRect);
+  DBCtrlGrid: TDBCardGrid; Index: Integer; Cnvs: TCanvas; ClRect: TRect);
 var
   R: TRect;
 begin

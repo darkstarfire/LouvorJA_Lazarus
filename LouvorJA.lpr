@@ -20,6 +20,7 @@ type
   TAutoExit = class
     FaseBass: Integer;
     FaseMusica: Integer;
+    procedure OnTabTimer(Sender: TObject);
     procedure OnTimer(Sender: TObject);
     procedure OnSmokeBassTimer(Sender: TObject);
     procedure OnSmokeMusicaTimer(Sender: TObject);
@@ -156,6 +157,24 @@ begin
   end;
 end;
 
+{ Teste: LOUVORJA_TAB=biblia|buscabiblica abre a aba correspondente do menu. }
+procedure TAutoExit.OnTabTimer(Sender: TObject);
+var
+  T: TTimer;
+begin
+  T := TTimer(Sender);
+  T.Enabled := False;
+  if fmIndex = nil then
+  begin
+    T.Enabled := True;
+    Exit;
+  end;
+  if GetEnvironmentVariable('LOUVORJA_TAB') = 'biblia' then
+    fmIndex.abrePagina(fmIndex.tsBiblia)
+  else if GetEnvironmentVariable('LOUVORJA_TAB') = 'buscabiblica' then
+    fmIndex.abrePagina(fmIndex.tsBuscaBiblica);
+end;
+
 { DIAG temporario (LOUVORJA_DIAG_FOCO=1): registra cada troca de janela ativa. }
 procedure TAutoExit.OnFocoMudou(Sender: TObject);
 var
@@ -183,6 +202,7 @@ var
   AutoExitTimer: TTimer;
   SmokeBassTimer: TTimer;
   SmokeMusicaTimer: TTimer;
+  TabTimer: TTimer;
   ms, c: Integer;
 
 begin
@@ -227,6 +247,13 @@ begin
       SmokeBassTimer.Interval := 2500;
       SmokeBassTimer.OnTimer := @AutoExit.OnSmokeBassTimer;
       SmokeBassTimer.Enabled := True;
+    end;
+    if GetEnvironmentVariable('LOUVORJA_TAB') <> '' then
+    begin
+      TabTimer := TTimer.Create(nil);
+      TabTimer.Interval := 4000;
+      TabTimer.OnTimer := @AutoExit.OnTabTimer;
+      TabTimer.Enabled := True;
     end;
     if GetEnvironmentVariable('LOUVORJA_SMOKE_MUSICA') <> '' then
     begin

@@ -1,0 +1,580 @@
+unit dbcardgrid;
+
+{$mode objfpc}{$H+}
+
+{ TDBCardGrid: equivalente ao TbsSkinDBCtrlGrid (DBCtrlGrid) do Delphi.
+
+  O LCL nao tem TDBCtrlGrid. Este componente desenha uma grade de cartoes de
+  tamanho fixo (PanelWidth x PanelHeight), com ColCount x RowCount celulas
+  visiveis. O painel-modelo e o TPanel filho do componente (como no Delphi):
+  seus controles (TDBText/TLabel) sao desenhados uma vez por registro, com o
+  cursor do dataset posicionado no registro do cartao. Antes de desenhar cada
+  cartao, o evento OnPaintPanel pode ajustar cores e fontes dos controles
+  (igual ao PaintPanel do Delphi). }
+
+interface
+
+uses
+  Classes, SysUtils, Controls, Graphics, Forms, ExtCtrls, StdCtrls, DB,
+  DBCtrls, LCLType, LCLIntf;
+
+type
+  TDBCardGrid = class;
+
+  { Expoe as propriedades protegidas de TCustomLabel (Alignment, Layout, WordWrap)
+    para o desenho dos controles do modelo. O objeto real continua o mesmo. }
+  TLabelAcesso = class(TCustomLabel)
+  public
+    function AlinhamentoTexto: TAlignment;
+    function LayoutTexto: TTextLayout;
+    function QuebraTexto: Boolean;
+    function Transparente: Boolean;
+  end;
+
+  TDBCardPaintEvent = procedure(DBCtrlGrid: TDBCardGrid; Index: Integer;
+    Cnvs: TCanvas; ClRect: TRect) of object;
+
+  TCardDataLink = class(TDataLink)
+  private
+    FGrid: TDBCardGrid;
+  protected
+    procedure DataSetChanged; override;
+    procedure DataSetScrolled(Distance: Integer); override;
+    procedure LayoutChanged; override;
+  public
+    constructor Create(AGrid: TDBCardGrid);
+  end;
+
+  TDBCardGrid = class(TCustomControl)
+  private
+    FDataLink: TCardDataLink;
+    FPanelWidth: Integer;
+    FPanelHeight: Integer;
+    FColCount: Integer;
+    FRowCount: Integer;
+    FTopRow: Integer;
+    FVScrollBar: TScrollBar;
+    FOnPaintPanel: TDBCardPaintEvent;
+    FAtualizandoScroll: Boolean;
+    FCelula: TRect;
+    function GetDataSource: TDataSource;
+    procedure SetDataSource(AValue: TDataSource);
+    procedure SetPanelWidth(AValue: Integer);
+    procedure SetPanelHeight(AValue: Integer);
+    procedure SetColCount(AValue: Integer);
+    procedure SetRowCount(AValue: Integer);
+    procedure SetVScrollBar(AValue: TScrollBar);
+    procedure ScrollChanged(Sender: TObject);
+    function Template: TPanel;
+    function ColunasVisiveis: Integer;
+    function CelulaLargura: Integer;
+    function CelulaAltura: Integer;
+    function LinhasVisiveis: Integer;
+    function DataSetAtivo: Boolean;
+    procedure AtualizaScroll;
+    procedure GarantirVisivel;
+    procedure DesenhaModelo(const Cartao: TRect; Modelo: TPanel);
+    procedure DesenhaControle(C: TControl; const Origem: TPoint);
+  protected
+    procedure Paint; override;
+    procedure Loaded; override;
+    procedure Resize; override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer;
+      MousePos: TPoint): Boolean; override;
+    procedure DataChanged;
+    procedure MoverPara(Registro: Integer);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function ColCountEfetivo: Integer;
+    function RowCountEfetivo: Integer;
+    procedure ScrollBy(Linhas: Integer);
+  published
+    property DataSource: TDataSource read GetDataSource write SetDataSource;
+    property PanelWidth: Integer read FPanelWidth write SetPanelWidth default 100;
+    property PanelHeight: Integer read FPanelHeight write SetPanelHeight default 100;
+    property ColCount: Integer read FColCount write SetColCount default 0;
+    property RowCount: Integer read FRowCount write SetRowCount default 0;
+    property VScrollBar: TScrollBar read FVScrollBar write SetVScrollBar;
+    property OnPaintPanel: TDBCardPaintEvent read FOnPaintPanel write FOnPaintPanel;
+    property Align;
+    property Anchors;
+    property Color;
+    property Cursor;
+    property Enabled;
+    property Font;
+    property ParentColor;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property TabStop default True;
+    property Visible;
+    property OnClick;
+    property OnDblClick;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseUp;
+    property OnMouseMove;
+    property OnMouseWheel;
+    property OnResize;
+  end;
+
+implementation
+
+uses
+  Math;
+
+{ TLabelAcesso }
+
+function TLabelAcesso.AlinhamentoTexto: TAlignment;
+begin
+  Result := Alignment;
+end;
+
+function TLabelAcesso.LayoutTexto: TTextLayout;
+begin
+  Result := Layout;
+end;
+
+function TLabelAcesso.QuebraTexto: Boolean;
+begin
+  Result := WordWrap;
+end;
+
+function TLabelAcesso.Transparente: Boolean;
+begin
+  Result := Transparent;
+end;
+
+{ TCardDataLink }
+
+constructor TCardDataLink.Create(AGrid: TDBCardGrid);
+begin
+  inherited Create;
+  FGrid := AGrid;
+end;
+
+procedure TCardDataLink.DataSetChanged;
+begin
+  inherited DataSetChanged;
+  if Assigned(FGrid) then FGrid.DataChanged;
+end;
+
+procedure TCardDataLink.DataSetScrolled(Distance: Integer);
+begin
+  inherited DataSetScrolled(Distance);
+  if Assigned(FGrid) then FGrid.DataChanged;
+end;
+
+procedure TCardDataLink.LayoutChanged;
+begin
+  inherited LayoutChanged;
+  if Assigned(FGrid) then FGrid.DataChanged;
+end;
+
+{ TDBCardGrid }
+
+constructor TDBCardGrid.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  ControlStyle := ControlStyle + [csAcceptsControls, csOpaque];
+  FDataLink := TCardDataLink.Create(Self);
+  FPanelWidth := 100;
+  FPanelHeight := 100;
+  FColCount := 0;
+  FRowCount := 0;
+  FTopRow := 0;
+  Color := clBtnFace;
+  Width := 200;
+  Height := 200;
+  TabStop := True;
+end;
+
+destructor TDBCardGrid.Destroy;
+begin
+  FreeAndNil(FDataLink);
+  inherited Destroy;
+end;
+
+function TDBCardGrid.GetDataSource: TDataSource;
+begin
+  Result := FDataLink.DataSource;
+end;
+
+procedure TDBCardGrid.SetDataSource(AValue: TDataSource);
+begin
+  FDataLink.DataSource := AValue;
+end;
+
+procedure TDBCardGrid.SetPanelWidth(AValue: Integer);
+begin
+  if AValue < 1 then AValue := 1;
+  if FPanelWidth <> AValue then begin FPanelWidth := AValue; Invalidate; end;
+end;
+
+procedure TDBCardGrid.SetPanelHeight(AValue: Integer);
+begin
+  if AValue < 1 then AValue := 1;
+  if FPanelHeight <> AValue then begin FPanelHeight := AValue; Invalidate; end;
+end;
+
+procedure TDBCardGrid.SetColCount(AValue: Integer);
+begin
+  if AValue < 0 then AValue := 0;
+  if FColCount <> AValue then begin FColCount := AValue; AtualizaScroll; Invalidate; end;
+end;
+
+procedure TDBCardGrid.SetRowCount(AValue: Integer);
+begin
+  if AValue < 0 then AValue := 0;
+  if FRowCount <> AValue then begin FRowCount := AValue; AtualizaScroll; Invalidate; end;
+end;
+
+procedure TDBCardGrid.SetVScrollBar(AValue: TScrollBar);
+begin
+  FVScrollBar := AValue;
+  if Assigned(FVScrollBar) then
+    FVScrollBar.OnChange := @ScrollChanged;
+  AtualizaScroll;
+end;
+
+procedure TDBCardGrid.ScrollChanged(Sender: TObject);
+begin
+  if FAtualizandoScroll then Exit;
+  if Assigned(FVScrollBar) and (FVScrollBar.Position <> FTopRow) then
+  begin
+    FTopRow := FVScrollBar.Position;
+    Invalidate;
+  end;
+end;
+
+function TDBCardGrid.Template: TPanel;
+var
+  i: Integer;
+begin
+  Result := nil;
+  for i := 0 to ControlCount - 1 do
+    if Controls[i] is TPanel then
+    begin
+      Result := TPanel(Controls[i]);
+      Exit;
+    end;
+end;
+
+function TDBCardGrid.ColCountEfetivo: Integer;
+begin
+  if FColCount > 0 then Result := FColCount
+  else Result := Max(1, ClientWidth div Max(1, FPanelWidth));
+end;
+
+function TDBCardGrid.RowCountEfetivo: Integer;
+begin
+  if FRowCount > 0 then Result := FRowCount
+  else Result := Max(1, ClientHeight div Max(1, FPanelHeight));
+end;
+
+function TDBCardGrid.ColunasVisiveis: Integer;
+begin
+  Result := ColCountEfetivo;
+end;
+
+{ Como o DBCtrlGrid do Delphi: quando ColCount/RowCount sao definidos, a celula
+  ocupa a area da grade dividida por eles; senao usa PanelWidth/PanelHeight. }
+function TDBCardGrid.CelulaLargura: Integer;
+begin
+  if FColCount > 0 then Result := Max(1, ClientWidth div FColCount)
+  else Result := Max(1, FPanelWidth);
+end;
+
+function TDBCardGrid.CelulaAltura: Integer;
+begin
+  if FRowCount > 0 then Result := Max(1, ClientHeight div FRowCount)
+  else Result := Max(1, FPanelHeight);
+end;
+
+function TDBCardGrid.LinhasVisiveis: Integer;
+begin
+  Result := RowCountEfetivo;
+end;
+
+function TDBCardGrid.DataSetAtivo: Boolean;
+begin
+  Result := Assigned(DataSource) and Assigned(DataSource.DataSet) and
+    DataSource.DataSet.Active;
+end;
+
+procedure TDBCardGrid.AtualizaScroll;
+var
+  totalLinhas, maxTop: Integer;
+begin
+  if not Assigned(FVScrollBar) then Exit;
+  FAtualizandoScroll := True;
+  try
+    if DataSetAtivo then
+      totalLinhas := (DataSource.DataSet.RecordCount + ColunasVisiveis - 1) div ColunasVisiveis
+    else
+      totalLinhas := 0;
+    maxTop := Max(0, totalLinhas - LinhasVisiveis);
+    if FTopRow > maxTop then FTopRow := maxTop;
+    FVScrollBar.Min := 0;
+    FVScrollBar.Max := Max(1, maxTop);
+    FVScrollBar.PageSize := 1;
+    FVScrollBar.Position := FTopRow;
+  finally
+    FAtualizandoScroll := False;
+  end;
+end;
+
+procedure TDBCardGrid.GarantirVisivel;
+var
+  linha, cols, rows: Integer;
+begin
+  if not DataSetAtivo then Exit;
+  cols := ColunasVisiveis;
+  rows := LinhasVisiveis;
+  if DataSource.DataSet.RecordCount <= 0 then Exit;
+  linha := (DataSource.DataSet.RecNo - 1) div cols;
+  if linha < FTopRow then FTopRow := linha
+  else if linha >= FTopRow + rows then FTopRow := linha - rows + 1;
+  if FTopRow < 0 then FTopRow := 0;
+end;
+
+procedure TDBCardGrid.DataChanged;
+begin
+  GarantirVisivel;
+  AtualizaScroll;
+  Invalidate;
+end;
+
+procedure TDBCardGrid.ScrollBy(Linhas: Integer);
+var
+  maxTop, totalLinhas: Integer;
+begin
+  if not DataSetAtivo then Exit;
+  totalLinhas := (DataSource.DataSet.RecordCount + ColunasVisiveis - 1) div ColunasVisiveis;
+  maxTop := Max(0, totalLinhas - LinhasVisiveis);
+  FTopRow := EnsureRange(FTopRow + Linhas, 0, maxTop);
+  AtualizaScroll;
+  Invalidate;
+end;
+
+procedure TDBCardGrid.MoverPara(Registro: Integer);
+begin
+  if not DataSetAtivo then Exit;
+  if DataSource.DataSet.RecordCount <= 0 then Exit;
+  Registro := EnsureRange(Registro, 1, DataSource.DataSet.RecordCount);
+  DataSource.DataSet.RecNo := Registro;
+  GarantirVisivel;
+  AtualizaScroll;
+  Invalidate;
+end;
+
+procedure TDBCardGrid.Loaded;
+var
+  i: Integer;
+begin
+  inherited Loaded;
+  { O painel-modelo nao aparece por si: quem desenha e este componente. }
+  for i := 0 to ControlCount - 1 do
+    if Controls[i] is TPanel then
+      Controls[i].Visible := False;
+  AtualizaScroll;
+end;
+
+procedure TDBCardGrid.Resize;
+begin
+  inherited Resize;
+  AtualizaScroll;
+end;
+
+procedure TDBCardGrid.DesenhaControle(C: TControl; const Origem: TPoint);
+var
+  R: TRect;
+  Texto: string;
+  Estilo: TTextStyle;
+  Lbl: TCustomLabel;
+  Acesso: TLabelAcesso;
+  DS: TDataSource;
+  Recorte: TRect;
+  X, Y, H: Integer;
+begin
+  if not C.Visible then Exit;
+  if not (C is TCustomLabel) then Exit;
+  Lbl := TCustomLabel(C);
+  Acesso := TLabelAcesso(C);
+  R := Rect(Origem.X + C.Left, Origem.Y + C.Top,
+            Origem.X + C.Left + C.Width, Origem.Y + C.Top + C.Height);
+
+  Texto := Lbl.Caption;
+  if (Lbl is TDBText) and (TDBText(Lbl).DataField <> '') then
+  begin
+    { Como no DBCtrlGrid do Delphi: o controle usa a fonte de dados da grade
+      quando nao tem a sua propria. }
+    if Assigned(TDBText(Lbl).DataSource) then DS := TDBText(Lbl).DataSource
+    else DS := DataSource;
+    if Assigned(DS) and Assigned(DS.DataSet) and DS.DataSet.Active then
+      Texto := DS.DataSet.FieldByName(TDBText(Lbl).DataField).AsString;
+  end;
+
+  Canvas.Font.Assign(Lbl.Font);
+  Canvas.Brush.Style := bsClear;
+  if (not Acesso.Transparente) and (Lbl.Color <> clNone) then
+  begin
+    Canvas.Brush.Style := bsSolid;
+    Canvas.Brush.Color := Lbl.Color;
+    Canvas.FillRect(R);
+    Canvas.Brush.Style := bsClear;
+  end;
+
+  FillChar(Estilo, SizeOf(Estilo), 0);
+  case Acesso.AlinhamentoTexto of
+    taLeftJustify: Estilo.Alignment := taLeftJustify;
+    taRightJustify: Estilo.Alignment := taRightJustify;
+    else Estilo.Alignment := taCenter;
+  end;
+  Estilo.Layout := Acesso.LayoutTexto;
+  Estilo.SingleLine := not Acesso.QuebraTexto;
+  Estilo.Wordbreak := Acesso.QuebraTexto;
+  Estilo.Clipping := True;
+  Estilo.Opaque := False;
+  Estilo.ShowPrefix := False;
+
+  { Desenha so dentro da celula do cartao (o texto do rotulo pode ser maior). }
+  Recorte := Canvas.ClipRect;
+  Canvas.ClipRect := Rect(Max(R.Left, FCelula.Left), Max(R.Top, FCelula.Top),
+    Min(R.Right, FCelula.Right), Min(R.Bottom, FCelula.Bottom));
+  try
+  if Estilo.SingleLine then
+  begin
+    H := Canvas.TextHeight(Texto);
+    case Acesso.LayoutTexto of
+      tlTop: Y := R.Top;
+      tlBottom: Y := R.Bottom - H;
+      else Y := R.Top + (R.Bottom - R.Top - H) div 2;
+    end;
+    X := R.Left;
+    Canvas.TextRect(R, X, Y, Texto, Estilo);
+  end
+  else
+    Canvas.TextRect(R, R.Left, R.Top, Texto, Estilo);
+  finally
+    Canvas.ClipRect := Recorte;
+  end;
+end;
+
+procedure TDBCardGrid.DesenhaModelo(const Cartao: TRect; Modelo: TPanel);
+var
+  i: Integer;
+  Origem: TPoint;
+  R: TRect;
+begin
+  if not Assigned(Modelo) then Exit;
+  { O fundo ocupa a celula do cartao (nao o tamanho do modelo), para que
+    cartoes menores que o modelo nao se sobreponham. }
+  Origem := Point(Cartao.Left + Modelo.Left, Cartao.Top + Modelo.Top);
+  R := Cartao;
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := Modelo.Color;
+  Canvas.FillRect(R);
+  for i := 0 to Modelo.ControlCount - 1 do
+    DesenhaControle(Modelo.Controls[i], Origem);
+end;
+
+procedure TDBCardGrid.Paint;
+var
+  cols, rows, r, c, rec, salvo: Integer;
+  Cartao: TRect;
+  ds: TDataSet;
+  Modelo: TPanel;
+begin
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := Color;
+  Canvas.FillRect(ClientRect);
+  if not DataSetAtivo then Exit;
+
+  ds := DataSource.DataSet;
+  if ds.RecordCount <= 0 then Exit;
+  Modelo := Template;
+  cols := ColunasVisiveis;
+  rows := LinhasVisiveis;
+  salvo := ds.RecNo;
+  try
+    for r := 0 to rows - 1 do
+      for c := 0 to cols - 1 do
+      begin
+        rec := (FTopRow + r) * cols + c + 1;
+        if rec > ds.RecordCount then Continue;
+        Cartao := Rect(c * CelulaLargura, r * CelulaAltura,
+                       c * CelulaLargura + CelulaLargura, r * CelulaAltura + CelulaAltura);
+        ds.RecNo := rec;
+        FCelula := Cartao;
+        if Assigned(FOnPaintPanel) then
+          FOnPaintPanel(Self, rec - 1, Canvas, Cartao);
+        DesenhaModelo(Cartao, Modelo);
+      end;
+  finally
+    if (salvo >= 1) and (salvo <= ds.RecordCount) then
+      ds.RecNo := salvo;
+  end;
+end;
+
+procedure TDBCardGrid.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  c, r, rec: Integer;
+begin
+  inherited MouseDown(Button, Shift, X, Y);
+  if not DataSetAtivo then Exit;
+  if Button <> mbLeft then Exit;
+  c := X div CelulaLargura;
+  r := Y div CelulaAltura;
+  if (c < 0) or (c >= ColunasVisiveis) or (r < 0) or (r >= LinhasVisiveis) then Exit;
+  rec := (FTopRow + r) * ColunasVisiveis + c + 1;
+  if (rec < 1) or (rec > DataSource.DataSet.RecordCount) then Exit;
+  if CanFocus then SetFocus;
+  DataSource.DataSet.RecNo := rec;
+  Invalidate;
+  Click;
+end;
+
+procedure TDBCardGrid.KeyDown(var Key: Word; Shift: TShiftState);
+var
+  cols, rows, atual: Integer;
+begin
+  inherited KeyDown(Key, Shift);
+  if not DataSetAtivo then Exit;
+  if DataSource.DataSet.RecordCount <= 0 then Exit;
+  cols := ColunasVisiveis;
+  rows := LinhasVisiveis;
+  atual := DataSource.DataSet.RecNo;
+  case Key of
+    VK_LEFT: MoverPara(atual - 1);
+    VK_RIGHT: MoverPara(atual + 1);
+    VK_UP: MoverPara(atual - cols);
+    VK_DOWN: MoverPara(atual + cols);
+    VK_PRIOR: MoverPara(atual - cols * rows);
+    VK_NEXT: MoverPara(atual + cols * rows);
+    VK_HOME: MoverPara(1);
+    VK_END: MoverPara(DataSource.DataSet.RecordCount);
+  else
+    Exit;
+  end;
+  Key := 0;
+end;
+
+function TDBCardGrid.DoMouseWheel(Shift: TShiftState; WheelDelta: Integer;
+  MousePos: TPoint): Boolean;
+begin
+  Result := inherited DoMouseWheel(Shift, WheelDelta, MousePos);
+  if Result then Exit;
+  if WheelDelta > 0 then ScrollBy(-1) else ScrollBy(1);
+  Result := True;
+end;
+
+end.
