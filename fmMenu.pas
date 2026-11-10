@@ -2093,6 +2093,8 @@ TfmIndex = class(TForm)
     procedure ReaplicaCoresFixas(W: TWinControl);
     procedure AplicaTema(idx: Integer);
     procedure AplicaTemaPagina;
+    procedure AplicaTemaJanela;
+    procedure CriaGlyphMenuApp;
     procedure AjustaPaginaSobre;
     procedure gpSobreResize(Sender: TObject);
     procedure bsAppMenu1ChangePage(Sender: TObject);
@@ -2906,6 +2908,7 @@ begin
   bsAppMenu1.Visible := True;
   CriaAppMenuItens;
   AjustaPaginaSobre;
+  CriaGlyphMenuApp;
   { btAppMenu agora nasce (LFM) DENTRO de pnlTitForm, junto com o painel que
     ocupa a esquerda da barra de titulo - reparent em runtime nao fazia o
     TSpeedButton ser pintado no Qt6 (ficava invisivel); como filho direto do
@@ -12078,6 +12081,78 @@ begin
   for idx := 0 to 10 do
     AplicaCorAppMenuItem(idx);
   AplicaTemaPagina;
+  AplicaTemaJanela;
+end;
+
+{ Ribbon e barra de status: fundo e texto do tema (o Delphi usa o skin, que
+  nao segue o tema do sistema). Claro = fundo cinza claro do Office; escuro
+  = cores das paginas escuras. }
+procedure TfmIndex.AplicaTemaJanela;
+var
+  cFundo, cTexto: TColor;
+  i, j: Integer;
+  ctl: TControl;
+begin
+  if FTemaEscuro then
+  begin
+    cFundo := FPgBg;
+    cTexto := FPgTexto;
+  end
+  else
+  begin
+    { mesmas cores de sistema que o Qt usa nas abas (texto e fundo da aba) }
+    cFundo := ColorToRGB(clWindow);
+    cTexto := ColorToRGB(clWindowText);
+  end;
+  bsRibbon1.Color := cFundo;
+  { faixa das abas: cor da barra de titulo (tema) e texto das abas conforme o fundo }
+  bsRibbon1.Font.Color := cTexto;
+  for i := 0 to bsRibbon1.PageCount - 1 do
+  begin
+    bsRibbon1.Pages[i].Color := cFundo;
+    for j := 0 to bsRibbon1.Pages[i].ControlCount - 1 do
+    begin
+      ctl := bsRibbon1.Pages[i].Controls[j];
+      if ctl is TGroupBox then
+      begin
+        TGroupBox(ctl).Color := cFundo;
+        TGroupBox(ctl).Font.Color := cTexto;
+      end;
+    end;
+  end;
+  bsSkinStatusBar1.Color := cFundo;
+  for i := 0 to bsSkinStatusBar1.ControlCount - 1 do
+    if bsSkinStatusBar1.Controls[i] is TPanel then
+    begin
+      TPanel(bsSkinStatusBar1.Controls[i]).Color := cFundo;
+      TPanel(bsSkinStatusBar1.Controls[i]).Font.Color := cTexto;
+    end;
+end;
+
+{ Botao do menu do programa: grade de 9 quadrados (como o Delphi), no lugar
+  do hambúrguer embutido no .lfm. }
+procedure TfmIndex.CriaGlyphMenuApp;
+var
+  bmp: TBitmap;
+  x, y: Integer;
+begin
+  bmp := TBitmap.Create;
+  try
+    bmp.SetSize(16, 16);
+    bmp.Transparent := True;
+    bmp.TransparentColor := clFuchsia;
+    bmp.Canvas.Brush.Color := clFuchsia;
+    bmp.Canvas.FillRect(0, 0, 16, 16);
+    bmp.Canvas.Brush.Color := clWhite;
+    bmp.Canvas.Pen.Style := psClear;
+    for y := 0 to 2 do
+      for x := 0 to 2 do
+        bmp.Canvas.Rectangle(2 + x * 5, 2 + y * 5, 2 + x * 5 + 3, 2 + y * 5 + 3);
+    btAppMenu.Glyph.Assign(bmp);
+    btAppMenu.NumGlyphs := 1;
+  finally
+    bmp.Free;
+  end;
 end;
 
 procedure TfmIndex.AplicaTemaPagina;
