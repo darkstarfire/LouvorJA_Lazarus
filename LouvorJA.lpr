@@ -6,6 +6,7 @@ uses
   Interfaces,
   Forms,
   ExtCtrls,
+  Controls,
   SysUtils,
   LResources,
   qt6,
@@ -16,11 +17,14 @@ uses
   fmMenu,
   fmIniciando;
 
+
+
 type
   TAutoExit = class
     FaseBass: Integer;
     FaseMusica: Integer;
     procedure OnTabTimer(Sender: TObject);
+    procedure OnAlturaTimer(Sender: TObject);
     procedure OnTimer(Sender: TObject);
     procedure OnSmokeBassTimer(Sender: TObject);
     procedure OnSmokeMusicaTimer(Sender: TObject);
@@ -157,6 +161,25 @@ begin
   end;
 end;
 
+{ DIAG temporario (LOUVORJA_DIAG_ALTURA=1): alturas da area de formatacao. }
+procedure TAutoExit.OnAlturaTimer(Sender: TObject);
+  procedure Lin(n: string; c: TControl);
+  begin
+    WriteLn(StdErr, 'ALTURA ', n, ' top=', c.Top, ' h=', c.Height, ' w=', c.Width,
+      ' vis=', c.Visible, ' parent=', c.Parent.Name, ' ph=', c.Parent.Height);
+  end;
+begin
+  TTimer(Sender).Enabled := False;
+  if fmIndex = nil then Exit;
+  Lin('bsFormatSlPerso', fmIndex.bsFormatSlPerso);
+  Lin('ckSlideTxtFormatPerso', fmIndex.ckSlideTxtFormatPerso);
+  Lin('bsFormatSlidePerso', fmIndex.bsFormatSlidePerso);
+  Lin('bsFormatSlImgPerso', fmIndex.bsFormatSlImgPerso);
+  Lin('bsFormatSlideImgPerso', fmIndex.bsFormatSlideImgPerso);
+  Lin('ampOpcoes', fmIndex.ampOpcoes);
+  Flush(StdErr);
+end;
+
 { Teste: LOUVORJA_TAB=biblia|buscabiblica abre a aba correspondente do menu. }
 procedure TAutoExit.OnTabTimer(Sender: TObject);
 var
@@ -203,6 +226,7 @@ var
   SmokeBassTimer: TTimer;
   SmokeMusicaTimer: TTimer;
   TabTimer: TTimer;
+  AlturaTimer: TTimer;
   ms, c: Integer;
 
 begin
@@ -247,6 +271,13 @@ begin
       SmokeBassTimer.Interval := 2500;
       SmokeBassTimer.OnTimer := @AutoExit.OnSmokeBassTimer;
       SmokeBassTimer.Enabled := True;
+    end;
+    if GetEnvironmentVariable('LOUVORJA_DIAG_ALTURA') = '1' then
+    begin
+      AlturaTimer := TTimer.Create(nil);
+      AlturaTimer.Interval := 10000;
+      AlturaTimer.OnTimer := @AutoExit.OnAlturaTimer;
+      AlturaTimer.Enabled := True;
     end;
     if GetEnvironmentVariable('LOUVORJA_TAB') <> '' then
     begin

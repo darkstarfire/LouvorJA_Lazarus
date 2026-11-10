@@ -31,6 +31,11 @@ type
     Param: string;
     Valor: string;
   end;
+  { Cores originais de um controle da pagina (antes do tema escuro) }
+  TCoresOrig = record
+    Cor: TColor;
+    CorFonte: TColor;
+  end;
   type
   { Port: replica minima do TbsSkinColorButton (bsColorCtrls). }
   TfmColorButton = class(TSpeedButton)
@@ -1548,7 +1553,7 @@ TfmIndex = class(TForm)
     bsSkinPanel196: TPanel;
     bsSkinStdLabel178: TLabel;
     bsSkinPanel197: TPanel;
-    ctrlMonitores: TDBGrid;
+    ctrlMonitores: TDBCardGrid;
     Panel39: TPanel;
     GridPanel55: TPanel;
     bsSkinDBText9: TDBText;
@@ -2085,6 +2090,11 @@ TfmIndex = class(TForm)
       Index: Integer; Cnvs: TCanvas; ClRect: TRect);
     procedure bsAppMenu1Click(Sender: TObject);
     procedure bsAppMenu1Items1Click(Sender: TObject);
+    procedure ReaplicaCoresFixas(W: TWinControl);
+    procedure AplicaTema(idx: Integer);
+    procedure AplicaTemaPagina;
+    procedure AjustaPaginaSobre;
+    procedure gpSobreResize(Sender: TObject);
     procedure bsAppMenu1ChangePage(Sender: TObject);
     procedure btAppMenuClick(Sender: TObject);
     procedure btAppMenuVoltarClick(Sender: TObject);
@@ -2371,12 +2381,37 @@ procedure AplicaIconeJanela(AForm: TCustomForm);
 
 implementation
 
+
 uses
   StrUtils, Math, LCLType, RegExpr, uHttpClient, uMensagens, uArquivosWeb,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
   fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
   fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmIdentificaMonitores, fmLiturgia, fmItensAgendados, fmArquivosExcesso, fmEditorSlides;
+
+{ Luminancia aproximada (0..255) de uma cor; clDefault conta como clara. }
+function Lumi(c: TColor): Integer;
+var
+  rgb: TColor;
+begin
+  if c = clDefault then Exit(255);
+  rgb := ColorToRGB(c);
+  Result := (Red(rgb) * 299 + Green(rgb) * 587 + Blue(rgb) * 114) div 1000;
+end;
+
+{ Texto preto sobre fundo claro, branco sobre fundo escuro (itens do menu). }
+function ContrasteComFundo(c: TColor): TColor;
+begin
+  if Lumi(c) > 160 then Result := clBlack else Result := clWhite;
+end;
+
+
+var
+  FCoresOrig: specialize TDictionary<Pointer, TCoresOrig>;
+  FTemaIdx: Integer;
+  FTemaEscuro: Boolean;
+  FTemaCor, FTemaCorSel, FTemaCorEsc: TColor;
+  FPgBg, FPgTexto, FComboBg, FComboTexto: TColor;
 
 {$IFNDEF MSWINDOWS}
 { Compat: shims da API Win usada pelo form. Verificado no port:
@@ -2870,6 +2905,7 @@ begin
   bsAppMenu1.Parent := pnlAppMenu;
   bsAppMenu1.Visible := True;
   CriaAppMenuItens;
+  AjustaPaginaSobre;
   { btAppMenu agora nasce (LFM) DENTRO de pnlTitForm, junto com o painel que
     ocupa a esquerda da barra de titulo - reparent em runtime nao fazia o
     TSpeedButton ser pintado no Qt6 (ficava invisivel); como filho direto do
@@ -10277,8 +10313,52 @@ begin
   DM.tmrRelogioTimer(Sender);
 end;
 
+{ Com o tema escuro do sistema o Qt reaplica a paleta depois da criacao dos
+  controles e apaga as cores fixas do .lfm (texto claro sobre fundo claro).
+  Reatribuir a cor de cada controle da pagina restaura o aspecto fixo do Delphi. }
+procedure TfmIndex.ReaplicaCoresFixas(W: TWinControl);
+var
+  i: Integer;
+  c: TControl;
+  orig: TCoresOrig;
+  bg, fn: TColor;
+begin
+  for i := 0 to W.ControlCount - 1 do
+  begin
+    c := W.Controls[i];
+    if not FCoresOrig.TryGetValue(Pointer(c), orig) then
+    begin
+      orig.Cor := c.Color;
+      orig.CorFonte := c.Font.Color;
+      FCoresOrig.Add(Pointer(c), orig);
+    end;
+    bg := orig.Cor;
+    fn := orig.CorFonte;
+    if FTemaEscuro then
+    begin
+      if (bg = clWhite) then
+        bg := FComboBg
+      else if (bg = clDefault) or (Lumi(bg) >= 200) then
+        bg := FPgBg;
+      if (fn = clDefault) or (Lumi(fn) < 128) then
+        fn := FPgTexto;
+    end;
+    { atribuir de novo forca o Qt/LCL a reaplicar a cor (ver nota acima) }
+    c.Font.Color := clRed;
+    c.Font.Color := fn;
+    if c is TWinControl then
+    begin
+      c.Color := clRed;
+      c.Color := bg;
+      ReaplicaCoresFixas(TWinControl(c));
+    end;
+  end;
+end;
+
 procedure TfmIndex.bsAppMenu1ChangePage(Sender: TObject);
 begin
+  if bsAppMenu1.ActivePage <> nil then
+    ReaplicaCoresFixas(bsAppMenu1.ActivePage);
   bsAppMenu1Items1Click(Sender);
 end;
 
@@ -10292,11 +10372,26 @@ begin
   DM.tmrSair.Enabled := True;
 end;
 
+procedure TfmIndex.AjustaPaginaSobre;
+begin
+  { Delphi: gpSobre é TGridPanel com 2 colunas de 50%; aqui as duas caixas de
+    rolagem dividem o painel pela largura (senão ambas ocupam tudo). }
+  gpSobre.Align := alClient;
+  gpSobre.OnResize := @gpSobreResize;
+  ScrollBox1.Align := alLeft;
+  ScrollBox5.Align := alClient;
+  gpSobreResize(gpSobre);
+end;
+
+procedure TfmIndex.gpSobreResize(Sender: TObject);
+begin
+  { Colunas iguais, como nas capturas do Delphi (cada uma ~50% do painel). }
+  ScrollBox1.Width := gpSobre.ClientWidth div 2;
+end;
+
 procedure TfmIndex.bsAppMenu1Items1Click(Sender: TObject);
 begin
-  fmIndex.gpSobre.Align := alClient;
-  fmIndex.ScrollBox1.Align := alClient;
-  fmIndex.ScrollBox5.Align := alClient;
+  AjustaPaginaSobre;
   carrega_monitores();
 end;
 
@@ -10429,17 +10524,19 @@ begin
 end;
 
 procedure TfmIndex.AplicaCorAppMenuItem(idx: Integer);
+var
+  c: TColor;
 begin
   if (idx < 0) or (idx > 10) or (FAppMenuItens[idx] = nil) then Exit;
+  { DrawItem do Delphi: item com pagina selecionado usa PageItemActiveRect
+    (cor_sel do tema); item de acao selecionado usa cor_escura; os demais, cor }
   if idx = FAppMenuItem then
-    { DrawItem do Delphi: item selecionado com pagina usa PageItemActiveRect
-      (azul claro #3E6DB5); item de acao (sem pagina) usa ItemRect (#15458C) }
-    if FAppMenuPaginas[idx] <> nil then
-      FAppMenuItens[idx].Color := 11889982
-    else
-      FAppMenuItens[idx].Color := 9192725
+    if FAppMenuPaginas[idx] <> nil then c := FTemaCorSel else c := FTemaCorEsc
   else
-    FAppMenuItens[idx].Color := 10180137;
+    c := FTemaCor;
+  FAppMenuItens[idx].Color := c;
+  if FAppMenuLbls[idx] <> nil then
+    FAppMenuLbls[idx].Font.Color := ContrasteComFundo(c);
 end;
 
 procedure TfmIndex.SelecionaAppMenuItem(idx: Integer);
@@ -10455,6 +10552,9 @@ begin
   if (FAppMenuPaginas[idx] <> nil) and
      (bsAppMenu1.ActivePage <> FAppMenuPaginas[idx]) then
     bsAppMenu1.ActivePage := FAppMenuPaginas[idx];
+  { pagina ja ativa nao dispara ChangePage: reaplica as cores fixas aqui }
+  if bsAppMenu1.ActivePage <> nil then
+    ReaplicaCoresFixas(bsAppMenu1.ActivePage);
 end;
 
 function TfmIndex.ItemIndexDaPaginaAtiva: Integer;
@@ -10599,7 +10699,7 @@ begin
   idx := TControl(Sender).Tag;
   if (idx >= 0) and (idx <= 10) and (FAppMenuItens[idx] <> nil) and
      (idx <> FAppMenuItem) then
-    FAppMenuItens[idx].Color := 9192725;  { ItemRect de hover }
+    FAppMenuItens[idx].Color := FTemaCorEsc;  { hover: cor escura do tema }
 end;
 
 procedure TfmIndex.btAppMenuItemLeave(Sender: TObject);
@@ -10615,7 +10715,7 @@ begin
      (p.Y >= 0) and (p.Y < FAppMenuItens[idx].Height) then
     Exit;
   if idx <> FAppMenuItem then
-    FAppMenuItens[idx].Color := 10180137;
+    FAppMenuItens[idx].Color := FTemaCor;
 end;
 
 procedure TfmIndex.bsknbtn1Click(Sender: TObject);
@@ -11913,33 +12013,81 @@ end;
 procedure TfmIndex.cbLayoutChange(Sender: TObject);
 begin
   gravaParam('Config', 'Layout', IntToStr(cbLayout.ItemIndex));
-  DM.bsSkinData1.SkinIndex := cbLayout.ItemIndex;
-  layoutValue.Strings.Text := DM.bsSkinData1.SkinList.Skins[cbLayout.ItemIndex].Description;
+  AplicaTema(cbLayout.ItemIndex);
+end;
 
-  if (layoutValue.Strings.Values['cor'] <> '')
-    then pnlfmBarraTituloForm.Color := CorOu(layoutValue.Strings.Values['cor'], clNavy);
+{ Temas do Delphi (BusinessSkinForm): descricao copiada de dmComponentes.dfm
+  (bsCompressedSkinList1, campo Description) na mesma ordem do cbLayout.
+  Cada linha e chave=valor separada por '|'. Os skins em si (imagens) nao
+  foram portados; aplicamos as cores do tema nos mesmos elementos. }
+const
+  TEMAS_DELPHI: array[0..6] of string = (
+    'cor=$009B5629|cor_texto=clWhite|cor_escura=$007B461E|cor_texto_marc=clWhite|cor_texto_dis=$00B88A6A|cor_texto_tit_ribbon=$00D2B9A5|cor_sel=$00B56D3E|cor_texto_sel=$00CCB194|cor_texto_input=$0000000',
+    'cor=$002647D2|cor_texto=clWhite|cor_escura=$001D3BB8|cor_texto_marc=clWhite|cor_texto_dis=$003E62F0|cor_texto_tit_ribbon=$00C4CDF4|cor_sel=$003E62F0|cor_texto_sel=$00CFD9FF|cor_texto_input=$0000000',
+    'cor=$00687507|cor_texto=clWhite|cor_escura=$00596406|cor_texto_marc=clWhite|cor_texto_dis=$008A943E|cor_texto_tit_ribbon=$00EAF88B|cor_sel=$008A943E|cor_texto_sel=$00CDDEBF|cor_texto_input=$0000000',
+    'cor=$007B3980|cor_texto=clWhite|cor_escura=$00682F6C|cor_texto_marc=clWhite|cor_texto_dis=$009E56A3|cor_texto_tit_ribbon=$00CF9CD3|cor_sel=$009E56A3|cor_texto_sel=$00EEDAF0|cor_texto_input=$0000000',
+    'cor=$00E2E2E2|cor_texto=clBlack|cor_escura=$00C4C4C4|cor_texto_marc=$00646464|cor_texto_dis=$00B1B1B1|cor_texto_tit_ribbon=$00515151|cor_sel=$00F0F0F0|cor_texto_sel=$00646464|cor_texto_input=$0000000',
+    'cor=$00332D22|cor_texto=clWhite|cor_escura=$0026211A|cor_texto_marc=$00BAB4A7|cor_texto_dis=$00443D31|cor_texto_tit_ribbon=$00CACACA|cor_sel=$00443D31|cor_texto_sel=clWhite|cor_texto_input=$0FFFFFF',
+    'cor=$001F1F1F|cor_texto=clWhite|cor_escura=$000C0C0C|cor_texto_marc=$00646464|cor_texto_dis=$00333333|cor_texto_tit_ribbon=$00CACACA|cor_sel=$00292929|cor_texto_sel=$008C8C8C|cor_texto_input=$0FFFFFF');
 
-  if (layoutValue.Strings.Values['cor_escura'] <> '')
-    then pnlfmTituloRib.Color := CorOu(layoutValue.Strings.Values['cor_escura'], clNavy);
+{ Temas escuros (Cinza e Preto): fundo e texto das paginas do menu. }
+procedure TfmIndex.AplicaTema(idx: Integer);
+var
+  tl: TStringList;
+  corBarra, corRib, corSel: TColor;
+  function Valor(const chave: string; def: TColor): TColor;
+  begin
+    Result := CorOu(tl.Values[chave], def);
+  end;
+begin
+  if (idx < 0) or (idx > High(TEMAS_DELPHI)) then idx := 0;
+  FTemaIdx := idx;
+  FTemaEscuro := idx >= 5;
+  tl := TStringList.Create;
+  try
+    tl.Delimiter := '|';
+    tl.StrictDelimiter := True;
+    tl.DelimitedText := TEMAS_DELPHI[idx];
+    layoutValue.Strings.Text := StringReplace(TEMAS_DELPHI[idx], '|', sLineBreak, [rfReplaceAll]);
+    corBarra := Valor('cor', clNavy);
+    corRib := Valor('cor_escura', clNavy);
+    corSel := Valor('cor_sel', clNavy);
+    pnlfmBarraTituloForm.Color := corBarra;
+    pnlfmTituloRib.Color := corRib;
+    pnlTitForm.Font.Color := Valor('cor_texto', clWindowText);
+    pnlfmSubTituloRib.Font.Color := Valor('cor_texto_marc', clWindowText);
+    lblfmTituloRib.Font.Color := Valor('cor_texto_tit_ribbon', clWindowText);
+    pnlTitForm.Color := corBarra;
+    pnlfmSubTituloRib.Color := corRib;
+    pnlAppMenuColuna.Color := corBarra;
+    FTemaCor := corBarra;
+    FTemaCorSel := corSel;
+    FTemaCorEsc := corRib;
+  finally
+    tl.Free;
+  end;
 
-  if (layoutValue.Strings.Values['cor_texto'] <> '')
-    then pnlTitForm.Font.Color := CorOu(layoutValue.Strings.Values['cor_texto'], clWindowText);
+  { Cores de fundo/texto do conteudo: claro (Delphi) ou escuro (temas Cinza/Preto) }
+  case idx of
+    5: begin FPgBg := RGB($2E, $3A, $41); FPgTexto := RGB($E6, $E6, $E6);
+             FComboBg := RGB($3C, $46, $4E); FComboTexto := RGB($F0, $F0, $F0); end;
+    6: begin FPgBg := RGB($2A, $2A, $2A); FPgTexto := RGB($E6, $E6, $E6);
+             FComboBg := RGB($3C, $3C, $3C); FComboTexto := RGB($F0, $F0, $F0); end;
+  end;
 
-  if (layoutValue.Strings.Values['cor_texto_marc'] <> '')
-    then pnlfmSubTituloRib.Font.Color := CorOu(layoutValue.Strings.Values['cor_texto_marc'], clWindowText);
+  for idx := 0 to 10 do
+    AplicaCorAppMenuItem(idx);
+  AplicaTemaPagina;
+end;
 
-  if (layoutValue.Strings.Values['cor_texto_tit_ribbon'] <> '')
-    then lblfmTituloRib.Font.Color := CorOu(layoutValue.Strings.Values['cor_texto_tit_ribbon'], clWindowText);
-
-  pnlTitForm.Color := pnlfmBarraTituloForm.Color;
-  pnlfmSubTituloRib.Color := pnlfmTituloRib.Color;
-
-  btwsMinimize.ImageIndex := StrToInt('0'+layoutValue.Strings.Values['btMinimize']);
-  if (fmIndex.EstaMaximizado)
-    then btwsMaximized.ImageIndex := StrToInt('0'+layoutValue.Strings.Values['btRestore'])
-    else btwsMaximized.ImageIndex := StrToInt('0'+layoutValue.Strings.Values['btMaximized']);
-  btwsClose.ImageIndex := StrToInt('0'+layoutValue.Strings.Values['btClose']);
-  btwsDownload.ImageIndex := StrToInt('0'+layoutValue.Strings.Values['btDownload']);
+procedure TfmIndex.AplicaTemaPagina;
+begin
+  if FTemaEscuro then
+    pnlAppMenu.Color := FPgBg
+  else
+    pnlAppMenu.Color := 15856113; // F1F1F1 (fundo claro fixo do Delphi)
+  if bsAppMenu1.ActivePage <> nil then
+    ReaplicaCoresFixas(bsAppMenu1.ActivePage);
 end;
 
 procedure TfmIndex.rbDirecaoClick(Sender: TObject);
@@ -14629,7 +14777,7 @@ var
   MonitorsArray: TMonitorInfoArray;
 begin
   MonitorsArray := lista_monitores();
-  { TODO UNIX: ctrlMonitores.ColCount (TDBGrid nao tem) }
+  ctrlMonitores.ColCount := Ceil(fmIndex.Width / 300);
 
   if not DM.cdsMonitores.Active then
   begin
@@ -18302,5 +18450,12 @@ initialization
     TfmColorButton (classe propria), TMediaPlayer (uMediaPlayer) e
     TIdAntiFreeze (Indy). Precisa rodar antes do streaming do form. }
   RegisterClasses([TfmColorButton, TMediaPlayer, TIdAntiFreeze]);
+  FCoresOrig := specialize TDictionary<Pointer, TCoresOrig>.Create;
+  FTemaIdx := 0;
+  FTemaEscuro := False;
+  { Padrao = tema Claro - Azul (mesmas cores que estavam fixas) }
+  FTemaCor := 10180137;
+  FTemaCorSel := 11889982;
+  FTemaCorEsc := 9192725;
 
 end.

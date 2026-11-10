@@ -1,4 +1,6 @@
 object fmIndex: TfmIndex
+  Color = clBtnFace
+  Font.Color = clWindowText
   Left = 244
   Top = 0
   Cursor = crHandPoint
@@ -9,9 +11,7 @@ object fmIndex: TfmIndex
   Caption = ' '
   ClientHeight = 757
   ClientWidth = 1370
-  Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
-  Font.Color = clWindowText
   Font.Height = -11
   Font.Name = 'MS Sans Serif'
   Font.Style = []
@@ -13669,12 +13669,12 @@ object fmIndex: TfmIndex
               BevelOuter = bvNone
               Align = alTop
               object bsSkinStdLabel77: TLabel
+                Font.Color = 2894892
                 Left = 15
                 Top = 0
                 Width = 129
                 Height = 48
                 Font.Charset = ANSI_CHARSET
-                Font.Color = 2894892
                 Font.Height = -40
                 Font.Name = 'Tahoma'
                 Font.Style = []
@@ -13702,6 +13702,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object ckMonitorJanela: TCheckBox
+                  Font.Color = 2955528
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 0
                   Width = 837
@@ -13713,7 +13716,6 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir em tela cheia'
                   OnClick = ckMonitorJanelaClick
                   Align = alClient
-                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel18: TPanel
@@ -13725,12 +13727,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel59: TLabel
+                  Font.Color = 2955528
                   Left = 36
                   Top = 0
                   Width = 69
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -13740,6 +13742,8 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object corCapaPrograma: TfmColorButton
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Tag = 12
                   Left = 115
                   Top = 1
@@ -13766,12 +13770,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel63: TLabel
+                  Font.Color = 2955528
                   Left = 36
                   Top = 0
                   Width = 42
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -13781,6 +13785,7 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object imgCapaPrograma: TFileNameEdit
+                  Font.Color = clBlack
                   Left = 88
                   Top = 1
                   Width = 430
@@ -13788,7 +13793,6 @@ object fmIndex: TfmIndex
                   Text = ''
                   Align = alLeft
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clBlack
                   Font.Height = -11
                   Font.Name = 'MS Sans Serif'
                   Font.Style = []
@@ -13801,6 +13805,7 @@ object fmIndex: TfmIndex
                   OnKeyUp = edtKeyUp
                 end
                 object txtImgCapaProgramaInfo: TEdit
+                  Font.Color = clBlack
                   Left = 518
                   Top = 0
                   Width = 35
@@ -13808,7 +13813,6 @@ object fmIndex: TfmIndex
                   Text = ''
                   Align = alLeft
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clBlack
                   Font.Height = -11
                   Font.Name = 'MS Sans Serif'
                   Font.Style = []
@@ -13826,12 +13830,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel60: TLabel
+                  Font.Color = 2955528
                   Left = 36
                   Top = 0
                   Width = 63
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -13841,6 +13845,8 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object cbAlinhamentoCapaPrograma: TComboBox
+                  Color = clWhite
+                  Font.Color = 2955528
                   Left = 109
                   Top = 1
                   Width = 120
@@ -13855,7 +13861,6 @@ object fmIndex: TfmIndex
                   ItemIndex = 0
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = 2955528
                   Font.Height = 13
                   Font.Name = 'Tahoma'
                   Font.Style = []
@@ -13864,6 +13869,8 @@ object fmIndex: TfmIndex
                   OnChange = cbAlinhamentoCapaProgramaChange
                 end
                 object btRestaurarCapaPrograma: TButton
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 783
                   Top = 1
                   Width = 80
@@ -13884,12 +13891,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel96: TLabel
+                  Font.Color = 2955528
                   Left = 36
                   Top = 0
                   Width = 81
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -13899,6 +13906,8 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object sbVideoOnAreaExtendida: TComboBox
+                  Color = clWhite
+                  Font.Color = clBlack
                   Left = 122
                   Top = 1
                   Width = 79
@@ -13915,7 +13924,6 @@ object fmIndex: TfmIndex
                   ItemIndex = -1
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clBlack
                   Font.Height = -11
                   Font.Name = 'MS Sans Serif'
                   Font.Style = []
@@ -13933,6 +13941,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object ckVideoOnJanela: TCheckBox
+                  Font.Color = 2955528
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 0
                   Width = 837
@@ -13944,7 +13955,6 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir em tela cheia'
                   OnClick = ckVideoOnJanelaClick
                   Align = alClient
-                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel49: TPanel
@@ -13956,12 +13966,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel98: TLabel
+                  Font.Color = 2955528
                   Left = 36
                   Top = 0
                   Width = 218
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -13971,6 +13981,8 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object sbVideoOnAbreLiturgia: TComboBox
+                  Color = clWhite
+                  Font.Color = clBlack
                   Left = 259
                   Top = 1
                   Width = 79
@@ -13984,7 +13996,6 @@ object fmIndex: TfmIndex
                   ItemIndex = -1
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clBlack
                   Font.Height = -11
                   Font.Name = 'MS Sans Serif'
                   Font.Style = []
@@ -14002,12 +14013,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel72: TLabel
+                  Font.Color = 2955528
                   Left = 36
                   Top = 0
                   Width = 81
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -14017,6 +14028,8 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object sbMusicaAreaExtendida: TComboBox
+                  Color = clWhite
+                  Font.Color = clBlack
                   Left = 122
                   Top = 1
                   Width = 120
@@ -14033,7 +14046,6 @@ object fmIndex: TfmIndex
                   ItemIndex = -1
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clBlack
                   Font.Height = -11
                   Font.Name = 'MS Sans Serif'
                   Font.Style = []
@@ -14051,6 +14063,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object ckMusicaJanela: TCheckBox
+                  Font.Color = 2955528
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 0
                   Width = 837
@@ -14062,7 +14077,6 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir em tela cheia'
                   OnClick = ckMusicaJanelaClick
                   Align = alClient
-                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel54: TPanel
@@ -14074,6 +14088,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object ckMusicaOperador: TCheckBox
+                  Font.Color = 2955528
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 0
                   Width = 225
@@ -14085,9 +14102,10 @@ object fmIndex: TfmIndex
                   Caption = 'Abrir Tela do Operador | Abrir no monitor:'
                   OnClick = ckMusicaOperadorClick
                   Align = alLeft
-                  Font.Color = 2955528
                 end
                 object sbMusicaOperadorAreaExtendida: TComboBox
+                  Color = clWhite
+                  Font.Color = clBlack
                   Left = 266
                   Top = 1
                   Width = 120
@@ -14104,7 +14122,6 @@ object fmIndex: TfmIndex
                   ItemIndex = -1
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clBlack
                   Font.Height = -11
                   Font.Name = 'MS Sans Serif'
                   Font.Style = []
@@ -14122,6 +14139,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object ckMusicaTituloSlide: TCheckBox
+                  Font.Color = 2955528
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 0
                   Width = 837
@@ -14133,7 +14153,6 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir t'#237'tulo da m'#250'sica no primeiro slide'
                   OnClick = ckMusicaTituloSlideClick
                   Align = alClient
-                  Font.Color = 2955528
                 end
               end
               object bsSkinPanelNumHino: TPanel
@@ -14145,6 +14164,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object ckMusicaNumeroHino: TCheckBox
+                  Font.Color = 2955528
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 0
                   Width = 837
@@ -14156,7 +14178,6 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir n'#250'mero do hino no primeiro slide (Hin'#225'rio Adventista)'
                   OnClick = ckMusicaNumeroHinoClick
                   Align = alClient
-                  Font.Color = 2955528
                 end
               end
               object bsFormatSlPerso: TPanel
@@ -14168,6 +14189,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object ckSlideTxtFormatPerso: TCheckBox
+                  Font.Color = 2955528
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 0
                   Width = 837
@@ -14179,7 +14203,6 @@ object fmIndex: TfmIndex
                   Caption = 'Formata'#231#227'o de texto personalizada'
                   OnClick = ckSlideTxtFormatPersoClick
                   Align = alTop
-                  Font.Color = 2955528
                 end
                 object bsFormatSlidePerso: TPanel
                   Left = 0
@@ -14198,12 +14221,12 @@ object fmIndex: TfmIndex
                     BevelOuter = bvNone
                     Align = alClient
                     object bsSkinStdLabel56: TLabel
+                      Font.Color = 2955528
                       Left = 154
                       Top = 0
                       Width = 32
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -14213,12 +14236,12 @@ object fmIndex: TfmIndex
                       Layout = tlCenter
                     end
                     object bsSkinStdLabel106: TLabel
+                      Font.Color = 2955528
                       Left = 263
                       Top = 0
                       Width = 58
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -14228,12 +14251,12 @@ object fmIndex: TfmIndex
                       Layout = tlCenter
                     end
                     object bsSkinStdLabel61: TLabel
+                      Font.Color = 2955528
                       Left = 0
                       Top = 0
                       Width = 77
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -14243,6 +14266,8 @@ object fmIndex: TfmIndex
                       Layout = tlCenter
                     end
                     object seTamanhoTexto: TSpinEdit
+                      Font.Name = 'Tahoma'
+                      Font.Height = -11
                       Tag = 9999
                       Left = 189
                       Top = 2
@@ -14254,6 +14279,8 @@ object fmIndex: TfmIndex
                       OnChange = seTamanhoTextoChange
                     end
                     object seTamanhoTextoAux: TSpinEdit
+                      Font.Name = 'Tahoma'
+                      Font.Height = -11
                       Tag = 9999
                       Left = 324
                       Top = 2
@@ -14265,6 +14292,8 @@ object fmIndex: TfmIndex
                       OnChange = seTamanhoTextoAuxChange
                     end
                     object seTamanhoTitulo: TSpinEdit
+                      Font.Name = 'Tahoma'
+                      Font.Height = -11
                       Tag = 9999
                       Left = 80
                       Top = 2
@@ -14276,6 +14305,8 @@ object fmIndex: TfmIndex
                       OnChange = seTamanhoTituloChange
                     end
                     object bsSkinButton2: TButton
+                      Font.Name = 'Tahoma'
+                      Font.Height = -11
                       Left = 723
                       Top = 1
                       Width = 80
@@ -14296,12 +14327,12 @@ object fmIndex: TfmIndex
                     BevelOuter = bvNone
                     Align = alTop
                     object bsSkinStdLabel66: TLabel
+                      Font.Color = 2955528
                       Left = 0
                       Top = 0
                       Width = 50
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -14311,12 +14342,12 @@ object fmIndex: TfmIndex
                       Layout = tlCenter
                     end
                     object bsSkinStdLabel68: TLabel
+                      Font.Color = 2955528
                       Left = 117
                       Top = 0
                       Width = 32
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -14326,12 +14357,12 @@ object fmIndex: TfmIndex
                       Layout = tlCenter
                     end
                     object bsSkinStdLabel102: TLabel
+                      Font.Color = 2955528
                       Left = 351
                       Top = 0
                       Width = 58
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -14341,6 +14372,8 @@ object fmIndex: TfmIndex
                       Layout = tlCenter
                     end
                     object corTextoMusica: TfmColorButton
+                      Font.Name = 'Tahoma'
+                      Font.Height = -11
                       Left = 152
                       Top = 1
                       Width = 49
@@ -14361,6 +14394,8 @@ object fmIndex: TfmIndex
                       Images = DM.ico_16x16
                     end
                     object corTextoAuxMusica: TfmColorButton
+                      Font.Name = 'Tahoma'
+                      Font.Height = -11
                       Left = 412
                       Top = 1
                       Width = 49
@@ -14381,6 +14416,8 @@ object fmIndex: TfmIndex
                       Images = DM.ico_16x16
                     end
                     object corTituloMusica: TfmColorButton
+                      Font.Name = 'Tahoma'
+                      Font.Height = -11
                       Left = 53
                       Top = 1
                       Width = 49
@@ -14401,12 +14438,12 @@ object fmIndex: TfmIndex
                       Images = DM.ico_16x16
                     end
                     object bsSkinStdLabel122: TLabel
+                      Font.Color = 2955528
                       Left = 216
                       Top = 0
                       Width = 68
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -14416,6 +14453,8 @@ object fmIndex: TfmIndex
                       Layout = tlCenter
                     end
                     object corTextoRepetido: TfmColorButton
+                      Font.Name = 'Tahoma'
+                      Font.Height = -11
                       Left = 287
                       Top = 1
                       Width = 49
@@ -14436,6 +14475,9 @@ object fmIndex: TfmIndex
                       Images = DM.ico_16x16
                     end
                     object ckMusicaFundoTransparente: TCheckBox
+                      Font.Color = 2955528
+                      Font.Name = 'Tahoma'
+                      Font.Height = -11
                       Left = 476
                       Top = 0
                       Width = 337
@@ -14447,7 +14489,6 @@ object fmIndex: TfmIndex
                       Caption = 'Fundo de Texto Transparente'
                       OnClick = ckMusicaFundoTransparenteClick
                       Align = alClient
-                      Font.Color = 2955528
                     end
                   end
                 end
@@ -14461,6 +14502,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object ckFadeForm: TCheckBox
+                  Font.Color = 2955528
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 0
                   Width = 837
@@ -14472,7 +14516,6 @@ object fmIndex: TfmIndex
                   Caption = 'Adicionar efeito de esmaecimento nas telas'
                   OnClick = ckFadeFormClick
                   Align = alClient
-                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel94: TPanel
@@ -14484,12 +14527,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel124: TLabel
+                  Font.Color = 2955528
                   Left = 36
                   Top = 0
                   Width = 116
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -14499,18 +14542,28 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object cbLayout: TComboBox
+                  Color = clWhite
+                  Font.Color = clBlack
+                  Items.Strings = (
+                    'Claro - Azul'
+                    'Claro - Laranja'
+                    'Claro - Verde'
+                    'Claro - Roxo'
+                    'Claro - Branco'
+                    'Escuro - Cinza'
+                    'Escuro - Preto'
+                  )
                   Left = 157
                   Top = 1
                   Width = 163
                   Height = 22
                   TabOrder = 0
                   CharCase = ecNormal
-                  Text = 'Azul'
+                  Text = 'Claro - Azul'
                   Align = alLeft
-                  ItemIndex = -1
+                  ItemIndex = 0
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clBlack
                   Font.Height = -11
                   Font.Name = 'MS Sans Serif'
                   Font.Style = []
@@ -14528,12 +14581,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel78: TLabel
+                  Font.Color = 2894892
                   Left = 15
                   Top = 0
                   Width = 75
                   Height = 23
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2894892
                   Font.Height = -19
                   Font.Name = 'Tahoma'
                   Font.Style = []
@@ -14552,12 +14605,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel125: TLabel
+                  Font.Color = 2894892
                   Left = 15
                   Top = 0
                   Width = 44
                   Height = 23
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2894892
                   Font.Height = -19
                   Font.Name = 'Tahoma'
                   Font.Style = []
@@ -14621,12 +14674,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel123: TLabel
+                  Font.Color = 2894892
                   Left = 15
                   Top = 0
                   Width = 146
                   Height = 23
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2894892
                   Font.Height = -19
                   Font.Name = 'Tahoma'
                   Font.Style = []
@@ -14645,12 +14698,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel67: TLabel
+                  Font.Color = 2894892
                   Left = 15
                   Top = 0
                   Width = 120
                   Height = 23
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2894892
                   Font.Height = -19
                   Font.Name = 'Tahoma'
                   Font.Style = []
@@ -14669,12 +14722,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel58: TLabel
+                  Font.Color = 2894892
                   Left = 15
                   Top = 0
                   Width = 156
                   Height = 23
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2894892
                   Font.Height = -19
                   Font.Name = 'Tahoma'
                   Font.Style = []
@@ -14702,6 +14755,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object ckSlideImgFormatPerso: TCheckBox
+                  Font.Color = 2955528
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 0
                   Width = 837
@@ -14713,7 +14769,6 @@ object fmIndex: TfmIndex
                   Caption = 'Fundo personalizado'
                   OnClick = ckSlideImgFormatPersoClick
                   Align = alTop
-                  Font.Color = 2955528
                 end
                 object bsFormatSlideImgPerso: TPanel
                   Left = 0
@@ -14740,12 +14795,12 @@ object fmIndex: TfmIndex
                       BevelOuter = bvNone
                       Align = alClient
                       object bsSkinStdLabel105: TLabel
+                        Font.Color = 2955528
                         Left = 15
                         Top = 0
                         Width = 54
                         Height = 13
                         Font.Charset = ANSI_CHARSET
-                        Font.Color = 2955528
                         Font.Height = -13
                         Font.Name = 'Tahoma'
                         Font.Style = [fsBold]
@@ -14755,12 +14810,12 @@ object fmIndex: TfmIndex
                         Layout = tlCenter
                       end
                       object bsSkinStdLabel55: TLabel
+                        Font.Color = 2955528
                         Left = 136
                         Top = 0
                         Width = 42
                         Height = 13
                         Font.Charset = ANSI_CHARSET
-                        Font.Color = 2955528
                         Font.Height = -13
                         Font.Name = 'Tahoma'
                         Font.Style = [fsBold]
@@ -14770,12 +14825,12 @@ object fmIndex: TfmIndex
                         Layout = tlCenter
                       end
                       object bsSkinStdLabel62: TLabel
+                        Font.Color = 2955528
                         Left = 392
                         Top = 0
                         Width = 40
                         Height = 13
                         Font.Charset = ANSI_CHARSET
-                        Font.Color = 2955528
                         Font.Height = -13
                         Font.Name = 'Tahoma'
                         Font.Style = [fsBold]
@@ -14785,6 +14840,8 @@ object fmIndex: TfmIndex
                         Layout = tlCenter
                       end
                       object corFundoMusica: TfmColorButton
+                        Font.Name = 'Tahoma'
+                        Font.Height = -11
                         Tag = 12
                         Left = 72
                         Top = 1
@@ -14802,6 +14859,7 @@ object fmIndex: TfmIndex
                         ColorValue = clBlack
                       end
                       object imgFundoMusica: TFileNameEdit
+                        Font.Color = clBlack
                         Left = 181
                         Top = 1
                         Width = 196
@@ -14809,7 +14867,6 @@ object fmIndex: TfmIndex
                         Text = ''
                         Align = alLeft
                         Font.Charset = DEFAULT_CHARSET
-                        Font.Color = clBlack
                         Font.Height = -11
                         Font.Name = 'MS Sans Serif'
                         Font.Style = []
@@ -14822,6 +14879,8 @@ object fmIndex: TfmIndex
                         OnKeyUp = edtKeyUp
                       end
                       object posicaoFundo: TComboBox
+                        Color = clWhite
+                        Font.Color = 2955528
                         Tag = 9999
                         Left = 435
                         Top = 1
@@ -14831,7 +14890,6 @@ object fmIndex: TfmIndex
                         Style = csDropDownList
                         DropDownCount = 8
                         Font.Charset = DEFAULT_CHARSET
-                        Font.Color = 2955528
                         Font.Height = 13
                         Font.Name = 'Tahoma'
                         Font.Style = []
@@ -14849,13 +14907,13 @@ object fmIndex: TfmIndex
                         )
                       end
                       object txtImgFundoMusicaInfo: TEdit
+                        Font.Color = clBlack
                         Left = 219
                         Top = 3
                         Width = 35
                         Height = 19
                         Text = ''
                         Font.Charset = DEFAULT_CHARSET
-                        Font.Color = clBlack
                         Font.Height = -11
                         Font.Name = 'MS Sans Serif'
                         Font.Style = []
@@ -14865,6 +14923,9 @@ object fmIndex: TfmIndex
                       end
                     end
                     object ckFundoTransparente: TCheckBox
+                      Font.Color = 2955528
+                      Font.Name = 'Tahoma'
+                      Font.Height = -11
                       Left = 0
                       Top = 0
                       Width = 128
@@ -14876,7 +14937,6 @@ object fmIndex: TfmIndex
                       Caption = 'Fundo Transparente'
                       OnClick = ckFundoTransparenteClick
                       Align = alLeft
-                      Font.Color = 2955528
                     end
                   end
                 end
@@ -14899,12 +14959,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel157: TLabel
+                  Font.Color = 2894892
                   Left = 15
                   Top = 0
                   Width = 183
                   Height = 23
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2894892
                   Font.Height = -19
                   Font.Name = 'Tahoma'
                   Font.Style = []
@@ -14923,12 +14983,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel158: TLabel
+                  Font.Color = 2955528
                   Left = 36
                   Top = 0
                   Width = 81
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -14938,6 +14998,8 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object sbPlayerAreaExtendida: TComboBox
+                  Color = clWhite
+                  Font.Color = clBlack
                   Left = 122
                   Top = 1
                   Width = 79
@@ -14954,7 +15016,6 @@ object fmIndex: TfmIndex
                   ItemIndex = -1
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clBlack
                   Font.Height = -11
                   Font.Name = 'MS Sans Serif'
                   Font.Style = []
@@ -14972,6 +15033,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object ckPlayerTelaCheia: TCheckBox
+                  Font.Color = 2955528
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 0
                   Width = 837
@@ -14983,7 +15047,6 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir v'#237'deo em tela cheia'
                   OnClick = ckPlayerTelaCheiaClick
                   Align = alClient
-                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel162: TPanel
@@ -14995,6 +15058,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object ckPlayerVideo: TCheckBox
+                  Font.Color = 2955528
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 0
                   Width = 837
@@ -15006,7 +15072,6 @@ object fmIndex: TfmIndex
                   Caption = 'Executar arquivos de v'#237'deo no player do programa'
                   OnClick = ckPlayerVideoClick
                   Align = alClient
-                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel163: TPanel
@@ -15018,6 +15083,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object ckPlayerAudio: TCheckBox
+                  Font.Color = 2955528
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 0
                   Width = 837
@@ -15029,7 +15097,6 @@ object fmIndex: TfmIndex
                   Caption = 'Executar arquivos de '#225'udio no player do programa'
                   OnClick = ckPlayerAudioClick
                   Align = alClient
-                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel164: TPanel
@@ -15041,12 +15108,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel159: TLabel
+                  Font.Color = 2955528
                   Left = 36
                   Top = 0
                   Width = 395
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -15065,12 +15132,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object lblInstalarCodecs: TLabel
+                  Font.Color = 2955528
                   Left = 36
                   Top = 0
                   Width = 144
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = []
@@ -15080,6 +15147,8 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object btInstalarCodecs: TButton
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 266
                   Top = 1
                   Width = 190
@@ -15101,6 +15170,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object ckMesmaJanela: TCheckBox
+                  Font.Color = 2955528
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 0
                   Width = 837
@@ -15112,7 +15184,6 @@ object fmIndex: TfmIndex
                   Caption = 'Abrir subtelas na mesma janela (recomeda-se deixar desmarcado)'
                   OnClick = ckMesmaJanelaClick
                   Align = alClient
-                  Font.Color = 2955528
                 end
               end
               object bsSkinPanel167: TPanel
@@ -15124,12 +15195,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel76: TLabel
+                  Font.Color = 2955528
                   Left = 36
                   Top = 0
                   Width = 103
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2955528
                   Font.Height = -13
                   Font.Name = 'Tahoma'
                   Font.Style = [fsBold]
@@ -15139,6 +15210,8 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object sbAlinhMusica: TComboBox
+                  Color = clWhite
+                  Font.Color = clBlack
                   Left = 144
                   Top = 1
                   Width = 120
@@ -15153,7 +15226,6 @@ object fmIndex: TfmIndex
                   ItemIndex = -1
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clBlack
                   Font.Height = -11
                   Font.Name = 'MS Sans Serif'
                   Font.Style = []
@@ -15171,6 +15243,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object ckMusicaTopo: TCheckBox
+                  Font.Color = 2955528
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 0
                   Width = 837
@@ -15182,7 +15257,6 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir m'#250'sicas sempre em primeiro plano'
                   OnClick = ckMusicaTopoClick
                   Align = alClient
-                  Font.Color = 2955528
                 end
               end
               object bsFormatSlRetorno: TPanel
@@ -15202,6 +15276,9 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object ckMusicaRetorno: TCheckBox
+                    Font.Color = 2955528
+                    Font.Name = 'Tahoma'
+                    Font.Height = -11
                     Left = 36
                     Top = 0
                     Width = 218
@@ -15213,9 +15290,10 @@ object fmIndex: TfmIndex
                     Caption = 'Abrir Tela de Retorno | Abrir no monitor:'
                     OnClick = ckMusicaRetornoClick
                     Align = alLeft
-                    Font.Color = 2955528
                   end
                   object sbMusicaRetornoAreaExtendida: TComboBox
+                    Color = clWhite
+                    Font.Color = clBlack
                     Left = 259
                     Top = 1
                     Width = 120
@@ -15232,7 +15310,6 @@ object fmIndex: TfmIndex
                     ItemIndex = -1
                     DropDownCount = 8
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = clBlack
                     Font.Height = -11
                     Font.Name = 'MS Sans Serif'
                     Font.Style = []
@@ -15258,12 +15335,12 @@ object fmIndex: TfmIndex
                     BevelOuter = bvNone
                     Align = alClient
                     object bsSkinStdLabel183: TLabel
+                      Font.Color = 2955528
                       Left = 0
                       Top = 0
                       Width = 79
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = 2955528
                       Font.Height = -13
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -15273,6 +15350,8 @@ object fmIndex: TfmIndex
                       Layout = tlCenter
                     end
                     object seTamanhoTextoRetorno: TSpinEdit
+                      Font.Name = 'Tahoma'
+                      Font.Height = -11
                       Tag = 9999
                       Left = 82
                       Top = 2
@@ -15284,6 +15363,8 @@ object fmIndex: TfmIndex
                       OnChange = seTamanhoTextoRetornoChange
                     end
                     object bsSkinButton47: TButton
+                      Font.Name = 'Tahoma'
+                      Font.Height = -11
                       Left = 723
                       Top = 1
                       Width = 80
@@ -15306,6 +15387,8 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinButton42: TButton
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 1
                   Width = 145
@@ -15335,12 +15418,12 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinStdLabel178: TLabel
+                  Font.Color = 2894892
                   Left = 15
                   Top = 0
                   Width = 81
                   Height = 23
                   Font.Charset = ANSI_CHARSET
-                  Font.Color = 2894892
                   Font.Height = -19
                   Font.Name = 'Tahoma'
                   Font.Style = []
@@ -15358,7 +15441,9 @@ object fmIndex: TfmIndex
                 TabOrder = 40
                 BevelOuter = bvNone
                 Align = alTop
-                object ctrlMonitores: TDBGrid
+                object ctrlMonitores: TDBCardGrid
+                  PanelWidth = 426
+                  PanelHeight = 98
                   Left = 10
                   Top = 0
                   Width = 852
@@ -15367,6 +15452,7 @@ object fmIndex: TfmIndex
                   DataSource = DM.dsMonitores
                   TabOrder = 0
                   object Panel39: TPanel
+                    Color = clBlack
                     Left = 6
                     Top = 1
                     Width = 414
@@ -15374,16 +15460,15 @@ object fmIndex: TfmIndex
                     Align = alClient
                     BevelOuter = bvNone
                     Caption = 'Panel39'
-                    Color = clBlack
                     TabOrder = 0
                     ParentBackground = False
                     object bsSkinDBText9: TDBText
+                      Font.Color = clWhite
                       Left = 0
                       Top = 0
                       Width = 414
                       Height = 67
                       Font.Charset = ANSI_CHARSET
-                      Font.Color = clWhite
                       Font.Height = 30
                       Font.Name = 'Tahoma'
                       Font.Style = [fsBold]
@@ -15404,12 +15489,12 @@ object fmIndex: TfmIndex
                       BevelOuter = bvNone
                       TabOrder = 0
                       object bsSkinDBText10: TDBText
+                        Font.Color = clWhite
                         Left = 0
                         Top = 0
                         Width = 197
                         Height = 29
                         Font.Charset = ANSI_CHARSET
-                        Font.Color = clWhite
                         Font.Height = -13
                         Font.Name = 'Tahoma'
                         Font.Style = []
@@ -15421,12 +15506,12 @@ object fmIndex: TfmIndex
                         Transparent = True
                       end
                       object bsSkinDBText11: TDBText
+                        Font.Color = clWhite
                         Left = 217
                         Top = 0
                         Width = 197
                         Height = 29
                         Font.Charset = ANSI_CHARSET
-                        Font.Color = clWhite
                         Font.Height = -13
                         Font.Name = 'Tahoma'
                         Font.Style = []
@@ -15437,12 +15522,12 @@ object fmIndex: TfmIndex
                         Transparent = True
                       end
                       object bsSkinDBText12: TDBText
+                        Font.Color = clWhite
                         Left = 197
                         Top = 0
                         Width = 20
                         Height = 29
                         Font.Charset = ANSI_CHARSET
-                        Font.Color = clWhite
                         Font.Height = -13
                         Font.Name = 'Tahoma'
                         Font.Style = []
@@ -15466,6 +15551,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object ckSlideFormatPersoExt: TCheckBox
+                  Font.Color = 2955528
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
                   Left = 36
                   Top = 0
                   Width = 837
@@ -15477,7 +15565,6 @@ object fmIndex: TfmIndex
                   Caption = ''
                   OnClick = ckSlideFormatPersoExtClick
                   Align = alClient
-                  Font.Color = 2955528
                 end
               end
             end
@@ -15515,12 +15602,12 @@ object fmIndex: TfmIndex
                 Images = DM.ico_64x64
               end
               object bsSkinStdLabel75: TLabel
+                Font.Color = 2894892
                 Left = 89
                 Top = 0
                 Width = 223
                 Height = 58
                 Font.Charset = ANSI_CHARSET
-                Font.Color = 2894892
                 Font.Height = -48
                 Font.Name = 'Tahoma'
                 Font.Style = []
@@ -15539,6 +15626,7 @@ object fmIndex: TfmIndex
               BevelOuter = bvNone
               Align = alTop
               object lblVersao: TLabel
+                Font.Color = 2955528
                 Left = 66
                 Top = 0
                 Width = 36
@@ -15546,15 +15634,14 @@ object fmIndex: TfmIndex
                 Align = alLeft
                 Caption = '0.0.0.0'
                 Layout = tlCenter
-                Font.Color = 2955528
               end
               object bsSkinStdLabel85: TLabel
+                Font.Color = 2955528
                 Left = 20
                 Top = 3
                 Width = 43
                 Height = 13
                 Font.Charset = ANSI_CHARSET
-                Font.Color = 2955528
                 Font.Height = -13
                 Font.Name = 'Tahoma'
                 Font.Style = [fsBold]
@@ -15569,12 +15656,14 @@ object fmIndex: TfmIndex
               Top = 160
               Width = 593
               Height = 181
+              Align = alClient
               BevelOuter = bvNone
               TabOrder = 3
               object ScrollBox1: TScrollBox
                 Left = 0
                 Top = 0
-                Width = 293
+                Width = 296
+                Align = alLeft
                 Height = 181
                 VertScrollBar.Position = 8
                 BorderStyle = bsNone
@@ -15589,12 +15678,12 @@ object fmIndex: TfmIndex
                   AutoSize = True
                   Align = alTop
                   object bsSkinStdLabel86: TLabel
+                    Font.Color = 2955528
                     Left = 20
                     Top = 0
                     Width = 157
                     Height = 13
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -15623,13 +15712,13 @@ object fmIndex: TfmIndex
                     Images = DM.ico_16x16
                   end
                   object bsSkinLinkLabel10: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15649,13 +15738,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel11: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15685,12 +15774,12 @@ object fmIndex: TfmIndex
                   AutoSize = True
                   Align = alTop
                   object bsSkinStdLabel89: TLabel
+                    Font.Color = 2955528
                     Left = 20
                     Top = 0
                     Width = 256
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -15710,13 +15799,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel12: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15746,13 +15835,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel13: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15782,12 +15871,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel92: TLabel
+                    Font.Color = 2955528
                     Left = 40
                     Top = 0
                     Width = 236
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -15807,13 +15896,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel1: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15842,13 +15931,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel2: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15879,12 +15968,12 @@ object fmIndex: TfmIndex
                   AutoSize = True
                   Align = alTop
                   object bsSkinStdLabel134: TLabel
+                    Font.Color = 2955528
                     Left = 20
                     Top = 0
                     Width = 256
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -15904,12 +15993,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel135: TLabel
+                    Font.Color = 2955528
                     Left = 30
                     Top = 0
                     Width = 246
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -15929,13 +16018,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel17: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -15965,13 +16054,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel15: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16001,13 +16090,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel16: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16037,12 +16126,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel121: TLabel
+                    Font.Color = 2955528
                     Left = 30
                     Top = 0
                     Width = 246
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16071,13 +16160,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel20: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16107,13 +16196,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel21: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16143,13 +16232,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel22: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16233,12 +16322,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel88: TLabel
+                    Font.Color = 2955528
                     Left = 30
                     Top = 0
                     Width = 246
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16258,12 +16347,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel156: TLabel
+                    Font.Color = 2955528
                     Left = 30
                     Top = 0
                     Width = 246
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16283,13 +16372,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel28: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16319,13 +16408,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel29: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16355,13 +16444,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel30: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16391,13 +16480,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel31: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16427,13 +16516,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel32: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16463,13 +16552,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel33: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16509,13 +16598,13 @@ object fmIndex: TfmIndex
                     Images = DM.ico_16x16
                   end
                   object bsSkinLinkLabel47: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16545,13 +16634,13 @@ object fmIndex: TfmIndex
                     Images = DM.ico_16x16
                   end
                   object bsSkinLinkLabel48: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16581,13 +16670,13 @@ object fmIndex: TfmIndex
                     Images = DM.ico_16x16
                   end
                   object bsSkinLinkLabel49: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16608,12 +16697,12 @@ object fmIndex: TfmIndex
                   AutoSize = True
                   Align = alTop
                   object bsSkinStdLabel180: TLabel
+                    Font.Color = 2955528
                     Left = 20
                     Top = 0
                     Width = 82
                     Height = 13
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16632,13 +16721,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel50: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 217
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16663,6 +16752,7 @@ object fmIndex: TfmIndex
                 Left = 296
                 Top = 0
                 Width = 272
+                Align = alClient
                 Height = 181
                 VertScrollBar.Position = 1175
                 BorderStyle = bsNone
@@ -16677,12 +16767,12 @@ object fmIndex: TfmIndex
                   AutoSize = True
                   Align = alTop
                   object bsSkinStdLabel69: TLabel
+                    Font.Color = 2955528
                     Left = 20
                     Top = 0
                     Width = 235
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16702,12 +16792,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel70: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 0
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16737,13 +16827,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel7: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16773,13 +16863,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel8: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16809,12 +16899,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel71: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 0
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16844,13 +16934,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel3: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16880,13 +16970,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel4: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -16934,12 +17024,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel129: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 0
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -16969,13 +17059,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel5: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17005,13 +17095,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel6: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17041,13 +17131,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel9: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17077,12 +17167,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel153: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 0
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17121,13 +17211,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel18: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17157,13 +17247,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel19: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17194,12 +17284,12 @@ object fmIndex: TfmIndex
                   AutoSize = True
                   Align = alTop
                   object bsSkinStdLabel93: TLabel
+                    Font.Color = 2955528
                     Left = 20
                     Top = 0
                     Width = 235
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17219,12 +17309,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel94: TLabel
+                    Font.Color = 2955528
                     Left = 30
                     Top = 0
                     Width = 225
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17244,13 +17334,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel14: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17298,12 +17388,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel53: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 0
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17342,13 +17432,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel24: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17387,12 +17477,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel79: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 0
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17422,13 +17512,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel25: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17467,12 +17557,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel87: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 0
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17502,13 +17592,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel26: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17538,13 +17628,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel27: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17583,12 +17673,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel168: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 0
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17618,13 +17708,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel34: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17654,13 +17744,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel35: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17699,12 +17789,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel169: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 0
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17734,13 +17824,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel36: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17770,13 +17860,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel37: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17806,12 +17896,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel170: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 0
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17841,13 +17931,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel38: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17877,13 +17967,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel39: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -17931,12 +18021,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel171: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 0
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -17966,13 +18056,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel40: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -18002,13 +18092,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel41: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -18038,12 +18128,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel172: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 0
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -18073,13 +18163,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel42: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -18109,13 +18199,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel43: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -18163,12 +18253,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel173: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 0
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -18198,13 +18288,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel23: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -18234,13 +18324,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel44: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -18279,12 +18369,12 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinStdLabel179: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 0
                     Width = 199
                     Height = 24
                     Font.Charset = ANSI_CHARSET
-                    Font.Color = 2955528
                     Font.Height = -13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsBold]
@@ -18314,13 +18404,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel45: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -18350,13 +18440,13 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alTop
                   object bsSkinLinkLabel46: TLabel
+                    Font.Color = 2955528
                     Left = 56
                     Top = 3
                     Width = 196
                     Height = 18
                     Cursor = crHandPoint
                     Font.Charset = DEFAULT_CHARSET
-                    Font.Color = 2955528
                     Font.Height = 13
                     Font.Name = 'Tahoma'
                     Font.Style = [fsUnderline]
@@ -18388,12 +18478,12 @@ object fmIndex: TfmIndex
               BevelOuter = bvNone
               Align = alTop
               object bsSkinStdLabel95: TLabel
+                Font.Color = 2955528
                 Left = 20
                 Top = 3
                 Width = 181
                 Height = 13
                 Font.Charset = ANSI_CHARSET
-                Font.Color = 2955528
                 Font.Height = -13
                 Font.Name = 'Tahoma'
                 Font.Style = [fsBold]
@@ -22179,12 +22269,12 @@ object fmIndex: TfmIndex
     end
   end
   object pnlAppMenu: TPanel
+    Color = 15856113
     Left = 0
     Top = 0
     Width = 1370
     Height = 765
     BevelOuter = bvNone
-    Color = 15856113
     ParentBackground = False
     Visible = False
     OnClick = bsAppMenu1Click

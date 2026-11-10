@@ -357,12 +357,11 @@ begin
   fmMenu.fmIndex.monitores;
 
   //**CARREGA SKIN**************************************************************
-  fmMenu.fmIndex.cbLayout.Items.Clear;
-  { TODO(port): DM.bsCompressedSkinList1 (bsPack) nao portado; sem lista de
-    skins o cbLayout fica vazio e o ItemIndex do config e ignorado. }
-  if fmMenu.fmIndex.cbLayout.Items.Count > 0 then
-    fmMenu.fmIndex.cbLayout.ItemIndex :=
-      StrToIntDef(fmMenu.fmIndex.lerParam('Config', 'Layout', '0'), 0);
+  { Lista de temas (Claro - Azul ... Escuro - Preto) vem do .lfm; o tema
+    salvo no config e aplicado como no Delphi (bsSkinData1.SkinIndex). }
+  fmMenu.fmIndex.cbLayout.ItemIndex :=
+    StrToIntDef(fmMenu.fmIndex.lerParam('Config', 'Layout', '0'), 0);
+  fmMenu.fmIndex.AplicaTema(fmMenu.fmIndex.cbLayout.ItemIndex);
 
   //**CARREGA CONFIGURAÇÕES GLOBAIS*********************************************
   fmMenu.fmIndex.ckMonitorJanela.Checked :=
@@ -437,15 +436,6 @@ begin
   fmMenu.fmIndex.posicaoFundo.ItemIndex :=
     StrToIntDef(fmMenu.fmIndex.lerParam('Musicas', 'Imagem Fundo Posicao',
       '5'), 5) - 1;
-  if fmMenu.fmIndex.ckSlideTxtFormatPerso.Checked
-    then fmMenu.fmIndex.bsFormatSlPerso.Height := 72
-    else fmMenu.fmIndex.bsFormatSlPerso.Height := 24;
-  if fmMenu.fmIndex.ckSlideImgFormatPerso.Checked
-    then fmMenu.fmIndex.bsFormatSlImgPerso.Height := 48
-    else fmMenu.fmIndex.bsFormatSlImgPerso.Height := 24;
-  if fmMenu.fmIndex.ckMusicaRetorno.Checked
-    then fmMenu.fmIndex.bsFormatSlRetorno.Height := 48
-    else fmMenu.fmIndex.bsFormatSlRetorno.Height := 24;
 
   //**SERVIDOR****************************************
   AppCreateForm(TfTransmitir, fTransmitir);
