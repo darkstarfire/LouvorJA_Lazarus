@@ -163,6 +163,9 @@ var
   externo: Boolean;
   TITULO: PChar;
   v: string;
+  vezes: Integer;
+  n, k: Integer;
+  tEsp: QWord;
 
   procedure ZeraScroll(ABox: TScrollBox);
   begin
@@ -1203,6 +1206,51 @@ begin
       Application.ProcessMessages;
       fEditorSlides.Close;
       WriteLn('editorslides: depois Close Visible=', fEditorSlides.Visible);
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=projecao): abre a projecao pelo mesmo
+      caminho do menu (fmIndex.abreLetraMusica), sem clique. LOUVORJA_MUSICA_ID
+      escolhe a musica (padrao 1573) e LOUVORJA_PROJ_SEG os segundos de espera
+      (padrao 8) para captura de tela. LOUVORJA_PROJ_VEZES repete a abertura
+      (para ver a primeira execucao x a segunda). }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'projecao' then
+    begin
+      vezes := StrToIntDef(GetEnvironmentVariable('LOUVORJA_PROJ_VEZES'), 1);
+      for i := 1 to vezes do
+      begin
+        fmMenu.fmIndex.abreLetraMusica('BD', '',
+          StrToIntDef(GetEnvironmentVariable('LOUVORJA_MUSICA_ID'), 1573),
+          GetEnvironmentVariable('LOUVORJA_PROJ_AUDIO') = '1');
+        { LOUVORJA_PROJ_SLIDE=N: avanca ate o slide N (como o botao proximo) }
+        n := StrToIntDef(GetEnvironmentVariable('LOUVORJA_PROJ_SLIDE'), 1);
+        Sleep(1500);
+        Application.ProcessMessages;
+        for k := 2 to n do
+          if fmMusica.fMusica <> nil then
+            fmMusica.fMusica.acaoSlide('prox');
+        tEsp := GetTickCount64 + QWord(StrToIntDef(GetEnvironmentVariable('LOUVORJA_PROJ_SEG'), 8)) * 1000;
+        while GetTickCount64 < tEsp do
+        begin
+          Application.ProcessMessages;
+          Sleep(50);
+        end;
+        { LOUVORJA_PROJ_REACT=1: simula a troca de foco (nova ativacao da projecao)
+          depois que os slides ja carregaram, e avanca um slide: nao pode dar
+          "inactive dataset" nem deixar a janela sem slides }
+        if (GetEnvironmentVariable('LOUVORJA_PROJ_REACT') = '1') and (fmMusica.fMusica <> nil) then
+        begin
+          fmMusica.fMusica.FormActivate(nil);
+          fmMusica.fMusica.acaoSlide('prox');
+          WriteLn('REACT: slides=', DM.cdsSLIDE_MUSICA.RecordCount, ' ativo=', DM.cdsSLIDE_MUSICA.Active);
+          tEsp := GetTickCount64 + 3000;
+          while GetTickCount64 < tEsp do
+          begin
+            Application.ProcessMessages;
+            Sleep(50);
+          end;
+        end;
+      end;
       Application.Terminate;
     end;
 

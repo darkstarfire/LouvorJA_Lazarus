@@ -136,6 +136,9 @@ type
 var
   fMusica: TfMusica;
 
+{ Faixa escura semitransparente atras da letra (ver CarregaFaixaLetra). }
+procedure CarregaFaixaLetra(img: TImage);
+
 { Medicao de rotulos com quebra de linha (usado tambem pela Biblia). }
 procedure MedeQuebraTexto(cv: TCanvas; const txt: string; largura: Integer;
   out maxLinha, nLinhas: Integer);
@@ -304,6 +307,25 @@ begin
     slide(setPosicao);
 end;
 
+{ Faixa escura semitransparente atras da letra (como no Delphi, que embute
+  uma imagem 10x10 preta com 75% de opacidade). Arquivo fundo_letra.png fica
+  na pasta do executavel; sem o arquivo a faixa simplesmente nao aparece. }
+procedure CarregaFaixaLetra(img: TImage);
+var
+  arq: string;
+begin
+  if img = nil then Exit;
+  img.Stretch := True;
+  if img.Picture.Graphic <> nil then Exit;
+  arq := ExtractFilePath(ParamStr(0)) + 'fundo_letra.png';
+  if FileExists(arq) then
+    try
+      img.Picture.LoadFromFile(arq);
+    except
+      { sem faixa: a letra continua aparecendo }
+    end;
+end;
+
 { Quebra o texto em palavras dentro de 'largura' usando TextWidth do canvas.
   O DrawText/CALCRECT do Qt6 devolve sempre a largura inteira, por isso a
   quebra e feita aqui. Devolve a largura da linha mais longa e o numero de
@@ -353,6 +375,76 @@ begin
   end;
 end;
 
+{ Quebra o texto em linhas que cabem em 'largura' e devolve o texto ja com as
+  quebras de linha (LineEnding). Respeita as quebras que vem do slide (cada
+  linha do slide e um paragrafo) e quebra cada paragrafo por palavras. O Qt
+  nao quebra o texto de um TLabel com WordWrap nesta janela (a linha passa da
+  tela), por isso a quebra e feita aqui e o rotulo recebe linhas prontas.
+  Chamar de novo com o texto ja quebrado e idempotente (as linhas ja cabem). }
+function QuebraTextoEmLinhas(cv: TCanvas; const txt: string; largura: Integer;
+  out maxLinha, nLinhas: Integer): string;
+var
+  paras, palavras, linhas: TStringList;
+  i, j: Integer;
+  atual, cand, s: string;
+  lw: Integer;
+begin
+  maxLinha := 0;
+  nLinhas := 0;
+  Result := '';
+  if Trim(txt) = '' then Exit;
+  { mesma margem de seguranca de MedeQuebraTexto }
+  lw := largura - largura div 12;
+  s := StringReplace(txt, #13#10, #10, [rfReplaceAll]);
+  s := StringReplace(s, #13, #10, [rfReplaceAll]);
+  paras := TStringList.Create;
+  palavras := TStringList.Create;
+  linhas := TStringList.Create;
+  try
+    paras.Text := s;
+    while (paras.Count > 0) and (Trim(paras[paras.Count - 1]) = '') do
+      paras.Delete(paras.Count - 1);
+    palavras.Delimiter := ' ';
+    palavras.StrictDelimiter := True;
+    for i := 0 to paras.Count - 1 do
+    begin
+      if Trim(paras[i]) = '' then
+      begin
+        linhas.Add('');
+        Continue;
+      end;
+      palavras.DelimitedText := Trim(paras[i]);
+      atual := '';
+      for j := 0 to palavras.Count - 1 do
+      begin
+        if palavras[j] = '' then Continue;
+        if atual = '' then cand := palavras[j]
+        else cand := atual + ' ' + palavras[j];
+        if (atual = '') or (cv.TextWidth(cand) <= lw) then
+          atual := cand
+        else
+        begin
+          linhas.Add(atual);
+          atual := palavras[j];
+        end;
+      end;
+      if atual <> '' then linhas.Add(atual);
+    end;
+    nLinhas := linhas.Count;
+    for i := 0 to linhas.Count - 1 do
+    begin
+      if cv.TextWidth(linhas[i]) > maxLinha then
+        maxLinha := cv.TextWidth(linhas[i]);
+      if i > 0 then Result := Result + LineEnding;
+      Result := Result + linhas[i];
+    end;
+  finally
+    linhas.Free;
+    palavras.Free;
+    paras.Free;
+  end;
+end;
+
 { Ajusta o rotulo como o AutoSize+WordWrap do VCL: a largura passa a ser a da
   linha mais longa (nunca maior que a area disponivel) e a altura e o numero
   de linhas vezes a altura da fonte. Assim o bloco fica encolhido ao texto e
@@ -365,13 +457,21 @@ var
   txt: string;
   maxLinha, nLinhas, alturaLinha: Integer;
 begin
+  { Largura zero (painel ainda sem tamanho no Qt) deixaria o rotulo com largura
+    0 e o texto invisivel. Usa a largura da tela como referencia. }
+  if largura <= 0 then
+    largura := Screen.Width;
   lbl.AutoSize := False;
   txt := lbl.Caption;
   bmp := TBitmap.Create;
   try
     bmp.Canvas.Font.Assign(lbl.Font);
     alturaLinha := bmp.Canvas.TextHeight('Ag');
-    MedeQuebraTexto(bmp.Canvas, txt, largura, maxLinha, nLinhas);
+    txt := QuebraTextoEmLinhas(bmp.Canvas, txt, largura, maxLinha, nLinhas);
+    { o Qt nao quebra este rotulo sozinho: o texto ja vem com as quebras }
+    lbl.WordWrap := False;
+    if lbl.Caption <> txt then
+      lbl.Caption := txt;
     if GetEnvironmentVariable('LOUVORJA_DIAG_TEXTO') = '1' then
       WriteLn(StdErr, 'DIAGTXT ', lbl.Name, ' largura=', largura, ' fonte=', lbl.Font.Name,
         ' fh=', lbl.Font.Height, ' linhas=', nLinhas, ' maxLinha=', maxLinha,
@@ -430,7 +530,9 @@ begin
   lblLetra.Font.Height := Trunc((Self.Height / 100) * pcTexto);
   lblLetra.Top := Self.Height;
   lblLetra.Left := Self.Width;
-  AjustaRotuloQuebrado(lblLetra, Self.Width, False, mxLetra);
+  { encolhe: a largura passa a ser a da linha mais longa (como o AutoSize do
+    Delphi), e a faixa de fundo acompanha o texto }
+  AjustaRotuloQuebrado(lblLetra, Self.Width, True, mxLetra);
   vTop := 0.5;
   if (inicio) then
   begin
@@ -462,7 +564,7 @@ begin
     fMusicaOperador.lblLetra.Font.Height := Trunc((BaseAlturaTexto(fMusicaOperador.pnlLetra, fMusicaOperador) / 100) * pcTexto);
     fMusicaOperador.lblLetra.Top := fMusicaOperador.pnlLetra.Height;
     fMusicaOperador.lblLetra.Left := fMusicaOperador.pnlLetra.Width;
-    AjustaRotuloQuebrado(fMusicaOperador.lblLetra, fMusicaOperador.pnlLetra.Width, False, mxOper);
+    AjustaRotuloQuebrado(fMusicaOperador.lblLetra, fMusicaOperador.pnlLetra.Width, True, mxOper);
     if (inicio) then
     begin
       fMusicaOperador.lblLetra.Top := Trunc((fMusicaOperador.pnlLetra.Height * vTop) - (fMusicaOperador.lblLetra.Height / 2));
@@ -1186,6 +1288,12 @@ begin
     DBGrid/RecNo falhar com "Could not find the requested record", porque o
     FormActivate antigo so configurava o indice quando o dataset estava
     inativo. A projecao sempre usa ORDEM. }
+  { Delphi (if inicio <> true): a inicializacao (reabrir os slides e a letra)
+    so roda na primeira ativacao da janela. Sem esta guarda, cada troca de foco
+    entre projecao e operador fechava cdsSLIDE_MUSICA e o operador passava a
+    dar "inactive dataset" (tela preta). }
+  if inicio then
+    Exit;
   fmIndex.gravaLog('FormActivate: apos CreateDataSet');
   if DM.cdsSLIDE_MUSICA.Active then
     DM.cdsSLIDE_MUSICA.Close;
@@ -1221,6 +1329,10 @@ begin
     lblLetra.Visible := False;
     lblLetra_aux.Visible := False;
     imgFundoTexto.Visible := False;
+    { faixa escura atras da letra (Delphi: imagem embutida no DFM) }
+    CarregaFaixaLetra(imgFundoTexto);
+    if fMusicaOperador <> nil then
+      CarregaFaixaLetra(fMusicaOperador.imgFundoTexto);
     imgFundo.Picture := nil;
 
     pnlLetra.DoubleBuffered := True;
@@ -1502,7 +1614,8 @@ begin
 
   if (fTransmitir.btServidor.ImageIndex <> 8) then
   begin
-    fmIndex.gravaParamServer('MUSICA', 'letra', lblLetra.Caption);
+    { texto original do slide (o rotulo pode estar com quebras de tela) }
+    fmIndex.gravaParamServer('MUSICA', 'letra', AnsiUpperCase(letra));
     fmIndex.gravaParamServer('MUSICA', 'class', AnsiLowerCase(DM.cdsSLIDE_MUSICA.FieldByName('TIPO').AsString));
     if (lbLetras.Items.Count > nslide + 1) then
       fmIndex.gravaParamServer('MUSICA', 'letra_prox', lbLetras.Items[nslide])

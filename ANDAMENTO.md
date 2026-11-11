@@ -1272,3 +1272,55 @@ Validacao:
 
 Pendencias:
 - uInstanciaUnica_test.lpi (raiz) revisado: sem caminho fixo do Indy; fmMenu_test.lpi nao existe mais.
+
+## 2026-11-11 16:33 — Projeção e operador: faixa do texto, fontes, lista e tela preta
+
+Ajustes da exibição dos slides (projeção e tela do operador), comparados com o
+Delphi (capturas e vídeo em /home/logan/capturas).
+
+Mudanças:
+1. Tela preta na projeção e na prévia do operador (fmMusica.pas): o
+   FormActivate fechava cdsSLIDE_MUSICA a cada troca de foco (guarda `inicio`
+   removida no commit 05d86e8). Agora a inicialização roda só na primeira
+   ativação, como no Delphi (`if inicio <> true`). Log: "inactive dataset".
+2. Quebra do texto (fmMusica.pas): QuebraTextoEmLinhas quebra por largura e
+   respeita as quebras do slide; o rótulo recebe as linhas prontas e WordWrap
+   desligado (o Qt não quebrava). Largura zero tratada (fallback Screen.Width).
+   O texto enviado ao servidor continua o original do slide.
+3. Ordem das janelas na 1ª abertura (fmMenu.pas): a projeção volta para a
+   frente (BringToFront) depois que o operador aparece; texto do operador
+   recalculado após o tamanho final (Application.ProcessMessages).
+4. Faixa escura atrás da letra (fmMusica.pas, fundo_letra.png na raiz): imagem
+   10x10 preta com 75% de opacidade, extraída do DFM do Delphi. O rótulo
+   principal encolhe até a linha mais longa (AutoSize do Delphi), e a faixa
+   acompanha o texto.
+5. Fonte (fmFontes.pas): 'DIN Condensed' (Delphi) é substituída pela D-DIN
+   Condensed. Ela vem embutida na pasta fontes/ (D-DINCondensed.otf e
+   -Bold.otf, Datto Inc., licença SIL OFL 1.1; texto da licença em
+   fontes/LICENCA-D-DIN-OFL.txt) e é registrada no Qt em
+   CarregaFontesEmbutidas (chamada no LouvorJA.lpr após Application.Initialize).
+6. Lista de slides do operador (fmMusicaOperador.pas/.lfm): a coluna do texto
+   (387px, como no Delphi) era maior que a lista visível (281px) e criava
+   rolagem horizontal. Agora a coluna ocupa a largura visível (handler
+   FormResize do operador) e a lista rola só na vertical.
+
+Ganchos de diagnóstico (fmIniciando.pas, só com variáveis de ambiente):
+LOUVORJA_OPEN=projecao (abre a projeção pelo caminho do menu),
+LOUVORJA_PROJ_SLIDE/SEG/VEZES/AUDIO/REACT, e LOUVORJA_DIAG_FONTES=1 (fmFontes).
+
+Validação:
+- Build: OK (lazbuild --ws=qt6, 0 erros).
+- Música 1732 (Jubilosos Te Adoramos) e 1760 (A Esperança É Jesus): projeção e
+  operador com letra, faixa e fonte; navegação e reativação da projeção sem
+  exceção (LOUVORJA_PROJ_REACT=1).
+- Fontes embutidas: as duas registradas no Qt (IDs 0 e 1), sem exceção.
+- Lista do operador sem rolagem horizontal (captura).
+
+Pendências:
+- Validação do usuário na tela dele (dois monitores, sessão X11/KDE): o
+  Xvfb de um monitor não reproduz o cenário de duas telas.
+- Quebra da frase "JUBILOSOS TE ADORAMOS" em duas linhas na projeção: a
+  D-DIN é mais estreita; revisar tamanho se necessário.
+- Janelas filhas (TransientFor / ShowInTaskbar) ficaram para depois, conforme
+  combinado.
+- Ao empacotar, a pasta fontes/ e fundo_letra.png precisam ir junto com o executável.

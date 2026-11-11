@@ -4070,6 +4070,18 @@ begin
       monitorInfo(monitor_ope).Width, monitorInfo(monitor_ope).Height);
   end;
 
+  { Delphi: a projecao e a ultima a ser mostrada e fica por cima do operador.
+    Aqui o operador aparece depois (ver acima), entao a projecao volta para a
+    frente; sem isso, na primeira abertura o operador cobre a projecao. }
+  if fMusica <> nil then
+    fMusica.BringToFront;
+
+  { O texto do operador foi centralizado antes de a janela ter o tamanho
+    final (area da letra ainda 419px); deixa o Qt aplicar o tamanho e recalcula. }
+  Application.ProcessMessages;
+  if fMusica <> nil then
+    fMusica.ajustaTexto;
+
   if fMusica <> nil then
     fMusica.ReajustaFundoOperador;
   fadeJanela(fMusica, 255);
@@ -4223,6 +4235,13 @@ begin
     fMusicaOperador.SetBounds(monitorInfo(monitor_ope).Left, monitorInfo(monitor_ope).Top,
       monitorInfo(monitor_ope).Width, monitorInfo(monitor_ope).Height);
   end;
+  { mesma correcao do caminho normal: projecao por cima e texto recalculado
+    com o tamanho final do operador }
+  if fMusica <> nil then
+    fMusica.BringToFront;
+  Application.ProcessMessages;
+  if fMusica <> nil then
+    fMusica.ajustaTexto;
   if fMusica <> nil then
     fMusica.ReajustaFundoOperador;
   fadeJanela(fMusica, 255);

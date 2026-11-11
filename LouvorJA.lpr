@@ -15,7 +15,8 @@ uses
   dmComponentes,
   fmTransmitir,
   fmMenu,
-  fmIniciando;
+  fmIniciando,
+  fmFontes;
 
 
 
@@ -284,6 +285,8 @@ begin
     copia byte a byte do LouvorJA_Icon3.ico (16/32/64px, 32bpp). }
   {$I mainicon.lrs}
   Application.Initialize;
+  { fontes embutidas (pasta fontes/): antes de qualquer lista de fontes }
+  CarregaFontesEmbutidas;
   AutoExit := TAutoExit.Create;
   Screen.OnActiveFormChange := @AutoExit.OnFocoMudou;
   Application.OnException := @AutoExit.OnException;

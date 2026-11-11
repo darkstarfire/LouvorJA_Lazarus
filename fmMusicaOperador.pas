@@ -44,6 +44,7 @@ type
     procedure DBGrid1DrawColumnCell(Sender: TObject; const Rect: TRect;
       DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure DBGrid1CellClick(Column: TColumn);
+    procedure FormResize(Sender: TObject);
     procedure bsSkinSpeedButton1Click(Sender: TObject);
     procedure btPausePlayClick(Sender: TObject);
     procedure bsSkinSpeedButton3Click(Sender: TObject);
@@ -150,6 +151,20 @@ begin
       PChar(DM.cdsSLIDE_MUSICA.FieldByName('LETRA_UCASE').AsString),
       Length(DM.cdsSLIDE_MUSICA.FieldByName('LETRA_UCASE').AsString), R, DT_WORDBREAK);
   end;
+end;
+
+{ A coluna do texto tinha 387px (como no Delphi), maior que a lista visivel
+  (281px): aparecia uma rolagem horizontal. A coluna passa a ocupar a largura
+  visivel e a lista rola so na vertical. }
+procedure TfMusicaOperador.FormResize(Sender: TObject);
+var
+  largura: Integer;
+begin
+  if DBGrid1.Columns.Count < 2 then Exit;
+  DBGrid1.ScrollBars := ssVertical;
+  largura := DBGrid1.ClientWidth - DBGrid1.Columns[0].Width;
+  if largura > 0 then
+    DBGrid1.Columns[1].Width := largura;
 end;
 
 procedure TfMusicaOperador.DBGrid1KeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);

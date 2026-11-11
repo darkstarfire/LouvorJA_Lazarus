@@ -1,6 +1,7 @@
 object fMusicaOperador: TfMusicaOperador
   Left = 0
   Top = 0
+  OnResize = FormResize
   BorderStyle = bsNone
   Caption = 'Apresentação de Música - Modo Operador'
   ClientHeight = 367
