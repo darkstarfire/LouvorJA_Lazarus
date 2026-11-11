@@ -1200,3 +1200,43 @@ Correcoes aplicadas:
 Validoacao:
 - Build: OK (lazbuild --ws=qt6, 0 erros).
 - Smoke BASS: OK (mp3, BASS=8000ms pos=1009ms), exit=0.
+
+## 2026-11-11 11:10 — Barra superior igual ao Delphi (atalhos, menu, titulo e botoes de janela)
+
+Ajustes visuais da barra superior do port, comparados com a janela principal
+do Delphi (capturas em /home/logan/capturas). Nenhum handler foi alterado.
+
+Mudancas (fmMenu.pas e fmMenu.lfm):
+1. Atalhos do ribbon (Busca Rapida, Abas, Favoritos, contato, menu, ajuda)
+   saem da barra de titulo e ficam na faixa das abas, alinhados a direita
+   (`AlinhaAtalhosRibbon`, pai = form, Anchors akTop+akRight). Largura do
+   bloco 307 -> 247 px; "Busca Rapida" 160 -> 100 px; setas com fonte menor.
+   Cores acompanham o tema (FAbaFundo / FAbaTxt).
+2. Botao do menu (hamburguer) sai da barra de titulo e vai para a faixa das
+   abas, a esquerda (40x29). Nao e mais transparente: o glifo e gerado com o
+   fundo da faixa (tema) e 9 pontos brancos de 4 px com passo de 6 px.
+   As abas comecam em x=40 (pintura e clique em AbaBarraPaint/AbaBarraMouseDown).
+   Na aba com titulo, pnlTitForm.Width := tl+38 (soma o botao, como o Delphi).
+3. Botoes de janela (min/max/fechar): glifo redesenhado em 16x16 com traco de
+   2 px (DesenhaGlyphJanela), no tamanho do Delphi. Posicao e tamanho 46x31 iguais.
+4. Bloco dos botoes de janela sem o espaco vazio de 55 px a esquerda
+   (btwsformBotoes Width 193 -> 138, botoes em x=0/46/92). Assim o titulo
+   (pnlTitForm, Alignment=taCenter) fica centralizado como no Delphi.
+5. Borda superior escura de 2 px sobre os botoes de janela: removida com
+   `EdgeBorders = []` no btwsformBotoes (era o ebTop do TToolBar).
+6. Com o menu do programa aberto (MostraAppMenu), os atalhos sao ocultados
+   (pnlQuickBtns.Visible := False); ao fechar (EscondeAppMenu) voltam.
+
+Validacao:
+- Build: OK (lazbuild --ws=qt6, 0 erros).
+- Capturas no Xvfb :99 (1600x900) comparadas com o print do Delphi:
+  atalhos, botao do menu, titulo centralizado e botoes de janela batem.
+- Pixel da faixa escura medido antes/depois (x 1407..1599, y 0..1): azul apos a correcao.
+- Usuario validou visualmente no seu monitor: barra, troca de tema e
+  atalhos ocultos com o menu aberto.
+
+Pendencias:
+- Cliques no botao do menu, nas abas e nos popups (Abas/Favoritos) nao sao
+  validados automaticamente: xdotool nao dispara clique no Qt6 neste ambiente.
+- Titulo do port e um pouco maior/mais pesado que o do Delphi (~65 px contra
+  ~55 px de largura). Nao alterado.

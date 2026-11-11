@@ -567,6 +567,7 @@ TfmIndex = class(TForm)
     CopiarLink1: TMenuItem;
     AbrirnoNavegador1: TMenuItem;
     pnlfmBarraTituloForm: TPanel;
+    pnlQuickBtns: TPanel;
     btwsformBotoes: TToolBar;
     btwsMinimize: TSpeedButton;
     btwsMaximized: TSpeedButton;
@@ -2114,6 +2115,7 @@ TfmIndex = class(TForm)
     procedure AplicaTemaJanela;
     procedure CriaGlyphMenuApp;
     procedure CriaAbasRibbon;
+    procedure AlinhaAtalhosRibbon;
     procedure CriaAbasConteudo;
     procedure AbaConteudoPaint(Sender: TObject);
     procedure AbaConteudoMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
@@ -2778,32 +2780,35 @@ var
 begin
   bmp := TBitmap.Create;
   try
-    bmp.SetSize(9, 9);
+    { 16x16 com traco de 2px e ~10px de desenho, como os icones do Delphi }
+    bmp.SetSize(16, 16);
     { Fundo magenta = chave de transparencia (nao colide com branco/azul) }
     chave := clFuchsia;
     bmp.Transparent := True;
     bmp.TransparentColor := chave;
     bmp.Canvas.Brush.Color := chave;
-    bmp.Canvas.FillRect(0, 0, 9, 9);
+    bmp.Canvas.FillRect(0, 0, 16, 16);
     bmp.Canvas.Brush.Style := bsClear;
     bmp.Canvas.Pen.Color := clWhite;
-    bmp.Canvas.Pen.Width := 1;
+    bmp.Canvas.Pen.Width := 2;
     case tipo of
       'm': { minimizar: traço embaixo }
         begin
-          bmp.Canvas.MoveTo(1, 7); bmp.Canvas.LineTo(7, 7);
+          bmp.Canvas.MoveTo(3, 9); bmp.Canvas.LineTo(13, 9);
         end;
       'x': { maximizar: quadrado }
-        bmp.Canvas.Rectangle(1, 1, 8, 8);
-      'r': { restaurar: dois quadrados sobrepostos }
+        bmp.Canvas.Rectangle(3, 3, 13, 13);
+      'r': { restaurar: quadrado de tras e da frente (a frente tapa o de tras) }
         begin
-          bmp.Canvas.Rectangle(3, 1, 8, 6);
-          bmp.Canvas.Rectangle(1, 3, 6, 8);
+          bmp.Canvas.Rectangle(6, 3, 13, 10);
+          bmp.Canvas.Brush.Style := bsSolid;
+          bmp.Canvas.Brush.Color := chave;
+          bmp.Canvas.Rectangle(3, 6, 10, 13);
         end;
       'c': { fechar: X }
         begin
-          bmp.Canvas.MoveTo(1, 1); bmp.Canvas.LineTo(8, 8);
-          bmp.Canvas.MoveTo(8, 1); bmp.Canvas.LineTo(1, 8);
+          bmp.Canvas.MoveTo(3, 3); bmp.Canvas.LineTo(13, 13);
+          bmp.Canvas.MoveTo(13, 3); bmp.Canvas.LineTo(3, 13);
         end;
     end;
     btn.Glyph.Assign(bmp);
@@ -6308,11 +6313,13 @@ begin
   if idx >= 0 then
   begin
     pnlTitForm.Align := alLeft;
+    pnlTitForm.Alignment := taLeftJustify;
     { O Delphi soma AppButtonWidth (botao do app menu do ribbon) aqui; no
       port o botao (btAppMenu, filho de pnlTitForm) fica na barra de titulo,
       fora do calculo das abas, e as tabs do TPageControl nao sao deslocadas
       - por isso tl-2 em vez de tl+AppButtonWidth-2. }
-    pnlTitForm.Width := tl-2;
+    { o botao do menu saiu da barra de titulo: soma os 40px do botao, como o Delphi (AppButtonWidth) }
+    pnlTitForm.Width := tl+38;
 
     if tabvinc <> nil then lblfmTituloRib.Caption := tabvinc.Caption
     else lblfmTituloRib.Caption := '';
@@ -6331,6 +6338,8 @@ begin
   else
   begin
     pnlTitForm.Align := alClient;
+    { titulo centralizado na barra (como no Delphi); com titulo de aba, fica a esquerda }
+    pnlTitForm.Alignment := taCenter;
     pnlfmTituloRib.Visible := false;
     pnlfmSubTituloRib.Caption := '';
     pnlfmSubTituloRib.Tag := 0;
@@ -10791,6 +10800,9 @@ begin
   bsAppMenu1.SetBounds(152, 25, ClientWidth - 177, ClientHeight - 50);
   pnlAppMenu.Visible := True;
   pnlAppMenu.BringToFront;
+  { atalhos do ribbon (Busca Rapida, Abas...) ficam na faixa das abas, fora do
+    overlay; com o menu aberto eles somem, como no Delphi (cobertos pelo menu) }
+  pnlQuickBtns.Visible := False;
   { FindNextItem: se o ItemIndex atual esta oculto (ex.: DESENVOLVEDOR
     escondido em desenvolvedor(false)), avanca ate o proximo visivel }
   while (itemIndex <= 10) and (FAppMenuItens[itemIndex] <> nil) and
@@ -10806,6 +10818,7 @@ begin
   { equivalente a TbsAppMenu.HideAppMenu (sem Items.OnClick - quem abre por
     item e o proprio btAppMenuItemClick, que ja trata o clique) }
   pnlAppMenu.Visible := False;
+  pnlQuickBtns.Visible := True;
 end;
 
 procedure TfmIndex.DumpAppButtonInfo(const etiq: string);
@@ -12322,6 +12335,7 @@ begin
     FAbaAtivaFundo := cFundo;
     FAbaTxtAtiva := cTexto;
     FAbaBarra.Invalidate;
+    AlinhaAtalhosRibbon;
   end;
   { faixa das abas: cor da barra de titulo (tema) e texto das abas conforme o fundo }
   bsRibbon1.Font.Color := cTexto;
@@ -12426,6 +12440,58 @@ begin
   FAbaTxt := clWhite;
   FAbaAtivaFundo := RGB($F3, $F3, $F3);
   FAbaTxtAtiva := RGB($1F, $1F, $1F);
+  AlinhaAtalhosRibbon;
+end;
+
+{ Atalhos do ribbon (Busca Rapida, Abas, Favoritos, contato, menu, ajuda) na
+  faixa das abas, alinhados a direita, como no Delphi. A barra de titulo fica
+  so com o titulo e os botoes da janela. Os handlers e PopupMenus nao mudam:
+  so o pai (pnlQuickBtns) e a posicao. Anchors akTop+akRight mantem a
+  distancia da borda direita ao redimensionar. }
+procedure TfmIndex.AlinhaAtalhosRibbon;
+var
+  i, mx, my: Integer;
+  bmpMenu: TBitmap;
+begin
+  if FAbaBarra = nil then Exit;
+  pnlQuickBtns.Align := alNone;
+  pnlQuickBtns.Parent := FAbaBarra.Parent;
+  pnlQuickBtns.Anchors := [akTop, akRight];
+  pnlQuickBtns.Top := FAbaBarra.Top;
+  pnlQuickBtns.Height := FAbaBarra.Height;
+  pnlQuickBtns.Left := FAbaBarra.Parent.ClientWidth - pnlQuickBtns.Width;
+  pnlQuickBtns.Color := FAbaFundo;
+  for i := 0 to pnlQuickBtns.ControlCount - 1 do
+    if pnlQuickBtns.Controls[i] is TSpeedButton then
+      TSpeedButton(pnlQuickBtns.Controls[i]).Font.Color := FAbaTxt;
+  pnlQuickBtns.BringToFront;
+
+  { botao do menu (hamburguer) na faixa das abas, a esquerda, como no Delphi.
+    Nao transparente: pinta com a cor da faixa (tema). O glyph tem chave
+    magenta, entao o fundo do desenho nao depende do tema. }
+  btAppMenu.Parent := FAbaBarra.Parent;
+  btAppMenu.Align := alNone;
+  btAppMenu.Anchors := [akTop, akLeft];
+  btAppMenu.SetBounds(0, FAbaBarra.Top, 40, FAbaBarra.Height);
+  btAppMenu.Transparent := False;
+  btAppMenu.Color := FAbaFundo;
+  { glyph com fundo da faixa (tema) e os 9 pontos brancos, como CriaGlyphMenuApp }
+  bmpMenu := TBitmap.Create;
+  try
+    bmpMenu.SetSize(16, 16);
+    bmpMenu.Canvas.Brush.Color := FAbaFundo;
+    bmpMenu.Canvas.FillRect(0, 0, 16, 16);
+    bmpMenu.Canvas.Brush.Color := clWhite;
+    bmpMenu.Canvas.Pen.Style := psClear;
+    for my := 0 to 2 do
+      for mx := 0 to 2 do
+        bmpMenu.Canvas.Rectangle(mx * 6, my * 6, mx * 6 + 4, my * 6 + 4);
+    btAppMenu.Glyph.Assign(bmpMenu);
+    btAppMenu.NumGlyphs := 1;
+  finally
+    bmpMenu.Free;
+  end;
+  btAppMenu.BringToFront;
 end;
 
 { Faixa de abas do CONTEUDO (Coletaneas, Sorteio, Biblia...). As abas nativas
@@ -12589,7 +12655,7 @@ begin
   c.FillRect(0, 0, FAbaBarra.Width, FAbaBarra.Height);
   c.Font.Name := 'Tahoma';
   c.Font.Size := 9;
-  x := 0;
+  x := 40; { abas comecam depois do botao do menu (40px), como no Delphi }
   for i := 0 to bsRibbon1.PageCount - 1 do
   begin
     pg := bsRibbon1.Pages[i];
@@ -12621,7 +12687,7 @@ var
   pg: TTabSheet;
 begin
   if Button <> mbLeft then Exit;
-  x := 0;
+  x := 40; { mesmo deslocamento das abas na pintura (botao do menu nos 40px) }
   for i := 0 to bsRibbon1.PageCount - 1 do
   begin
     pg := bsRibbon1.Pages[i];

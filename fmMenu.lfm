@@ -21785,18 +21785,19 @@ object fmIndex: TfmIndex
     object btwsformBotoes: TToolBar
       Left = 1177
       Top = 0
-      Width = 193
+      Width = 138
       Height = 31
       TabOrder = 3
       Caption = 'btwsformBotoes'
       AutoSize = True
       Align = alRight
       Flat = True
+      EdgeBorders = []
       DisabledImages = DM.ico_janela_dis
       HotImages = DM.ico_janela_hot
       Images = DM.ico_janela
       object btwsMinimize: TSpeedButton
-        Left = 55
+        Left = 0
         Top = 0
         Width = 46
         Height = 31
@@ -21814,7 +21815,7 @@ object fmIndex: TfmIndex
         OnMouseUp = btwsMouseUp
       end
       object btwsMaximized: TSpeedButton
-        Left = 101
+        Left = 46
         Top = 0
         Width = 46
         Height = 31
@@ -21832,7 +21833,7 @@ object fmIndex: TfmIndex
         OnMouseUp = btwsMouseUp
       end
       object btwsClose: TSpeedButton
-        Left = 147
+        Left = 92
         Top = 0
         Width = 46
         Height = 31
@@ -21881,7 +21882,7 @@ object fmIndex: TfmIndex
     object pnlQuickBtns: TPanel
       Left = 863
       Top = 0
-      Width = 307
+      Width = 247
       Height = 31
       Align = alRight
       BevelOuter = bvNone
@@ -21891,7 +21892,7 @@ object fmIndex: TfmIndex
       object btRibBusca: TSpeedButton
         Left = 0
         Top = 1
-        Width = 160
+        Width = 100
         Height = 29
         Caption = 'Busca R'#225'pida'
         Font.Charset = DEFAULT_CHARSET
@@ -21910,7 +21911,7 @@ object fmIndex: TfmIndex
         OnClick = bsRibbon1Buttons0Click
       end
       object btRibAbas: TSpeedButton
-        Left = 160
+        Left = 100
         Top = 1
         Width = 30
         Height = 29
@@ -21918,7 +21919,7 @@ object fmIndex: TfmIndex
         Hint = 'Abas'
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clWhite
-        Font.Height = 13
+        Font.Height = 9
         Font.Name = 'Tahoma'
         Font.Style = []
         ParentFont = False
@@ -21934,7 +21935,7 @@ object fmIndex: TfmIndex
         ShowHint = True
       end
       object btRibFavoritos: TSpeedButton
-        Left = 190
+        Left = 130
         Top = 1
         Width = 30
         Height = 29
@@ -21942,7 +21943,7 @@ object fmIndex: TfmIndex
         Hint = 'Favoritos'
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clWhite
-        Font.Height = 13
+        Font.Height = 9
         Font.Name = 'Tahoma'
         Font.Style = []
         ParentFont = False
@@ -21958,7 +21959,7 @@ object fmIndex: TfmIndex
         ShowHint = True
       end
       object btRibContato: TSpeedButton
-        Left = 220
+        Left = 160
         Top = 1
         Width = 29
         Height = 29
@@ -21972,7 +21973,7 @@ object fmIndex: TfmIndex
         OnClick = bsRibbon1Buttons3Click
       end
       object btRibAppMenu: TSpeedButton
-        Left = 249
+        Left = 189
         Top = 1
         Width = 29
         Height = 29
@@ -21986,7 +21987,7 @@ object fmIndex: TfmIndex
         OnClick = bsRibbon1Buttons4Click
       end
       object btRibHelp: TSpeedButton
-        Left = 278
+        Left = 218
         Top = 1
         Width = 29
         Height = 29
@@ -22047,6 +22048,7 @@ object fmIndex: TfmIndex
       Width = 963
       Height = 31
       Align = alClient
+      Alignment = taCenter
       BevelOuter = bvNone
       Caption = ' '
       Color = 10180137
