@@ -193,6 +193,7 @@ begin
   FProc.Parameters.Add('--fs-screen=' + IntToStr(indiceMonitor));
   FProc.Parameters.Add('--force-window=yes');
   FProc.Parameters.Add('--osc=no');
+  FProc.Parameters.Add('--ytdl-format=bestvideo[height<=1080]+bestaudio/best[height<=1080]');
   FProc.Parameters.Add('--no-input-default-bindings');
   FProc.Parameters.Add('--input-vo-keyboard=no');
   FProc.Parameters.Add('--no-terminal');
@@ -539,6 +540,12 @@ begin
   WriteLn('TESTE 3 parado: tempo=', FormatFloat('0.00', t2), ' parou=', Abs(t2 - t1) < 0.05);
 
   reproduz;
+  for k := 1 to 200 do
+  begin
+    Espera(100);
+    consultaEstado;
+    if tempoAtual > 0.5 then Break;
+  end;
   Espera(1500);
   consultaEstado;
   WriteLn('TESTE 4 reproduz: estado=', estado, ' tempo=', FormatFloat('0.00', tempoAtual),
