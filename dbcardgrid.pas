@@ -53,6 +53,9 @@ type
     FColCount: Integer;
     FRowCount: Integer;
     FTopRow: Integer;
+    FUltimoRecNo: Integer;   { ultimo registro visto: so ele reposiciona a grade }
+    FUltimoTotal: Integer;
+    FPintando: Boolean;      { True enquanto Paint move o RecNo para desenhar cada celula }
     FVScrollBar: TScrollBar;
     FOnPaintPanel: TDBCardPaintEvent;
     FAtualizandoScroll: Boolean;
@@ -192,6 +195,9 @@ begin
   FColCount := 0;
   FRowCount := 0;
   FTopRow := 0;
+  FUltimoRecNo := -1;
+  FUltimoTotal := -1;
+  FPintando := False;
   Color := clBtnFace;
   Width := 200;
   Height := 200;
@@ -240,9 +246,10 @@ end;
 
 procedure TDBCardGrid.SetVScrollBar(AValue: TScrollBar);
 begin
+  { A barra so mostra a posicao: a grade e rolada pela roda do mouse e pelo
+    teclado (ScrollBy). Nao ligamos OnChange: o Qt entrega eventos antigos de
+    Position de forma assincrona, e eles faziam a lista voltar ao topo. }
   FVScrollBar := AValue;
-  if Assigned(FVScrollBar) then
-    FVScrollBar.OnChange := @ScrollChanged;
   AtualizaScroll;
 end;
 
@@ -321,12 +328,17 @@ begin
   if not Assigned(FVScrollBar) then Exit;
   FAtualizandoScroll := True;
   try
-    if DataSetAtivo then
-      totalLinhas := (DataSource.DataSet.RecordCount + ColunasVisiveis - 1) div ColunasVisiveis
+    { Durante uma recarga (Refresh) o dataset pode estar momentaneamente sem
+      registros: nao se pode prender FTopRow ao maximo nesse instante, senao a
+      lista volta ao topo. So ajusta quando o total e conhecido. }
+    if DataSetAtivo and (DataSource.DataSet.RecordCount > 0) then
+    begin
+      totalLinhas := (DataSource.DataSet.RecordCount + ColunasVisiveis - 1) div ColunasVisiveis;
+      maxTop := Max(0, totalLinhas - LinhasVisiveis);
+      if FTopRow > maxTop then FTopRow := maxTop;
+    end
     else
-      totalLinhas := 0;
-    maxTop := Max(0, totalLinhas - LinhasVisiveis);
-    if FTopRow > maxTop then FTopRow := maxTop;
+      maxTop := Max(0, FTopRow);
     FVScrollBar.Min := 0;
     FVScrollBar.Max := Max(1, maxTop);
     FVScrollBar.PageSize := 1;
@@ -351,8 +363,34 @@ begin
 end;
 
 procedure TDBCardGrid.DataChanged;
+var
+  rn, total: Integer;
 begin
-  GarantirVisivel;
+  { eventos disparados pela propria pintura (RecNo mudando por celula) nao
+    reposicionam a grade nem pedem nova pintura: isso causava o retorno ao
+    topo e o laco de repintura }
+  if FPintando then Exit;
+  { So reposiciona a grade quando o registro atual ou o total mudou (navegacao
+    ou recarga). Antes, qualquer evento do dataset chamava GarantirVisivel e a
+    lista voltava para o registro atual (o topo), desfazendo a rolagem com a roda. }
+  if DataSetAtivo then
+  begin
+    rn := DataSource.DataSet.RecNo;
+    total := DataSource.DataSet.RecordCount;
+  end
+  else
+  begin
+    rn := -1;
+    total := -1;
+  end;
+  { so a navegacao (mudanca do registro atual) reposiciona a grade; mudanca de
+    total (filtro) so ajusta a rolagem em AtualizaScroll }
+  if rn <> FUltimoRecNo then
+  begin
+    FUltimoRecNo := rn;
+    GarantirVisivel;
+  end;
+  FUltimoTotal := total;
   AtualizaScroll;
   Invalidate;
 end;
@@ -365,6 +403,10 @@ begin
   totalLinhas := (DataSource.DataSet.RecordCount + ColunasVisiveis - 1) div ColunasVisiveis;
   maxTop := Max(0, totalLinhas - LinhasVisiveis);
   FTopRow := EnsureRange(FTopRow + Linhas, 0, maxTop);
+  { rolar nao e navegacao: registra o estado atual para que o proximo evento do
+    dataset (ex.: Refresh) nao reposicione a grade de volta ao registro atual }
+  FUltimoRecNo := DataSource.DataSet.RecNo;
+  FUltimoTotal := DataSource.DataSet.RecordCount;
   AtualizaScroll;
   Invalidate;
 end;
@@ -632,6 +674,7 @@ begin
   cols := ColunasVisiveis;
   rows := LinhasVisiveis;
   salvo := ds.RecNo;
+  FPintando := True;
   try
     for r := 0 to rows - 1 do
       for c := 0 to cols - 1 do
@@ -648,6 +691,7 @@ begin
         DesenhaModelo(Cartao, Modelo);
       end;
   finally
+    FPintando := False;
     if (salvo >= 1) and (salvo <= ds.RecordCount) then
       ds.RecNo := salvo;
   end;

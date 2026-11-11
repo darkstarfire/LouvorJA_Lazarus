@@ -347,6 +347,7 @@ begin
   try
     palavras.Delimiter := ' ';
     palavras.StrictDelimiter := True;
+    palavras.QuoteChar := #0; { aspas no texto (ex.: versiculo) nao agrupam palavras }
     palavras.DelimitedText := Trim(txt);
     atual := '';
     for i := 0 to palavras.Count - 1 do
@@ -406,6 +407,7 @@ begin
       paras.Delete(paras.Count - 1);
     palavras.Delimiter := ' ';
     palavras.StrictDelimiter := True;
+    palavras.QuoteChar := #0; { aspas no texto (ex.: versiculo) nao agrupam palavras }
     for i := 0 to paras.Count - 1 do
     begin
       if Trim(paras[i]) = '' then

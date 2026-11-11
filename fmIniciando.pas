@@ -953,6 +953,94 @@ begin
       Application.Terminate;
     end;
 
+    { Diagnostico do port (LOUVORJA_OPEN=bibliatab): mostra a aba Biblia do
+      programa principal (como o clique do usuario) para conferir o layout. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'bibliatab' then
+    begin
+      tEsp := GetTickCount64 + 6000;
+      while GetTickCount64 < tEsp do
+      begin
+        Application.ProcessMessages;
+        Sleep(50);
+      end;
+      fmMenu.fmIndex.bsRibbon1.ActivePage := fmMenu.fmIndex.bsConfBiblia;
+      fmMenu.fmIndex.tsBibliaShow(nil);
+      fmMenu.fmIndex.PageControl1.Visible := True;
+      fmMenu.fmIndex.PageControl1.ActivePage := fmMenu.fmIndex.tsBiblia;
+      fmMenu.fmIndex.AjustaGradeBiblia;
+      if GetEnvironmentVariable('LOUVORJA_BIBLIA_TXT') <> '' then
+      begin
+        fmMenu.fmIndex.lmdBibliaTxt.Caption := GetEnvironmentVariable('LOUVORJA_BIBLIA_TXT');
+        fmMenu.fmIndex.lmdBibliaInfo.Caption := GetEnvironmentVariable('LOUVORJA_BIBLIA_REF');
+        fmMenu.fmIndex.ajustaTexto('BIBLIA', False);
+      end;
+      Application.ProcessMessages;
+      { LOUVORJA_BIB_ROLA=N: rola N linhas na lista de livros (como a roda) e
+        dispara um evento do dataset; a lista nao pode voltar ao topo }
+      if StrToIntDef(GetEnvironmentVariable('LOUVORJA_BIB_ROLA'), 0) <> 0 then
+      begin
+        { espera a lista de livros ter registros (senao a rolagem nao acontece) }
+        tEsp := GetTickCount64 + 20000;
+        while (GetTickCount64 < tEsp) and not (fmMenu.fmIndex.DBCtrlGridBibliaLivro.DataSource.DataSet.Active
+          and (fmMenu.fmIndex.DBCtrlGridBibliaLivro.DataSource.DataSet.RecordCount > 0)) do
+        begin
+          Application.ProcessMessages;
+          Sleep(50);
+        end;
+        Application.ProcessMessages;
+        fmMenu.fmIndex.DBCtrlGridBibliaLivro.ScrollBy(StrToIntDef(GetEnvironmentVariable('LOUVORJA_BIB_ROLA'), 0));
+        Application.ProcessMessages;
+        if GetEnvironmentVariable('LOUVORJA_BIB_REFRESH') = '1' then
+        try
+          fmMenu.fmIndex.DBCtrlGridBibliaLivro.DataSource.DataSet.Refresh;
+        except
+          on E: Exception do WriteLn('refresh: ', E.Message);
+        end;
+        Application.ProcessMessages;
+      end;
+      tEsp := GetTickCount64 + QWord(StrToIntDef(GetEnvironmentVariable('LOUVORJA_HOLD_SEG'), 25)) * 1000;
+      while GetTickCount64 < tEsp do
+      begin
+        Application.ProcessMessages;
+        Sleep(50);
+      end;
+      Application.Terminate;
+    end;
+
+    { Diagnostico do port (LOUVORJA_OPEN=bibliaproj): abre a projecao da Biblia
+      em tela cheia pelo mesmo caminho do app (texto copiado para o monitor e
+      ajustaTexto('BIBLIA', True)). LOUVORJA_BIBLIA_TXT e LOUVORJA_BIBLIA_REF
+      definem o versiculo. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'bibliaproj' then
+    begin
+      fIniciando.AppCreateForm(TfMonitorBiblia, fMonitorBiblia);
+      fMonitorBiblia.Left := 0;
+      fMonitorBiblia.Top := 0;
+      fMonitorBiblia.Width := Screen.Width;
+      fMonitorBiblia.Height := Screen.Height;
+      fMonitorBiblia.Show;
+      fMonitorBiblia.pnlBiblia.Color := clBlack;
+      fMonitorBiblia.lmdBibliaTxt.Font.Name := 'Arial Rounded MT Bold';
+      fMonitorBiblia.lmdBibliaTxt.Font.Height := Trunc((fMonitorBiblia.pnlBiblia.Height/100)*7);
+      fMonitorBiblia.lmdBibliaTxt.Font.Color := clWhite;
+      fMonitorBiblia.lmdBibliaInfo.Font.Name := 'Arial Rounded MT Bold';
+      fMonitorBiblia.lmdBibliaInfo.Font.Height := Trunc((fMonitorBiblia.pnlBiblia.Height/100)*7);
+      fMonitorBiblia.lmdBibliaInfo.Font.Color := TColor($000066FF);
+      fMonitorBiblia.lmdBibliaTxt.Caption := GetEnvironmentVariable('LOUVORJA_BIBLIA_TXT');
+      fMonitorBiblia.lmdBibliaInfo.Caption := GetEnvironmentVariable('LOUVORJA_BIBLIA_REF');
+      Application.ProcessMessages;
+      fmMenu.fmIndex.ajustaTexto('BIBLIA', True);
+      Application.ProcessMessages;
+      WriteLn('bibliaproj: txt_linhas=', fMonitorBiblia.lmdBibliaTxt.Caption);
+      tEsp := GetTickCount64 + 25000;
+      while GetTickCount64 < tEsp do
+      begin
+        Application.ProcessMessages;
+        Sleep(50);
+      end;
+      Application.Terminate;
+    end;
+
     { Diagnostico do port (LOUVORJA_OPEN=biblia): abre o monitor de biblia.
       Sem skins do Delphi, mantem a aparencia (painel branco com imagem de
       fundo e dois labels de texto). Valida criacao, exibicao, atualizacao de

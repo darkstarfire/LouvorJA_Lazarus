@@ -1324,3 +1324,43 @@ Pendências:
 - Janelas filhas (TransientFor / ShowInTaskbar) ficaram para depois, conforme
   combinado.
 - Ao empacotar, a pasta fontes/ e fundo_letra.png precisam ir junto com o executável.
+
+## 2026-11-11 17:31 — Biblia: grade, previa, colunas e rolagem
+
+Ajustes da aba Biblia comparados com o Delphi (capturas e videos em /home/logan/capturas).
+
+Mudancas:
+1. Projecao da Biblia (fmMenu.pas, ajustaTexto ramo areaExpandida): texto e
+   referencia passam por AjustaRotuloQuebrado (quebra em linhas); so os
+   rotulos da projecao mudam.
+2. Quebra de linha (fmMusica.pas): TStringList sem QuoteChar, para versiculos
+   que comecam com aspas nao virarem uma palavra so.
+3. Previa da aba (fmMenu.pas): dois rotulos de exibicao (FBibDispTxt/FBibDispInfo)
+   dentro de pnlBiblia com o texto quebrado; os rotulos lmdBibliaTxt/Info
+   continuam com o texto original (servidor e transmissao leem o Caption).
+4. Grade da aba (fmMenu.pas, AjustaGradeBiblia): 3 colunas como o TGridPanel
+   do Delphi (Livros em coluna cheia; Capitulos e Versiculos no topo; previa
+   embaixo das colunas 2 e 3). Colunas recalculadas pela largura: livros 5 por
+   linha, capitulos 11, versiculos 1.
+5. Barra de rolagem em cada grid (CriaBarraGrade) e rolagem corrigida
+   (dbcardgrid.pas):
+   - DataChanged ignora eventos disparados pela propria pintura (FPintando).
+   - GarantirVisivel so quando o registro atual muda (nao em filtro/recarga).
+   - AtualizaScroll nao prende FTopRow a um total transitorio.
+   - A barra apenas mostra a posicao (OnChange removido: o Qt entregava
+     valores antigos e a lista voltava ao topo). Arrastar a barra ainda nao funciona.
+6. Ganchos de teste (fmIniciando.pas): LOUVORJA_OPEN=bibliatab
+   (LOUVORJA_BIBLIA_TXT/REF, LOUVORJA_BIB_ROLA, LOUVORJA_BIB_REFRESH,
+   LOUVORJA_HOLD_SEG) e LOUVORJA_OPEN=bibliaproj.
+
+Validacao:
+- Build: OK (lazbuild --ws=qt6, 0 erros); sem excecoes nos testes.
+- Captura: livros 5 colunas, capitulos 11, previa com versiculo quebrado.
+- Rolagem testada por ScrollBy: apos 4 linhas a lista mantem a posicao.
+- Usuario confirmou o funcionamento da rolagem na sua tela.
+
+Pendencias:
+- Arrastar a barra de rolagem com o mouse (sem ligacao com a grade).
+- completaColunasGrade (fmMenu.pas) adiciona e apaga registros em branco a
+  cada mudanca de colunas: gera muitos eventos de dataset; pode ser otimizado.
+- Histórico da Biblia vazio no teste (depende de dados).

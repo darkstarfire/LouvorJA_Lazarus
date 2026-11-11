@@ -2057,6 +2057,9 @@ TfmIndex = class(TForm)
     procedure bsSkinButton20Click(Sender: TObject);
     procedure pnlBibliaHistoricoClose(Sender: TObject);
     procedure ajustaTexto(pagina:string;areaExpandida: Boolean = false);
+    procedure AjustaGradeBiblia;
+    procedure GarantePreviaBiblia;
+    procedure CriaBarraGrade(g: TDBCardGrid);
     procedure btLimparClick(Sender: TObject);
     procedure busBibliaVersiculoKeyPress(Sender: TObject; var Key: Char);
     procedure btBibVersAntClick(Sender: TObject);
@@ -2446,6 +2449,8 @@ var
   FTemaCor, FTemaCorSel, FTemaCorEsc: TColor;
   FPgBg, FPgTexto, FComboBg, FComboTexto: TColor;
   FAbaBarra: TPaintBox;
+  { rotulos de exibicao da previa da Biblia (texto ja quebrado em linhas) }
+  FBibDispTxt, FBibDispInfo: TLabel;
   FAbaConteudo: TPaintBox;
   FAbaFundo, FAbaTxt, FAbaAtivaFundo, FAbaTxtAtiva: TColor;
   FRibbonChangeAnt: TNotifyEvent;
@@ -8044,53 +8049,52 @@ end;
 procedure TfmIndex.ajustaTexto(pagina: string;areaExpandida: Boolean);
 var
   mxBusca: Integer;
+  mxBibTxt, mxBibInfo: Integer;
 begin
   if (pagina = 'BIBLIA') then
   begin
     if not (areaExpandida) then
     begin
-      lmdBibliaTxt.Top := pnlBiblia.Height;
-      lmdBibliaTxt.Left := pnlBiblia.Width;
-      lmdBibliaTxt.AutoSize := False;
-      lmdBibliaTxt.Height := 1;
-      lmdBibliaTxt.Width := pnlBiblia.Width-20;
-      lmdBibliaTxt.AutoSize := True;
-      lmdBibliaTxt.Top := Trunc((pnlBiblia.Height/2) - (lmdBibliaTxt.Height/2));
-      lmdBibliaTxt.Left := Trunc((pnlBiblia.Width/2) - (lmdBibliaTxt.Width/2));
-      lmdBibliaTxt.Refresh;
+      { Previa: os rotulos lmdBibliaTxt/lmdBibliaInfo guardam o texto original
+        (o servidor e a transmissao leem o Caption deles). A exibicao usa dois
+        rotulos proprios, com o texto ja quebrado em linhas. }
+      GarantePreviaBiblia;
+      lmdBibliaTxt.Visible := False;
+      lmdBibliaInfo.Visible := False;
 
-      lmdBibliaInfo.Top := pnlBiblia.Height;
-      lmdBibliaInfo.Left := pnlBiblia.Width;
-      lmdBibliaInfo.AutoSize := False;
-      lmdBibliaInfo.Height := 1;
-      lmdBibliaInfo.Width := pnlBiblia.Width-20;
-      lmdBibliaInfo.AutoSize := True;
-      lmdBibliaInfo.Top := lmdBibliaTxt.Top + lmdBibliaTxt.Height;
-      lmdBibliaInfo.Left := Trunc((pnlBiblia.Width) - (lmdBibliaInfo.Width))-10;
-      lmdBibliaInfo.Refresh;
+      FBibDispTxt.Font.Assign(lmdBibliaTxt.Font);
+      FBibDispTxt.Font.Color := lmdBibliaTxt.Font.Color;
+      FBibDispTxt.Caption := lmdBibliaTxt.Caption;
+      AjustaRotuloQuebrado(FBibDispTxt, pnlBiblia.Width-20, True, mxBibTxt);
+      FBibDispTxt.Left := Trunc((pnlBiblia.Width/2) - (FBibDispTxt.Width/2));
+      FBibDispTxt.Top := Trunc((pnlBiblia.Height/2) - (FBibDispTxt.Height/2));
+      FBibDispTxt.Visible := True;
+
+      FBibDispInfo.Font.Assign(lmdBibliaInfo.Font);
+      FBibDispInfo.Font.Color := lmdBibliaInfo.Font.Color;
+      FBibDispInfo.Caption := lmdBibliaInfo.Caption;
+      AjustaRotuloQuebrado(FBibDispInfo, pnlBiblia.Width-20, False, mxBibInfo);
+      FBibDispInfo.Left := 10;
+      FBibDispInfo.Top := FBibDispTxt.Top + FBibDispTxt.Height;
+      FBibDispInfo.Visible := True;
     end
     else
     begin
       with fMonitorBiblia do
       begin
-        lmdBibliaTxt.Top := pnlBiblia.Height;
-        lmdBibliaTxt.Left := pnlBiblia.Width;
-        lmdBibliaTxt.AutoSize := False;
-        lmdBibliaTxt.Height := 1;
-        lmdBibliaTxt.Width := pnlBiblia.Width-20;
-        lmdBibliaTxt.AutoSize := True;
-        lmdBibliaTxt.Top := Trunc((pnlBiblia.Height/2) - (lmdBibliaTxt.Height/2));
+        { projecao: o Qt nao quebra o rotulo com WordWrap (a linha sairia da
+          tela). AjustaRotuloQuebrado quebra o texto em linhas que cabem e
+          devolve a altura; so os rotulos da projecao sao alterados. O texto
+          enviado ao servidor vem de fmIndex, nao daqui. }
+        AjustaRotuloQuebrado(lmdBibliaTxt, pnlBiblia.Width-20, True, mxBibTxt);
         lmdBibliaTxt.Left := Trunc((pnlBiblia.Width/2) - (lmdBibliaTxt.Width/2));
+        lmdBibliaTxt.Top := Trunc((pnlBiblia.Height/2) - (lmdBibliaTxt.Height/2));
         lmdBibliaTxt.Refresh;
 
-        lmdBibliaInfo.Top := pnlBiblia.Height;
-        lmdBibliaInfo.Left := pnlBiblia.Width;
-        lmdBibliaInfo.AutoSize := False;
-        lmdBibliaInfo.Height := 1;
-        lmdBibliaInfo.Width := pnlBiblia.Width-20;
-        lmdBibliaInfo.AutoSize := True;
+        { referencia: largura do painel, texto alinhado a direita (taRightJustify) }
+        AjustaRotuloQuebrado(lmdBibliaInfo, pnlBiblia.Width-20, False, mxBibInfo);
+        lmdBibliaInfo.Left := 10;
         lmdBibliaInfo.Top := lmdBibliaTxt.Top + lmdBibliaTxt.Height;
-        lmdBibliaInfo.Left := Trunc((pnlBiblia.Width) - (lmdBibliaInfo.Width))-10;
         lmdBibliaInfo.Refresh;
       end;
     end;
@@ -15104,6 +15108,9 @@ begin
     end;
   end;
 
+  { grade da aba Biblia acompanha o tamanho da janela }
+  AjustaGradeBiblia;
+
   { menu do programa aberto: reposiciona o overlay e as paginas }
   if pnlAppMenu.Visible then
   begin
@@ -15256,10 +15263,100 @@ begin
 
 end;
 
+{ Cria (uma vez) os rotulos de exibicao da previa da Biblia dentro de pnlBiblia. }
+procedure TfmIndex.GarantePreviaBiblia;
+begin
+  if FBibDispTxt = nil then
+  begin
+    FBibDispTxt := TLabel.Create(Self);
+    FBibDispTxt.Parent := pnlBiblia;
+    FBibDispTxt.Alignment := taCenter;
+    FBibDispTxt.AutoSize := False;
+    FBibDispTxt.WordWrap := False;
+    FBibDispTxt.Transparent := True;
+    FBibDispTxt.Layout := tlCenter;
+  end;
+  if FBibDispInfo = nil then
+  begin
+    FBibDispInfo := TLabel.Create(Self);
+    FBibDispInfo.Parent := pnlBiblia;
+    FBibDispInfo.Alignment := taRightJustify;
+    FBibDispInfo.AutoSize := False;
+    FBibDispInfo.WordWrap := False;
+    FBibDispInfo.Transparent := True;
+    FBibDispInfo.Layout := tlCenter;
+  end;
+end;
+
+{ Grade da aba Biblia: no Delphi e um TGridPanel (3 colunas iguais: Livros em
+  coluna cheia; Capitulos e Versiculos no topo; Previa embaixo das colunas 2 e
+  3). No port virou TPanel e os filhos ficavam com a largura de projeto. Aqui
+  as posicoes sao recalculadas pela area disponivel. }
+{ Barra de rolagem vertical de um grid de cartoes (livros, capitulos,
+  versiculos). O Delphi tem uma barra (bsSkinScrollBar) ligada a cada grid; no
+  port nao havia barra, entao a rolagem nao funcionava. A barra fica a direita,
+  dentro do painel do proprio grid, e e ligada em VScrollBar. }
+procedure TfmIndex.CriaBarraGrade(g: TDBCardGrid);
+var
+  sb: TScrollBar;
+begin
+  if (g = nil) or (g.Parent = nil) or (g.VScrollBar <> nil) then Exit;
+  sb := TScrollBar.Create(Self);
+  sb.Parent := g.Parent;
+  sb.Kind := sbVertical;
+  sb.Align := alRight;
+  sb.Width := 17;
+  sb.Min := 0;
+  sb.Max := 1;
+  sb.PageSize := 1;
+  sb.SmallChange := 1;
+  sb.LargeChange := 1;
+  { a barra precisa vir antes do grid na ordem de alinhamento (alRight antes de alClient) }
+  g.Parent.SetControlIndex(sb, g.Parent.GetControlIndex(g));
+  g.VScrollBar := sb;
+end;
+
+procedure TfmIndex.AjustaGradeBiblia;
+var
+  W, H, c, m: Integer;
+begin
+  if (GridPanel74 = nil) or (bsSkinExPanel7 = nil) then Exit;
+  CriaBarraGrade(DBCtrlGridBibliaLivro);
+  CriaBarraGrade(DBCtrlGridBibliaCapitulo);
+  CriaBarraGrade(DBCtrlGridBibliaVersiculo);
+  W := GridPanel74.ClientWidth;
+  H := GridPanel74.ClientHeight;
+  if (W < 300) or (H < 200) then Exit;
+  c := W div 3;
+  m := H div 2;
+  bsSkinExPanel7.SetBounds(0, 0, c, H);
+  bsSkinExPanel8.SetBounds(c, 0, c, m);
+  bsSkinExPanel5.SetBounds(2 * c, 0, W - 2 * c, m);
+  bsSkinPanel4.SetBounds(c, m, W - c, H - m);
+
+  { numero de colunas/linhas recalculado pela largura atual (senao ficava com
+    o valor da largura de projeto e a rolagem nao acompanhava o conteudo):
+    livros ~75px (5 por linha no Delphi), capitulos ~38px (11 por linha),
+    versiculos em uma coluna }
+  if DBCtrlGridBibliaLivro <> nil then
+  begin
+    DBCtrlGridBibliaLivro.ColCount := Max(1, DBCtrlGridBibliaLivro.ClientWidth div 75);
+    DBCtrlGridBibliaLivro.RowCount := Max(1, DBCtrlGridBibliaLivro.ClientHeight div 80);
+  end;
+  if DBCtrlGridBibliaCapitulo <> nil then
+  begin
+    DBCtrlGridBibliaCapitulo.ColCount := Max(1, DBCtrlGridBibliaCapitulo.ClientWidth div 38);
+    DBCtrlGridBibliaCapitulo.RowCount := Max(1, DBCtrlGridBibliaCapitulo.ClientHeight div 40);
+  end;
+  if DBCtrlGridBibliaVersiculo <> nil then
+    DBCtrlGridBibliaVersiculo.ColCount := 1;
+end;
+
 procedure TfmIndex.tsBibliaShow(Sender: TObject);
 begin
   PaginaMenuAtiva(bsConfBiblia,tsBiblia);
   marcaAbaAberta(tsBiblia);
+  AjustaGradeBiblia;
   inicializaBiblia;
 end;
 
