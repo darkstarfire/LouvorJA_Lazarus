@@ -12,20 +12,20 @@
       <Icon Value="0"/>
     </General>
     <BuildModes Count="1"><Item1 Name="Default" Default="True"/></BuildModes>
-    <RequiredPackages Count="1"><Item1><PackageName Value="LCL"/></Item1></RequiredPackages>
+    <RequiredPackages Count="2"><Item1><PackageName Value="LCL"/></Item1><Item2><PackageName Value="indylaz"/></Item2></RequiredPackages>
     <Units Count="3">
       <Unit0><Filename Value="dmComponentes_test.lpr"/><IsPartOfProject Value="True"/></Unit0>
-      <Unit1><Filename Value="dmComponentes.pas"/><IsPartOfProject Value="True"/><UnitName Value="dmComponentes"/></Unit1>
-      <Unit2><Filename Value="fmStubs.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmStubs"/></Unit2>
+      <Unit1><Filename Value="../dmComponentes.pas"/><IsPartOfProject Value="True"/><UnitName Value="dmComponentes"/></Unit1>
+      <Unit2><Filename Value="../fmStubs.pas"/><IsPartOfProject Value="True"/><UnitName Value="fmStubs"/></Unit2>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
     <Version Value="11"/>
     <Target><Filename Value="dmComponentes_test"/></Target>
     <SearchPaths>
-      <IncludeFiles Value="."/>
-      <LibraryFiles Value="."/>
-      <OtherUnitFiles Value=".;/home/logan/fpcupdeluxe/ccr/indy/Lib/lib/x86_64-linux/"/>
+      <IncludeFiles Value=".;.."/>
+      <LibraryFiles Value=".;.."/>
+      <OtherUnitFiles Value=".;.."/>
       <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
     </SearchPaths>
     <Linking>

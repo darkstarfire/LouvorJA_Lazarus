@@ -21,7 +21,7 @@
           </Target>
           <SearchPaths>
             <IncludeFiles Value="."/>
-            <OtherUnitFiles Value=".;/home/logan/fpcupdeluxe/ccr/indy/Lib/lib/x86_64-linux/"/>
+            <OtherUnitFiles Value="."/>
             <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
           </SearchPaths>
           <CodeGeneration>
@@ -45,10 +45,13 @@
     <RunParams>
       <FormatVersion Value="2"/>
     </RunParams>
-    <RequiredPackages Count="1">
+    <RequiredPackages Count="2">
       <Item1>
         <PackageName Value="LCL"/>
       </Item1>
+      <Item2>
+        <PackageName Value="indylaz"/>
+      </Item2>
     </RequiredPackages>
     <Units Count="18">
       <Unit0>
@@ -143,7 +146,7 @@
     <SearchPaths>
       <IncludeFiles Value="."/>
       <LibraryFiles Value="."/>
-      <OtherUnitFiles Value=".;/home/logan/fpcupdeluxe/ccr/indy/Lib/lib/x86_64-linux/"/>
+      <OtherUnitFiles Value="."/>
       <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
     </SearchPaths>
     <Linking>

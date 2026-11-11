@@ -1240,3 +1240,35 @@ Pendencias:
   validados automaticamente: xdotool nao dispara clique no Qt6 neste ambiente.
 - Titulo do port e um pouco maior/mais pesado que o do Delphi (~65 px contra
   ~55 px de largura). Nao alterado.
+
+## 2026-11-11 11:44 — Indy via pacote do Lazarus (sem caminho fixo) e testes de conversao em tests_conv/
+
+Problema: os .lpi tinham `OtherUnitFiles` com o caminho fixo
+`/home/logan/fpcupdeluxe/ccr/indy/Lib/lib/x86_64-linux/`. Em outra maquina,
+com o Indy em outro lugar, a compilacao falhava.
+
+Mudancas:
+1. LouvorJA.lpi: removido o caminho fixo do Indy (duas ocorrencias) e
+   adicionado `indylaz` em RequiredPackages (junto com LCL). O Lazarus
+   resolve o Indy pelo pacote registrado na instalacao de cada maquina.
+2. Projetos de teste da conversao (nao fazem parte do programa) movidos para
+   tests_conv/ com `git mv`: fmTransmitir_test.lpi/.lpr e
+   dmComponentes_test.lpi/.lpr. Como ficaram em subpasta, os caminhos das
+   units viraram `../` e os caminhos de busca ganharam `..`. Tambem
+   passaram a depender de `indylaz` (sem caminho fixo).
+3. Binarios, lib/ e .res gerados nessa pasta foram apagados (serao gerados
+   de novo na compilacao).
+
+Observacao: referencias antigas a port_lazarus/fmTransmitir_test.lpr e
+port_lazarus/fmMenu_test.lpr nas secoes anteriores deste arquivo se referem
+ao local antigo; o codigo agora esta em tests_conv/ (fmTransmitir_test) e
+os demais fontes na raiz.
+
+Validacao:
+- LouvorJA.lpi: build OK (lazbuild --ws=qt6), 0 erros, Indy resolvido via indylaz.
+- tests_conv/fmTransmitir_test.lpi e tests_conv/dmComponentes_test.lpi: build OK
+  a partir da nova pasta (exit 0). dmComponentes_test NAO foi executado (grava
+  banco em /tmp/opencode).
+
+Pendencias:
+- uInstanciaUnica_test.lpi (raiz) revisado: sem caminho fixo do Indy; fmMenu_test.lpi nao existe mais.
