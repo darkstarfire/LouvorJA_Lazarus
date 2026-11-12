@@ -953,6 +953,17 @@ begin
       Application.Terminate;
     end;
 
+    { Diagnostico (LOUVORJA_OPEN=excesso): abre a janela Verificar arquivos em excesso }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'excesso' then
+    begin
+      tEsp := GetTickCount64 + 8000;
+      while GetTickCount64 < tEsp do
+      begin
+        Application.ProcessMessages;
+        Sleep(50);
+      end;
+      fmMenu.fmIndex.bsSkinButton36Click(nil);
+    end;
     { Diagnostico (LOUVORJA_OPEN=menu): abre o menu do programa no item
       LOUVORJA_MENU_ITEM (ex.: Sobre, Opcoes) para conferir o contraste. }
     if GetEnvironmentVariable('LOUVORJA_OPEN') = 'menu' then

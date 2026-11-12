@@ -2,8 +2,9 @@ object fArquivosExcesso: TfArquivosExcesso
   Left = 0
   Top = 0
   BorderIcons = []
-  BorderStyle = bsNone
+  BorderStyle = bsSizeable
   Caption = 'Verificar arquivos em excesso'
+  Position = poScreenCenter
   ClientHeight = 316
   ClientWidth = 673
   Color = clBtnFace
@@ -38,7 +39,7 @@ object fArquivosExcesso: TfArquivosExcesso
       Align = alClient
       Alignment = taCenter
       AutoSize = False
-      Caption = 'Verifica��o de arquivos desnecess��rios:'
+      Caption = 'Verificação de arquivos desnecessários:'
       Color = clBtnFace
       Font.Charset = DEFAULT_CHARSET
       Font.Color = clWindowText
@@ -66,7 +67,7 @@ object fArquivosExcesso: TfArquivosExcesso
         Top = 3
         Width = 119
         Height = 26
-        Align = alClient
+        Align = alNone
         Caption = ' Marcar Todos'
         Flat = True
         Font.Charset = DEFAULT_CHARSET
@@ -89,7 +90,7 @@ object fArquivosExcesso: TfArquivosExcesso
         Top = 3
         Width = 119
         Height = 26
-        Align = alClient
+        Align = alNone
         Caption = ' Desmarcar Todos'
         Flat = True
         Font.Charset = DEFAULT_CHARSET
@@ -112,8 +113,8 @@ object fArquivosExcesso: TfArquivosExcesso
         Top = 3
         Width = 121
         Height = 26
-        Align = alClient
-        Caption = ' Inverter Sele��o'
+        Align = alNone
+        Caption = ' Inverter Seleção'
         Flat = True
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clWindowText
@@ -145,7 +146,7 @@ object fArquivosExcesso: TfArquivosExcesso
         Width = 200
       end
       item
-        Caption = 'Diretorio'
+        Caption = 'Diretório'
         Width = 300
       end>
     Font.Charset = DEFAULT_CHARSET
@@ -193,7 +194,7 @@ object fArquivosExcesso: TfArquivosExcesso
       Width = 198
       Height = 36
       Align = alClient
-      Alignment = taCenter
+      Alignment = taLeftJustify
       AutoSize = False
       Caption = ''
       Color = clBtnFace
@@ -278,5 +279,12 @@ object fArquivosExcesso: TfArquivosExcesso
       ShowCaption = True
       OnClick = btVerificaClick
     end
+  end
+  object tmrFecha: TTimer
+    Enabled = False
+    Interval = 10
+    OnTimer = tmrFechaTimer
+    Left = 104
+    Top = 168
   end
 end

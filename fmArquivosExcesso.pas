@@ -140,7 +140,7 @@ procedure TfArquivosExcesso.btApagaClick(Sender: TObject);
 var
   i: Integer;
 begin
-  if (Application.MessageBox(PChar('Aten��o: Este recurso ir� apagar os arquivos selecionados. Uma vez apagado, n�o � poss�vel recuperar estes arquivos. Deseja realmente apagar estes arquivos?'), fmIndex.titulo, mb_yesno + MB_ICONWARNING) <> 6)
+  if (Application.MessageBox(PChar('Atenção: Este recurso irá apagar os arquivos selecionados. Uma vez apagado, não é possível recuperar estes arquivos. Deseja realmente apagar estes arquivos?'), fmIndex.titulo, mb_yesno + MB_ICONWARNING) <> 6)
     then Exit;
 
   for i := 0 to lvArquivos.Items.Count - 1 do
@@ -257,12 +257,13 @@ begin
 
   gpBotoes.Visible := True;
 
+  { resultado na barra de status (sem caixa modal): a caixa bloqueava a janela
+    e o botao Fechar nao respondia enquanto nao fosse confirmada }
   if lvArquivos.Items.Count <= 0 then
-    Application.MessageBox('Nenhum arquivo em excesso encontrado!', fmIndex.titulo, mb_ok + MB_ICONINFORMATION)
+    lblStatus.Caption := 'Nenhum arquivo em excesso encontrado!'
   else
-    Application.MessageBox(PChar('Sua coletanea possui ' + IntToStr(lvArquivos.Items.Count) +
-      ' arquivo(s) em excesso. Marque os arquivos que deseja apagar e pressione o botao "Apagar arquivos selecionados".'),
-      fmIndex.titulo, mb_ok + mb_iconinformation);
+    lblStatus.Caption := 'Sua coletanea possui ' + IntToStr(lvArquivos.Items.Count) +
+      ' arquivo(s) em excesso. Marque os arquivos que deseja apagar e pressione o botao "Apagar arquivos selecionados".';
 end;
 
 end.
