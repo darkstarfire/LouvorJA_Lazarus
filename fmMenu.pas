@@ -2125,6 +2125,7 @@ TfmIndex = class(TForm)
     procedure AplicaTemaJanela;
     procedure CriaGlyphMenuApp;
     procedure CriaAbasRibbon;
+    procedure AjustaRotulosGrupos(pai: TWinControl);
     procedure AlinhaAtalhosRibbon;
     procedure CriaAbasConteudo;
     procedure AbaConteudoPaint(Sender: TObject);
@@ -2987,6 +2988,8 @@ begin
   dbctrlMusicasInfantis.OnResize := @gradeCartoesResize;
   dbctrlDoxologiaMusicas.OnResize := @gradeCartoesResize;
   CriaAbasRibbon;
+  { titulo dos grupos da aba Coletaneas embaixo dos botoes, centralizado }
+  AjustaRotulosGrupos(bsRibbon1);
   CriaAbasConteudo;
   { btAppMenu agora nasce (LFM) DENTRO de pnlTitForm, junto com o painel que
     ocupa a esquerda da barra de titulo - reparent em runtime nao fazia o
@@ -6379,6 +6382,8 @@ begin
     { a troca por codigo nao dispara OnChange: repinta a barra de abas aqui
       para a aba ativa (ex.: Coletaneas) aparecer destacada }
     if FAbaBarra <> nil then FAbaBarra.Invalidate;
+    { grupos da Biblia: reajusta ao exibir a pagina (titulos embaixo) }
+    AjustaRotulosGrupos(bsRibbon1);
   end;
 
   bsRibbon1.Refresh;
@@ -12612,6 +12617,41 @@ end;
 { Faixa de abas da ribbon desenhada pelo programa (como o Delphi). O Qt6
   nao permite pintar as abas do TPageControl, entao escondemos a faixa
   nativa (ShowTabs) e desenhamos as abas num TPaintBox acima da ribbon. }
+procedure TfmIndex.AjustaRotulosGrupos(pai: TWinControl);
+var
+  i: Integer;
+  c: TControl;
+  g: TGroupBox;
+  lbl: TLabel;
+begin
+  for i := 0 to pai.ControlCount - 1 do
+  begin
+    c := pai.Controls[i];
+    if c is TGroupBox then
+    begin
+      g := TGroupBox(c);
+      if g.Caption <> '' then
+      begin
+        lbl := TLabel.Create(Self);
+        lbl.Parent := g;
+        lbl.Align := alBottom;
+        lbl.Alignment := taCenter;
+        lbl.Font.Assign(g.Font);
+        lbl.Caption := g.Caption;
+        { altura fixa: com autosize o descendente de letras como g era cortado }
+        lbl.AutoSize := False;
+        lbl.Height := 16;
+        lbl.Layout := tlCenter;
+        { 20 px a mais embaixo, para o titulo nao ficar cortado }
+        g.Height := g.Height + 20;
+        g.Caption := '';
+      end;
+    end;
+    if c is TWinControl then
+      AjustaRotulosGrupos(TWinControl(c));
+  end;
+end;
+
 procedure TfmIndex.CriaAbasRibbon;
 begin
   bsRibbon1.ShowTabs := False;
