@@ -558,6 +558,9 @@ begin
     fmMenu.fmIndex.importColetaneasPerso;
 
     //**MOSTRA FORM*************************************************************
+    { o splash e o MainForm do LCL; sem isto o fmIndex sai com SKIP_TASKBAR
+      e o KDE nao mostra a janela na barra de tarefas (so no alt+tab) }
+    fmMenu.fmIndex.ShowInTaskBar := stAlways;
     fmMenu.fmIndex.Show;
     {$IFNDEF MSWINDOWS}
     { Qt6: reaplica a maximizacao apos a janela existir (o maximize pre-Show nao
