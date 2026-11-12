@@ -964,6 +964,17 @@ begin
         Sleep(50);
       end;
       fmMenu.fmIndex.MostraAppMenu(StrToIntDef(GetEnvironmentVariable('LOUVORJA_MENU_ITEM'), 1));
+      if (GetEnvironmentVariable('LOUVORJA_SOBRE_FIM') = '1') or (GetEnvironmentVariable('LOUVORJA_SOBRE_POS') <> '') then
+      begin
+        tEsp := GetTickCount64 + 2000;
+        while GetTickCount64 < tEsp do
+        begin
+          Application.ProcessMessages;
+          Sleep(50);
+        end;
+        if fmMenu.fmIndex.FindComponent('ScrollBox1') is TScrollBox then
+          TScrollBox(fmMenu.fmIndex.FindComponent('ScrollBox1')).VertScrollBar.Position := StrToIntDef(GetEnvironmentVariable('LOUVORJA_SOBRE_POS'), 100000);
+      end;
       tEsp := GetTickCount64 + QWord(StrToIntDef(GetEnvironmentVariable('LOUVORJA_HOLD_SEG'), 25)) * 1000;
       while GetTickCount64 < tEsp do
       begin

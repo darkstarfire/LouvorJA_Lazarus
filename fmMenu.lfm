@@ -15673,6 +15673,32 @@ object fmIndex: TfmIndex
               Align = alClient
               BevelOuter = bvNone
               TabOrder = 3
+              object bsSkinPanel37: TPanel
+                Left = 0
+                Top = -8
+                Width = 276
+                Height = 24
+                TabOrder = 0
+                BevelOuter = bvNone
+                AutoSize = True
+                Align = alTop
+                BorderSpacing.Top = 10
+                object bsSkinStdLabel86: TLabel
+                  Font.Color = 2955528
+                  Left = 20
+                  Top = 0
+                  Width = 157
+                  Height = 13
+                  Font.Charset = ANSI_CHARSET
+                  Font.Height = -13
+                  Font.Name = 'Tahoma'
+                  Font.Style = [fsBold]
+                  Align = alClient
+                  Caption = 'Contato / Sites / Redes Sociais:  '
+                  ParentFont = False
+                  Layout = tlCenter
+                end
+              end
               object ScrollBox1: TScrollBox
                 Left = 0
                 Top = 0
@@ -15682,28 +15708,210 @@ object fmIndex: TfmIndex
                 VertScrollBar.Position = 8
                 BorderStyle = bsNone
                 TabOrder = 0
-                object bsSkinPanel37: TPanel
+                object pnlPortSpaco2: TPanel
                   Left = 0
-                  Top = -8
+                  Top = 0
+                  Width = 276
+                  Height = 10
+                  TabOrder = 0
+                  BevelOuter = bvNone
+                  Align = alTop
+                end
+                object pnlPortGit: TPanel
+                  Left = 0
+                  Top = 0
                   Width = 276
                   Height = 24
                   TabOrder = 0
                   BevelOuter = bvNone
-                  AutoSize = True
                   Align = alTop
-                  object bsSkinStdLabel86: TLabel
+                  object pnlPortGitLbl: TLabel
                     Font.Color = 2955528
-                    Left = 20
-                    Top = 0
-                    Width = 157
-                    Height = 13
-                    Font.Charset = ANSI_CHARSET
-                    Font.Height = -13
+                    Left = 56
+                    Top = 3
+                    Width = 217
+                    Height = 18
+                    Cursor = crHandPoint
+                    Font.Charset = DEFAULT_CHARSET
+                    Font.Height = 13
                     Font.Name = 'Tahoma'
-                    Font.Style = [fsBold]
+                    Font.Style = [fsUnderline]
                     Align = alClient
-                    Caption = 'Contato / Sites / Redes Sociais:  '
+                    Caption = 'https://github.com/darkstarfire/LouvorJA_Lazarus'
                     ParentFont = False
+                    Layout = tlCenter
+                  end
+                  object pnlPortGitImg: TImage
+                    Left = 30
+                    Top = 0
+                    Width = 16
+                    Height = 16
+                    ImageIndex = 67
+                    Align = alLeft
+                    Center = True
+                    Images = DM.ico_16x16
+                  end
+                end
+                object pnlPortTg: TPanel
+                  Left = 0
+                  Top = 0
+                  Width = 276
+                  Height = 24
+                  TabOrder = 0
+                  BevelOuter = bvNone
+                  Align = alTop
+                  object pnlPortTgLbl: TLabel
+                    Font.Color = 2955528
+                    Left = 56
+                    Top = 3
+                    Width = 217
+                    Height = 18
+                    Cursor = crHandPoint
+                    Font.Charset = DEFAULT_CHARSET
+                    Font.Height = 13
+                    Font.Name = 'Tahoma'
+                    Font.Style = [fsUnderline]
+                    Align = alClient
+                    Caption = 'https://t.me/darkstarfire'
+                    ParentFont = False
+                    Layout = tlCenter
+                  end
+                  object pnlPortTgImg: TImage
+                    Left = 30
+                    Top = 0
+                    Width = 16
+                    Height = 16
+                    ImageIndex = 107
+                    Align = alLeft
+                    Center = True
+                    Images = DM.ico_16x16
+                  end
+                end
+                object pnlPortMail: TPanel
+                  Left = 0
+                  Top = 0
+                  Width = 276
+                  Height = 24
+                  TabOrder = 0
+                  BevelOuter = bvNone
+                  Align = alTop
+                  object pnlPortMailLbl: TLabel
+                    Font.Color = 2955528
+                    Left = 56
+                    Top = 3
+                    Width = 217
+                    Height = 18
+                    Cursor = crHandPoint
+                    Font.Charset = DEFAULT_CHARSET
+                    Font.Height = 13
+                    Font.Name = 'Tahoma'
+                    Font.Style = [fsUnderline]
+                    Align = alClient
+                    Caption = 'darkstarfirefox@gmail.com'
+                    ParentFont = False
+                    Layout = tlCenter
+                  end
+                  object pnlPortMailImg: TImage
+                    Left = 30
+                    Top = 0
+                    Width = 16
+                    Height = 16
+                    ImageIndex = 64
+                    Align = alLeft
+                    Center = True
+                    Images = DM.ico_16x16
+                  end
+                end
+                object pnlPortSpaco1: TPanel
+                  Left = 0
+                  Top = 0
+                  Width = 276
+                  Height = 10
+                  TabOrder = 0
+                  BevelOuter = bvNone
+                  Align = alTop
+                end
+                object pnlPortDesc3: TPanel
+                  Left = 0
+                  Top = 0
+                  Width = 276
+                  Height = 24
+                  TabOrder = 0
+                  BevelOuter = bvNone
+                  Align = alTop
+                  object pnlPortDesc3Lbl: TLabel
+                    Left = 8
+                    Top = 4
+                    Width = 268
+                    Height = 16
+                    AutoSize = False
+                    Caption = 'nativo em Free Pascal/Lazarus.'
+                    Font.Name = 'Tahoma'
+                    Font.Height = -13
+                    Font.Style = []
+                    Layout = tlCenter
+                  end
+                end
+                object pnlPortDesc2: TPanel
+                  Left = 0
+                  Top = 0
+                  Width = 276
+                  Height = 24
+                  TabOrder = 0
+                  BevelOuter = bvNone
+                  Align = alTop
+                  object pnlPortDesc2Lbl: TLabel
+                    Left = 8
+                    Top = 4
+                    Width = 268
+                    Height = 16
+                    AutoSize = False
+                    Caption = '(app Delphi 10.2/VCL, Windows-only)'
+                    Font.Name = 'Tahoma'
+                    Font.Height = -13
+                    Font.Style = []
+                    Layout = tlCenter
+                  end
+                end
+                object pnlPortDesc1: TPanel
+                  Left = 0
+                  Top = 0
+                  Width = 276
+                  Height = 24
+                  TabOrder = 0
+                  BevelOuter = bvNone
+                  Align = alTop
+                  object pnlPortDesc1Lbl: TLabel
+                    Left = 8
+                    Top = 4
+                    Width = 268
+                    Height = 16
+                    AutoSize = False
+                    Caption = 'Port do LouvorJA para Linux'
+                    Font.Name = 'Tahoma'
+                    Font.Height = -13
+                    Font.Style = []
+                    Layout = tlCenter
+                  end
+                end
+                object pnlPortTitulo: TPanel
+                  Left = 0
+                  Top = 0
+                  Width = 276
+                  Height = 24
+                  TabOrder = 0
+                  BevelOuter = bvNone
+                  Align = alTop
+                  object pnlPortTituloLbl: TLabel
+                    Left = 8
+                    Top = 4
+                    Width = 268
+                    Height = 16
+                    AutoSize = False
+                    Caption = 'Sobre este port'
+                    Font.Name = 'Tahoma'
+                    Font.Height = -13
+                    Font.Style = [fsBold]
                     Layout = tlCenter
                   end
                 end
