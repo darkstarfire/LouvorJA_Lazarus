@@ -1364,3 +1364,36 @@ Pendencias:
 - completaColunasGrade (fmMenu.pas) adiciona e apaga registros em branco a
   cada mudanca de colunas: gera muitos eventos de dataset; pode ser otimizado.
 - Histórico da Biblia vazio no teste (depende de dados).
+
+## 2026-11-12 07:39 — Biblia: arraste da barra, colunas sem eventos extras e troca de versao
+
+Ajustes da aba Biblia (listas de livros, capitulos e versiculos e seletor de versao).
+
+Mudancas:
+1. Arraste da barra de rolagem (dbcardgrid.pas): a barra usa OnScroll (so
+   dispara com acao do usuario). Polegar proporcional (PageSize = linhas
+   visiveis). OnChange continua desligado (valores antigos do Qt faziam a
+   lista voltar ao topo).
+2. completaColunasGrade (fmMenu.pas): antes apagava e recriava os registros em
+   branco a cada chamada, mesmo com a grade completa. Agora conta primeiro
+   (leitura) e so altera o dataset quando a quantidade de brancos esta errada.
+   O cursor e restaurado quando nada muda (a rotina antiga voltava ao primeiro
+   registro). Mesmo resultado final.
+3. Troca de versao (fmMenu.pas e fmMenu.lfm): o OnClick do TDBLookupComboBox
+   pode disparar antes de o KeyValue mudar e nao dispara pelo teclado. Agora
+   dblBibVersaoChange (OnChange) chama dblBibVersaoClick, que ignora o evento
+   quando a versao nao mudou. No historico, a versao vem do proprio registro
+   (nao se le o combo de volta).
+4. Ganchos de teste (fmIniciando.pas): LOUVORJA_BIB_ARRASTA=N (simula o
+   arraste) e LOUVORJA_BIB_VERSAO=SIGLA (troca a versao e mostra a referencia).
+
+Validacao:
+- Build: OK (lazbuild --ws=qt6, 0 erros); sem excecoes nos testes.
+- Arraste simulado na posicao 20: lista e barra corretas.
+- Troca de versao (ACRF) com versiculo selecionado: referencia "(ACRF)" e texto da versao.
+- Usuario testou a rolagem e confirmou o funcionamento.
+
+Pendencias:
+- Testar a troca de versao pelo clique real no combo (mouse e teclado) e pelo historico.
+- Combo de busca (dblBibVersao2) tem o mesmo padrao de OnClick; ainda nao alterado.
+- Arrastar a barra com o mouse real nao foi validado automaticamente.

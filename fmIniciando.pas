@@ -998,6 +998,51 @@ begin
         end;
         Application.ProcessMessages;
       end;
+      { LOUVORJA_BIB_ARRASTA=N: simula o arraste da barra (OnScroll, como o usuario) ate a posicao N }
+      if StrToIntDef(GetEnvironmentVariable('LOUVORJA_BIB_ARRASTA'), -1) >= 0 then
+      begin
+        tEsp := GetTickCount64 + 20000;
+        while (GetTickCount64 < tEsp) and not (fmMenu.fmIndex.DBCtrlGridBibliaLivro.DataSource.DataSet.Active
+          and (fmMenu.fmIndex.DBCtrlGridBibliaLivro.DataSource.DataSet.RecordCount > 0)) do
+        begin
+          Application.ProcessMessages;
+          Sleep(50);
+        end;
+        Application.ProcessMessages;
+        k := StrToIntDef(GetEnvironmentVariable('LOUVORJA_BIB_ARRASTA'), 0);
+        if Assigned(fmMenu.fmIndex.DBCtrlGridBibliaLivro.VScrollBar.OnScroll) then
+          fmMenu.fmIndex.DBCtrlGridBibliaLivro.VScrollBar.OnScroll(
+            fmMenu.fmIndex.DBCtrlGridBibliaLivro.VScrollBar, scTrack, k);
+        Application.ProcessMessages;
+      end;
+      { LOUVORJA_BIB_VERSAO=SIGLA: troca a versao no combo e dispara a mudanca }
+      if GetEnvironmentVariable('LOUVORJA_BIB_VERSAO') <> '' then
+      begin
+        tEsp := GetTickCount64 + 15000;
+        while (GetTickCount64 < tEsp) and not (fmMenu.fmIndex.DBCtrlGridBibliaLivro.DataSource.DataSet.Active
+          and (fmMenu.fmIndex.DBCtrlGridBibliaLivro.DataSource.DataSet.RecordCount > 0)) do
+        begin
+          Application.ProcessMessages;
+          Sleep(50);
+        end;
+        fmMenu.fmIndex.dblBibVersao.KeyValue := GetEnvironmentVariable('LOUVORJA_BIB_VERSAO');
+        fmMenu.fmIndex.dblBibVersaoChange(nil);
+        Application.ProcessMessages;
+        tEsp := GetTickCount64 + 3000;
+        while GetTickCount64 < tEsp do
+        begin
+          Application.ProcessMessages;
+          Sleep(50);
+        end;
+        WriteLn(StdErr, 'versiculos=', DM.qrBIBLIA_VERSICULOS.RecordCount, ' ativo=', DM.qrBIBLIA_VERSICULOS.Active);
+        if DM.qrBIBLIA_VERSICULOS.Active and (DM.qrBIBLIA_VERSICULOS.RecordCount > 0) then
+          fmMenu.fmIndex.DBCtrlGridBibliaVersiculoClick(nil);
+        Application.ProcessMessages;
+        WriteLn(StdErr, 'apos clique info=', fmMenu.fmIndex.lmdBibliaInfo.Caption, ' txt=', Copy(fmMenu.fmIndex.lmdBibliaTxt.Caption, 1, 60));
+        WriteLn(StdErr, 'versao: combo=', string(fmMenu.fmIndex.dblBibVersao.KeyValue),
+          ' loadCol=', fmMenu.fmIndex.loadCol.Strings.Values['BIBLIA_VERSAO'],
+          ' info=', fmMenu.fmIndex.lmdBibliaInfo.Caption);
+      end;
       tEsp := GetTickCount64 + QWord(StrToIntDef(GetEnvironmentVariable('LOUVORJA_HOLD_SEG'), 25)) * 1000;
       while GetTickCount64 < tEsp do
       begin

@@ -68,6 +68,7 @@ type
     procedure SetRowCount(AValue: Integer);
     procedure SetVScrollBar(AValue: TScrollBar);
     procedure ScrollChanged(Sender: TObject);
+    procedure BarraScroll(Sender: TObject; ScrollCode: TScrollCode; var ScrollPos: Integer);
     function Template: TPanel;
     function ColunasVisiveis: Integer;
     function CelulaLargura: Integer;
@@ -250,6 +251,8 @@ begin
     teclado (ScrollBy). Nao ligamos OnChange: o Qt entrega eventos antigos de
     Position de forma assincrona, e eles faziam a lista voltar ao topo. }
   FVScrollBar := AValue;
+  if Assigned(FVScrollBar) then
+    FVScrollBar.OnScroll := @BarraScroll;
   AtualizaScroll;
 end;
 
@@ -261,6 +264,19 @@ begin
     FTopRow := FVScrollBar.Position;
     Invalidate;
   end;
+end;
+
+{ Arraste da barra (setas, pista e polegar). OnScroll so dispara com acao do
+  usuario; mudancas feitas pelo codigo (AtualizaScroll) nao passam por aqui. }
+procedure TDBCardGrid.BarraScroll(Sender: TObject; ScrollCode: TScrollCode;
+  var ScrollPos: Integer);
+var
+  maxTop: Integer;
+begin
+  if FAtualizandoScroll or not DataSetAtivo then Exit;
+  maxTop := Max(0, FVScrollBar.Max - LinhasVisiveis + 1);
+  FTopRow := EnsureRange(ScrollPos, 0, maxTop);
+  Invalidate;
 end;
 
 function TDBCardGrid.Template: TPanel;
@@ -340,8 +356,10 @@ begin
     else
       maxTop := Max(0, FTopRow);
     FVScrollBar.Min := 0;
-    FVScrollBar.Max := Max(1, maxTop);
-    FVScrollBar.PageSize := 1;
+    FVScrollBar.PageSize := LinhasVisiveis;
+    FVScrollBar.LargeChange := LinhasVisiveis;
+    FVScrollBar.SmallChange := 1;
+    FVScrollBar.Max := Max(1, maxTop + LinhasVisiveis - 1);
     FVScrollBar.Position := FTopRow;
   finally
     FAtualizandoScroll := False;

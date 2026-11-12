@@ -2148,6 +2148,7 @@ TfmIndex = class(TForm)
     procedure ckPlayerAudioClick(Sender: TObject);
     procedure bsSkinSpeedButton6Click(Sender: TObject);
     procedure dblBibVersaoClick(Sender: TObject);
+    procedure dblBibVersaoChange(Sender: TObject);
     procedure busBibliaLivroChange(Sender: TObject);
     procedure busBibliaLivroExit(Sender: TObject);
     procedure busBibliaCapituloExit(Sender: TObject);
@@ -3476,7 +3477,9 @@ end;
 procedure TfmIndex.completaColunasGrade(q: TSQLQuery; grade: TDBCardGrid;
   const campoChave: string);
 var
-  colunas, faltam, i: integer;
+  colunas, faltam, brancos, reais, i: integer;
+  precisaAlterar: Boolean;
+  marca: TBookmark;
 begin
   if not q.Active then
     Exit;
@@ -3486,8 +3489,37 @@ begin
   for i := 0 to q.FieldCount - 1 do
     q.Fields[i].Required := False;
 
+  colunas := grade.ColCountEfetivo;
+
   q.DisableControls;
   try
+    { Otimizacao: primeiro so CONTA (leitura, sem Delete/Append/Post). Cada
+      alteracao do dataset dispara eventos no componente da grade; quando a
+      grade ja esta completa a rotina antiga apagava e recriava tudo mesmo
+      assim. Agora so altera se a quantidade de brancos for diferente da
+      necessaria. O resultado final e o mesmo da rotina anterior. }
+    brancos := 0;
+    reais := 0;
+    marca := q.Bookmark;
+    q.First;
+    while not q.Eof do
+    begin
+      if q.FieldByName(campoChave).IsNull then
+        Inc(brancos)
+      else
+        Inc(reais);
+      q.Next;
+    end;
+
+    if colunas < 2 then
+      faltam := 0
+    else
+      faltam := (colunas - (reais mod colunas)) mod colunas;
+
+    precisaAlterar := (brancos <> faltam);
+    if not precisaAlterar then
+      Exit;
+
     //Limpa o preenchimento anterior: a rotina roda de novo quando a grade
     //já foi preenchida com outro número de colunas
     q.First;
@@ -3497,23 +3529,21 @@ begin
       else
         q.Next;
 
-    //Port FPC: RecordCount so conta o ja buscado; sem FetchAll (FireDAC)
-    //a conta pode sair errada em resultado maior que o lote
-
     { Mesmo do Delphi: completa a ultima linha com registros em branco. }
-    colunas := grade.ColCountEfetivo;
-    if (colunas < 2) then
-      Exit;
-
-    faltam := (colunas - (q.RecordCount mod colunas)) mod colunas;
-    for i := 1 to faltam do
-    begin
-      q.Append;
-      q.FieldByName(campoChave).Clear;
-      q.Post;
-    end;
+    if colunas >= 2 then
+      for i := 1 to faltam do
+      begin
+        q.Append;
+        q.FieldByName(campoChave).Clear;
+        q.Post;
+      end;
   finally
-    q.First;
+    { posiciona no inicio somente quando houve alteracao (como a rotina antiga);
+      sem alteracao o cursor fica onde estava }
+    if precisaAlterar then
+      q.First
+    else if q.BookmarkValid(marca) then
+      q.GotoBookmark(marca);
     q.EnableControls;
   end;
 end;
@@ -14911,9 +14941,19 @@ begin
   gravaParam('Busca Biblica', 'Versão', loadCol.Strings.Values['BIBLIA_BUSCA_VERSAO']);
 end;
 
+{ Troca de versao da Biblia. O OnClick do TDBLookupComboBox no LCL pode disparar
+  antes de o KeyValue ser atualizado (e nao dispara pelo teclado): o OnChange
+  roda depois da mudanca. A guarda evita recarregar quando o valor nao mudou. }
+procedure TfmIndex.dblBibVersaoChange(Sender: TObject);
+begin
+  dblBibVersaoClick(Sender);
+end;
+
 procedure TfmIndex.dblBibVersaoClick(Sender: TObject);
 begin
-  loadCol.Strings.Values['BIBLIA_VERSAO'] := dblBibVersao.KeyValue;
+  if VarIsNull(dblBibVersao.KeyValue) then Exit;
+  if VarToStr(dblBibVersao.KeyValue) = loadCol.Strings.Values['BIBLIA_VERSAO'] then Exit;
+  loadCol.Strings.Values['BIBLIA_VERSAO'] := VarToStr(dblBibVersao.KeyValue);
   if (loadCol.Strings.Values['BIBLIA_P_LIVRO'] <> loadCol.Strings.Values['BIBLIA_LIVRO']) then
   begin
     loadCol.Strings.Values['BIBLIA_LIVRO'] := loadCol.Strings.Values['BIBLIA_P_LIVRO'];
@@ -18328,7 +18368,8 @@ begin
 
 
   dblBibVersao.KeyValue := BIBLIA_VERSAO;
-  loadCol.Strings.Values['BIBLIA_VERSAO'] := dblBibVersao.KeyValue;
+  { valor do proprio registro: nao ler de volta o combo (pode nao ter aplicado ainda) }
+  loadCol.Strings.Values['BIBLIA_VERSAO'] := BIBLIA_VERSAO;
 
   DM.qrBIBLIA_LIVROS.Locate('ID',BIBLIA_LIVRO,[]);
   DBCtrlGridBibliaLivroClick(Sender);

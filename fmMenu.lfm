@@ -2318,6 +2318,7 @@ object fmIndex: TfmIndex
           ListField = 'VERSAO_DESC'
           ListSource = DM.dsBIBLIA_VERSAO
           OnClick = dblBibVersaoClick
+          OnChange = dblBibVersaoChange
         end
       end
       object bsRibbonGroup78: TGroupBox
