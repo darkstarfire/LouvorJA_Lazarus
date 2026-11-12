@@ -1,8 +1,10 @@
 object fItensAgendados: TfItensAgendados
   Left = 0
   Top = 0
-  BorderStyle = bsNone
-  Caption = 'fItensAgendados'
+  BorderStyle = bsSizeable
+  BorderIcons = [biSystemMenu, biMinimize, biMaximize]
+  Caption = 'Editar Categoria'
+  Position = poMainFormCenter
   ClientHeight = 140
   ClientWidth = 518
   Color = clBtnFace

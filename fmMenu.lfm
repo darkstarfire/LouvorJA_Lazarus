@@ -3294,7 +3294,7 @@ object fmIndex: TfmIndex
           State = cbUnchecked
           TabStop = True
           Checked = False
-          Caption = 'Excluir automaticamente itens passados'
+          Caption = 'Excluir automaticamente'#10'itens passados'
           OnClick = cbRemoveItensAgendadosClick
           Align = alClient
         end
@@ -4713,8 +4713,9 @@ object fmIndex: TfmIndex
           object lblNumSortDisp: TLabel
             Left = 0
             Top = 0
-            Width = 66
-            Height = 13
+            Width = 80
+            Height = 20
+            AutoSize = False
             Caption = 'Dispon'#237'veis: 0'
             Layout = tlCenter
             WordWrap = True
@@ -4750,8 +4751,9 @@ object fmIndex: TfmIndex
             Left = 0
             Top = 0
             Width = 77
-            Height = 26
-            Caption = 'Tempo de anima'#231#227'o (seg):'
+            Height = 34
+            AutoSize = False
+            Caption = 'Tempo de'#10'anima'#231#227'o (seg):'
             Layout = tlCenter
             WordWrap = True
           end
@@ -4761,6 +4763,7 @@ object fmIndex: TfmIndex
             Width = 79
             Height = 19
             TabOrder = 0
+            DecimalPlaces = 1
             Increment = 0.200000000000000000
             OnChange = seSorteioTempoChange
           end
@@ -5209,23 +5212,23 @@ object fmIndex: TfmIndex
       object bsRibbonGroup75: TGroupBox
         Left = 711
         Top = 0
-        Width = 148
+        Width = 160
         Height = 86
         TabOrder = 5
         Align = alLeft
         Caption = 'Op'#231#245'es'
         object cbEscSBZerarTempo: TCheckBox
           Left = 2
-          Top = 34
-          Width = 144
-          Height = 33
+          Top = 36
+          Width = 156
+          Height = 18
           TabOrder = 1
           State = cbUnchecked
           TabStop = True
           Checked = False
           Caption = 'Desligar ao zerar tempo'
           OnClick = cbEscSBZerarTempoClick
-          Align = alBottom
+          Align = alNone
         end
         object cbEscSBRelogioFunc: TCheckBox
           Left = 2
@@ -5238,13 +5241,13 @@ object fmIndex: TfmIndex
           Checked = False
           Caption = 'Rel'#243'gio sempre ativo'
           OnClick = cbEscSBRelogioFuncClick
-          Align = alClient
+          Align = alNone
         end
       end
       object bsRibbonGroup6: TGroupBox
         Left = 91
         Top = 0
-        Width = 174
+        Width = 190
         Height = 86
         TabOrder = 1
         Align = alLeft
@@ -5252,7 +5255,7 @@ object fmIndex: TfmIndex
         object opcCronoCTempo: TRadioGroup
           Left = 2
           Top = 2
-          Width = 103
+          Width = 118
           Height = 65
           TabOrder = 0
           Align = alLeft
@@ -10135,7 +10138,16 @@ object fmIndex: TfmIndex
         Height = 434
         TabOrder = 1
         Align = alLeft
-        Caption = 'Itens do Sorteio'
+        object lblpnlSorteioETit: TLabel
+          Align = alTop
+          Alignment = taCenter
+          AutoSize = False
+          Caption = 'Itens do Sorteio'
+          Font.Height = -11
+          Font.Style = [fsBold]
+          Layout = tlCenter
+          Height = 18
+        end
         object lbSorteio: TCheckListBox
           Left = 1
           Top = 21
@@ -10153,11 +10165,13 @@ object fmIndex: TfmIndex
           Align = alBottom
           BevelOuter = bvNone
           TabOrder = 1
-          object bsSkinButton3: TButton
+          object bsSkinButton3: TBitBtn
             Left = 5
             Top = 5
             Width = 35
             Height = 28
+            Images = DM.ico_24x24
+            ImageIndex = 68
             Hint = 'Selecionar Todos'
             TabOrder = 0
             ShowHint = True
@@ -10165,11 +10179,13 @@ object fmIndex: TfmIndex
             ParentShowHint = False
             OnClick = bsSkinButton3Click
           end
-          object bsSkinButton4: TButton
+          object bsSkinButton4: TBitBtn
             Left = 45
             Top = 5
             Width = 35
             Height = 28
+            Images = DM.ico_24x24
+            ImageIndex = 70
             Hint = 'Desmarcar Todos'
             TabOrder = 1
             ShowHint = True
@@ -10187,11 +10203,13 @@ object fmIndex: TfmIndex
             Caption = 'Apagar Selecionados'
             OnClick = bsSkinButton5Click
           end
-          object bsSkinButton6: TButton
+          object bsSkinButton6: TBitBtn
             Left = 85
             Top = 5
             Width = 35
             Height = 28
+            Images = DM.ico_24x24
+            ImageIndex = 69
             Hint = 'Inverter Sele'#231#227'o'
             TabOrder = 2
             ShowHint = True
@@ -10208,7 +10226,16 @@ object fmIndex: TfmIndex
         Height = 434
         TabOrder = 3
         Align = alRight
-        Caption = #218'ltimos Sorteados'
+        object lblpnlSorteioDTit: TLabel
+          Align = alTop
+          Alignment = taCenter
+          AutoSize = False
+          Caption = 'Últimos Sorteados'
+          Font.Height = -11
+          Font.Style = [fsBold]
+          Layout = tlCenter
+          Height = 18
+        end
         object lbSorteado: TCheckListBox
           Left = 1
           Top = 21
@@ -21433,7 +21460,16 @@ object fmIndex: TfmIndex
         Height = 434
         TabOrder = 0
         Align = alLeft
-        Caption = 'Categorias'
+        object lblCategoriasTit: TLabel
+          Align = alTop
+          Alignment = taCenter
+          AutoSize = False
+          Caption = 'Categorias'
+          Font.Height = -11
+          Font.Style = [fsBold]
+          Layout = tlCenter
+          Height = 18
+          end
         object dbctrlCategoriasItensAgendados: TDBGrid
           Left = 1
           Top = 21
@@ -21441,9 +21477,13 @@ object fmIndex: TfmIndex
           Height = 410
           Cursor = crHandPoint
           Align = alClient
+          ScrollBars = ssVertical
+          Options = [dgColumnResize, dgColLines, dgRowLines, dgRowSelect, dgAlwaysShowSelection, dgConfirmDelete, dgCancelOnExit]
           Color = 2302755
           DataSource = DM.dsCategoriasItensAgendados
           ParentColor = False
+          Font.Color = clWhite
+          ParentFont = False
           TabOrder = 0
           object Panel30: TPanel
             Left = 0
@@ -21531,7 +21571,16 @@ object fmIndex: TfmIndex
         TabOrder = 1
         Visible = False
         Align = alClient
-        Caption = 'Itens'
+        object lblItensTit: TLabel
+          Align = alTop
+          Alignment = taLeftJustify
+          AutoSize = False
+          Caption = 'Itens'
+          Font.Height = -11
+          Font.Style = [fsBold]
+          Layout = tlCenter
+          Height = 18
+          end
         object Panel34: TPanel
           Left = 226
           Top = 21
@@ -21707,13 +21756,13 @@ object fmIndex: TfmIndex
             Width = 202
             Height = 26
             Font.Charset = ANSI_CHARSET
-            Font.Color = clWhite
+            Font.Color = 2171169
             Font.Height = -11
             Font.Name = 'Tahoma'
             Font.Style = []
             Align = alTop
             Alignment = taCenter
-            Caption = ''
+            Caption = 'D'#234' um duplo-clique nos dias do calend'#225'rio'#13#10'para adicionar um arquivo'
             Color = clWhite
             ParentColor = False
             ParentFont = False
@@ -21723,8 +21772,8 @@ object fmIndex: TfmIndex
             Left = 0
             Top = 38
             Width = 225
-            Height = 374
-            Align = alClient
+            Height = 135
+            Align = alTop
             DoubleBuffered = False
             ParentDoubleBuffered = False
             TabOrder = 0

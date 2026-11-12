@@ -270,10 +270,10 @@ TfmIndex = class(TForm)
     bsSkinSpeedButton29: TSpeedButton;
     bsRibbonGroup29: TGroupBox;
     GridPanel47: TPanel;
-    bsSkinButton3: TButton;
-    bsSkinButton4: TButton;
+    bsSkinButton3: TBitBtn;
+    bsSkinButton4: TBitBtn;
     bsSkinButton5: TButton;
-    bsSkinButton6: TButton;
+    bsSkinButton6: TBitBtn;
     GridPanel48: TPanel;
     bsSkinButton9: TButton;
     GridPanel51: TPanel;
@@ -2019,6 +2019,7 @@ TfmIndex = class(TForm)
     procedure categoriasItensAgendadosClick(Sender: TObject);
     procedure itensAgendadosClick(Sender: TObject);
     procedure MonthCalendar1DblClick(Sender: TObject);
+    procedure CriaCalendariosAgenda;
     procedure bsPngImageView11Click(Sender: TObject);
     procedure bsSkinSpeedButton8Click(Sender: TObject);
     procedure removeItensAgendadosPassados();
@@ -2991,6 +2992,7 @@ begin
   { titulo dos grupos da aba Coletaneas embaixo dos botoes, centralizado }
   AjustaRotulosGrupos(bsRibbon1);
   CriaAbasConteudo;
+  CriaCalendariosAgenda;
   { btAppMenu agora nasce (LFM) DENTRO de pnlTitForm, junto com o painel que
     ocupa a esquerda da barra de titulo - reparent em runtime nao fazia o
     TSpeedButton ser pintado no Qt6 (ficava invisivel); como filho direto do
@@ -3664,6 +3666,9 @@ begin
     if (FileExists(dir_dados + 'itensAgendadosCategorias.xml')) then
       DM.cdsCategoriasItensAgendados.LoadFromFile(dir_dados + 'itensAgendadosCategorias.xml');
     DM.cdsCategoriasItensAgendados.Open;
+    { o grid mostra so o nome da categoria, como no Delphi }
+    if DM.cdsCategoriasItensAgendados.FindField('ID') <> nil then
+      DM.cdsCategoriasItensAgendados.FieldByName('ID').Visible := False;
 
 
     if not DM.cdsItensAgendados.Active then
@@ -12642,6 +12647,8 @@ begin
         lbl.AutoSize := False;
         lbl.Height := 16;
         lbl.Layout := tlCenter;
+        { primeiro na ordem de encaixe: fica embaixo, abaixo de checkboxes alBottom }
+        lbl.SendToBack;
         { 20 px a mais embaixo, para o titulo nao ficar cortado }
         g.Height := g.Height + 20;
         g.Caption := '';
@@ -12896,7 +12903,8 @@ begin
   for i := 0 to bsRibbon1.PageCount - 1 do
   begin
     pg := bsRibbon1.Pages[i];
-    if not pg.TabVisible then Continue;
+    { a pagina ativa aparece mesmo sem TabVisible (ex.: Configurar Sorteio), como no Delphi }
+    if (not pg.TabVisible) and (pg <> bsRibbon1.ActivePage) then Continue;
     txt := pg.Caption;
     w := c.TextWidth(txt) + 30;
     r := Rect(x, 0, x + w, FAbaBarra.Height);
@@ -17960,6 +17968,47 @@ begin
   Result := tp;
 end;
 
+procedure TfmIndex.CriaCalendariosAgenda;
+var
+  i, y: Integer;
+  cal: TCalendar;
+begin
+  { Medidas do Delphi: coluna escura, meses com 196 px de largura e 134 px de
+    altura, empilhados; texto de instrucao no topo. Posicoes fixas (Top). }
+  MonthCalendar1.Parent.Color := RGB(33, 33, 33);
+  MonthCalendar1.DateTime := Now;
+  bsSkinStdLabel52.Align := alNone;
+  bsSkinStdLabel52.Left := 0;
+  bsSkinStdLabel52.Top := 0;
+  bsSkinStdLabel52.Width := 196;
+  bsSkinStdLabel52.Height := 30;
+  y := bsSkinStdLabel52.Top + bsSkinStdLabel52.Height;
+  MonthCalendar1.Align := alNone;
+  MonthCalendar1.Font.Height := -9;
+  MonthCalendar1.Left := 0;
+  MonthCalendar1.Top := y;
+  MonthCalendar1.Width := 196;
+  MonthCalendar1.Height := 134;
+  y := y + MonthCalendar1.Height;
+  for i := 1 to 3 do
+  begin
+    cal := TCalendar.Create(Self);
+    cal.Parent := MonthCalendar1.Parent;
+    cal.Align := alNone;
+    cal.Font.Height := -9;
+    cal.Left := 0;
+    cal.Top := y;
+    cal.Width := 196;
+    cal.Height := 134;
+    cal.DateTime := IncMonth(Now, i);
+    cal.OnDblClick := @MonthCalendar1DblClick;
+    cal.TabStop := False;
+    y := y + cal.Height;
+  end;
+end;
+
+
+
 procedure TfmIndex.MonthCalendar1DblClick(Sender: TObject);
 var
   data: TDateTime;
@@ -17969,7 +18018,8 @@ var
   arq,dir: string;
 begin
   { Port: TCalendar.Date (LCL) e String; DateTime e TDateTime }
-  data := MonthCalendar1.DateTime;
+  { cada mes do calendario (ou o principal) passa seu proprio Sender }
+  data := TCalendar(Sender).DateTime;
   if (DM.cdsItensAgendados.Locate('CATEGORIA;DATA', VarArrayOf([txtCategoria.Text,data]), [])) then
   begin
     fIniciando.AppCreateForm(TfItensAgendados, fItensAgendados);
