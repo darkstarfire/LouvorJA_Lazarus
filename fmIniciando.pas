@@ -953,6 +953,49 @@ begin
       Application.Terminate;
     end;
 
+    { Diagnostico (LOUVORJA_OPEN=fechatodas): abre uma aba e depois fecha todas }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'fechatodas' then
+    begin
+      tEsp := GetTickCount64 + 8000;
+      while GetTickCount64 < tEsp do
+      begin
+        Application.ProcessMessages;
+        Sleep(50);
+      end;
+      fmMenu.fmIndex.abrePagina(fmMenu.fmIndex.PageControl1.Pages[1]);
+      if GetEnvironmentVariable('LOUVORJA_DUAS') = '1' then
+        fmMenu.fmIndex.abrePagina(fmMenu.fmIndex.PageControl1.Pages[2]);
+      tEsp := GetTickCount64 + 2000;
+      while GetTickCount64 < tEsp do
+      begin
+        Application.ProcessMessages;
+        Sleep(50);
+      end;
+      if GetEnvironmentVariable('LOUVORJA_FECHA') = 'um' then
+      begin
+        { fecha, pelo X de cada aba, todas as abas visiveis }
+        i := 0;
+        while i < fmMenu.fmIndex.PageControl1.PageCount do
+        begin
+          if fmMenu.fmIndex.PageControl1.Pages[i].TabVisible then
+          begin
+            fmMenu.fmIndex.FechaAbaConteudo(fmMenu.fmIndex.PageControl1.Pages[i]);
+            i := 0;
+          end
+          else
+            Inc(i);
+        end;
+      end
+      else
+        fmMenu.fmIndex.mnFechaTodasAbasClick(nil);
+      tEsp := GetTickCount64 + QWord(StrToIntDef(GetEnvironmentVariable('LOUVORJA_HOLD_SEG'), 25)) * 1000;
+      while GetTickCount64 < tEsp do
+      begin
+        Application.ProcessMessages;
+        Sleep(50);
+      end;
+      Application.Terminate;
+    end;
     { Diagnostico (LOUVORJA_OPEN=excesso): abre a janela Verificar arquivos em excesso }
     if GetEnvironmentVariable('LOUVORJA_OPEN') = 'excesso' then
     begin

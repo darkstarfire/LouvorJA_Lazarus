@@ -6376,6 +6376,9 @@ begin
   begin
     page.Visible := True;
     bsRibbon1.ActivePage := page;
+    { a troca por codigo nao dispara OnChange: repinta a barra de abas aqui
+      para a aba ativa (ex.: Coletaneas) aparecer destacada }
+    if FAbaBarra <> nil then FAbaBarra.Invalidate;
   end;
 
   bsRibbon1.Refresh;
@@ -12737,6 +12740,8 @@ begin
   begin
     PageControl1.Visible := False;
     FAbaConteudo.Visible := False;
+    { sem abas abertas: o foco volta para Coletaneas com as opcoes visiveis }
+    PaginaMenuAtiva(bsColetaneas);
   end;
   FAbaConteudo.Invalidate;
 end;
@@ -12751,7 +12756,7 @@ var
 begin
   c := FAbaConteudo.Canvas;
   c.Brush.Style := bsSolid;
-  c.Brush.Color := RGB($0B, $1B, $2E);
+  c.Brush.Color := ColorToRGB(Color);
   c.FillRect(0, 0, FAbaConteudo.Width, FAbaConteudo.Height);
   c.Font.Name := 'Tahoma';
   c.Font.Size := 9;
@@ -12770,8 +12775,8 @@ begin
     end
     else
     begin
-      c.Brush.Color := RGB($0B, $1B, $2E);
-      c.Font.Color := RGB($D8, $D8, $D8);
+      c.Brush.Color := ColorToRGB(Color);
+      c.Font.Color := RGB($1F, $1F, $1F);
     end;
     c.FillRect(r);
     c.Brush.Style := bsClear;
@@ -12783,10 +12788,7 @@ begin
     end;
     c.TextOut(ic, (FAbaConteudo.Height - c.TextHeight(txt)) div 2, txt);
     { "x" de fechar em todas as abas, para fechar sem trocar de aba }
-    if pg = PageControl1.ActivePage then
-      c.Pen.Color := RGB($55, $55, $55)
-    else
-      c.Pen.Color := RGB($9A, $A8, $B8);
+    c.Pen.Color := RGB($55, $55, $55);
     c.Pen.Width := 2;
     c.MoveTo(r.Right - 16, FAbaConteudo.Height div 2 - 5);
     c.LineTo(r.Right - 6, FAbaConteudo.Height div 2 + 5);
@@ -12796,6 +12798,11 @@ begin
     c.Brush.Style := bsSolid;
     x := x + w;
   end;
+  { o restante da faixa, depois da ultima aba ate a borda direita, usa a cor de
+    fundo da janela (como no Delphi); a faixa so aparece com alguma aba aberta }
+  c.Brush.Style := bsSolid;
+  c.Brush.Color := ColorToRGB(Color);
+  c.FillRect(x, 0, FAbaConteudo.Width, FAbaConteudo.Height);
 end;
 
 procedure TfmIndex.AbaConteudoMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
@@ -17144,6 +17151,7 @@ begin
   begin
     pnlTitForm.Caption := TITULO;
     PageControl1.Visible := false;
+    if FAbaConteudo <> nil then FAbaConteudo.Visible := False;
     botoesFavoritos('-');
     PaginaMenuAtiva(nil);
     bsPopupMenuFavoritos.Items[0].Checked := True;
