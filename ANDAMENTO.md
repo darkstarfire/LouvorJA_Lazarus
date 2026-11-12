@@ -1397,3 +1397,33 @@ Pendencias:
 - Testar a troca de versao pelo clique real no combo (mouse e teclado) e pelo historico.
 - Combo de busca (dblBibVersao2) tem o mesmo padrao de OnClick; ainda nao alterado.
 - Arrastar a barra com o mouse real nao foi validado automaticamente.
+
+## 2026-11-12 09:44 — Tema fixo por padrao (ignora o tema do desktop) e contraste coerente
+
+Decisao: o LouvorJA passa a usar tema fixo (estilo Fusion e paleta clara propria),
+ignorando o tema do desktop, para manter a aparencia coerente em qualquer computador.
+
+Mudancas:
+1. Tema fixo por padrao (LouvorJA.lpr): AplicaPaleta(False). LOUVORJA_TEMA=sistema
+   volta a seguir o tema do desktop; LOUVORJA_TEMA=escuro simula uma paleta escura (teste).
+2. Verificacao de contraste (uContraste.pas, novo): textos (rotulos, caixas de marcar,
+   botoes, grupos e campos) recebem preto ou branco quando a razao de contraste
+   fica abaixo de 4.5:1. Roda na tela principal, na janela ativa e a cada 1 segundo
+   (fmMenu.pas), pois paginas e cores definidas em tempo de execucao nao disparam eventos.
+   Cor padrao do sistema (clDefault) e tratada como cor de texto/fundo do sistema.
+3. Botao do menu e seta de voltar (fmMenu.pas): os TSpeedButton foram substituidos
+   visualmente por paineis (TPanel) com clique ligado as mesmas rotinas. O TSpeedButton
+   pintava um quadrado claro ao ser pressionado. A seta de voltar usa o glifo original.
+   O icone de tres pontos fica oculto enquanto o menu estiver aberto.
+4. Ganchos de teste (fmIniciando.pas): LOUVORJA_OPEN=menu (LOUVORJA_MENU_ITEM).
+
+Validacao:
+- Build: OK (lazbuild --ws=qt6, 0 erros); sem excecoes nos testes.
+- Tema fixo: telas principal, Biblia e menu (Sobre) renderizadas e legiveis.
+- Simulacao escura: textos legiveis apos a verificacao de contraste.
+- Usuario testou o tema fixo, o menu, o botao de voltar e confirmou o funcionamento.
+
+Pendencias:
+- Revisar detalhes do tema fixo que o usuario ainda vai indicar.
+- Botao "Excluir selecionado" (Biblia): corrigido por contraste; validar no tema fixo.
+- Versao exibida em Sobre (0.0.0.0 na simulacao do menu): verificar.

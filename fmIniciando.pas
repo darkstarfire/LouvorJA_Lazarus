@@ -953,6 +953,26 @@ begin
       Application.Terminate;
     end;
 
+    { Diagnostico (LOUVORJA_OPEN=menu): abre o menu do programa no item
+      LOUVORJA_MENU_ITEM (ex.: Sobre, Opcoes) para conferir o contraste. }
+    if GetEnvironmentVariable('LOUVORJA_OPEN') = 'menu' then
+    begin
+      tEsp := GetTickCount64 + 8000;
+      while GetTickCount64 < tEsp do
+      begin
+        Application.ProcessMessages;
+        Sleep(50);
+      end;
+      fmMenu.fmIndex.MostraAppMenu(StrToIntDef(GetEnvironmentVariable('LOUVORJA_MENU_ITEM'), 1));
+      tEsp := GetTickCount64 + QWord(StrToIntDef(GetEnvironmentVariable('LOUVORJA_HOLD_SEG'), 25)) * 1000;
+      while GetTickCount64 < tEsp do
+      begin
+        Application.ProcessMessages;
+        Sleep(50);
+      end;
+      Application.Terminate;
+    end;
+
     { Diagnostico do port (LOUVORJA_OPEN=bibliatab): mostra a aba Biblia do
       programa principal (como o clique do usuario) para conferir o layout. }
     if GetEnvironmentVariable('LOUVORJA_OPEN') = 'bibliatab' then

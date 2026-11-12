@@ -1617,6 +1617,13 @@ TfmIndex = class(TForm)
     bsPngImageView70: TImage;
     function VersaoExe: String;
     procedure FormCreate(Sender: TObject);
+    procedure TelaAtivaMudou(Sender: TObject);
+    procedure PintaIconeMenu(Sender: TObject);
+    procedure PintaSetaVoltar(Sender: TObject);
+    procedure CliqueIconeMenu(Sender: TObject);
+    procedure CliqueSetaVoltar(Sender: TObject);
+    procedure GarantePaineisMenu;
+    procedure TimerContrasteTick(Sender: TObject);
     procedure fExibeColetaneas(Tipo: string; ScrollBox: TScrollBox);
     procedure fExibeColetaneasPerso(ScrollBox: TScrollBox);
     procedure sbClick(Sender: TObject);
@@ -2420,7 +2427,7 @@ implementation
 
 
 uses
-  StrUtils, Math, LCLType, RegExpr, uHttpClient, uMensagens, uArquivosWeb,
+  StrUtils, Math, LCLType, RegExpr, uHttpClient, uMensagens, uArquivosWeb, uContraste,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
   fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
@@ -2452,6 +2459,8 @@ var
   FAbaBarra: TPaintBox;
   { rotulos de exibicao da previa da Biblia (texto ja quebrado em linhas) }
   FBibDispTxt, FBibDispInfo: TLabel;
+  FTimerContraste: TTimer;
+  FPnlIconeMenu, FPnlSetaVoltar: TPanel;
   FAbaConteudo: TPaintBox;
   FAbaFundo, FAbaTxt, FAbaAtivaFundo, FAbaTxtAtiva: TColor;
   FRibbonChangeAnt: TNotifyEvent;
@@ -2911,10 +2920,32 @@ begin
 end;
 {$ENDIF}
 
+{ Paginas e cores definidas em tempo de execucao (tema do app) nao disparam
+  eventos de janela: a verificacao roda periodicamente. }
+procedure TfmIndex.TimerContrasteTick(Sender: TObject);
+begin
+  GarantirContrasteForm(Self);
+  if Screen.ActiveForm <> nil then
+    GarantirContrasteForm(Screen.ActiveForm);
+end;
+
+procedure TfmIndex.TelaAtivaMudou(Sender: TObject);
+begin
+  if Screen.ActiveForm <> nil then
+    GarantirContrasteForm(Screen.ActiveForm);
+end;
+
 procedure TfmIndex.FormCreate(Sender: TObject);
 var
   i: Integer;
 begin
+  { contraste coerente com o tema do desktop: ver uContraste.pas }
+  Screen.OnActiveFormChange := @TelaAtivaMudou;
+  GarantirContrasteForm(Self);
+  FTimerContraste := TTimer.Create(Self);
+  FTimerContraste.Interval := 1000;
+  FTimerContraste.OnTimer := @TimerContrasteTick;
+  FTimerContraste.Enabled := True;
   FColetItemIndex := -1;
   Application.OnDeactivate := @ApplicationDeactivate;
   Application.OnActivate := @ApplicationActivate;
@@ -10853,6 +10884,8 @@ begin
   bsAppMenu1.SetBounds(152, 25, ClientWidth - 177, ClientHeight - 50);
   pnlAppMenu.Visible := True;
   pnlAppMenu.BringToFront;
+  if FPnlIconeMenu <> nil then
+    FPnlIconeMenu.Visible := False;
   { atalhos do ribbon (Busca Rapida, Abas...) ficam na faixa das abas, fora do
     overlay; com o menu aberto eles somem, como no Delphi (cobertos pelo menu) }
   pnlQuickBtns.Visible := False;
@@ -10872,6 +10905,8 @@ begin
     item e o proprio btAppMenuItemClick, que ja trata o clique) }
   pnlAppMenu.Visible := False;
   pnlQuickBtns.Visible := True;
+  if FPnlIconeMenu <> nil then
+    FPnlIconeMenu.Visible := True;
 end;
 
 procedure TfmIndex.DumpAppButtonInfo(const etiq: string);
@@ -10931,17 +10966,118 @@ begin
   WriteLn;
 end;
 
+{ Icones do menu desenhados em um painel (sem estados de mouse do TSpeedButton,
+  que pintavam um quadrado claro ao ser pressionado ou sobrevoado). }
+procedure TfmIndex.PintaIconeMenu(Sender: TObject);
+var
+  x, y: Integer;
+  pnl: TPanel;
+begin
+  pnl := TPanel(Sender);
+  pnl.Canvas.Brush.Color := pnl.Color;
+  pnl.Canvas.FillRect(pnl.ClientRect);
+  pnl.Canvas.Brush.Style := bsSolid;
+  pnl.Canvas.Brush.Color := clWhite;
+  pnl.Canvas.Pen.Style := psClear;
+  for y := 0 to 2 do
+    for x := 0 to 2 do
+      pnl.Canvas.Rectangle(12 + x * 6, 8 + y * 6, 12 + x * 6 + 4, 8 + y * 6 + 4);
+end;
+
+procedure TfmIndex.PintaSetaVoltar(Sender: TObject);
+var
+  pnl: TPanel;
+begin
+  pnl := TPanel(Sender);
+  pnl.Canvas.Brush.Color := pnl.Color;
+  pnl.Canvas.FillRect(pnl.ClientRect);
+  { usa o mesmo glifo (imagem) que o botao original tinha: fica igual ao icone
+    original, sem o serrilhado de desenhar linhas por codigo }
+  if (btAppMenuVoltar <> nil) and (btAppMenuVoltar.Glyph <> nil) and
+     (not btAppMenuVoltar.Glyph.Empty) then
+    pnl.Canvas.Draw(0, 0, btAppMenuVoltar.Glyph);
+end;
+
+procedure TfmIndex.CliqueIconeMenu(Sender: TObject);
+begin
+  btAppMenuClick(btAppMenu);
+end;
+
+procedure TfmIndex.CliqueSetaVoltar(Sender: TObject);
+begin
+  btAppMenuVoltarClick(btAppMenuVoltar);
+end;
+
+{ Cria (uma vez) os paineis que substituem visualmente os dois botoes e os
+  posiciona sobre eles. Os botoes originais ficam invisiveis. }
+procedure TfmIndex.GarantePaineisMenu;
+begin
+  if (btAppMenu <> nil) and (FPnlIconeMenu = nil) and (btAppMenu.Parent <> nil) then
+  begin
+    FPnlIconeMenu := TPanel.Create(Self);
+    FPnlIconeMenu.Parent := btAppMenu.Parent;
+    FPnlIconeMenu.BevelOuter := bvNone;
+    FPnlIconeMenu.Caption := '';
+    FPnlIconeMenu.OnPaint := @PintaIconeMenu;
+    FPnlIconeMenu.OnClick := @CliqueIconeMenu;
+    FPnlIconeMenu.Cursor := crHandPoint;
+  end;
+  if FPnlIconeMenu <> nil then
+  begin
+    FPnlIconeMenu.Color := FAbaFundo;
+    FPnlIconeMenu.SetBounds(btAppMenu.Left, btAppMenu.Top, btAppMenu.Width, btAppMenu.Height);
+    FPnlIconeMenu.Visible := not ((pnlAppMenu <> nil) and pnlAppMenu.Visible);
+    FPnlIconeMenu.BringToFront;
+    FPnlIconeMenu.Invalidate;
+    btAppMenu.Visible := False;
+  end;
+
+  if (btAppMenuVoltar <> nil) and (FPnlSetaVoltar = nil) and (btAppMenuVoltar.Parent <> nil) then
+  begin
+    FPnlSetaVoltar := TPanel.Create(Self);
+    FPnlSetaVoltar.Parent := btAppMenuVoltar.Parent;
+    FPnlSetaVoltar.BevelOuter := bvNone;
+    FPnlSetaVoltar.Caption := '';
+    FPnlSetaVoltar.OnPaint := @PintaSetaVoltar;
+    FPnlSetaVoltar.OnClick := @CliqueSetaVoltar;
+    FPnlSetaVoltar.Cursor := crHandPoint;
+  end;
+  if FPnlSetaVoltar <> nil then
+  begin
+    FPnlSetaVoltar.Color := btAppMenuVoltar.Parent.Color;
+    FPnlSetaVoltar.SetBounds(btAppMenuVoltar.Left, btAppMenuVoltar.Top, btAppMenuVoltar.Width, btAppMenuVoltar.Height);
+    FPnlSetaVoltar.Visible := True;
+    FPnlSetaVoltar.BringToFront;
+    FPnlSetaVoltar.Invalidate;
+    btAppMenuVoltar.Visible := False;
+  end;
+end;
+
+{ O overlay do menu cobre os botoes: o MouseUp do clique cai nele, e o
+  TSpeedButton fica no estado "pressionado". Desabilitar e reabilitar devolve o
+  botao ao estado normal. }
+procedure ReiniciaEstadoBotao(b: TSpeedButton);
+begin
+  if b = nil then Exit;
+  b.Enabled := False;
+  b.Enabled := True;
+  b.Invalidate;
+end;
+
 procedure TfmIndex.btAppMenuClick(Sender: TObject);
 begin
   if pnlAppMenu.Visible then
     EscondeAppMenu
   else
     MostraAppMenu(-1);
+  ReiniciaEstadoBotao(btAppMenu);
 end;
 
 procedure TfmIndex.btAppMenuVoltarClick(Sender: TObject);
 begin
   EscondeAppMenu;
+  ReiniciaEstadoBotao(btAppMenuVoltar);
+  ReiniciaEstadoBotao(btAppMenu);
 end;
 
 procedure TfmIndex.btAppMenuItemClick(Sender: TObject);
@@ -12526,6 +12662,7 @@ begin
   btAppMenu.Align := alNone;
   btAppMenu.Anchors := [akTop, akLeft];
   btAppMenu.SetBounds(0, FAbaBarra.Top, 40, FAbaBarra.Height);
+  GarantePaineisMenu;
   btAppMenu.Transparent := False;
   btAppMenu.Color := FAbaFundo;
   { glyph com fundo da faixa (tema) e os 9 pontos brancos, como CriaGlyphMenuApp }

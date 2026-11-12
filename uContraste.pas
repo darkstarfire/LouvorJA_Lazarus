@@ -1,0 +1,145 @@
+unit uContraste;
+
+{$mode objfpc}{$H+}
+
+{ Garante contraste legivel entre o texto e o fundo real de cada controle.
+
+  O app segue o tema do desktop (ex.: Breeze Dark), mas varios textos tem cor
+  fixa do projeto (ex.: branco ou preto). Quando o fundo que aparece atras do
+  texto muda com o tema, a combinacao pode ficar ilegivel. Aqui o texto
+  recebe preto ou branco, o que tiver melhor contraste, somente quando a
+  razao de contraste estiver abaixo de 4.5:1 (recomendacao WCAG para texto
+  normal). Quando ja esta legivel, nada muda. }
+
+interface
+
+uses
+  Classes, SysUtils, Math, Controls, Forms, Graphics, StdCtrls, Buttons, ExtCtrls;
+
+{ Ajusta todos os controles de texto do formulario (recursivo). }
+procedure GarantirContrasteForm(F: TCustomForm);
+
+{ Razao de contraste entre duas cores (1 = nenhum, 21 = maximo). }
+function RazaoContraste(c1, c2: TColor): Double;
+
+implementation
+
+function Linear(v: Double): Double;
+begin
+  v := v / 255;
+  if v <= 0.03928 then
+    Result := v / 12.92
+  else
+    Result := Power((v + 0.055) / 1.055, 2.4);
+end;
+
+function Luminancia(c: TColor): Double;
+var
+  rgb: TColor;
+begin
+  rgb := ColorToRGB(c);
+  Result := 0.2126 * Linear(rgb and $FF)
+          + 0.7152 * Linear((rgb shr 8) and $FF)
+          + 0.0722 * Linear((rgb shr 16) and $FF);
+end;
+
+function RazaoContraste(c1, c2: TColor): Double;
+var
+  l1, l2: Double;
+begin
+  l1 := Luminancia(c1);
+  l2 := Luminancia(c2);
+  if l1 < l2 then
+  begin
+    Result := l1;
+    l1 := l2;
+    l2 := Result;
+  end;
+  Result := (l1 + 0.05) / (l2 + 0.05);
+end;
+
+{ Cor de fundo que aparece atras do controle. Controles de texto transparentes
+  (rotulos, botoes de texto, caixas de marcar) mostram a cor do pai. }
+function FundoReal(c: TControl): TColor;
+var
+  p: TWinControl;
+begin
+  if (c is TCustomEdit) or (c is TCustomMemo) or (c is TCustomComboBox)
+     or (c is TButton) or (c is TGroupBox) then
+  begin
+    Result := c.Color;
+    if Result = clDefault then
+      Result := clBtnFace;
+  end
+  else
+  begin
+    p := c.Parent;
+    while (p <> nil) and (p.Color = clDefault) do
+      p := p.Parent;
+    if p <> nil then
+      Result := p.Color
+    else
+      Result := clWindow;
+  end;
+end;
+
+{ Cor do texto: a propria cor da fonte. }
+function CorTexto(c: TControl): TColor;
+begin
+  if c is TGraphicControl then
+    Result := TGraphicControl(c).Font.Color
+  else if c is TWinControl then
+    Result := TWinControl(c).Font.Color
+  else
+    Result := clWindowText;
+  { "cor padrao" do sistema: resolve para a cor de texto da paleta }
+  if Result = clDefault then
+    Result := clWindowText;
+end;
+
+procedure AjustaCorTexto(c: TControl);
+var
+  fundo, texto, preta, branca: TColor;
+begin
+  texto := ColorToRGB(CorTexto(c));
+  fundo := ColorToRGB(FundoReal(c));
+  if RazaoContraste(texto, fundo) >= 4.5 then
+    Exit;
+
+  preta := clBlack;
+  branca := clWhite;
+  if RazaoContraste(preta, fundo) >= RazaoContraste(branca, fundo) then
+    texto := preta
+  else
+    texto := branca;
+
+  if c is TGraphicControl then
+    TGraphicControl(c).Font.Color := texto
+  else if c is TWinControl then
+    TWinControl(c).Font.Color := texto;
+end;
+
+procedure PercorreControles(C: TWinControl);
+var
+  i: Integer;
+  filho: TControl;
+begin
+  for i := 0 to C.ControlCount - 1 do
+  begin
+    filho := C.Controls[i];
+    if (filho is TLabel) or (filho is TCustomCheckBox) or (filho is TRadioButton)
+       or (filho is TButton) or (filho is TSpeedButton) or (filho is TGroupBox)
+       or (filho is TCustomEdit) or (filho is TCustomMemo) or (filho is TCustomComboBox) then
+      AjustaCorTexto(filho);
+    if filho is TWinControl then
+      PercorreControles(TWinControl(filho));
+  end;
+end;
+
+procedure GarantirContrasteForm(F: TCustomForm);
+begin
+  if F = nil then Exit;
+  PercorreControles(F);
+end;
+
+end.
