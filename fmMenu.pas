@@ -1647,6 +1647,9 @@ TfmIndex = class(TForm)
     function isFolderEmpty(szPath: string): Boolean;
     function IsNumeric(S: string): boolean;
     function verVersao(checaAtualizacoes: Boolean = True):Boolean;
+    function bancoTemColunaDownload: Boolean;
+    //Abre uma nova copia do programa (relancamento apos baixar o banco).
+    procedure ReabrePrograma;
     procedure tsSorteioShow(Sender: TObject);
     procedure tsCronometroShow(Sender: TObject);
     procedure tsCronoCultoShow(Sender: TObject);
@@ -2404,8 +2407,9 @@ var
 
   { TEMP (validacao do port): a checagem automatica de novas versoes no
     arranque esta desligada para nao abrir o dialogo "Nova versao" a cada
-    execucao. Com False o arranque ainda atualiza o rotulo de versao e
-    continua exigindo o banco minimo, mas nao consulta a versao publicada.
+    execucao. Com False o arranque ainda atualiza o rotulo de versao, exige
+    o banco minimo e oferece banco novo (https_db_version), mas nao consulta
+    a versao publicada do PROGRAMA (hoje um instalador .exe do Windows).
     O menu "Atualizar Coletanea" continua chamando verVersao() completo.
     Quando o port estiver validado, trocar para True. }
   VerificaNovaVersaoNoInicio: Boolean = False;
@@ -2429,7 +2433,7 @@ implementation
 
 
 uses
-  StrUtils, Math, LCLType, RegExpr, uHttpClient, uMensagens, uArquivosWeb, uContraste,
+  StrUtils, Math, LCLType, RegExpr, Process, uHttpClient, uMensagens, uArquivosWeb, uContraste,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
   fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
@@ -7400,6 +7404,64 @@ begin
   apagaParam('Config', 'Imagem Fundo Info');
 end;
 
+{ Relanca o programa (banco novo baixado). No Linux o shim de ShellExecute
+  vira OpenURL/xdg-open, que nao executa binario: o programa fechava e nao
+  voltava. Aqui o executavel e iniciado direto; dentro de um AppImage o
+  caminho certo e $APPIMAGE (ExeName aponta para o mount temporario, que
+  some quando esta copia termina). }
+procedure TfmIndex.ReabrePrograma;
+{$IFNDEF MSWINDOWS}
+var
+  p: TProcess;
+  exe: string;
+{$ENDIF}
+begin
+  {$IFDEF MSWINDOWS}
+  ShellExecute(handle, nil, PChar(Application.ExeName), nil, nil, SW_SHOWNORMAL);
+  {$ELSE}
+  exe := GetEnvironmentVariable('APPIMAGE');
+  if exe = '' then
+    exe := Application.ExeName;
+  p := TProcess.Create(nil);
+  try
+    p.Executable := exe;
+    p.CurrentDirectory := ExtractFilePath(exe);
+    p.Options := [];
+    try
+      p.Execute;
+    except
+      on E: Exception do
+        gravaLog('Falha ao reabrir o programa: ' + E.Message);
+    end;
+  finally
+    p.Free; { Free nao encerra o processo filho }
+  end;
+  {$ENDIF}
+end;
+
+{ O banco tem a coluna ARQUIVOS_SISTEMA.URL_DOWNLOAD? (port do Delphi, que
+  usava ADO.GetFieldNames; aqui uma consulta que falha sem a coluna). }
+function TfmIndex.bancoTemColunaDownload: Boolean;
+var
+  q: TSQLQuery;
+begin
+  Result := False;
+  q := TSQLQuery.Create(nil);
+  try
+    try
+      q.DataBase := DM.ADO;
+      q.SQL.Text := 'SELECT URL_DOWNLOAD FROM ARQUIVOS_SISTEMA LIMIT 0';
+      q.Open;
+      Result := True;
+      q.Close;
+    except
+      Result := False;
+    end;
+  finally
+    q.Free;
+  end;
+end;
+
 function TfmIndex.verVersao(checaAtualizacoes: Boolean):Boolean;
 var
   versao_atu: TStringList;
@@ -7407,6 +7469,8 @@ var
   param_versao: String;
   lista: TStringList;
   Flags: Cardinal;
+  faltaColuna: Boolean;
+  pergunta: string;
 begin
   DM.qrVERSAO.Close;
   DM.qrVERSAO.Open;
@@ -7457,29 +7521,20 @@ begin
     //Solta o mutex antes de relançar, senão a nova cópia se recusa a abrir
     LiberaInstanciaUnica;
 
-    ShellExecute(handle, nil, PChar(Application.ExeName), nil, nil, SW_SHOWNORMAL);
+    ReabrePrograma;
     DM.tmrSair.enabled := true;
     Application.Terminate;
     Exit;
   end;
 
-  { Versao/rotulo acima ja foram atualizados. No arranque de teste pulamos a
-    comparacao com a versao publicada (e o consequente dialogo) sem afetar a
-    chamada manual do menu "Atualizar Coletanea". }
-  if not checaAtualizacoes then
-  begin
-    Result := False;
-    Exit;
-  end;
-
+  { Nova versao do PROGRAMA: so quando checaAtualizacoes (menu "Atualizar
+    Coletanea"; no arranque depende de VerificaNovaVersaoNoInicio). Pular
+    esta parte NAO pode pular a checagem do banco logo abaixo: antes o Exit
+    aqui fazia o arranque nunca oferecer banco novo. }
   param_versao := LowerCase(fIniciando.LANG)+'_version';
 
-  if (Trim(param.Strings.Values[param_versao]) = '') then
+  if checaAtualizacoes and (Trim(param.Strings.Values[param_versao]) <> '') then
   begin
-    Result := false;
-    Exit;
-  end;
-
   versao_new := TStringList.Create;
   versao_new.Delimiter := '.';
   versao_new.DelimitedText := param.Strings.Values[param_versao];
@@ -7522,21 +7577,33 @@ begin
     fNovaVersao.showmodal;
     Exit;
   end;
+  end;
 
 
 
 
-  if (Trim(param.Strings.Values['db_version']) = '') then
+  { Nova versao do BANCO (sempre, inclusive no arranque), como no Delphi:
+    chave https_db_version e banco sem a coluna URL_DOWNLOAD (sem ela o
+    programa nao consegue baixar arquivos) tambem pede o banco novo. }
+  if (Trim(param.Strings.Values['https_db_version']) = '') then
   begin
     Result := false;
     Exit;
   end;
 
-  if (DM.qrVERSAO.fieldbyname('VERSAO_BD').AsInteger < StrToInt(param.Strings.Values['db_version'])) then
+  faltaColuna := not bancoTemColunaDownload;
+
+  if (DM.qrVERSAO.fieldbyname('VERSAO_BD').AsInteger <
+      StrToIntDef(Trim(param.Strings.Values['https_db_version']), 0))
+     or faltaColuna then
   begin
     Result := false;
 
-    if (application.messagebox(PChar(fIniciando.Translate('Uma versão mais recente do banco de dados foi encontrada. Deseja baixar agora?')), TITULO, MB_yesno + mb_iconquestion) <> 6) then
+    if faltaColuna
+      then pergunta := 'O banco de dados precisa ser atualizado para o programa conseguir baixar arquivos. Deseja baixar agora?'
+      else pergunta := 'Uma versão mais recente do banco de dados foi encontrada. Deseja baixar agora?';
+
+    if (application.messagebox(PChar(fIniciando.Translate(pergunta)), TITULO, MB_yesno + mb_iconquestion) <> 6) then
     begin
       Result := false;
       Exit;
@@ -7563,12 +7630,24 @@ begin
         Result := false;
         Exit;
       end;
+
+      if faltaColuna and (fAtualiza.arquivos_falha.Count > 0) then
+      begin
+        application.messagebox(PChar(fIniciando.Translate('Não foi possível atualizar o banco de dados. O programa seguirá funcionando, mas não conseguirá baixar arquivos.')), TITULO, MB_ok + mb_iconerror);
+        Result := false;
+        Exit;
+      end;
+    end;
+
+    try
+      DM.ADO.Connected := False;
+    except
     end;
 
     //Solta o mutex antes de relançar, senão a nova cópia se recusa a abrir
     LiberaInstanciaUnica;
 
-    ShellExecute(handle, nil, PChar(Application.ExeName), nil, nil, SW_SHOWNORMAL);
+    ReabrePrograma;
     DM.tmrSair.enabled := true;
     Application.Terminate;
     Exit;

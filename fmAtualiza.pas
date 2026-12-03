@@ -37,6 +37,12 @@ type
   private
     { Private declarations }
     temUrlDownload: Boolean;
+    FIniciado: Boolean;   { o download ja foi disparado nesta exibicao }
+    FUltimaBomba: QWord;  { ultimo ProcessMessages durante o download }
+    procedure IniciaDownload(Data: PtrInt);
+    procedure BombaUI;
+    procedure httpPump(ASender: TObject; const ContentLength,
+      CurrentPos: Int64);
   public
     { Public declarations }
     arquivos: TStringList;
@@ -348,6 +354,25 @@ begin
     pbProgresso.Style := pbstMarquee;
     sProgresso.Caption := IntToStr(CurrentPos div 1024) + ' KB';
   end;
+  BombaUI;
+end;
+
+{ O download e sincrono (TFPHTTPClient na thread principal): sem devolver o
+  controle ao loop de mensagens a janela nao pinta o progresso, o Cancelar
+  nao responde e a tela parece congelada. Bombeia no maximo a cada 50ms. }
+procedure TfAtualiza.BombaUI;
+begin
+  if GetTickCount64 - FUltimaBomba < 50 then
+    Exit;
+  FUltimaBomba := GetTickCount64;
+  Application.ProcessMessages;
+end;
+
+{ OnDataReceived da busca de parametros: so mantem a janela viva. }
+procedure TfAtualiza.httpPump(ASender: TObject; const ContentLength,
+  CurrentPos: Int64);
+begin
+  BombaUI;
 end;
 
 { TFPHTTPClient: OpenSSL 3 do sistema (Indy so carrega 1.0.x e o .so 1.0.0
@@ -362,6 +387,7 @@ begin
   try
     http.AllowRedirect := True;
     http.AddHeader('Api-Token', fmMenu.fmIndex.api_token);
+    http.OnDataReceived := @httpPump;
     http.AddHeader('User-Agent', 'Mozilla/3.0 (compatible; Indy Library)');
     try
       corpo := http.Get(url);
@@ -392,8 +418,6 @@ begin
 end;
 
 procedure TfAtualiza.FormActivate(Sender: TObject);
-var
-  LinkPag, txt: string;
 begin
   { LOUVORJA_AUTOEXIT: nao bloqueia runs automatizados (mesmo harness do
     fmArquivosFalta). Producao nao seta a env. }
@@ -403,6 +427,24 @@ begin
     ModalResult := mrOk;
     Exit;
   end;
+
+  { No Delphi o download rodava aqui dentro. No Qt6 o OnActivate chega antes
+    de a janela ser mapeada/pintada: rodando sincrono aqui a janela de
+    progresso nunca aparecia e a tela congelava ate o fim do download.
+    Dispara depois (fila assincrona) e uma vez so: o OnActivate volta a
+    disparar quando uma MessageBox fecha. }
+  if FIniciado then
+    Exit;
+  FIniciado := True;
+  Application.QueueAsyncCall(@IniciaDownload, 0);
+end;
+
+procedure TfAtualiza.IniciaDownload(Data: PtrInt);
+var
+  LinkPag, txt: string;
+begin
+  { deixa o gerenciador de janelas mapear e o Qt pintar o form }
+  EsperaComUI(150);
 
   cancela := False;
   erro := False;
@@ -460,6 +502,8 @@ end;
 procedure TfAtualiza.FormClose(Sender: TObject; var aAction: TCloseAction);
 begin
   tmrFecha.Enabled := False;
+  FIniciado := False;
+  Application.RemoveAsyncCalls(Self);
 end;
 
 procedure TfAtualiza.FormCreate(Sender: TObject);
