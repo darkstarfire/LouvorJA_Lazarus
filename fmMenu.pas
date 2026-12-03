@@ -14,7 +14,7 @@ uses
   IdAntiFreeze, BufDataset, IdHTTP, ValEdit, MaskEdit, DateUtils,
   Spin, editbtn, groupededit, sqldb, calendar,
   DBCtrls, CheckLst, ClipBrd, Zipper, IdStack, Types, Generics.Collections,
-  Generics.Defaults, LCLIntf, base64, BASS, uMediaPlayer;
+  Generics.Defaults, LCLIntf, base64, BASS, uMediaPlayer, uGradeVideos;
   (*"MidasLib" NECESSÁRIA PARA EVITAR ERRO DE ACCESS VIOLATION NO DM.cds*)
 
 type
@@ -1876,6 +1876,9 @@ TfmIndex = class(TForm)
     //Opcoes > Tema da interface (padrao do LouvorJA ou Kvantum)
     procedure CriaOpcaoTema;
     procedure CbTemaChange(Sender: TObject);
+    //Coletanea On-line > Videos: grade de cartoes com miniatura (uGradeVideos)
+    procedure CriaGradeVideos;
+    procedure GradeVideosAbre(Sender: TObject; const VideoID, Titulo: string);
 
     //Prepara um .slja/.lja para exibição: devolve o caminho do .lja pronto
     //para ler e diz se o áudio deve tocar. O .slja é um zip, e precisa ser
@@ -2259,6 +2262,7 @@ TfmIndex = class(TForm)
     FTimerFocoLista: TTimer; //devolve o foco a lista apos fechar o slide
     FCbTema: TComboBox;       //Opcoes > Tema da interface
     FCarregandoTema: Boolean;
+    FGradeVideos: TGradeVideos; //Coletanea On-line > Videos (cartoes com miniatura)
     FAppMenuLbls: array[0..10] of TLabel;
     FAppMenuPaginas: array[0..10] of TTabSheet;
     FAppMenuItem: Integer;
@@ -3030,6 +3034,7 @@ begin
     TSpeedButton ser pintado no Qt6 (ficava invisivel); como filho direto do
     painel, no design-time, ele pinta junto com o fundo azul. }
   CriaOpcaoTema;
+  CriaGradeVideos;
   DumpAppButtonInfo('create');
 end;
 
@@ -5353,8 +5358,8 @@ procedure TfmIndex.bgOnlListaDrawItem(Control: TWinControl; Index: Integer; ARec
 var
   lb: TListBox;
   il: TImageList;
-  txt, linha1, linha2: string;
-  x, i, largTxt, altLinha: Integer;
+  txt: string;
+  x, y, i, largTxt, altLinha: Integer;
   palavras: TStringList;
 begin
   lb := TListBox(Control);
@@ -5378,38 +5383,25 @@ begin
   lb.Canvas.Font.Name := 'Tahoma';
   lb.Canvas.Font.Size := 9;
   lb.Canvas.Font.Color := RGB($1F, $1F, $1F);
-  { quebra em ate duas linhas dentro da largura restante }
-  largTxt := ARect.Right - x - 6;
-  linha1 := ''; linha2 := '';
-  palavras := TStringList.Create;
+  { quebra o titulo em quantas linhas couberem na altura do item, na ordem
+    das palavras (antes, palavras curtas que coubessem voltavam para a 1a
+    linha e o restante da 2a era cortado: "Novo Hinario - - Adventista 101 20") }
+  { no Qt o retangulo do item pode ser mais largo que a area visivel da
+    lista; sem limitar, a 1a linha passava da borda e era cortada
+    ("TODOS OS DESENHOS - Minha Vida [é Uma]") }
+  largTxt := Min(ARect.Right, lb.ClientWidth) - x - 6;
+  altLinha := lb.Canvas.TextHeight('Ag');
+  palavras := QuebraLinhas(lb.Canvas, txt, largTxt,
+    Min(4, Max(1, (ARect.Height - 4) div Max(1, altLinha))));
   try
-    palavras.Delimiter := ' ';
-    palavras.StrictDelimiter := True;
-    palavras.DelimitedText := Trim(txt);
+    y := ARect.Top + (ARect.Height - palavras.Count * altLinha) div 2;
     for i := 0 to palavras.Count - 1 do
     begin
-      if (linha1 = '') or (lb.Canvas.TextWidth(linha1 + ' ' + palavras[i]) <= largTxt) then
-      begin
-        if linha1 = '' then linha1 := palavras[i] else linha1 := linha1 + ' ' + palavras[i];
-      end
-      else
-        linha2 := linha2 + IfThen(linha2 = '', '', ' ') + palavras[i];
+      lb.Canvas.TextOut(x, y, palavras[i]);
+      Inc(y, altLinha);
     end;
   finally
     palavras.Free;
-  end;
-  { segunda linha cortada com reticencias se ainda nao couber }
-  while (linha2 <> '') and (lb.Canvas.TextWidth(linha2) > largTxt) and (Length(linha2) > 1) do
-    linha2 := Copy(linha2, 1, Length(linha2) - 1);
-  if (linha2 <> '') and (lb.Canvas.TextWidth(linha2) > largTxt - 0) then
-    linha2 := Copy(linha2, 1, Length(linha2) - 1) + '...';
-  altLinha := lb.Canvas.TextHeight('Ag');
-  if linha2 = '' then
-    lb.Canvas.TextOut(x, ARect.Top + (ARect.Height - altLinha) div 2, linha1)
-  else
-  begin
-    lb.Canvas.TextOut(x, ARect.Top + (ARect.Height - 2 * altLinha) div 2, linha1);
-    lb.Canvas.TextOut(x, ARect.Top + (ARect.Height - 2 * altLinha) div 2 + altLinha, linha2);
   end;
 end;
 
@@ -5434,7 +5426,7 @@ procedure TfmIndex.bgOnlPlaylistsButtonClicked(Sender: TObject; Index: Integer);
 begin
   if Sender is TListBox then Index := TListBox(Sender).ItemIndex;
   if (Index < 0) or (Index >= lbbgOnlPlaylists.Items.Count) then Exit;
-  bgOnlVideos.Items.Clear;
+  FGradeVideos.Limpa;
   pnlOnlVideos.Visible := True;
   imgYoutubeCapa.Visible := not pnlOnlVideos.Visible;
 
@@ -5449,7 +5441,28 @@ end;
 
 procedure TfmIndex.bgOnlVideosButtonClicked(Sender: TObject; Index: Integer);
 begin
+  { substituido pela grade de cartoes (GradeVideosAbre); o TListBox do .lfm
+    fica escondido }
+  if Sender is TListBox then Index := TListBox(Sender).ItemIndex;
+  if (Index < 0) or (Index >= lbbgOnlVideos.Items.Count) then Exit;
   abreVideoOn(lbbgOnlVideos.Items[Index], bgOnlVideos.Items[Index]);
+end;
+
+{ Coletanea On-line > Videos: no Delphi um TbsSkinButtonGroup mostrava os
+  videos em cartoes de 250x92 com a miniatura e o titulo; o port tinha so um
+  TListBox de texto. A grade (uGradeVideos) ocupa o lugar dele. }
+procedure TfmIndex.CriaGradeVideos;
+begin
+  bgOnlVideos.Visible := False;
+  FGradeVideos := TGradeVideos.Create(Self);
+  FGradeVideos.Parent := pnlOnlVideos;
+  FGradeVideos.Align := alClient;
+  FGradeVideos.OnAbreVideo := @GradeVideosAbre;
+end;
+
+procedure TfmIndex.GradeVideosAbre(Sender: TObject; const VideoID, Titulo: string);
+begin
+  abreVideoOn(VideoID, Titulo);
 end;
 
 procedure TfmIndex.tsBuscaMusicaShow(Sender: TObject);
@@ -9584,6 +9597,12 @@ begin
   end;
 end;
 
+{ TStringList.CustomSort com ComparaNatural (uGradeVideos) }
+function OrdenaNatural(List: TStringList; Index1, Index2: Integer): Integer;
+begin
+  Result := ComparaNatural(List[Index1], List[Index2]);
+end;
+
 procedure TfmIndex.lista_coletaneas_web(p: string; id: string);
 var
   Jpg: TJPEGImage;
@@ -9591,6 +9610,8 @@ var
   i: integer;
   dir: string;
   Base64String: string;
+  ordem: TStringList;
+  k: Integer;
 begin
   if (p = 'canais') then
   begin
@@ -9608,7 +9629,8 @@ begin
     bgOnlCanais.Style := lbOwnerDrawFixed;
     bgOnlCanais.ItemHeight := 92;
     bgOnlCanais.OnDrawItem := @bgOnlListaDrawItem;
-    dir := dir_temp + 'imagens_onl\canais\';
+    dir := dir_temp + 'imagens_onl' + PathDelim + 'canais' + PathDelim;
+    ForceDirectories(dir);
     while not DM.qrONL_CANAIS.eof do
     begin
       bgOnlCanais.Items.Add(DM.qrONL_CANAIS.FieldByName('NOME').AsString);
@@ -9660,9 +9682,24 @@ begin
     bgOnlPlaylists.Style := lbOwnerDrawFixed;
     bgOnlPlaylists.ItemHeight := 96;
     bgOnlPlaylists.OnDrawItem := @bgOnlListaDrawItem;
-    dir := dir_temp + 'imagens_onl\playlists\';
+    dir := dir_temp + 'imagens_onl' + PathDelim + 'playlists' + PathDelim;
+    ForceDirectories(dir);
+    { ordem natural (numeros pelo valor): por nome puro, "Novo Hinario
+      Adventista 1-100" ficava depois de "Novo Hinario Adventista - 101 - 200",
+      porque '-' vem antes de '1'. A consulta continua por NOME; aqui so se
+      decide a ordem de exibicao. }
+    ordem := TStringList.Create;
+    try
     while not DM.qrONL_PLAYLISTS.eof do
     begin
+      ordem.AddObject(DM.qrONL_PLAYLISTS.FieldByName('NOME').AsString,
+        TObject(PtrInt(DM.qrONL_PLAYLISTS.RecNo)));
+      DM.qrONL_PLAYLISTS.Next;
+    end;
+    ordem.CustomSort(@OrdenaNatural);
+    for k := 0 to ordem.Count - 1 do
+    begin
+      DM.qrONL_PLAYLISTS.RecNo := PtrInt(ordem.Objects[k]);
       bgOnlPlaylists.Items.Add(DM.qrONL_PLAYLISTS.FieldByName('NOME').AsString);
       lbbgOnlPlaylists.Items.Add(DM.qrONL_PLAYLISTS.FieldByName('PLAYLIST_ID').AsString);
       i := bgOnlPlaylists.Items.Count - 1;
@@ -9693,66 +9730,34 @@ begin
       bmp.Width := 120;
       DM.ico_on_playlists.Add(bmp, nil);
       { TODO UNIX: TListBox sem ImageIndex por item }
-
-      DM.qrONL_PLAYLISTS.Next;
+    end;
+    finally
+      ordem.Free;
     end;
   end
   else if (p = 'videos') then
   begin
+    { grade de cartoes: os titulos aparecem na hora e as miniaturas (base64
+      no banco, campo IMAGEM_64) sao decodificadas aos poucos pela propria
+      grade, sem travar a tela. Nao grava mais copia em disco: a imagem ja
+      esta no banco, e no Linux o caminho com '\' virava um arquivo
+      chamado "imagens_onl\videos\ID.jpg" na pasta temporaria. }
     DM.qrONL_VIDEOS.Close;
     DM.qrONL_VIDEOS.ParamByName('PLAYLIST_ID').Value := id;
     DM.qrONL_VIDEOS.Open;
-    bgOnlVideos.ScrollBy(0, 0);
+    FGradeVideos.Limpa;
     bgOnlVideos.Items.Clear;
-    bgOnlVideos.ItemIndex := -1;
     lbbgOnlVideos.Items.Clear;
-    DM.ico_on_videos.Clear;
-    dir := dir_temp + 'imagens_onl\videos\';
-
-    gaOnlVideos.Visible := True;
-    gaOnlVideos.Position := 0;
-    gaOnlVideos.Max := DM.qrONL_VIDEOS.RecordCount;
-
-    while not DM.qrONL_VIDEOS.eof do
+    while not DM.qrONL_VIDEOS.Eof do
     begin
-      gaOnlVideos.Position := DM.qrONL_VIDEOS.RecNo;
-      Application.ProcessMessages;
-
+      FGradeVideos.Adiciona(DM.qrONL_VIDEOS.FieldByName('VIDEO_ID').AsString,
+        DM.qrONL_VIDEOS.FieldByName('NOME').AsString,
+        DM.qrONL_VIDEOS.FieldByName('IMAGEM_64').AsString);
       bgOnlVideos.Items.Add(DM.qrONL_VIDEOS.FieldByName('NOME').AsString);
       lbbgOnlVideos.Items.Add(DM.qrONL_VIDEOS.FieldByName('VIDEO_ID').AsString);
-      i := bgOnlVideos.Items.Count - 1;
-
-      try
-        Jpg := TJPEGImage.Create;
-        bmp := TBitmap.Create;
-        if FileExists(dir + DM.qrONL_VIDEOS.FieldByName('VIDEO_ID').AsString + '.jpg') then
-          Jpg.LoadFromFile(dir + DM.qrONL_VIDEOS.FieldByName('VIDEO_ID').AsString + '.jpg')
-        else
-        begin
-          Base64String := DM.qrONL_VIDEOS.FieldByName('IMAGEM_64').AsString;
-          SaveBase64ImageToFile(
-            ExtractBase64Data(Base64String),
-            dir + DM.qrONL_VIDEOS.FieldByName('VIDEO_ID').AsString + '.jpg'
-          );
-
-          if FileExists(dir + DM.qrONL_VIDEOS.FieldByName('VIDEO_ID').AsString + '.jpg') then
-            Jpg.LoadFromFile(dir + DM.qrONL_VIDEOS.FieldByName('VIDEO_ID').AsString + '.jpg');
-        end;
-        bmp.Assign(Jpg);
-      except
-        Jpg := TJPEGImage.Create;
-        bmp := TBitmap.Create;
-        bmp.Assign(Jpg);
-      end;
-      bmp.Height := 90;
-      bmp.Width := 120;
-      DM.ico_on_videos.Add(bmp, nil);
-      { TODO UNIX: TListBox sem ImageIndex por item }
-
       DM.qrONL_VIDEOS.Next;
     end;
-    bgOnlVideos.ScrollBy(0, 0);
-
+    FGradeVideos.Conclui;
     gaOnlVideos.Visible := False;
   end;
   imgYoutubeCapa.Visible := not pnlOnlVideos.Visible;

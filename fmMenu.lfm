@@ -20085,7 +20085,7 @@ object fmIndex: TfmIndex
       object pnlOnlPlaylists: TPanel
         Left = 247
         Top = 0
-        Width = 238
+        Width = 340
         Height = 434
         TabOrder = 1
         Visible = False
