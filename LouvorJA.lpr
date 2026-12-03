@@ -17,80 +17,11 @@ uses
   fmMenu,
   fmIniciando,
   fmFontes,
-  uTraducaoLCL;
+  uTraducaoLCL,
+  uTema;
 
 
 
-// Tema fixo (teste): LOUVORJA_TEMA=fixo usa o estilo Fusion e uma paleta clara
-// propria, independente do tema do desktop (ex.: Breeze Dark). Sem a variavel,
-// o app segue o tema do sistema como antes.
-procedure AplicaPaleta(escuro: Boolean);
-var
-  ws: WideString;
-  st: QStyleH;
-  pal: QPaletteH;
-  c: TQColor;
-
-  function Cor(r, g, b: Word): TQColor;
-  begin
-    Result.ColorSpec := 1;      // Qt::Rgb
-    Result.Alpha := $FFFF;
-    Result.r := r * 257;
-    Result.g := g * 257;
-    Result.b := b * 257;
-    Result.Pad := 0;
-  end;
-
-  procedure Define(role: QPaletteColorRole; r, g, b: Word);
-  begin
-    c := Cor(r, g, b);
-    QPalette_setColor(pal, role, @c);
-  end;
-
-begin
-  ws := 'Fusion';
-  st := QStyleFactory_create(@ws);
-  if st <> nil then
-    QApplication_setStyle(st);
-
-  pal := QPalette_Create();
-  if escuro then
-  begin
-    { paleta escura parecida com a do Breeze Dark (teste) }
-    Define(0, 239, 240, 241);    // WindowText
-    Define(1, 49, 54, 59);       // Button
-    Define(2, 70, 75, 80);       // Light
-    Define(4, 20, 22, 24);       // Dark
-    Define(5, 40, 44, 48);       // Mid
-    Define(6, 239, 240, 241);    // Text
-    Define(8, 239, 240, 241);    // ButtonText
-    Define(9, 35, 38, 41);       // Base
-    Define(10, 49, 54, 59);      // Window
-    Define(12, 61, 174, 233);    // Highlight
-    Define(13, 0, 0, 0);         // HighlightedText
-    Define(16, 42, 46, 50);      // AlternateBase
-    Define(18, 49, 54, 59);      // ToolTipBase
-    Define(19, 239, 240, 241);   // ToolTipText
-  end
-  else
-  begin
-    Define(0, 0, 0, 0);          // WindowText
-    Define(1, 240, 240, 240);    // Button
-    Define(2, 255, 255, 255);    // Light
-    Define(4, 160, 160, 160);    // Dark
-    Define(5, 176, 176, 176);    // Mid
-    Define(6, 0, 0, 0);          // Text
-    Define(8, 0, 0, 0);          // ButtonText
-    Define(9, 255, 255, 255);    // Base
-    Define(10, 240, 240, 240);   // Window
-    Define(12, 43, 87, 154);     // Highlight (azul do app)
-    Define(13, 255, 255, 255);   // HighlightedText
-    Define(16, 245, 245, 245);   // AlternateBase
-    Define(18, 255, 255, 225);   // ToolTipBase
-    Define(19, 0, 0, 0);         // ToolTipText
-  end;
-  QApplication_setPalette(pal, nil);
-end;
 
 type
   TAutoExit = class
@@ -365,14 +296,9 @@ begin
   InstalaTraducaoQt;
   { fontes embutidas (pasta fontes/): antes de qualquer lista de fontes }
   CarregaFontesEmbutidas;
-  { tema fixo por padrao; LOUVORJA_TEMA=sistema usa o tema do desktop;
-    LOUVORJA_TEMA=escuro simula uma paleta escura (teste) }
-  if GetEnvironmentVariable('LOUVORJA_TEMA') = 'sistema' then
-    // segue o tema do sistema
-  else if GetEnvironmentVariable('LOUVORJA_TEMA') = 'escuro' then
-    AplicaPaleta(True)
-  else
-    AplicaPaleta(False);
+  { tema da interface: padrao (Fusion + paleta propria) ou Kvantum, conforme
+    a opcao salva; sem o plugin Kvantum volta ao padrao. Ver uTema. }
+  AplicaTemaInicial;
   AutoExit := TAutoExit.Create;
   Screen.OnActiveFormChange := @AutoExit.OnFocoMudou;
   Application.OnException := @AutoExit.OnException;

@@ -1873,6 +1873,9 @@ TfmIndex = class(TForm)
     //Devolve o foco a lista de musicas aberta (apos fechar o slide).
     procedure FocaListaMusica;
     procedure TimerFocoListaTick(Sender: TObject);
+    //Opcoes > Tema da interface (padrao do LouvorJA ou Kvantum)
+    procedure CriaOpcaoTema;
+    procedure CbTemaChange(Sender: TObject);
 
     //Prepara um .slja/.lja para exibição: devolve o caminho do .lja pronto
     //para ler e diz se o áudio deve tocar. O .slja é um zip, e precisa ser
@@ -2252,6 +2255,8 @@ TfmIndex = class(TForm)
       (no Delphi eram a colecao Items pintada pelo controle). }
     FAppMenuItens: array[0..10] of TPanel;
     FTimerFocoLista: TTimer; //devolve o foco a lista apos fechar o slide
+    FCbTema: TComboBox;       //Opcoes > Tema da interface
+    FCarregandoTema: Boolean;
     FAppMenuLbls: array[0..10] of TLabel;
     FAppMenuPaginas: array[0..10] of TTabSheet;
     FAppMenuItem: Integer;
@@ -2441,7 +2446,7 @@ implementation
 
 
 uses
-  StrUtils, Math, LCLType, RegExpr, Process, uHttpClient, uMensagens, uArquivosWeb, uContraste,
+  StrUtils, Math, LCLType, RegExpr, Process, uTema, uHttpClient, uMensagens, uArquivosWeb, uContraste,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
   fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
@@ -3022,6 +3027,7 @@ begin
     ocupa a esquerda da barra de titulo - reparent em runtime nao fazia o
     TSpeedButton ser pintado no Qt6 (ficava invisivel); como filho direto do
     painel, no design-time, ele pinta junto com o fundo azul. }
+  CriaOpcaoTema;
   DumpAppButtonInfo('create');
 end;
 
@@ -19289,6 +19295,86 @@ begin
   else
     gravaParam('Escola Sabatina', '1 min.', '0');
 
+end;
+
+{ Opcoes > "Tema da interface": criado em runtime logo abaixo de "Adicionar
+  efeito de esmaecimento nas telas" (mesma fonte e cor). A escolha e salva
+  em interface.ja (uTema) e vale no proximo inicio; oferece reiniciar. }
+procedure TfmIndex.CriaOpcaoTema;
+var
+  pnl: TPanel;
+  lbl: TLabel;
+begin
+  pnl := TPanel.Create(Self);
+  pnl.Parent := bsSkinPanel51.Parent;
+  pnl.BevelOuter := bvNone;
+  pnl.Caption := '';
+  pnl.Height := 28;
+  pnl.Align := alTop;
+  pnl.Top := bsSkinPanel51.Top + bsSkinPanel51.Height; { logo abaixo }
+
+  lbl := TLabel.Create(Self);
+  lbl.Parent := pnl;
+  lbl.Font.Assign(ckFadeForm.Font);
+  lbl.Caption := 'Tema da interface:';
+  lbl.Layout := tlCenter;
+  lbl.AutoSize := False;
+  lbl.SetBounds(ckFadeForm.Left, 0, 130, pnl.Height);
+
+  FCbTema := TComboBox.Create(Self);
+  FCbTema.Parent := pnl;
+  FCbTema.Style := csDropDownList;
+  FCbTema.Font.Assign(ckFadeForm.Font);
+  FCbTema.SetBounds(lbl.Left + lbl.Width + 4, 2, 260, pnl.Height - 4);
+  FCbTema.Items.Add('Padrão do LouvorJA');
+  if KvantumDisponivel then
+    FCbTema.Items.Add('Kvantum')
+  else
+    FCbTema.Items.Add('Kvantum (não instalado)');
+
+  FCarregandoTema := True;
+  try
+    if LeTemaSalvo = TEMA_KVANTUM then
+      FCbTema.ItemIndex := 1
+    else
+      FCbTema.ItemIndex := 0;
+  finally
+    FCarregandoTema := False;
+  end;
+  FCbTema.OnChange := @CbTemaChange;
+end;
+
+procedure TfmIndex.CbTemaChange(Sender: TObject);
+var
+  novo: string;
+begin
+  if FCarregandoTema then Exit;
+
+  if FCbTema.ItemIndex = 1 then
+    novo := TEMA_KVANTUM
+  else
+    novo := TEMA_PADRAO;
+
+  if (novo = TEMA_KVANTUM) and not KvantumDisponivel then
+  begin
+    Application.MessageBox(PChar('O Kvantum não está instalado para o Qt 6 ' +
+      'neste sistema (pacote kvantum / plugin libkvantum.so). O LouvorJA ' +
+      'continuará usando o tema padrão.'), TITULO, MB_OK + MB_ICONWARNING);
+    FCarregandoTema := True;
+    FCbTema.ItemIndex := 0;
+    FCarregandoTema := False;
+    novo := TEMA_PADRAO;
+  end;
+
+  if novo = LeTemaSalvo then Exit;
+  GravaTema(novo);
+
+  { ja e o tema em uso (ex.: voltou atras antes de reiniciar) }
+  if novo = TemaAtivo then Exit;
+
+  if PerguntaSimNao('O novo tema será aplicado quando o LouvorJA for ' +
+    'reiniciado. Deseja reiniciar agora?', TITULO) then
+    RestartApplication;
 end;
 
 procedure TfmIndex.ckFadeFormClick(Sender: TObject);
