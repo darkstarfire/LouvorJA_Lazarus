@@ -1,4 +1,4 @@
-unit fmIniciando;
+﻿unit fmIniciando;
 { Port de TfIniciando (Delphi/VCL) para Lazarus/LCL.
 
   Arranque do programa (era o Application.MainForm do Delphi): monta os
@@ -549,6 +549,14 @@ begin
         ' ' + Trim(fmMenu.fmIndex.paramtemp.Lines[0]);
 
     //**ATUALIZA BD COM COLETANEAS ATIVAS/INATIVAS******************************
+    { Port: sincroniza a tabela _ALBUM_IGNORAR com a lista salva no config
+      (IgnorarAlbuns) a cada inicio. O banco pode estar fora de sincronia:
+      o port nao fazia commit dessa tabela (o album desativado voltava como
+      ativo e nas buscas), e um banco recem-baixado vem com ela vazia. }
+    try
+      fmMenu.fmIndex.atualizaIgnoreAlbum;
+    except
+    end;
     DM.qrALBUM_ATIV.Close;
     DM.qrALBUM_ATIV.Open;
     DM.qrALBUM_INATIV.Close;

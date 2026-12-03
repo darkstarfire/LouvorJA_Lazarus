@@ -12168,6 +12168,7 @@ object fmIndex: TfmIndex
               Font.Name = 'Tahoma'
               Font.Style = []
               Align = alLeft
+              BorderSpacing.Left = 15
               Caption = 'Ativar ou Desativar '#193'lbuns'
               ParentFont = False
               Layout = tlCenter
@@ -12195,12 +12196,14 @@ object fmIndex: TfmIndex
                 Width = 542
                 Height = 26
                 Font.Charset = ANSI_CHARSET
-                Font.Color = 2955528
+                Font.Color = 2894892
                 Font.Height = -13
                 Font.Name = 'Tahoma'
-                Font.Style = [fsBold]
+                Font.Style = []
                 Align = alClient
-                Caption = ''
+                BorderSpacing.Left = 36
+                BorderSpacing.Top = 10
+                Caption = 'Ao reativar um '#225'lbum, lembre-se de realizar uma sincroniza'#231#227'o de arquivos em falta para verificar se os arquivos est'#227'o em ordem.'
                 ParentFont = False
                 WordWrap = True
               end
@@ -12210,12 +12213,13 @@ object fmIndex: TfmIndex
                 Width = 549
                 Height = 26
                 Font.Charset = ANSI_CHARSET
-                Font.Color = 2955528
+                Font.Color = 2894892
                 Font.Height = -13
                 Font.Name = 'Tahoma'
-                Font.Style = [fsBold]
+                Font.Style = []
                 Align = alTop
-                Caption = ''
+                BorderSpacing.Left = 36
+                Caption = 'Ao desativar um '#225'lbum, as m'#250'sicas que fazem parte do mesmo deixam de fazer parte do programa, das buscas, e da sincroniza'#231#227'o de arquivos.'
                 ParentFont = False
                 WordWrap = True
               end
@@ -12226,8 +12230,12 @@ object fmIndex: TfmIndex
               Width = 566
               Height = 183
               Align = alClient
+              BorderSpacing.Left = 10
+              BorderSpacing.Right = 10
+              BorderSpacing.Bottom = 3
               BevelOuter = bvNone
               TabOrder = 1
+              OnResize = GridPanel7Resize
               object Panel65: TPanel
                 Left = 0
                 Top = 0
@@ -12311,7 +12319,13 @@ object fmIndex: TfmIndex
                   TabOrder = 0
                   Align = alClient
                   DataSource = DM.dsALBUM_ATIV
-                  Options = [dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit, dgMultiSelect]
+                  Options = [dgIndicator, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgCancelOnExit, dgMultiSelect]
+                  ReadOnly = True
+                  AutoFillColumns = True
+                  DefaultRowHeight = 25
+                  Font.Name = 'Tahoma'
+                  Font.Height = -13
+                  ParentFont = False
                   OnDblClick = gridAlbAtDblClick
                   Columns = <
                     item
@@ -12352,7 +12366,13 @@ object fmIndex: TfmIndex
                   TabOrder = 0
                   Align = alClient
                   DataSource = DM.dsALBUM_INATIV
-                  Options = [dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit, dgMultiSelect]
+                  Options = [dgIndicator, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgCancelOnExit, dgMultiSelect]
+                  ReadOnly = True
+                  AutoFillColumns = True
+                  DefaultRowHeight = 25
+                  Font.Name = 'Tahoma'
+                  Font.Height = -13
+                  ParentFont = False
                   OnDblClick = gridAlbInatDblClick
                   Columns = <
                     item

@@ -2098,6 +2098,8 @@ TfmIndex = class(TForm)
     procedure atualizaIgnoreAlbum();
     procedure gridAlbAtDblClick(Sender: TObject);
     procedure gridAlbInatDblClick(Sender: TObject);
+    procedure GridPanel7Resize(Sender: TObject);
+    procedure MoveAlbunsSelecionados(gDB: TDBGrid; desativar: Boolean);
     procedure bsSkinButton21Click(Sender: TObject);
     function FileSize(const FileName: string): Int64;
     procedure corTituloMusicaChangeColor(Sender: TObject);
@@ -5201,6 +5203,17 @@ begin
     DM.qrADD_ALBUM_IGNORAR.SQL.Clear;
     DM.qrADD_ALBUM_IGNORAR.SQL.Add('INSERT INTO _ALBUM_IGNORAR (ID) SELECT ID FROM ALBUM WHERE ID IN (0'+lerParam('Config','IgnorarAlbuns','0')+')');
     DM.qrADD_ALBUM_IGNORAR.ExecSQL;
+  end;
+
+  { grava de fato no banco: sem o commit, a transacao trDados era desfeita ao
+    fechar o programa e _ALBUM_IGNORAR/LISTA_MUSICAS voltavam ao estado
+    anterior. CommitRetaining mantem as consultas abertas. }
+  try
+    if DM.trDados.Active then
+      DM.trDados.CommitRetaining;
+  except
+    { sem commit a lista continua valendo nesta sessao (mesma conexao) e e
+      regravada a partir do config na proxima atualizacao }
   end;
 
   if lerParam('Config','IgnorarAlbumHASD1996','1') = '1' then
@@ -12260,87 +12273,137 @@ begin
   DBCtrlGridBibliaLivroClick(Sender);
 end;
 
-procedure TfmIndex.gridAlbAtDblClick(Sender: TObject);
+{ Ativar/Desativar Albuns (menu do programa > Ativar/Desativar Albuns).
+  Os ids dos albuns desativados ficam em config<LANG>.ja ([Config]
+  IgnorarAlbuns, separados por virgula); atualizaIgnoreAlbum copia essa
+  lista para a tabela _ALBUM_IGNORAR do banco, cujos gatilhos refazem a
+  LISTA_MUSICAS (buscas, coletaneas, sincronizacao).
+
+  Diferencas em relacao ao Delphi:
+  - selecao multipla: o Delphi tinha o GotoBookmark comentado e gravava o
+    album da linha atual uma vez por linha selecionada; aqui cada linha
+    selecionada (Ctrl/Shift+clique) e lida pelo seu bookmark;
+  - gravacao no banco: o port nunca fazia commit da transacao trDados, entao
+    _ALBUM_IGNORAR e a LISTA_MUSICAS voltavam ao estado anterior ao fechar o
+    programa (o album desativado reaparecia na proxima vez); atualizaIgnoreAlbum
+    agora confirma com CommitRetaining, que mantem as consultas abertas;
+  - as coletaneas da tela principal sao montadas uma vez so (loadCol); a
+    marca e limpa para que sejam remontadas sem os albuns desativados. }
+procedure TfmIndex.MoveAlbunsSelecionados(gDB: TDBGrid; desativar: Boolean);
 var
-  ids: string;
-  DataSet : TDataSet;
-  gDB: TDBGrid;
   Query: TSQLQuery;
-  i: integer;
+  lista: TStringList;
+  sel: TStringList;
+  i: Integer;
+  marca: TBookmark;
 begin
-  gDB := gridAlbAt;
-  DataSet := gDB.DataSource.DataSet;
-  Query := DM.qrALBUM_ATIV;
+  Query := TSQLQuery(gDB.DataSource.DataSet);
+  if (Query = nil) or (not Query.Active) or Query.IsEmpty then Exit;
 
-  if not Query.Active then Exit;
-  if Query.RecNo <= 0 then Exit;
-  if gDB.SelectedRows.Count <= 0
-    then gDB.SelectedRows.CurrentRowSelected := True;
-
-  ids := lerParam('Config','IgnorarAlbuns','');
+  sel := TStringList.Create;
+  lista := TStringList.Create;
   try
-   DataSet.DisableControls;
-   for i := 0 to gDB.SelectedRows.Count-1 do
-   begin
-//     DataSet.GotoBookmark(Pointer(gDB.SelectedRows.Items[i]));
-     if ids <> '' then ids := ids+',';
-     ids := ids+Query.FieldByName('ID').AsString;
-   end;
+    lista.StrictDelimiter := True;
+    lista.Delimiter := ',';
+    lista.DelimitedText := lerParam('Config', 'IgnorarAlbuns', '');
+    for i := lista.Count - 1 downto 0 do
+      if Trim(lista[i]) = '' then
+        lista.Delete(i);
+
+    { ids das linhas selecionadas; sem selecao multipla, a linha atual }
+    if gDB.SelectedRows.Count <= 0 then
+      sel.Add(Query.FieldByName('ID').AsString)
+    else
+    begin
+      marca := Query.GetBookmark;
+      Query.DisableControls;
+      try
+        for i := 0 to gDB.SelectedRows.Count - 1 do
+        begin
+          Query.GotoBookmark(gDB.SelectedRows.Items[i]);
+          sel.Add(Query.FieldByName('ID').AsString);
+        end;
+        Query.GotoBookmark(marca);
+      finally
+        Query.FreeBookmark(marca);
+        Query.EnableControls;
+      end;
+    end;
+
+    for i := 0 to sel.Count - 1 do
+      if desativar then
+      begin
+        if lista.IndexOf(sel[i]) < 0 then
+          lista.Add(sel[i]);
+      end
+      else
+        while lista.IndexOf(sel[i]) >= 0 do
+          lista.Delete(lista.IndexOf(sel[i]));
+
+    gravaParam('Config', 'IgnorarAlbuns', lista.DelimitedText);
   finally
-    DataSet.EnableControls;
+    lista.Free;
+    sel.Free;
   end;
 
-
-  gravaParam('Config','IgnorarAlbuns',ids);
+  gDB.SelectedRows.Clear;
   atualizaIgnoreAlbum;
-  Query.Close;
-  Query.Open;
 
+  DM.qrALBUM_ATIV.Close;
+  DM.qrALBUM_ATIV.Open;
   DM.qrALBUM_INATIV.Close;
   DM.qrALBUM_INATIV.Open;
-  FormResize(Sender);
+
+  { coletaneas da tela principal: remontar na proxima abertura }
+  loadCol.Strings.Values['JA'] := '';
+  loadCol.Strings.Values['DIV'] := '';
+
+  if gDB.CanFocus then
+    gDB.SetFocus;
+end;
+
+procedure TfmIndex.gridAlbAtDblClick(Sender: TObject);
+begin
+  MoveAlbunsSelecionados(gridAlbAt, True);
 end;
 
 procedure TfmIndex.gridAlbInatDblClick(Sender: TObject);
-var
-  ids: string;
-  DataSet : TDataSet;
-  gDB: TDBGrid;
-  Query: TSQLQuery;
-  i: integer;
 begin
-  gDB := gridAlbInat;
-  DataSet := gDB.DataSource.DataSet;
-  Query := DM.qrALBUM_INATIV;
+  MoveAlbunsSelecionados(gridAlbInat, False);
+end;
 
-  if not Query.Active then Exit;
-  if Query.RecNo <= 0 then Exit;
-  if gDB.SelectedRows.Count <= 0
-    then gDB.SelectedRows.CurrentRowSelected := True;
+{ Layout da area dos albuns como o TGridPanel do Delphi (GridPanel7):
+  colunas 50% | 60 px | 50%; linhas 30 px (titulos "Ativos"/"Inativos") e o
+  restante dividido em 10% | 40% | 40% | 10%. As listas ocupam as linhas
+  1 a 4; a seta "desativar" fica centrada na linha 2 e a "ativar" na 3.
+  O LCL nao tem TGridPanel, e as posicoes fixas do .lfm nao acompanhavam o
+  tamanho da janela. }
+procedure TfmIndex.GridPanel7Resize(Sender: TObject);
+var
+  w, h, col, resto, y2, y3, h2, h3: Integer;
+begin
+  w := GridPanel7.ClientWidth;
+  h := GridPanel7.ClientHeight;
+  col := (w - 60) div 2;
+  if col < 0 then col := 0;
+  resto := h - 30;
+  if resto < 0 then resto := 0;
 
-  ids := lerParam('Config','IgnorarAlbuns','');
-  try
-   DataSet.DisableControls;
-   for i := 0 to gDB.SelectedRows.Count-1 do
-   begin
-//     DataSet.GotoBookmark(Pointer(gDB.SelectedRows.Items[i]));
-      ids := StringReplace(','+ids+',', ','+Query.FieldByName('ID').AsString+',', ',', [rfIgnoreCase, rfReplaceAll]);
-      if Copy(ids,1,1)=',' then
-        ids := copy(ids,2,length(ids));
-      if Copy(ids,length(ids),1)=',' then
-        ids := copy(ids,1,length(ids)-1);
-   end;
-  finally
-    DataSet.EnableControls;
-  end;
+  Panel65.SetBounds(0, 0, col, 30);
+  Panel66.SetBounds(w - col, 0, col, 30);
+  Panel67.SetBounds(0, 30, col, resto);
+  Panel68.SetBounds(w - col, 30, col, resto);
 
-  gravaParam('Config','IgnorarAlbuns',ids);
-  atualizaIgnoreAlbum;
-  Query.Close;
-  Query.Open;
-  DM.qrALBUM_ATIV.Close;
-  DM.qrALBUM_ATIV.Open;
-  FormResize(Sender);
+  y2 := 30 + Round(resto * 0.10);
+  h2 := Round(resto * 0.40);
+  y3 := y2 + h2;
+  h3 := Round(resto * 0.40);
+  bsSkinSpeedButton17.SetBounds(col + (60 - bsSkinSpeedButton17.Width) div 2,
+    y2 + (h2 - bsSkinSpeedButton17.Height) div 2,
+    bsSkinSpeedButton17.Width, bsSkinSpeedButton17.Height);
+  bsSkinSpeedButton21.SetBounds(col + (60 - bsSkinSpeedButton21.Width) div 2,
+    y3 + (h3 - bsSkinSpeedButton21.Height) div 2,
+    bsSkinSpeedButton21.Width, bsSkinSpeedButton21.Height);
 end;
 
 procedure TfmIndex.busBibliaVersiculoChange(Sender: TObject);
