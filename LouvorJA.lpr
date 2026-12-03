@@ -16,7 +16,8 @@ uses
   fmTransmitir,
   fmMenu,
   fmIniciando,
-  fmFontes;
+  fmFontes,
+  uTraducaoLCL;
 
 
 
@@ -355,7 +356,13 @@ begin
     LouvorJA_Icon3.ico). O .lrs e gerado por lazres a partir de mainicon.ico,
     copia byte a byte do LouvorJA_Icon3.ico (16/32/64px, 32bpp). }
   {$I mainicon.lrs}
+  { Dialogos em PT-BR em qualquer locale: catalogo pt_BR do LCL embutido
+    (lclstrconsts_ptbr.lrs) + botoes/titulos fixos; ver uTraducaoLCL. }
+  {$I lclstrconsts_ptbr.lrs}
+  TraduzLCL;
   Application.Initialize;
+  { textos desenhados pelo proprio Qt (dialogos de arquivo/cor etc.) }
+  InstalaTraducaoQt;
   { fontes embutidas (pasta fontes/): antes de qualquer lista de fontes }
   CarregaFontesEmbutidas;
   { tema fixo por padrao; LOUVORJA_TEMA=sistema usa o tema do desktop;
