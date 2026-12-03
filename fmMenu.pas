@@ -7471,7 +7471,9 @@ var
   Flags: Cardinal;
   faltaColuna: Boolean;
   pergunta: string;
+  achouApp: Boolean;
 begin
+  achouApp := False;
   DM.qrVERSAO.Close;
   DM.qrVERSAO.Open;
 
@@ -7575,7 +7577,12 @@ begin
       registrado no ANDAMENTO como pendencia cosmética. }
     AplicaIconeJanela(fNovaVersao);
     fNovaVersao.showmodal;
-    Exit;
+    { "Sim" baixa o instalador e encerra o programa. Com "Nao" segue para a
+      checagem do banco (no Delphi havia Exit aqui: enquanto o programa
+      estivesse desatualizado, o banco nunca era oferecido pelo menu). }
+    if Application.Terminated or DM.tmrSair.Enabled then
+      Exit;
+    achouApp := True;
   end;
   end;
 
@@ -7587,7 +7594,7 @@ begin
     programa nao consegue baixar arquivos) tambem pede o banco novo. }
   if (Trim(param.Strings.Values['https_db_version']) = '') then
   begin
-    Result := false;
+    Result := achouApp;
     Exit;
   end;
 
@@ -7597,7 +7604,9 @@ begin
       StrToIntDef(Trim(param.Strings.Values['https_db_version']), 0))
      or faltaColuna then
   begin
-    Result := false;
+    { banco novo encontrado: mesmo recusando, o menu nao deve dizer que nao
+      ha novas versoes }
+    Result := True;
 
     if faltaColuna
       then pergunta := 'O banco de dados precisa ser atualizado para o programa conseguir baixar arquivos. Deseja baixar agora?'
@@ -7605,7 +7614,6 @@ begin
 
     if (application.messagebox(PChar(fIniciando.Translate(pergunta)), TITULO, MB_yesno + mb_iconquestion) <> 6) then
     begin
-      Result := false;
       Exit;
     end
     else
@@ -7613,7 +7621,6 @@ begin
       if not (InternetGetConnectedState(@Flags, 0)) then
       begin
         application.messagebox(PChar(fIniciando.Translate('Não foi possível conectar à internet! Verifique sua conexão e tente novamente.')), TITULO, MB_OK + mb_iconerror);
-        Result := false;
         Exit;
       end;
 
@@ -7627,14 +7634,12 @@ begin
       if not FileExists(dir_config + 'database.db') then
       begin
         application.messagebox(PChar(fIniciando.Translate('Não foi possível baixar o Banco de Dados da internet. Favor, instale seu programa novamente!')), TITULO, MB_ok + mb_iconerror);
-        Result := false;
         Exit;
       end;
 
       if faltaColuna and (fAtualiza.arquivos_falha.Count > 0) then
       begin
         application.messagebox(PChar(fIniciando.Translate('Não foi possível atualizar o banco de dados. O programa seguirá funcionando, mas não conseguirá baixar arquivos.')), TITULO, MB_ok + mb_iconerror);
-        Result := false;
         Exit;
       end;
     end;
@@ -7654,7 +7659,7 @@ begin
   end;
 
 
-  Result := False;
+  Result := achouApp;
 end;
 
 procedure TfmIndex.tsSorteioShow(Sender: TObject);
