@@ -21,7 +21,10 @@ unit fmNovaVersao;
     fmBuscaMusica;
   - TbsSkinOpenDialog descartado (nunca era usado pelo codigo);
   - bsBusinessSkinForm1 descartado (form nativo LCL) -> Position=poScreenCenter
-    (PositionInMonitor=bspScreenCenter);
+    (PositionInMonitor=bspScreenCenter). A moldura/titulo vinham da skin;
+    sem ela, bsNone sem Color/Font deixava a janela TRANSPARENTE em alguns
+    compositores (e fonte monoespacada) -> bsDialog + Color=clBtnFace +
+    Tahoma, paineis com ParentBackground=False (mesmo padrao do fAtualiza);
   - InternetGetConnectedState (WinINet) -> shim {$IFNDEF MSWINDOWS} local, o
     mesmo padrao de fmArquivosFalta/fmAtualiza;
   - ShellApi (baixa o setup e executa) -> DownloadArquivo + abrirArquivo do

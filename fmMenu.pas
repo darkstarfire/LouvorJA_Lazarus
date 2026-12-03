@@ -2827,6 +2827,13 @@ begin
           bmp.Canvas.MoveTo(3, 3); bmp.Canvas.LineTo(13, 13);
           bmp.Canvas.MoveTo(13, 3); bmp.Canvas.LineTo(3, 13);
         end;
+      'd': { download (nova versao): seta para baixo sobre a base }
+        begin
+          bmp.Canvas.MoveTo(8, 2); bmp.Canvas.LineTo(8, 10);
+          bmp.Canvas.MoveTo(4, 6); bmp.Canvas.LineTo(8, 10);
+          bmp.Canvas.MoveTo(12, 6); bmp.Canvas.LineTo(8, 10);
+          bmp.Canvas.MoveTo(3, 13); bmp.Canvas.LineTo(13, 13);
+        end;
     end;
     btn.Glyph.Assign(bmp);
   finally
@@ -2964,6 +2971,12 @@ begin
   DesenhaGlyphJanela(btwsMinimize, 'm');
   DesenhaGlyphJanela(btwsMaximized, 'x');
   DesenhaGlyphJanela(btwsClose, 'c');
+  { Botao de nova versao (mostrado por verVersao): sem o glyph ele ficaria
+    vazio, ja que DM.ico_janela nao existe no port. }
+  DesenhaGlyphJanela(btwsDownload, 'd');
+  { O separador em relevo do Delphi vira um artefato (caixa clara/escura) na
+    barra azul: fica so como espaco entre o download e o minimizar. }
+  btwsspDownload.Shape := bsSpacer;
   FGlyphMaximizado := 'x';
   { Arestas invisiveis de redimensionamento (5px) nas bordas do form }
   CriaArestasRedimensionamento;
@@ -7478,10 +7491,26 @@ begin
      ) then
   begin
     Result := True;
-    btwsspDownload.Left := 0;
-    btwsspDownload.Visible := true;
-    btwsDownload.Left := 0;
-    btwsDownload.Visible := true;
+    { Botoes da barra sao Align=alLeft: o LCL os ordena pelo Left atual, e o
+      Left := 0 do Delphi empatava com o minimizar (download ficava por cima).
+      Ordem explicita: download, separador, minimizar, maximizar, fechar. }
+    btwsformBotoes.DisableAlign;
+    try
+      btwsspDownload.Visible := true;
+      btwsDownload.Visible := true;
+      btwsDownload.Left := 0;
+      btwsspDownload.Left := btwsDownload.Left + btwsDownload.Width;
+      btwsMinimize.Left := btwsspDownload.Left + btwsspDownload.Width;
+      btwsMaximized.Left := btwsMinimize.Left + btwsMinimize.Width;
+      btwsClose.Left := btwsMaximized.Left + btwsMaximized.Width;
+      { O AutoSize do TToolBar ignora filhos com Align (alLeft): a barra
+        ficava com a largura de 3 botoes e o fechar saia da tela. Como ela e
+        alRight no titulo, aumentar Width a estende para a esquerda. }
+      btwsformBotoes.AutoSize := False;
+      btwsformBotoes.Width := btwsClose.Left + btwsClose.Width;
+    finally
+      btwsformBotoes.EnableAlign;
+    end;
 
     fIniciando.AppCreateForm(TfNovaVersao, fNovaVersao);
     fNovaVersao.lblVAtu.Caption := versao_atu[0]+'.'+versao_atu[1];
