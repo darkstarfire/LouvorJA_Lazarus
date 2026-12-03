@@ -149,7 +149,8 @@ implementation
 
 {$R *.lfm}
 
-uses fmMusicaOperador, fmMusicaRetorno, fmAtualiza, fmIniciando, fmTransmitir;
+uses fmMusicaOperador, fmMusicaRetorno, fmAtualiza, fmIniciando, fmTransmitir,
+  fmListaMusica;
 
 { TfMusica }
 
@@ -1442,6 +1443,13 @@ begin
   end;
 
   if (fmIndex.externo) then DM.tmrSair.Enabled := True;
+
+  { Projecao aberta a partir da lista de musicas: ao fechar o slide o foco
+    volta para a lista (a janela principal fica desativada enquanto ela
+    estiver aberta - ver TfmIndex.MostraListaMusica). Adiado: o operador
+    ainda vai ser escondido depois deste FormClose. }
+  if (fListaMusica <> nil) and fListaMusica.Visible then
+    fmIndex.FocaListaMusica;
 end;
 
 procedure TfMusica.FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);

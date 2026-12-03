@@ -1866,6 +1866,11 @@ TfmIndex = class(TForm)
     procedure abreVideoOn(videoID: string; videoTITULO: string = '');
     procedure abreLetraMusica(tipo: string;ppar: string;musicaID: Integer;audio: boolean = True);
     procedure abreLetraMusicaAlbum(albumID: Integer;musicaID: Integer = 0);
+    //Mostra a lista de musicas de uma coletanea (modal so p/ a janela principal).
+    procedure MostraListaMusica;
+    //Devolve o foco a lista de musicas aberta (apos fechar o slide).
+    procedure FocaListaMusica;
+    procedure TimerFocoListaTick(Sender: TObject);
 
     //Prepara um .slja/.lja para exibição: devolve o caminho do .lja pronto
     //para ler e diz se o áudio deve tocar. O .slja é um zip, e precisa ser
@@ -2244,6 +2249,7 @@ TfmIndex = class(TForm)
       os 11 itens da coluna esquerda viram panels criados em runtime
       (no Delphi eram a colecao Items pintada pelo controle). }
     FAppMenuItens: array[0..10] of TPanel;
+    FTimerFocoLista: TTimer; //devolve o foco a lista apos fechar o slide
     FAppMenuLbls: array[0..10] of TLabel;
     FAppMenuPaginas: array[0..10] of TTabSheet;
     FAppMenuItem: Integer;
@@ -3507,7 +3513,7 @@ begin
   fListaMusica.DBCtrlGrid.DataSource := DM.dsMUSICAS;
   fListaMusica.pnlBotoes.Visible := True;
     { TODO UNIX: TButton sem ImageList/ImageIndex; capa nao copiada }
-  fListaMusica.showmodal;
+  MostraListaMusica;
 end;
 
 function TfmIndex.FonteExiste(Fonte: STring): Boolean;
@@ -4176,6 +4182,100 @@ begin
   if fMusica <> nil then
     fMusica.ReajustaFundoOperador;
   fadeJanela(fMusica, 255);
+end;
+
+{ Lista de musicas de uma coletanea, "modal" como no Delphi, mas sem o modal
+  do Qt. No Qt6 o ShowModal marca a janela como QtApplicationModal: o Qt
+  bloqueia teclado/mouse de TODAS as outras janelas, inclusive as abertas
+  depois (projecao, operador, retorno). Projetando a partir da lista, o ESC
+  no operador nao chegava ao FormKeyUp e a confirmacao "Deseja fechar os
+  slides?" so aparecia depois de fechar a lista. No VCL o modal so desativa
+  as janelas que ja existiam, e e isso que se reproduz aqui: desativa a
+  janela principal, mostra a lista e espera ela fechar. }
+procedure TfmIndex.MostraListaMusica;
+begin
+  {$IFDEF MSWINDOWS}
+  fListaMusica.ShowModal;
+  {$ELSE}
+  Enabled := False;
+  try
+    fListaMusica.Show;
+    { O form e reaproveitado (AppCreateForm nao recria; fechar so esconde) e
+      a capa/lista sao carregadas no FormActivate quando inicio=False. Com
+      Show, na 2a abertura o LCL ainda tem a lista como ActiveForm (a
+      principal estava desativada) e o OnActivate nao dispara: o titulo
+      mudava, mas capa e musicas ficavam da coletanea anterior. Garante a
+      carga; FormActivate e idempotente (guarda por inicio). }
+    Application.ProcessMessages;
+    if fListaMusica.Visible and (not fListaMusica.inicio) then
+      fListaMusica.FormActivate(fListaMusica);
+    while fListaMusica.Visible and (not Application.Terminated) do
+      Application.HandleMessage;
+  finally
+    Enabled := True;
+  end;
+  if not Application.Terminated then
+    BringToFront;
+  {$ENDIF}
+end;
+
+{ Chamado no FormClose da projecao. Fechar o slide pelo operador segue:
+  FormClose do operador -> fMusica.Close -> FormClose da projecao -> o
+  operador so e escondido depois. Trazer a lista para a frente ali era
+  cedo demais: em seguida o operador sumia e o gerenciador de janelas
+  dava o foco para outra janela. O timer roda depois de todas fecharem. }
+procedure TfmIndex.FocaListaMusica;
+begin
+  if FTimerFocoLista = nil then
+  begin
+    FTimerFocoLista := TTimer.Create(Self);
+    FTimerFocoLista.Interval := 200;
+    FTimerFocoLista.OnTimer := @TimerFocoListaTick;
+  end;
+  FTimerFocoLista.Enabled := False;
+  FTimerFocoLista.Tag := 0;
+  FTimerFocoLista.Enabled := True;
+end;
+
+procedure TfmIndex.TimerFocoListaTick(Sender: TObject);
+begin
+  FTimerFocoLista.Enabled := False;
+  if (fListaMusica = nil) or (not fListaMusica.Visible) then
+    Exit;
+  { outra musica ja foi projetada nesse intervalo: nao rouba o foco }
+  if (fMusica <> nil) and fMusica.Visible then
+    Exit;
+
+  if FTimerFocoLista.Tag = 0 then
+  begin
+    { 1a etapa: pedido normal de ativacao. Basta onde o sistema grafico
+      aceita que o programa ative a propria janela. }
+    fListaMusica.BringToFront;
+    try
+      if fListaMusica.CanFocus then
+        fListaMusica.SetFocus;
+    except
+    end;
+    { 2a etapa logo depois: confere o resultado, seja qual for o ambiente }
+    FTimerFocoLista.Tag := 1;
+    FTimerFocoLista.Enabled := True;
+  end
+  else
+  begin
+    FTimerFocoLista.Tag := 0;
+    { O pedido de ativacao pode ser ignorado: Wayland sem xdg_activation_v1,
+      gerenciador X11 com prevencao de roubo de foco etc. Nesses casos quem
+      escolhe o foco e o sistema grafico, e uma janela recem-mostrada o
+      recebe. Decide pelo resultado (lista nao ficou ativa), nao pelo
+      ambiente. Hide+Show no mesmo tick nao encerra o laco de
+      MostraListaMusica (ele so confere Visible depois que este evento
+      retorna) nem recarrega a lista (inicio ja e True). }
+    if not fListaMusica.Active then
+    begin
+      fListaMusica.Hide;
+      fListaMusica.Show;
+    end;
+  end;
 end;
 
 procedure TfmIndex.abreLetraMusicaAlbum(albumID: Integer;musicaID: Integer);
@@ -8932,7 +9032,7 @@ begin
         fListaMusica.dir := DM.qrBUSCA.fieldbyname('URL').AsString;
         fListaMusica.DBCtrlGrid.DataSource := DM.dsArquivos;
         fListaMusica.pnlBotoes.Visible := False;
-        fListaMusica.showmodal;
+        MostraListaMusica;
       end
       else
       begin
@@ -9911,7 +10011,7 @@ begin
     fListaMusica.DBCtrlGrid.DataSource := DM.dsArquivos;
     fListaMusica.pnlBotoes.Visible := False;
     { TODO UNIX: TButton sem ImageList/ImageIndex; capa nao copiada }
-    fListaMusica.showmodal;
+    MostraListaMusica;
   end
   else
   begin
