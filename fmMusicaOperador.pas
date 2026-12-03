@@ -165,6 +165,15 @@ begin
   largura := DBGrid1.ClientWidth - DBGrid1.Columns[0].Width;
   if largura > 0 then
     DBGrid1.Columns[1].Width := largura;
+
+  { O operador abre maximizado e o gerenciador de janelas aplica o tamanho
+    de forma assincrona (e o usuario pode redimensionar): refaz o texto e o
+    fundo com o tamanho atual. }
+  if Visible and (fMusica <> nil) and TfMusica(fMusica).Visible then
+  begin
+    TfMusica(fMusica).ajustaTexto;
+    TfMusica(fMusica).ReajustaFundoOperador;
+  end;
 end;
 
 procedure TfMusicaOperador.DBGrid1KeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);

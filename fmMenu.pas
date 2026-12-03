@@ -1868,6 +1868,8 @@ TfmIndex = class(TForm)
     procedure abreLetraMusicaAlbum(albumID: Integer;musicaID: Integer = 0);
     //Mostra a lista de musicas de uma coletanea (modal so p/ a janela principal).
     procedure MostraListaMusica;
+    //Tela do operador na area de trabalho do monitor (antes do Show).
+    procedure PreparaOperador(idxMonitor: Integer);
     //Devolve o foco a lista de musicas aberta (apos fechar o slide).
     procedure FocaListaMusica;
     procedure TimerFocoListaTick(Sender: TObject);
@@ -4061,10 +4063,7 @@ begin
     fMusicaOperador.lblSlides.Caption := '';
     fMusicaOperador.pnlProgress.Visible := audio;
     fMusicaOperador.btPausePlay.Visible := audio;
-    fMusicaOperador.Left := monitorInfo(monitor_ope).Left;
-    fMusicaOperador.Top := monitorInfo(monitor_ope).Top;
-    fMusicaOperador.Width := monitorInfo(monitor_ope).Width;
-    fMusicaOperador.Height := monitorInfo(monitor_ope).Height;
+    PreparaOperador(monitor_ope);
   end;
 
   if (lerParam('Musicas', 'ModoRetorno', '1') = '1') then
@@ -4163,8 +4162,7 @@ begin
   if (lerParam('Musicas', 'ModoOperador', '1') = '1') then
   begin
     fMusicaOperador.Show;
-    fMusicaOperador.SetBounds(monitorInfo(monitor_ope).Left, monitorInfo(monitor_ope).Top,
-      monitorInfo(monitor_ope).Width, monitorInfo(monitor_ope).Height);
+    fMusicaOperador.WindowState := wsMaximized;
   end;
 
   { Delphi: a projecao e a ultima a ser mostrada e fica por cima do operador.
@@ -4182,6 +4180,32 @@ begin
   if fMusica <> nil then
     fMusica.ReajustaFundoOperador;
   fadeJanela(fMusica, 255);
+end;
+
+{ Tela do Operador: MAXIMIZADA (borda normal, respeitando os paineis do
+  sistema), como no Delphi (WindowState=wsMaximized, bsSizeable). O port
+  tinha BorderStyle=bsNone e SetBounds com o retangulo INTEIRO do monitor,
+  o que equivale a tela cheia; tela cheia e so da projecao (fMusica).
+  Ordem: sai de maximizado, posiciona na area de trabalho do monitor
+  escolhido (assim o gerenciador de janelas maximiza nesse monitor e, se
+  ignorar o maximize, a janela ja ocupa a area util), Show e entao
+  WindowState := wsMaximized. }
+procedure TfmIndex.PreparaOperador(idxMonitor: Integer);
+var
+  mi: TMonitorInfo;
+  m: TMonitor;
+  r: TRect;
+begin
+  mi := monitorInfo(idxMonitor);
+  m := Screen.MonitorFromPoint(Point(mi.Left + mi.Width div 2,
+    mi.Top + mi.Height div 2), mdNearest);
+  if m <> nil then
+    r := m.WorkareaRect
+  else
+    r := Bounds(mi.Left, mi.Top, mi.Width, mi.Height);
+  if fMusicaOperador.WindowState <> wsNormal then
+    fMusicaOperador.WindowState := wsNormal;
+  fMusicaOperador.SetBounds(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
 end;
 
 { Lista de musicas de uma coletanea, "modal" como no Delphi, mas sem o modal
@@ -4343,10 +4367,7 @@ begin
     fMusicaOperador.lblSlides.Caption := '';
     fMusicaOperador.pnlProgress.Visible := true;
     fMusicaOperador.btPausePlay.Visible := true;
-    fMusicaOperador.Left := monitorInfo(monitor_ope).Left;
-    fMusicaOperador.Top := monitorInfo(monitor_ope).Top;
-    fMusicaOperador.Width := monitorInfo(monitor_ope).Width;
-    fMusicaOperador.Height := monitorInfo(monitor_ope).Height;
+    PreparaOperador(monitor_ope);
   end;
 
   //Mesmo tratamento do caminho normal (abreLetraMusica)
@@ -4423,8 +4444,7 @@ begin
   if (lerParam('Musicas', 'ModoOperador', '1') = '1') then
   begin
     fMusicaOperador.Show;
-    fMusicaOperador.SetBounds(monitorInfo(monitor_ope).Left, monitorInfo(monitor_ope).Top,
-      monitorInfo(monitor_ope).Width, monitorInfo(monitor_ope).Height);
+    fMusicaOperador.WindowState := wsMaximized;
   end;
   { mesma correcao do caminho normal: projecao por cima e texto recalculado
     com o tamanho final do operador }
