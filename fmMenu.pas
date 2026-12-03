@@ -1649,7 +1649,7 @@ TfmIndex = class(TForm)
     function verVersao(checaAtualizacoes: Boolean = True):Boolean;
     function bancoTemColunaDownload: Boolean;
     //Abre uma nova copia do programa (relancamento apos baixar o banco).
-    procedure ReabrePrograma;
+    procedure ReabrePrograma(repassaParametros: Boolean = False);
     procedure tsSorteioShow(Sender: TObject);
     procedure tsCronometroShow(Sender: TObject);
     procedure tsCronoCultoShow(Sender: TObject);
@@ -5952,22 +5952,15 @@ begin
 end;
 
 procedure TfmIndex.RestartApplication;
-var
-  ExeName, Params: string;
-  I: Integer;
 begin
-  ExeName := ParamStr(0);
-  Params := '';
-
-  for I := 1 to ParamCount do
-  begin
-    Params := Params + ' "' + ParamStr(I) + '"';
-  end;
-
   //Solta o mutex antes de relançar, senão a nova cópia se recusa a abrir
   LiberaInstanciaUnica;
 
-  ShellExecute(0, 'open', PChar(ExeName), PChar(Params), nil, SW_SHOWNORMAL);
+  { Antes: ShellExecute(ParamStr(0)). No Linux o shim vira xdg-open, que nao
+    executa binario: depois de baixar o banco no arranque o navegador abria
+    o proprio LouvorJA como download. ReabrePrograma inicia o executavel
+    (ou o $APPIMAGE) direto, com os mesmos parametros. }
+  ReabrePrograma(True);
 
 
   DM.tmrSair.enabled := true;
@@ -7529,15 +7522,22 @@ end;
   voltava. Aqui o executavel e iniciado direto; dentro de um AppImage o
   caminho certo e $APPIMAGE (ExeName aponta para o mount temporario, que
   some quando esta copia termina). }
-procedure TfmIndex.ReabrePrograma;
-{$IFNDEF MSWINDOWS}
+procedure TfmIndex.ReabrePrograma(repassaParametros: Boolean);
 var
+  i: Integer;
+{$IFDEF MSWINDOWS}
+  params: string;
+{$ELSE}
   p: TProcess;
   exe: string;
 {$ENDIF}
 begin
   {$IFDEF MSWINDOWS}
-  ShellExecute(handle, nil, PChar(Application.ExeName), nil, nil, SW_SHOWNORMAL);
+  params := '';
+  if repassaParametros then
+    for i := 1 to ParamCount do
+      params := params + ' "' + ParamStr(i) + '"';
+  ShellExecute(handle, 'open', PChar(Application.ExeName), PChar(params), nil, SW_SHOWNORMAL);
   {$ELSE}
   exe := GetEnvironmentVariable('APPIMAGE');
   if exe = '' then
@@ -7547,6 +7547,9 @@ begin
     p.Executable := exe;
     p.CurrentDirectory := ExtractFilePath(exe);
     p.Options := [];
+    if repassaParametros then
+      for i := 1 to ParamCount do
+        p.Parameters.Add(ParamStr(i));
     try
       p.Execute;
     except
@@ -19610,7 +19613,7 @@ begin
         //Solta o mutex antes de relançar, senão a nova cópia se recusa a abrir
         LiberaInstanciaUnica;
 
-        ShellExecute(Handle,'open', PChar(Application.ExeName), nil, nil, SW_SHOWNORMAL);
+        ReabrePrograma;
         Application.Terminate;
       end;
     end;

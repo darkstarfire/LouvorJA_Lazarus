@@ -487,6 +487,11 @@ begin
     'configweb.ja');
 
   sTitulo.Caption := 'Obtendo informações dos arquivos...';
+  { So consulta o banco se ele existe: no arranque SEM banco (download do
+    database.db) o DM.ADO ainda nao tem DatabaseName e abrir a consulta
+    conectaria o SQLite num caminho errado, criando um banco vazio. O
+    database.db tem endereco proprio (https_db_<lang>) e dispensa a tabela. }
+  if (DM.ADO.DatabaseName <> '') and FileExists(DM.ADO.DatabaseName) then
   try
     DM.qrARQUIVOS_SISTEMA.Close;
     DM.qrARQUIVOS_SISTEMA.Open;
