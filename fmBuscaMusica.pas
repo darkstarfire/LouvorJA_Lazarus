@@ -45,6 +45,7 @@ type
     procedure FormActivate(Sender: TObject);
     procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure txtBuscaKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure txtBuscaKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure DBGrid1DblClick(Sender: TObject);
     procedure txtBuscaKeyPress(Sender: TObject; var Key: Char);
     procedure DBGrid1KeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -66,7 +67,7 @@ implementation
 {$R *.lfm}
 
 uses
-  fmMenu, dmComponentes;
+  LCLType, fmMenu, dmComponentes;
 
 procedure TfBuscaMusica.DBGrid1DblClick(Sender: TObject);
 begin
@@ -197,23 +198,24 @@ begin
   fmIndex.corCampoBusca(qrBUSCA, txtBusca, DBGrid1);
   dbGrid1.Columns[2].Width := dbGrid1.Width - dbGrid1.Columns[0].Width - dbGrid1.Columns[1].Width;
 
-  { Se houver um único resultado, selecionar a primeira linha para que
-    Enter execute imediatamente (comportamento do Delphi). }
-  if qrBUSCA.RecordCount = 1 then
-  begin
-    qrBUSCA.First;
-    if dbGrid1.DataSource.DataSet.RecordCount > 0 then
-      dbGrid1.DataSource.DataSet.First;
-    dbGrid1.SetFocus;
-  end;
-
-  { Se houver mais de um resultado, selecionar a primeira linha para que
-    as teclas direcionais naveguem e o FIDSelecionado seja atualizado. }
+  { Seleciona a primeira linha (FIDSelecionado via dsBUSCADataChange) para
+    que Enter no campo execute o primeiro resultado. O foco FICA no campo:
+    o dbGrid1.SetFocus que havia aqui (nao existe no Delphi) tirava o foco
+    a cada tecla, ja no primeiro caractere. Para ir a lista: seta para
+    baixo (txtBuscaKeyDown) ou Tab. }
   if qrBUSCA.RecordCount > 0 then
-  begin
     qrBUSCA.First;
-    if dbGrid1.DataSource.DataSet.RecordCount > 0 then
-      dbGrid1.DataSource.DataSet.First;
+end;
+
+procedure TfBuscaMusica.txtBuscaKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  { Seta para baixo no campo: leva o foco a lista (na linha selecionada,
+    a primeira); dali as setas navegam e Enter executa. }
+  if (Key = VK_DOWN) and (Shift = []) and qrBUSCA.Active and
+     (qrBUSCA.RecordCount > 0) and dbGrid1.CanFocus then
+  begin
+    Key := 0;
     dbGrid1.SetFocus;
   end;
 end;

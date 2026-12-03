@@ -42,6 +42,7 @@ object fBuscaMusica: TfBuscaMusica
       TabOrder = 0
       OnChange = txtBuscaChange
       OnKeyPress = txtBuscaKeyPress
+      OnKeyDown = txtBuscaKeyDown
       OnKeyUp = txtBuscaKeyUp
     end
   end
