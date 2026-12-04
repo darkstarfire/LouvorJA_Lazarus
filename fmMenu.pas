@@ -5573,7 +5573,10 @@ begin
   PaginaMenuAtiva(bsBuscaMusica,tsBuscaMusica);
   marcaAbaAberta(tsBuscaMusica);
   carrega_opc := true;
-  dbGrid2.Columns[2].Width := dbGrid2.Width - dbGrid2.Columns[0].Width - dbGrid2.Columns[1].Width - dbGrid2.Columns[3].Width;
+  { Port: a coluna Musica preenche a largura pelo AutoFillColumns da grade
+    (SizePriority no .lfm), que desconta a barra de rolagem vertical e as
+    linhas de grade. A conta do Delphi (Width - demais colunas) usava a
+    largura externa e empurrava a ultima coluna para fora da area visivel. }
 
   loadCol.Strings.Values['BUSCA:CARREGADO'] := 'N';
   if (loadCol.Strings.Values['BUSCA'] <> 'okf') then
@@ -11009,7 +11012,10 @@ begin
       pnlreBusca.Visible := true;
     end;
     bsSkinScrollBar8.Visible := False;
-    dbGrid2.Columns[2].Width := dbGrid2.Width - dbGrid2.Columns[0].Width - dbGrid2.Columns[1].Width - dbGrid2.Columns[3].Width;
+    { Port: a coluna Musica preenche a largura pelo AutoFillColumns da grade
+    (SizePriority no .lfm), que desconta a barra de rolagem vertical e as
+    linhas de grade. A conta do Delphi (Width - demais colunas) usava a
+    largura externa e empurrava a ultima coluna para fora da area visivel. }
   end
   else
   begin
@@ -11019,7 +11025,10 @@ begin
 
   corCampoBusca(DM.qrBUSCA, txtBusca, DBGrid2);
   pnlStatusBuscaMusicas1.Caption := qtItens(DM.qrBUSCA,'música encontrada','músicas encontradas','Nenhuma música encontrada');;
-  dbGrid2.Columns[2].Width := dbGrid2.Width - dbGrid2.Columns[0].Width - dbGrid2.Columns[1].Width - dbGrid2.Columns[3].Width;
+  { Port: a coluna Musica preenche a largura pelo AutoFillColumns da grade
+    (SizePriority no .lfm), que desconta a barra de rolagem vertical e as
+    linhas de grade. A conta do Delphi (Width - demais colunas) usava a
+    largura externa e empurrava a ultima coluna para fora da area visivel. }
   loadCol.Strings.Values['BUSCA:STATUS'] := '';
 
   DBGrid2CellClick(nil);

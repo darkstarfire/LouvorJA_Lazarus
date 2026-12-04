@@ -1,4 +1,4 @@
-unit fmBuscaMusica;
+﻿unit fmBuscaMusica;
 
 { Port de fmBuscaMusica.pas/.dfm (Delphi 10.2/VCL + BusinessSkinForm).
 
@@ -164,7 +164,10 @@ end;
 
 procedure TfBuscaMusica.FormResize(Sender: TObject);
 begin
-  dbGrid1.Columns[2].Width := dbGrid1.Width - dbGrid1.Columns[0].Width - dbGrid1.Columns[1].Width;
+  { Port: a coluna Musica preenche a largura pelo AutoFillColumns da grade
+    (SizePriority no .lfm), que desconta a barra de rolagem vertical e as
+    linhas de grade. A conta do Delphi (Width - demais colunas) usava a
+    largura externa e empurrava a ultima coluna para fora da area visivel. }
 end;
 
 procedure TfBuscaMusica.txtBuscaChange(Sender: TObject);
@@ -173,7 +176,10 @@ var
   nr: integer;
   c: integer;
 begin
-  dbGrid1.Columns[2].Width := dbGrid1.Width - dbGrid1.Columns[0].Width - dbGrid1.Columns[1].Width;
+  { Port: a coluna Musica preenche a largura pelo AutoFillColumns da grade
+    (SizePriority no .lfm), que desconta a barra de rolagem vertical e as
+    linhas de grade. A conta do Delphi (Width - demais colunas) usava a
+    largura externa e empurrava a ultima coluna para fora da area visivel. }
   valor := trim(txtBusca.Text);
   stBusca_0.caption := '';
   if trim(valor) <> '' then
@@ -196,7 +202,10 @@ begin
   stBusca_1.caption := fmIndex.qtItens(qrBUSCA, 'm'#250'sica encontrada',
     'm'#250'sicas encontrados', 'Nenhuma m'#250'sica encontrado');
   fmIndex.corCampoBusca(qrBUSCA, txtBusca, DBGrid1);
-  dbGrid1.Columns[2].Width := dbGrid1.Width - dbGrid1.Columns[0].Width - dbGrid1.Columns[1].Width;
+  { Port: a coluna Musica preenche a largura pelo AutoFillColumns da grade
+    (SizePriority no .lfm), que desconta a barra de rolagem vertical e as
+    linhas de grade. A conta do Delphi (Width - demais colunas) usava a
+    largura externa e empurrava a ultima coluna para fora da area visivel. }
 
   { Seleciona a primeira linha (FIDSelecionado via dsBUSCADataChange) para
     que Enter no campo execute o primeiro resultado. O foco FICA no campo:

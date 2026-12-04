@@ -21940,6 +21940,7 @@ object fmIndex: TfmIndex
           Font.Name = 'MS Sans Serif'
           Font.Style = [fsBold]
           Align = alClient
+          AutoFillColumns = True
           DataSource = DM.dsBUSCA
           Options = [dgTitles, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit]
           ParentFont = False
@@ -21952,6 +21953,7 @@ object fmIndex: TfmIndex
             item
               Expanded = False
               FieldName = 'NOME_ALBUM_COM'
+              SizePriority = 0
               Font.Charset = DEFAULT_CHARSET
               Font.Color = clWindowText
               Font.Height = -11
@@ -21964,6 +21966,7 @@ object fmIndex: TfmIndex
             item
               Expanded = False
               FieldName = 'ICONE1'
+              SizePriority = 0
               Title.Caption = '   '
               Width = 20
               Visible = True
@@ -21983,6 +21986,7 @@ object fmIndex: TfmIndex
             item
               Expanded = False
               FieldName = 'ICONE2'
+              SizePriority = 0
               Title.Caption = '   '
               Width = 20
               Visible = True

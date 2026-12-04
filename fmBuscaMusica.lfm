@@ -52,6 +52,7 @@ object fBuscaMusica: TfBuscaMusica
     Width = 701
     Height = 220
     Align = alClient
+    AutoFillColumns = True
     DataSource = dsBUSCA
     Font.Charset = DEFAULT_CHARSET
     Font.Color = clWindowText
@@ -70,12 +71,14 @@ object fBuscaMusica: TfBuscaMusica
     Columns = <
       item
         FieldName = 'NOME_ALBUM_COM'
+        SizePriority = 0
         Title.Caption = #193'lbum'
         Width = 305
         Visible = True
       end
       item
         FieldName = 'ICONE1'
+        SizePriority = 0
         Title.Caption = '  '
         Width = 20
         Visible = True
