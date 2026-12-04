@@ -183,6 +183,7 @@ object fMusicaOperador: TfMusicaOperador
       ParentBackground = False
       TabOrder = 1
       object gSlide: TProgressBar
+        Anchors = [akTop, akLeft, akRight]
         Left = 50
         Top = 0
         Width = 269
@@ -194,6 +195,7 @@ object fMusicaOperador: TfMusicaOperador
         TabOrder = 0
       end
       object gSlideTotal: TProgressBar
+        Anchors = [akTop, akLeft, akRight]
         Left = 50
         Top = 19
         Width = 269
@@ -205,6 +207,7 @@ object fMusicaOperador: TfMusicaOperador
         TabOrder = 1
       end
       object lblTempo: TLabel
+        Anchors = [akTop, akRight]
         Left = 329
         Top = 0
         Width = 90
@@ -271,6 +274,7 @@ object fMusicaOperador: TfMusicaOperador
           OnClick = btPausePlayClick
         end
         object Panel1: TPanel
+          Anchors = [akTop, akLeft, akRight, akBottom]
           Left = 90
           Top = 0
           Width = 269
@@ -319,6 +323,7 @@ object fMusicaOperador: TfMusicaOperador
           end
         end
         object bsSkinSpeedButton3: TSpeedButton
+          Anchors = [akTop, akRight]
           Left = 359
           Top = 0
           Width = 30
@@ -333,6 +338,7 @@ object fMusicaOperador: TfMusicaOperador
           OnClick = bsSkinSpeedButton3Click
         end
         object bsSkinSpeedButton4: TSpeedButton
+          Anchors = [akTop, akRight]
           Left = 389
           Top = 0
           Width = 30
