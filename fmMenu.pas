@@ -2156,6 +2156,8 @@ TfmIndex = class(TForm)
     procedure AjustaRotulosGrupos(pai: TWinControl);
     procedure AlinhaAtalhosRibbon;
     procedure CriaAbasConteudo;
+    procedure PageControl1MudouAba(Sender: TObject);
+    procedure RestauraAbaFrente(Data: PtrInt);
     procedure AbaConteudoPaint(Sender: TObject);
     procedure AbaConteudoMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
     function AbaConteudoLargura(pg: TTabSheet): Integer;
@@ -2506,7 +2508,7 @@ implementation
 
 
 uses
-  StrUtils, Math, LCLType, RegExpr, Process, uTema, uHttpClient, uMensagens, uArquivosWeb, uContraste,
+  StrUtils, Math, LCLType, WSComCtrls, RegExpr, Process, uTema, uHttpClient, uMensagens, uArquivosWeb, uContraste,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
   fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
@@ -2541,6 +2543,8 @@ var
   FTimerContraste: TTimer;
   FPnlIconeMenu, FPnlSetaVoltar: TPanel;
   FAbaConteudo: TPaintBox;
+  { aba de conteudo que deve estar na frente (ver PageControl1MudouAba) }
+  FAbaFrente: TTabSheet;
   FAbaFundo, FAbaTxt, FAbaAtivaFundo, FAbaTxtAtiva: TColor;
   FRibbonChangeAnt: TNotifyEvent;
 
@@ -4549,6 +4553,7 @@ procedure TfmIndex.abrePagina(TabSheet: TTabSheet);
 var
   item: TMenuItem;
 begin
+  FAbaFrente := TabSheet;
   PageControl1.Visible := True;
   TabSheet.Tag := -1;
   if TabSheet.TabVisible = False then
@@ -13343,6 +13348,47 @@ begin
   FAbaConteudo.Top := 146;
   FAbaConteudo.Visible := False; { aparece quando a primeira aba abrir }
   PageControl1.Parent.Realign;
+  PageControl1.OnChange := @PageControl1MudouAba;
+end;
+
+{ Depois de uma aba ser fechada (TabVisible := False), o Qt avisa mais tarde,
+  pelo laco de mensagens, que a aba atual do QTabWidget mudou. O LCL traduz
+  esse aviso atrasado para "nenhuma pagina" (ActivePage = nil) ou para a
+  pagina escondida, e a aba que ficou na frente aparecia em branco -- a cada
+  fechamento. Aqui o estado invalido e desfeito: volta para a aba que o
+  programa pos na frente. So age quando a pagina ativa e invalida, entao nao
+  interfere em troca de aba feita de proposito. Fora do aviso do Qt
+  (QueueAsyncCall), para nao trocar de pagina no meio do proprio aviso. }
+procedure TfmIndex.PageControl1MudouAba(Sender: TObject);
+begin
+  if (FAbaFrente <> nil) and FAbaFrente.TabVisible and
+     ((PageControl1.ActivePage = nil) or not PageControl1.ActivePage.TabVisible) then
+    Application.QueueAsyncCall(@RestauraAbaFrente, 0);
+end;
+
+procedure TfmIndex.RestauraAbaFrente(Data: PtrInt);
+begin
+  if (FAbaFrente = nil) or not FAbaFrente.TabVisible or
+     not PageControl1.HandleAllocated then
+    Exit;
+
+  if (PageControl1.ActivePage <> FAbaFrente) and
+     ((PageControl1.ActivePage = nil) or not PageControl1.ActivePage.TabVisible) then
+    PageControl1.ActivePage := FAbaFrente;
+
+  if PageControl1.ActivePage <> FAbaFrente then
+    Exit;
+
+  { O LCL ja acha que esta pagina esta na frente e nao reenvia nada; o Qt,
+    depois de remover a aba fechada, pode estar mostrando outra (ou o widget
+    desta escondido). Reenvia o indice ao Qt e reexibe o widget da pagina. }
+  TWSCustomTabControlClass(PageControl1.WidgetSetClass).SetPageIndex(
+    PageControl1, PageControl1.PageIndex);
+  FAbaFrente.Visible := False;
+  FAbaFrente.Visible := True;
+  FAbaFrente.Invalidate;
+  if FAbaConteudo <> nil then
+    FAbaConteudo.Invalidate;
 end;
 
 { Largura de uma aba: texto + icone + espaco do "x" (reservado em todas). }
@@ -13354,26 +13400,58 @@ begin
 end;
 
 { Fecha a aba como o "x" do Delphi (PageControl1Close): esconde, tira o item do
-  menu de abas e seleciona outra aba visivel; sem abas, esconde o conteudo. }
+  menu de abas e seleciona outra aba visivel; sem abas, esconde o conteudo.
+
+  A proxima aba e ativada ANTES de esconder a que fecha. Esconder a aba ATIVA
+  (TabVisible := False) faz o LCL trocar de pagina sozinho (PageRemoved) e
+  mandar o indice novo para o Qt antes de tirar a aba do QTabWidget
+  (AddRemovePageHandle vem depois): o Qt recebia um indice que ainda contava
+  a aba que saia, mostrava a pagina errada e, ao remove-la, trocava de pagina
+  por conta propria. O abrePagina seguinte nao corrigia, porque para o LCL a
+  pagina pedida ja era a ativa -- e a aba que ficava aparecia em branco, a
+  cada fechamento. Com a proxima ja ativa, a aba fechada nunca e a ativa
+  quando sai, e nao ha troca de pagina escondida. }
 procedure TfmIndex.FechaAbaConteudo(pg: TTabSheet);
 var
-  i, t, prox: Integer;
+  i, t: Integer;
+  prox: TTabSheet;
 begin
+  prox := nil;
+  if (PageControl1.ActivePage <> nil) and (PageControl1.ActivePage <> pg)
+     and PageControl1.ActivePage.TabVisible then
+    { fechando uma aba que nao e a da frente: a da frente continua }
+    prox := PageControl1.ActivePage
+  else
+    for i := PageControl1.PageCount - 1 downto 0 do
+      if PageControl1.Pages[i].TabVisible and (PageControl1.Pages[i] <> pg) then
+      begin
+        prox := PageControl1.Pages[i];
+        Break;
+      end;
+
+  if (prox <> nil) and (PageControl1.ActivePage <> prox) then
+    PageControl1.ActivePage := prox;
+
   t := pg.Tag;
   pg.TabVisible := False;
   if (t >= 0) and (t < bsPopupMenuRibon.Items.Count) then
     bsPopupMenuRibon.Items.Delete(t);
   confereAbasAbertas();
 
-  prox := -1;
-  for i := PageControl1.PageCount - 1 downto 0 do
-    if PageControl1.Pages[i].TabVisible then
-    begin
-      prox := i;
-      Break;
-    end;
-  if prox >= 0 then
-    abrePagina(PageControl1.Pages[prox])
+  if prox = nil then
+    FAbaFrente := nil;
+
+  if prox <> nil then
+  begin
+    abrePagina(prox);
+    { garantia: pagina da frente visivel e repintada }
+    if PageControl1.ActivePage <> prox then
+      PageControl1.ActivePage := prox;
+    prox.Visible := True;
+    prox.Invalidate;
+    { depois que o Qt terminar de remover a aba (ver RestauraAbaFrente) }
+    Application.QueueAsyncCall(@RestauraAbaFrente, 0);
+  end
   else
   begin
     PageControl1.Visible := False;
