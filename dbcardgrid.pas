@@ -56,6 +56,11 @@ type
     FUltimoRecNo: Integer;   { ultimo registro visto: so ele reposiciona a grade }
     FUltimoTotal: Integer;
     FPintando: Boolean;      { True enquanto Paint move o RecNo para desenhar cada celula }
+    { Clique por icone: DesenhaModelo em modo "achar" so calcula onde cada filho
+      do modelo cai no cartao e guarda o que contem FPonto, sem desenhar. }
+    FAcharPonto: Boolean;
+    FPonto: TPoint;
+    FAchado: TControl;
     FVScrollBar: TScrollBar;
     FOnPaintPanel: TDBCardPaintEvent;
     FAtualizandoScroll: Boolean;
@@ -136,6 +141,10 @@ implementation
 uses
   Math;
 
+type
+  { acesso ao OnClick (protegido em TControl) dos filhos do modelo }
+  TControlAcesso = class(TControl);
+
 { TLabelAcesso }
 
 function TLabelAcesso.AlinhamentoTexto: TAlignment;
@@ -189,7 +198,11 @@ end;
 constructor TDBCardGrid.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  ControlStyle := ControlStyle + [csAcceptsControls, csOpaque];
+  { Sem csClickEvents: o MouseDown ja chama Click quando o clique cai num
+    cartao. Com o Click automatico do LCL (no MouseUp) o OnClick disparava
+    DUAS vezes por clique -- em Doxologia e Musicas Infantis isso abria a
+    musica duas vezes, e a primeira janela ficava tocando escondida. }
+  ControlStyle := ControlStyle + [csAcceptsControls, csOpaque] - [csClickEvents];
   FDataLink := TCardDataLink.Create(Self);
   FPanelWidth := 100;
   FPanelHeight := 100;
@@ -620,9 +633,12 @@ begin
     Delphi), e os filhos sao alinhados dentro desse retangulo }
   Caixa := Rect(Cartao.Left + Modelo.Left, Cartao.Top + Modelo.Top,
                 Cartao.Right - Modelo.Left, Cartao.Bottom - Modelo.Top);
-  Canvas.Brush.Style := bsSolid;
-  Canvas.Brush.Color := Modelo.Color;
-  Canvas.FillRect(Caixa);
+  if not FAcharPonto then
+  begin
+    Canvas.Brush.Style := bsSolid;
+    Canvas.Brush.Color := Modelo.Color;
+    Canvas.FillRect(Caixa);
+  end;
   rem := Caixa;
   for passo := 0 to 5 do
     for i := 0 to Modelo.ControlCount - 1 do
@@ -670,7 +686,13 @@ begin
                       Caixa.Left + C.Left - Modelo.Left + w, Caixa.Top + C.Top - Modelo.Top + h)
           else Continue;
       end;
-      DesenhaControle(C, R);
+      if FAcharPonto then
+      begin
+        if PtInRect(R, FPonto) then
+          FAchado := C;
+      end
+      else
+        DesenhaControle(C, R);
     end;
 end;
 
@@ -730,7 +752,26 @@ begin
   if CanFocus then SetFocus;
   DataSource.DataSet.RecNo := rec;
   Invalidate;
-  Click;
+
+  { Como no DBCtrlGrid do Delphi: o clique vai para o controle do modelo que
+    esta sob o mouse (ex.: os icones Slide Cantado, Playback, Sem Audio,
+    Arquivo, Letra, cada um com a sua Tag). Sem filho com OnClick ali, vale
+    o OnClick da grade. As posicoes sao as mesmas do desenho (DesenhaModelo). }
+  FAchado := nil;
+  FPonto := Point(X, Y);
+  FAcharPonto := True;
+  try
+    DesenhaModelo(Rect(c * CelulaLargura, MargemTopo + r * CelulaAltura,
+                       c * CelulaLargura + CelulaLargura,
+                       MargemTopo + r * CelulaAltura + CelulaAltura), Template);
+  finally
+    FAcharPonto := False;
+  end;
+
+  if (FAchado <> nil) and Assigned(TControlAcesso(FAchado).OnClick) then
+    TControlAcesso(FAchado).OnClick(FAchado)
+  else
+    Click;
 end;
 
 procedure TDBCardGrid.KeyDown(var Key: Word; Shift: TShiftState);

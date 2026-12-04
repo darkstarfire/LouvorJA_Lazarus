@@ -1874,6 +1874,7 @@ TfmIndex = class(TForm)
     procedure bgOnlVideosButtonClicked(Sender: TObject; Index: Integer);
     procedure abreVideoOn(videoID: string; videoTITULO: string = '');
     procedure abreLetraMusica(tipo: string;ppar: string;musicaID: Integer;audio: boolean = True);
+    procedure abreLetraMusicaInterno(tipo: string;ppar: string;musicaID: Integer;audio: boolean);
     procedure abreLetraMusicaAlbum(albumID: Integer;musicaID: Integer = 0);
     //Mostra a lista de musicas de uma coletanea (modal so p/ a janela principal).
     procedure MostraListaMusica;
@@ -4102,7 +4103,30 @@ begin
   fLetra.ShowModal;
 end;
 
+var
+  { abertura de musica em andamento (ver abreLetraMusica) }
+  AbrindoMusica: Boolean = False;
+
 procedure TfmIndex.abreLetraMusica(tipo: string;ppar: string;musicaID: Integer;audio:boolean);
+begin
+  { O Show e o ProcessMessages da abertura rodam o laco de mensagens no meio
+    dela. Um clique duplicado chegava aqui de novo, aninhado: a projecao em
+    criacao era fechada e trocada por outra, e o ponteiro fMusica perdia a
+    primeira. Ignora a chamada aninhada. }
+  if AbrindoMusica then
+  begin
+    gravaLog('abreLetraMusica: ignorada (abertura em andamento) musicaID=' + IntToStr(musicaID));
+    Exit;
+  end;
+  AbrindoMusica := True;
+  try
+    abreLetraMusicaInterno(tipo, ppar, musicaID, audio);
+  finally
+    AbrindoMusica := False;
+  end;
+end;
+
+procedure TfmIndex.abreLetraMusicaInterno(tipo: string;ppar: string;musicaID: Integer;audio:boolean);
 var
   mon,monitor_ret,monitor_ope: integer;
 begin
@@ -19540,7 +19564,10 @@ begin
     abreLetra(QUERY.FieldByName('ID').AsInteger)
   else
   begin
-    if (Tag = 2)
+    { No Delphi a variavel local se chama "tag" e o "Tag = 2" era ela (Pascal
+      nao diferencia maiusculas). No port ela virou ntag e o teste ficou lendo
+      a Tag do form (0): o icone Slide Playback abria o slide cantado. }
+    if (ntag = 2)
       then txt := 'PB'
       else txt := '';
     abreLetraMusica('BD',txt,QUERY.FieldByName('ID').AsInteger,(ntag < 3));

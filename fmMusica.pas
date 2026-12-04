@@ -115,6 +115,11 @@ type
     procedure atualizaTemposEditor;
     function caminhoArquivo(const arq: string): string;
     procedure CreateParams(var Params: TCreateParams); override;
+    procedure ParaOutrasProjecoes;
+  public
+    //Para o audio desta projecao, se houver canal tocando (independe da flag
+    //audio, que pode ter mudado depois de o canal comecar a tocar).
+    procedure ParaAudio;
   public
     musicaID, albumID: Integer;
     inicio: Boolean;
@@ -792,6 +797,30 @@ begin
     Result := ExtractFilePath(param) + PathDelim + Result;
 end;
 
+procedure TfMusica.ParaAudio;
+begin
+  if (bass_channel <> 0) then
+    BASS_ChannelStop(bass_channel);
+  if (bass_musica <> 0) then
+    BASS_SampleFree(bass_musica);
+  bass_channel := 0;
+  bass_musica := 0;
+  ultima_musica_id := 0;
+end;
+
+//So uma projecao de musica toca por vez. Uma janela de musica que ficou para
+//tras (ex.: aberta duas vezes por um clique duplicado, com o ponteiro global
+//fMusica ja apontando para a nova) continuaria tocando escondida, e o ESC so
+//fecha a projecao atual. Aqui toda outra TfMusica para o audio dela.
+procedure TfMusica.ParaOutrasProjecoes;
+var
+  i: Integer;
+begin
+  for i := 0 to Screen.FormCount - 1 do
+    if (Screen.Forms[i] <> Self) and (Screen.Forms[i] is TfMusica) then
+      TfMusica(Screen.Forms[i]).ParaAudio;
+end;
+
 procedure TfMusica.carregaMusica;
 var
   musica: string;
@@ -873,6 +902,8 @@ begin
         Application.MessageBox(PChar('A versão do seu arquivo "BASS.DLL" está incorreta!'), fmIndex.TITULO, mb_OK + mb_IconError);
         audio := false;
       end;
+
+      ParaOutrasProjecoes;
 
       // Libera recursos do BASS da música anterior antes de carregar a nova
       if (bass_channel <> 0) then
@@ -1407,21 +1438,14 @@ begin
 
   fmIndex.fadeJanela(Self, 0);
 
+  // Para o audio sempre que houver canal, e nao so quando a flag audio esta
+  // ligada: a flag pode ter sido desligada depois de o canal comecar a tocar,
+  // e o ESC fechava o slide com a musica continuando.
+  // Nao chamar BASS_Free() aqui: ele libera todo o dispositivo BASS
+  // e pode quebrar outras instancias do player no mesmo processo.
+  ParaAudio;
   if (audio) then
-  begin
-    // Parar o canal antes de liberar (evita que o BASS fique travado
-    // com o sample da música anterior quando uma nova e carregada)
-    if (bass_channel <> 0) then
-      BASS_ChannelStop(bass_channel);
-    if (bass_musica <> 0) then
-      BASS_SampleFree(bass_musica);
-    bass_channel := 0;
-    bass_musica := 0;
-    ultima_musica_id := 0;
     inicio := False;
-    // Nao chamar BASS_Free() aqui: ele libera todo o dispositivo BASS
-    // e pode quebrar outras instancias do player no mesmo processo.
-  end;
   tmrTempo.Enabled := False;
 
   Screen.Cursor := crDefault;
