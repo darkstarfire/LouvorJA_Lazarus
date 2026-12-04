@@ -14,7 +14,8 @@ uses
   IdAntiFreeze, BufDataset, IdHTTP, ValEdit, MaskEdit, DateUtils,
   Spin, editbtn, groupededit, sqldb, calendar,
   DBCtrls, CheckLst, ClipBrd, Zipper, IdStack, Types, Generics.Collections,
-  Generics.Defaults, LCLIntf, base64, BASS, uMediaPlayer, uGradeVideos;
+  Generics.Defaults, LCLIntf, base64, BASS, uMediaPlayer, uGradeVideos,
+  uLiturgia, uLiturgiaTroca;
   (*"MidasLib" NECESSÁRIA PARA EVITAR ERRO DE ACCESS VIOLATION NO DM.cds*)
 
 type
@@ -2352,6 +2353,15 @@ TfmIndex = class(TForm)
     function caminhoLiturgia: string;
     procedure garanteUtf8Liturgia;
     function abreIniLiturgia: TMemIniFile;
+    //Liturgia em JSON (port do PR #47 do Delphi): liturgia.json no dir_dados,
+    //quando existe, tem precedencia sobre o liturgia.ja. Ver uLiturgia.
+    function dataDoDiaLiturgia(const diaSemana: string): TDateTime;
+    function caminhoLiturgiaJson: string;
+    function leTextoDeArquivo(const caminho: string): string;
+    function leLiturgiaJson: TLiturgiaArq;
+    procedure gravaLiturgiaJson(doc: TLiturgiaArq);
+    procedure importaArquivoLiturgia;
+    procedure exportaArquivoLiturgia;
 
   public
     { Public declarations }
@@ -3436,6 +3446,21 @@ begin
   ScrollBox.VertScrollBar.Position := 0;
 end;
 
+{ Lista de ids de um dia da liturgia no formato do [Geral]: "id1;id2;id3;".
+  O Delphi fazia StringReplace(Items.Text, #13#10, ';'), mas no Linux o
+  Items.Text separa as linhas so com #10: a troca nao acontecia, o valor ia
+  com quebras de linha para o INI e so o 1o item ficava na lista do dia -- os
+  outros sumiam ao trocar de dia ou reiniciar. }
+function JuntaIdsLiturgia(lista: TStrings): string;
+var
+  i: Integer;
+begin
+  Result := '';
+  for i := 0 to lista.Count - 1 do
+    if Trim(lista[i]) <> '' then
+      Result := Result + Trim(lista[i]) + ';';
+end;
+
 procedure TfmIndex.salvaItensLiturgia;
 var
   semana: string;
@@ -3445,7 +3470,7 @@ begin
 
   itens[0].Grupo := 'Geral';
   itens[0].Param := semana;
-  itens[0].Valor := StringReplace(lbLiturgia.Items.Text, #13#10, ';', [rfIgnoreCase, rfReplaceAll]);
+  itens[0].Valor := JuntaIdsLiturgia(lbLiturgia.Items);
 
   itens[1].Grupo := 'Geral';
   itens[1].Param := 'AlteraOrdem-' + semana;
@@ -6140,6 +6165,10 @@ begin
 
 end;
 
+{ Port: o caminho escolhido recebia +'\' (separador do Windows). No Linux,
+  "/home/x" virava "/home/x\", que nao existe: escolher pasta sempre dava
+  "Diretorio nao localizado!" (ex.: Exportar Arquivo de Liturgia) e a pasta
+  lembrada para a proxima abertura nunca era achada. Agora usa PathDelim. }
 function TfmIndex.openDialog(tipo, filtros, ppar: string;
   multiplos: boolean;diretorio_inicial:string;titulo_dialog:string;nome_arquivo:string): string;
 var
@@ -6236,7 +6265,7 @@ begin
 
         if a <> '' then
         begin
-          if ppar <> '' then gravaParam('OpenDialog', ppar, diretorio(ExtractFileDir(a)+'\'));
+          if ppar <> '' then gravaParam('OpenDialog', ppar, diretorio(ExtractFileDir(a)+PathDelim));
           if arq <> '' then arq := arq + '|';
           arq := arq + a;
         end;
@@ -6269,7 +6298,7 @@ begin
 
         if a <> '' then
         begin
-          if ppar <> '' then gravaParam('OpenDialog', ppar, diretorio(ExtractFileDir(a)+'\'));
+          if ppar <> '' then gravaParam('OpenDialog', ppar, diretorio(ExtractFileDir(a)+PathDelim));
           if arq <> '' then arq := arq + '|';
           arq := arq + a;
         end;
@@ -6284,7 +6313,7 @@ begin
     if (DM.DirectoryDialog.Execute) then
     begin
       a := DM.DirectoryDialog.FileName;
-      a := diretorio(a+'\');
+      a := diretorio(a+PathDelim);
 
       if not DirectoryExists(a) then
       begin
@@ -6294,7 +6323,7 @@ begin
 
       if a <> '' then
       begin
-        if ppar <> '' then gravaParam('OpenDialog', ppar, diretorio(a+'\'));
+        if ppar <> '' then gravaParam('OpenDialog', ppar, diretorio(a+PathDelim));
         arq := a;
       end;
     end;
@@ -6324,7 +6353,7 @@ begin
 
         if a <> '' then
         begin
-          if ppar <> '' then gravaParam('OpenDialog', ppar, diretorio(ExtractFileDir(a)+'\'));
+          if ppar <> '' then gravaParam('OpenDialog', ppar, diretorio(ExtractFileDir(a)+PathDelim));
           if arq <> '' then arq := arq + '|';
           arq := arq + a;
         end;
@@ -6426,7 +6455,7 @@ begin
           arq := '';
 
       if arq <> '' then
-        if ppar <> '' then gravaParam('OpenDialog', ppar, diretorio(ExtractFileDir(arq)+'\'));
+        if ppar <> '' then gravaParam('OpenDialog', ppar, diretorio(ExtractFileDir(arq)+PathDelim));
     end;
   end
   else
@@ -6458,7 +6487,7 @@ begin
           arq := '';
 
       if arq <> '' then
-        if ppar <> '' then gravaParam('OpenDialog', ppar, diretorio(ExtractFileDir(arq)+'\'));
+        if ppar <> '' then gravaParam('OpenDialog', ppar, diretorio(ExtractFileDir(arq)+PathDelim));
     end;
   end
   else
@@ -6489,7 +6518,7 @@ begin
           arq := '';
 
       if arq <> '' then
-        if ppar <> '' then gravaParam('OpenDialog', ppar, diretorio(ExtractFileDir(arq)+'\'));
+        if ppar <> '' then gravaParam('OpenDialog', ppar, diretorio(ExtractFileDir(arq)+PathDelim));
     end;
   end;
 
@@ -7365,7 +7394,7 @@ begin
       DM.cdsItensAgendados.Open;
 
       DM.cdsItensAgendados.Filtered := false;
-      if (DM.cdsItensAgendados.Locate('CATEGORIA;DATA', VarArrayOf([lerParam(item, 'id', '', arq_liturgia),IncDay(now(),strtoint(loadCol.Strings.Values['LITURGIA:SEMANA']) - dayofweek(now()))]), []))
+      if (DM.cdsItensAgendados.Locate('CATEGORIA;DATA', VarArrayOf([lerParam(item, 'id', '', arq_liturgia),dataDoDiaLiturgia(loadCol.Strings.Values['LITURGIA:SEMANA'])]), []))
         then slabel.Caption := 'Arquivo '+DM.cdsItensAgendados.FieldByName('ARQUIVO').AsString
         else slabel.Caption := 'Não há arquivo agendado para esta data!';
     end
@@ -7965,6 +7994,122 @@ begin
   result := aLink;
 end;
 
+//Data da ocorrencia do dia da semana escolhido na liturgia (1=domingo..7=sabado).
+//Dia que ja passou nesta semana aponta para a proxima, nunca para a anterior.
+//Antes a conta era IncDay(now, dia - dayofweek(now)), que para um dia ja
+//passado dava a data da semana ANTERIOR e o item agendado nao era achado.
+function TfmIndex.dataDoDiaLiturgia(const diaSemana: string): TDateTime;
+var
+  agora: TDateTime;
+  dia, deslocamento: Integer;
+begin
+  agora := Now();
+  dia := StrToIntDef(diaSemana, DayOfWeek(agora));
+
+  //A guia Avulsa (8) nao e dia da semana: o unico ancoradouro e hoje.
+  if (dia < PRIMEIRO_DIA) or (dia > 7) then
+    Exit(agora);
+
+  deslocamento := dia - DayOfWeek(agora);
+
+  if (deslocamento < 0) then
+    deslocamento := deslocamento + 7;
+
+  Result := IncDay(agora, deslocamento);
+end;
+
+function TfmIndex.caminhoLiturgiaJson: string;
+begin
+  Result := dir_dados + ChangeFileExt(arq_liturgia, '.json');
+end;
+
+//Le o arquivo como texto, tolerando quem gravou em ANSI (CP1252) por fora.
+function TfmIndex.leTextoDeArquivo(const caminho: string): string;
+var
+  sl: TStringList;
+  enc1252: TEncoding;
+begin
+  Result := '';
+
+  if not FileExists(caminho) then
+    Exit;
+
+  sl := TStringList.Create;
+  try
+    try
+      sl.LoadFromFile(caminho, TEncoding.UTF8);
+    except
+      enc1252 := TEncoding.GetEncoding(1252);
+      try
+        sl.LoadFromFile(caminho, enc1252);
+      finally
+        enc1252.Free;
+      end;
+    end;
+
+    Result := sl.Text;
+  finally
+    sl.Free;
+  end;
+end;
+
+//Documento da liturgia em JSON, ou nil quando o arquivo nao existe.
+//JSON ilegivel e posto de lado com outro nome e tambem devolve nil, para a
+//leitura cair no INI: devolver documento vazio apagaria a liturgia na
+//gravacao seguinte.
+function TfmIndex.leLiturgiaJson: TLiturgiaArq;
+var
+  caminho, backup: string;
+begin
+  Result := nil;
+  caminho := caminhoLiturgiaJson;
+
+  if not FileExists(caminho) then
+    Exit;
+
+  Result := TLiturgiaArq.criaPara(caminho);
+  try
+    Result.carregaTexto(leTextoDeArquivo(caminho));
+  except
+    on E: Exception do
+    begin
+      FreeAndNil(Result);
+
+      try
+        gravaLog('leLiturgiaJson: ' + caminho + ' - ' + E.ClassName + ' - ' + E.Message);
+      except
+      end;
+
+      try
+        backup := caminho + '.corrupt.' + FormatDateTime('yyyymmddhhnnsszzz', Now);
+        RenameFile(caminho, backup);
+        gravaLog('leLiturgiaJson: JSON ilegivel movido para ' + backup);
+      except
+      end;
+    end;
+  end;
+end;
+
+//Grava trocando o arquivo de uma vez, para nao deixar liturgia pela metade
+//se faltar energia no meio. Mesmo esquema do ramo INI do gravaParamLote.
+procedure TfmIndex.gravaLiturgiaJson(doc: TLiturgiaArq);
+var
+  caminho, temp: string;
+begin
+  caminho := caminhoLiturgiaJson;
+  temp := caminho + '.tmp';
+
+  doc.gravaEm(temp);
+
+  if not SubstituiArquivo(temp, caminho) then
+  begin
+    if FileExists(caminho) then
+      DeleteFile(caminho);
+
+    RenameFile(temp, caminho);
+  end;
+end;
+
 function TfmIndex.caminhoLiturgia: string;
 begin
   Result := dir_dados + arq_liturgia;
@@ -8024,7 +8169,15 @@ var
   sl: TStringList;
   enc1252: TEncoding;
   backupPath: string;
+  docJson: TLiturgiaArq;
 begin
+  //Liturgia em JSON tem precedencia sobre o INI. TLiturgiaArq descende de
+  //TMemIniFile, entao quem chama esta funcao nao percebe a diferenca --
+  //inclusive o apagaParam, que termina chamando UpdateFile.
+  docJson := leLiturgiaJson;
+  if (docJson <> nil) then
+    Exit(docJson);
+
   path := caminhoLiturgia;
   try
     // Ensure file is converted to UTF-8 where possible
@@ -8199,6 +8352,7 @@ var
 
   var k : integer;
   var backup : string;
+  docJson: TLiturgiaArq;
 begin
   arq := Arquivo;
   if arq = '' then
@@ -8207,6 +8361,24 @@ begin
   try
     if arq = arq_liturgia then
     begin
+      //Liturgia em JSON: le, aplica e regrava no mesmo formato. Sem isto um
+      //liturgia.json existente seria lido mas nunca atualizado. JSON ilegivel
+      //devolve nil e a gravacao segue pelo INI.
+      docJson := leLiturgiaJson;
+      if (docJson <> nil) then
+      begin
+        try
+          for i := 0 to High(Itens) do
+            docJson.WriteString(Itens[i].Grupo, Itens[i].Param, Itens[i].Valor);
+
+          gravaLiturgiaJson(docJson);
+        finally
+          docJson.Free;
+        end;
+
+        Exit;
+      end;
+
       // Write atomically: copy existing INI to temp, apply changes, write temp and replace
       origPath := dir_dados + arq;
       tempPath := origPath + '.tmp';
@@ -9255,7 +9427,7 @@ begin
         then application.MessageBox(PChar('Categoria '''+lerParam(item, 'item', '', arq_liturgia)+''' não encontrada. Será necessário corrigir este item!'),TITULO,mb_ok+MB_ICONERROR)
         else application.MessageBox(PChar('Não foi encontrado '''+lerParam(item, 'item', '', arq_liturgia)+''' agendado para esta data!'),TITULO,mb_ok+MB_ICONEXCLAMATION);
     end
-    else if (DM.cdsItensAgendados.Locate('CATEGORIA;DATA', VarArrayOf([subitem,IncDay(now(),strtoint(loadCol.Strings.Values['LITURGIA:SEMANA']) - dayofweek(now()))]), [])) then
+    else if (DM.cdsItensAgendados.Locate('CATEGORIA;DATA', VarArrayOf([subitem,dataDoDiaLiturgia(loadCol.Strings.Values['LITURGIA:SEMANA'])]), [])) then
     begin
 
       if (DM.cdsItensAgendados.FieldByName('ARQUIVO_INFO').AsString = 'I')
@@ -14624,7 +14796,7 @@ begin
         end;
 
         gravaParam('Geral', semanaStr,
-          StringReplace(itensExistentes.Text, #13#10, ';', [rfIgnoreCase, rfReplaceAll]),
+          JuntaIdsLiturgia(itensExistentes),
           arq_liturgia);
         gravaParam('Geral', 'AlteraOrdem-' + semanaStr,
           FormatDateTime('dd/mm/yyyy hh:mm:ss', Now), arq_liturgia);
@@ -17500,7 +17672,11 @@ begin
       mnFechaAba.Enabled := True;
       mnFechaTodasAbas.Enabled := True;
       PageControl1.Pages[i].Tag := t;
-      bsPopupMenuRibon.Items[t].Tag := t;
+      //Aba visivel sem ter passado pelo abrePagina deixa o menu com menos
+      //itens que as abas; sem esta checagem era "List index out of bounds"
+      //(correcao do Delphi, PR #47).
+      if (t < bsPopupMenuRibon.Items.Count) then
+        bsPopupMenuRibon.Items[t].Tag := t;
       t := t + 1;
     end;
   end;
@@ -19725,6 +19901,144 @@ begin
   end;
 end;
 
+//Importa a liturgia inteira de um arquivo no formato de troca, na linha
+//"Arquivo de Liturgia" do Importar/Exportar Dados.
+//
+//O arquivo importado e gravado como liturgia.json, que e exatamente o que o
+//usuario conseguiria colando o arquivo em %APPDATA%\LouvorJA na mao -- e o
+//mesmo formato, de proposito. Por isso aqui e copia, nao conversao.
+procedure TfmIndex.importaArquivoLiturgia;
+var
+  arq, destino, guardado: string;
+  teste: TColecaoTroca;
+begin
+  if (Application.MessageBox(PChar(
+       'Atenção: a liturgia importada irá sobrepor a que está no sistema. ' +
+       'Deseja continuar?'),
+       TITULO, mb_yesno + MB_ICONQUESTION) <> 6) then
+    Exit;
+
+  arq := openDialog('arquivo',
+    'Liturgia do LouvorJA (*.json)|*.json|Liturgia no formato antigo ' +
+    '(*.ja)|*.ja',
+    'LiturgiaTroca', False, '', 'Importar liturgia', 'liturgia.json');
+
+  if (Trim(arq) = '') then
+    Exit;
+
+  if SameText(ExtractFileExt(arq), '.json') then
+  begin
+    //Confere antes de sobrepor: arquivo que nao e liturgia nao entra.
+    try
+      teste := leJsonTroca(leTextoDeArquivo(arq));
+      teste.Free;
+    except
+      on E: Exception do
+      begin
+        Application.MessageBox(PChar(E.Message), TITULO, mb_ok + MB_ICONERROR);
+        Exit;
+      end;
+    end;
+
+    destino := caminhoLiturgiaJson;
+  end
+  else
+    destino := caminhoLiturgia;
+
+  if not CopyFile(PChar(arq), PChar(destino), False) then
+  begin
+    Application.MessageBox('Não foi possível gravar a liturgia importada!',
+      TITULO, mb_ok + MB_ICONERROR);
+    Exit;
+  end;
+
+  //Importando o formato antigo com um JSON no lugar, o JSON continuaria
+  //ganhando a precedencia e a importacao pareceria nao ter feito nada.
+  if (destino = caminhoLiturgia) and FileExists(caminhoLiturgiaJson) then
+  begin
+    guardado := caminhoLiturgiaJson + '.sobreposto.' +
+                FormatDateTime('yyyymmddhhnnss', Now);
+
+    if not RenameFile(caminhoLiturgiaJson, guardado) then
+    begin
+      Application.MessageBox(PChar(
+        'A liturgia foi copiada, mas o liturgia.json que já existia não pôde ' +
+        'ser movido e continuará sendo usado no lugar dela!'),
+        TITULO, mb_ok + MB_ICONEXCLAMATION);
+      Exit;
+    end;
+  end;
+
+  Application.MessageBox('Liturgia importada com sucesso!', TITULO,
+    mb_ok + mb_iconinformation);
+
+  //Redesenha a tela a partir do arquivo novo. Diferente das outras seis
+  //linhas do Importar/Exportar, aqui nao e preciso reiniciar o programa: a
+  //liturgia e lida do arquivo a cada vez.
+  LiturgiaCalendarClick(nil);
+end;
+
+//Exporta a liturgia inteira como liturgia.json no formato de troca.
+//
+//Quem ja esta no JSON e copia byte a byte; quem esta no liturgia.ja e
+//convertido na saida, para o arquivo exportado ser sempre o formato padrao.
+procedure TfmIndex.exportaArquivoLiturgia;
+var
+  pasta, destino: string;
+  doc: TMemIniFile;
+  saida: TLiturgiaArq;
+begin
+  if not (FileExists(caminhoLiturgiaJson) or FileExists(caminhoLiturgia)) then
+  begin
+    Application.MessageBox('Não há liturgia para ser exportada!', TITULO,
+      mb_ok + mb_iconexclamation);
+    Exit;
+  end;
+
+  Application.MessageBox(
+    'Selecione o diretório onde deverá ser salvo o arquivo ''liturgia.json''!',
+    TITULO, mb_ok + mb_iconinformation);
+
+  pasta := openDialog('pasta');
+
+  if (Trim(pasta) = '') then
+    Exit;
+
+  destino := IncludeTrailingPathDelimiter(pasta) + 'liturgia.json';
+
+  try
+    if FileExists(caminhoLiturgiaJson) then
+    begin
+      if not CopyFile(PChar(caminhoLiturgiaJson), PChar(destino), False) then
+        raise Exception.Create('Não foi possível gravar o arquivo exportado!');
+    end
+    else
+    begin
+      doc := abreIniLiturgia;
+      try
+        saida := TLiturgiaArq.criaPara(destino);
+        try
+          saida.copiaDe(doc);
+          saida.UpdateFile;
+        finally
+          saida.Free;
+        end;
+      finally
+        doc.Free;
+      end;
+    end;
+  except
+    on E: Exception do
+    begin
+      Application.MessageBox(PChar(E.Message), TITULO, mb_ok + MB_ICONERROR);
+      Exit;
+    end;
+  end;
+
+  Application.MessageBox('Liturgia exportada com sucesso!', TITULO,
+    mb_ok + mb_iconinformation);
+end;
+
 procedure TfmIndex.ImpExpClick(Sender: TObject);
 var
   ntag: integer;
@@ -19733,6 +20047,22 @@ var
   arq: string;
 begin
   ntag := TComponent(Sender).Tag;
+
+  //A liturgia nao cabe na copia generica dos outros seis: ela tem dois
+  //nomes possiveis no dir_dados (liturgia.json e liturgia.ja) e o arquivo
+  //trocado e o formato de troca, o MESMO do liturgia.json interno.
+  if (ntag = 131) then
+  begin
+    importaArquivoLiturgia;
+    Exit;
+  end;
+
+  if (ntag = 132) then
+  begin
+    exportaArquivoLiturgia;
+    Exit;
+  end;
+
   arquivos[0] := 'config'+fIniciando.LANG+'.ja';
   arquivos[1] := 'coletaneasUsuario.xml';
   arquivos[2] := 'videosOnUsuario.xml';
