@@ -161,6 +161,7 @@ var
   i: integer;
   lista: TStringList;
   externo: Boolean;
+  llja: Boolean;
   TITULO: PChar;
   v: string;
   vezes: Integer;
@@ -186,6 +187,7 @@ var
 begin
   Timer1.Enabled := False;
   externo := False;
+  llja := False;
 
   paramexec.Strings.Text := StringReplace(ParamStr(2), ';', #13#10,
     [rfIgnoreCase, rfReplaceAll]);
@@ -223,7 +225,13 @@ begin
   if FileExists(ParamStr(1)) then
   begin
     lblInfo.Caption := Translate('Abrindo arquivo...');
-    externo := True;
+
+    //Liturgia em arquivo (.llja) NAO e "abrir so para projetar": o usuario
+    //vai trabalhar nela. Entao o programa inicia por inteiro e o arquivo e
+    //aberto no fim, com a interface montada.
+    llja := SameText(ExtractFileExt(ParamStr(1)), '.llja');
+    externo := not llja;
+
     Application.ProcessMessages;
   end;
 
@@ -1614,6 +1622,12 @@ begin
       cobriria a tela do operador; o timer e desligado apenas nesse modo. }
     if GetEnvironmentVariable('LOUVORJA_HOLD') <> '' then
       DM.tmrVersao.Enabled := False;
+
+    //**ABRE A LITURGIA RECEBIDA************************************************
+    //Com a interface pronta. Arquivo ruim nao encerra o programa: aqui ha
+    //uma sessao inteira para preservar, diferente do ramo externo.
+    if llja then
+      fmMenu.fmIndex.processaArquivo(ParamStr(1), False);
 
     fmMenu.fmIndex.carrega_opc := True;
   end;

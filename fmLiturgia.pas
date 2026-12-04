@@ -88,6 +88,7 @@ type
     procedure ConfiguraIcone(btn: TSpeedButton; indice: Integer);
     function ValidaURL(const url: string): string;
     procedure CreateParams(var Params: TCreateParams); override;
+    procedure ajustaOpcoesArquivo;
   public
     id: string;
     arquivoInicial: string;
@@ -102,6 +103,13 @@ implementation
 
 uses
   fmMenu, fmBuscaMusica, fmIniciando, dmComponentes, sqldb;
+
+const
+  AVISO_SEM_PASTA =
+    'Na guia Avulsa só é possível usar arquivos, não pastas.' + LineEnding +
+    LineEnding +
+    'A liturgia avulsa é guardada dentro do pacote .llja, e uma pasta não ' +
+    'pode viajar dentro dele.';
 
 function ChaveSelecionada(cb: TComboBox; ids: TStringList): string;
 begin
@@ -313,6 +321,8 @@ begin
 
   pnlHinosOpc1.Visible := not opcHinosOpc1.Checked;
 
+  ajustaOpcoesArquivo;
+
   if pnlItensAgendados.Visible then
     CarregaItensAgendados
   else if pnlHinos.Visible then
@@ -439,11 +449,33 @@ begin
   edtDiretorio.SelStart := Length(edtDiretorio.Text);
 end;
 
+//Na guia Avulsa so arquivo: a liturgia mora dentro do .llja, e a
+//sincronizacao copia para dentro do pacote o arquivo que o item aponta -- o
+//que nao existe para diretorio. Aqui a opcao nem aparece.
+procedure TfLiturgia.ajustaOpcoesArquivo;
+var
+  avulsa: Boolean;
+begin
+  avulsa := fmMenu.fmIndex.liturgiaAvulsaAberta;
+
+  btDiretorioDlg.Visible := not avulsa;
+
+  if avulsa
+    then lblArquivo.Caption := 'Arquivo:'
+    else lblArquivo.Caption := 'Arquivo/Diretório:';
+end;
+
 procedure TfLiturgia.btArquivoDlgClick(Sender: TObject);
 var
-  arq: string;
+  arq, inicial: string;
 begin
-  arq := fmMenu.fmIndex.openDialog('arquivo', '', 'Liturgia', False, ExtractFilePath(edtDiretorio.Text));
+  inicial := ExtractFilePath(edtDiretorio.Text);
+
+  //Sem caminho digitado, a guia Avulsa abre o seletor nos arquivos do .llja.
+  if (Trim(inicial) = '') then
+    inicial := fmMenu.fmIndex.pastaInicialSeletorLiturgia;
+
+  arq := fmMenu.fmIndex.openDialog('arquivo', '', 'Liturgia', False, inicial);
   if arq <> '' then edtDiretorio.Text := arq;
   edtDiretorioExit(Sender);
 end;
@@ -452,6 +484,13 @@ procedure TfLiturgia.btDiretorioDlgClick(Sender: TObject);
 var
   dir: string;
 begin
+  //O botao fica oculto na Avulsa; a guarda cobre o clique de outro caminho.
+  if fmMenu.fmIndex.liturgiaAvulsaAberta then
+  begin
+    Aviso(AVISO_SEM_PASTA);
+    Exit;
+  end;
+
   dir := fmMenu.fmIndex.openDialog('pasta', '', 'Liturgia', False, edtDiretorio.Text);
   if dir <> '' then edtDiretorio.Text := dir;
   edtDiretorioExit(Sender);
@@ -542,6 +581,16 @@ begin
       param := ExtractFilePath(Application.ExeName) + edtDiretorio.Text
     else
       param := edtDiretorio.Text;
+
+    //O botao de diretorio nao aparece na Avulsa, mas o caminho pode ter
+    //sido digitado ou vir de um arrastar-e-soltar.
+    if fmMenu.fmIndex.liturgiaAvulsaAberta and (param <> '') and
+       ((param[Length(param)] in ['/', '\']) or DirectoryExists(param)) then
+    begin
+      Aviso(AVISO_SEM_PASTA);
+      if edtDiretorio.CanFocus then edtDiretorio.SetFocus;
+      Exit;
+    end;
 
     if (param <> '') and (param[Length(param)] in ['/', '\']) then
     begin

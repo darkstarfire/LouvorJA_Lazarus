@@ -15,7 +15,7 @@ uses
   Spin, editbtn, groupededit, sqldb, calendar,
   DBCtrls, CheckLst, ClipBrd, Zipper, IdStack, Types, Generics.Collections,
   Generics.Defaults, LCLIntf, base64, BASS, uMediaPlayer, uGradeVideos,
-  uLiturgia, uLiturgiaTroca;
+  uLiturgia, uLiturgiaTroca, uLiturgiaLlja;
   (*"MidasLib" NECESSÁRIA PARA EVITAR ERRO DE ACCESS VIOLATION NO DM.cds*)
 
 type
@@ -681,6 +681,11 @@ TfmIndex = class(TForm)
     lcal_5: TSpeedButton;
     lcal_6: TSpeedButton;
     lcal_7: TSpeedButton;
+    lcal_8: TSpeedButton;
+    divLitAvulsa: TBevel;
+    grpLitArquivo: TGroupBox;
+    btImportaLiturgia: TSpeedButton;
+    btExportaLiturgia: TSpeedButton;
     lcal_1: TSpeedButton;
     lit_modItem: TPanel;
     lit_modItem_icomus6: TImage;
@@ -1690,6 +1695,9 @@ TfmIndex = class(TForm)
     function GetComputerNameFunc: string;
     procedure BitmapFileToPNG(const Source, Dest: string);
     procedure LiturgiaCalendarClick(Sender: TObject);
+    procedure btImportaLiturgiaClick(Sender: TObject);
+    procedure btExportaLiturgiaClick(Sender: TObject);
+    procedure GridPanel23Resize(Sender: TObject);
     function verificaURL(url: string; input: TCustomEdit; reverso: Boolean = False): string; overload;
     function verificaURL(url: string; input: TCustomAbstractGroupedEdit; reverso: Boolean = False): string; overload;
     procedure sListView1DblClick(Sender: TObject);
@@ -2363,6 +2371,42 @@ TfmIndex = class(TForm)
     procedure importaArquivoLiturgia;
     procedure exportaArquivoLiturgia;
 
+  private
+    //Guia Avulsa e pacotes .llja (port do PR #47 do Delphi). Ver uLiturgiaLlja.
+    //Pacote .llja aberto de fora nesta sessao. Vazio = a guia Avulsa mostra
+    //o pacote guardado.
+    lljaSessao: string;
+    //Trava contra reentrada: a sincronizacao grava a liturgia, e gravar a
+    //liturgia pede sincronizacao.
+    sincronizandoAvulsa: Boolean;
+    //Ha um pedido de sincronizacao na fila (QueueAsyncCall).
+    avulsaPendente: Boolean;
+    function diaLiturgiaAberto: Integer;
+    function pastaLiturgiasLlja: string;
+    function caminhoLljaAvulsa: string;
+    function pastaExtracaoAvulsa: string;
+    function pastaArquivosAvulsa: string;
+    function pacoteAvulsaAtivo: string;
+    procedure limpaExtracaoAvulsa;
+    procedure limpaDiaAvulsa;
+    procedure garanteArquivosAvulsa;
+    procedure carregaPacoteAvulsa(const origem: string; sessao: Boolean);
+    procedure pedeSincronizaAvulsa;
+    procedure SincronizaAvulsaAsync(Data: PtrInt);
+    procedure encerraSincronizaAvulsa;
+    procedure sincronizaAvulsaNoPacote(atualizaTela: Boolean = True);
+    function caminhoAbsolutoItemLiturgia(const dir, dirInfo: string): string;
+    procedure converteItemAgendadoParaArquivo(it: TItemTroca; dia: Integer;
+      avisos: TStringList);
+    function confirmaExportacaoLlja(avisos, pastas, semArquivo: TStringList): Boolean;
+    function exportaLiturgiaLlja(dia: Integer): Boolean;
+    function importaLiturgiaLlja: Boolean;
+
+  public
+    procedure abreLljaExterno(const arq: string);
+    //Usados pelo fmLiturgia (a guia Avulsa so aceita arquivos).
+    function pastaInicialSeletorLiturgia: string;
+    function liturgiaAvulsaAberta: Boolean;
   public
     { Public declarations }
     dir_dados: string;
@@ -3054,6 +3098,11 @@ begin
   DragAcceptFiles(Self.Handle, False);
   RichEdit1Exit(Sender);
   usaFontes(false);
+
+  //Antes de o dir_temp ir embora: pedido pendente ainda e mexida que o
+  //pacote da Avulsa nao recebeu.
+  encerraSincronizaAvulsa;
+
   RecursiveDelete(dir_temp);
   FreeAndNil(FLitClipboard);
 end;
@@ -4589,7 +4638,7 @@ begin
     ext := LowerCase(ExtractFileExt(url));
     if externo
       then ShellExecute(handle, nil, PChar(url), nil, nil, SW_MAXIMIZE)
-    else if (ext = '.slja') or (ext = '.lja')
+    else if (ext = '.slja') or (ext = '.lja') or (ext = '.llja')
       then processaArquivo(url, sairSeInvalido)
     else if (ckPlayerAudio.Checked)
       and ((ext = '.mp3') or (ext = '.wma') or (ext = '.wav')
@@ -7321,6 +7370,27 @@ begin
     ogFavoritos.ItemIndex := -1;
 end;
 
+{ Libera um controle E os controles dentro dele.
+  No Delphi, destruir um painel destroi tambem os filhos. No LCL os filhos so
+  sao desligados do painel e continuam vivos, porque o dono deles e o form
+  (CopyComponent cria com Owner = fmIndex). Os itens da liturgia sao criados
+  com nome fixo (id do item + sufixo): ao voltar para um dia ja aberto na
+  sessao, recriar o item dava "Duplicate name" e a lista ficava vazia ou pela
+  metade ate reiniciar o programa. }
+procedure LiberaComFilhos(c: TControl);
+var
+  w: TWinControl;
+begin
+  if (c is TWinControl) then
+  begin
+    w := TWinControl(c);
+    while (w.ControlCount > 0) do
+      LiberaComFilhos(w.Controls[w.ControlCount - 1]);
+  end;
+
+  c.Free;
+end;
+
 procedure TfmIndex.carregaItemLiturgia(item: string; ordem: integer);
 var
   i: integer;
@@ -7341,7 +7411,7 @@ begin
     begin
       try
         if (panel.Controls[i].Visible) and (panel.Controls[i].Tag <> 9999)
-          then panel.Controls[i].Destroy;
+          then LiberaComFilhos(panel.Controls[i]);
       except
         //
       end;
@@ -7530,6 +7600,12 @@ var
   i: integer;
 begin
   garanteUtf8Liturgia;
+
+  //Sob demanda, so quando a Avulsa e aberta: extrair na abertura do
+  //programa pagaria o custo toda vez, inclusive para quem nao vai usar.
+  if (semana = DIA_AVULSA) then
+    garanteArquivosAvulsa;
+
   itens := TStringList.Create;
   itens.Delimiter := ';';
   itens.DelimitedText := lerParam('Geral', IntToStr(semana), '', arq_liturgia);
@@ -7540,7 +7616,7 @@ begin
   for i := pred(sbLiturgia.ControlCount) downto 0 do
   begin
     if sbLiturgia.Controls[i].Visible
-      then sbLiturgia.Controls[i].Destroy;
+      then LiberaComFilhos(sbLiturgia.Controls[i]);
   end;
 
   if (lbLiturgia.Items.Count > 0) and
@@ -8341,6 +8417,20 @@ begin
   end;
 end;
 
+//True quando o lote so mexe no "concluido hoje" do item. Marcar e desmarcar
+//e a acao mais frequente durante o culto, e nao muda o conteudo da liturgia
+//-- regravar o pacote da Avulsa a cada clique seria caro a toa.
+function soMarcacao(const Itens: array of TParamItem): Boolean;
+var
+  i: Integer;
+begin
+  Result := Length(Itens) > 0;
+
+  for i := Low(Itens) to High(Itens) do
+    if not SameText(Itens[i].Param, 'checked') then
+      Exit(False);
+end;
+
 procedure TfmIndex.gravaParamLote(const Arquivo: string; const Itens: array of TParamItem);
 var
   ArqIni: TCustomIniFile;
@@ -8375,6 +8465,11 @@ begin
         finally
           docJson.Free;
         end;
+
+        //Este ramo termina em Exit, entao o gancho do fim da procedure nao
+        //alcanca ele: a Avulsa em JSON tambem tem de pedir a sincronizacao.
+        if not soMarcacao(Itens) then
+          pedeSincronizaAvulsa;
 
         Exit;
       end;
@@ -8472,6 +8567,12 @@ begin
     on E: Exception do
       gravaLog('gravaParamLote(' + arq + '): ' + E.ClassName + ' - ' + E.Message);
   end;
+
+  //A Avulsa mora no .llja, entao o pacote acompanha o que foi gravado. Fora
+  //do try acima de proposito: falha ao regravar o pacote nao pode desfazer a
+  //gravacao da liturgia, que ja aconteceu.
+  if (arq = arq_liturgia) and not soMarcacao(Itens) then
+    pedeSincronizaAvulsa;
 end;
 
 procedure TfmIndex.gravaParam(Grupo, ppar, Valor, Arquivo: string);
@@ -8694,6 +8795,9 @@ begin
     on E: Exception do
       gravaLog('apagaParam(' + Arquivo + ',' + Grupo + ',' + ppar + '): ' + E.ClassName + ' - ' + E.Message);
   end;
+
+  if (Arquivo = arq_liturgia) then
+    pedeSincronizaAvulsa;
 end;
 
 procedure TfmIndex.cbAlinhamentoCapaProgramaChange(Sender: TObject);
@@ -13120,6 +13224,11 @@ begin
       if g.Caption <> '' then
       begin
         lbl := TLabel.Create(Self);
+        { Entre controles alBottom o LCL poe mais embaixo o de Top maior (a
+          ordem de criacao nao conta). Criado com Top 0, o rotulo subia acima
+          de um checkbox alBottom (ex.: "Bloquear Itens" ficava abaixo do
+          titulo "Opcoes"). Com Top bem grande ele e sempre o ultimo. }
+        lbl.Top := 10000;
         lbl.Parent := g;
         lbl.Align := alBottom;
         lbl.Alignment := taCenter;
@@ -16413,7 +16522,7 @@ begin
   else
     dia_semana := TComponent(Sender).Tag;
   loadCol.Strings.Values['LITURGIA:SEMANA'] := inttostr(dia_semana);
-  for i := 1 to 7 do
+  for i := PRIMEIRO_DIA to ULTIMO_DIA do
   begin
     TSpeedButton(FindComponent('lcal_' + inttostr(i)) as TSpeedButton).Down := (TSpeedButton(FindComponent('lcal_' + inttostr(i)) as TSpeedButton).Tag = dia_semana);
     { o Qt nao desenha o estado pressionado: o dia atual fica em negrito }
@@ -16995,6 +17104,15 @@ var
   audio: Boolean;
   pronto: string;
 begin
+  //Liturgia em arquivo nao e pacote de slides. Fica aqui porque este e o
+  //ponto por onde passam OS DOIS caminhos de abertura de fora -- o
+  //fmIniciando (programa fechado) e o abrirArquivo (programa aberto).
+  if SameText(ExtractFileExt(arq), '.llja') then
+  begin
+    abreLljaExterno(arq);
+    Exit;
+  end;
+
   pronto := preparaArquivoSlides(arq, audio);
 
   if (pronto <> '') then
@@ -19907,15 +20025,873 @@ end;
 //O arquivo importado e gravado como liturgia.json, que e exatamente o que o
 //usuario conseguiria colando o arquivo em %APPDATA%\LouvorJA na mao -- e o
 //mesmo formato, de proposito. Por isso aqui e copia, nao conversao.
+{ ===== Guia Avulsa e pacotes .llja (port do PR #47 do Delphi) ===== }
+
+//Dia que esta aberto na tela de liturgia (1 = domingo, 8 = Avulsa).
+function TfmIndex.diaLiturgiaAberto: Integer;
+begin
+  Result := StrToIntDef(loadCol.Strings.Values['LITURGIA:SEMANA'], DayOfWeek(Now));
+
+  if (Result < PRIMEIRO_DIA) or (Result > ULTIMO_DIA) then
+    Result := DayOfWeek(Now);
+end;
+
+//Onde o .llja importado fica GUARDADO -- permanente, uma liturgia por vez.
+//Port: no dir_dados (~/.local/share/LouvorJA no Linux), que e gravavel; o
+//Delphi usava config\, ao lado do exe, que no Linux pode ser so leitura.
+function TfmIndex.pastaLiturgiasLlja: string;
+begin
+  Result := IncludeTrailingPathDelimiter(dir_dados + 'liturgias');
+end;
+
+function TfmIndex.caminhoLljaAvulsa: string;
+begin
+  Result := pastaLiturgiasLlja + 'avulsa.llja';
+end;
+
+//Onde os arquivos do pacote sao extraidos: DESCARTAVEL, no dir_temp, que o
+//programa apaga ao fechar. O caminho e fixo de proposito -- os itens da
+//Avulsa guardam caminho absoluto para ca, e a extracao refeita tem de cair
+//exatamente no mesmo lugar.
+function TfmIndex.pastaExtracaoAvulsa: string;
+begin
+  Result := IncludeTrailingPathDelimiter(
+              IncludeTrailingPathDelimiter(dir_temp + 'liturgia') + 'avulsa');
+end;
+
+//Arquivos (so arquivos, sem subpastas) de uma pasta, com caminho completo.
+//Substitui o TDirectory.GetFiles do Delphi.
+function arquivosDaPasta(const pasta: string): TStringList;
+var
+  sr: TSearchRec;
+  base: string;
+begin
+  Result := TStringList.Create;
+  base := IncludeTrailingPathDelimiter(pasta);
+
+  if FindFirst(base + AllFilesMask, faAnyFile, sr) = 0 then
+  try
+    repeat
+      if (sr.Attr and faDirectory) = 0 then
+        Result.Add(base + sr.Name);
+    until FindNext(sr) <> 0;
+  finally
+    FindClose(sr);
+  end;
+end;
+
+//Apaga uma pasta inteira (substitui o TDirectory.Delete recursivo).
+procedure apagaPastaInteira(const pasta: string);
+var
+  sr: TSearchRec;
+  base: string;
+begin
+  base := IncludeTrailingPathDelimiter(pasta);
+
+  if FindFirst(base + AllFilesMask, faAnyFile, sr) = 0 then
+  try
+    repeat
+      if (sr.Name = '.') or (sr.Name = '..') then
+        Continue;
+
+      if ((sr.Attr and faDirectory) <> 0) and ((sr.Attr and faSymLink) = 0) then
+        apagaPastaInteira(base + sr.Name)
+      else
+        DeleteFile(base + sr.Name);
+    until FindNext(sr) <> 0;
+  finally
+    FindClose(sr);
+  end;
+
+  RemoveDir(ExcludeTrailingPathDelimiter(base));
+end;
+
+procedure TfmIndex.limpaExtracaoAvulsa;
+begin
+  //A guarda existe porque apagar recursivo com o caminho errado seria
+  //estrago grande: so apaga dentro do dir_temp. Comparacao sensivel a
+  //maiusculas fora do Windows, onde o sistema de arquivos tambem e.
+  if (Trim(dir_temp) = '') or
+     ({$IFDEF MSWINDOWS}Pos(LowerCase(dir_temp), LowerCase(pastaExtracaoAvulsa))
+      {$ELSE}Pos(dir_temp, pastaExtracaoAvulsa){$ENDIF} <> 1) then
+    Exit;
+
+  if not DirectoryExists(pastaExtracaoAvulsa) then
+    Exit;
+
+  try
+    apagaPastaInteira(pastaExtracaoAvulsa);
+  except
+    on E: Exception do
+      gravaLog('limpaExtracaoAvulsa: ' + E.ClassName + ' - ' + E.Message);
+  end;
+end;
+
+//Onde o seletor de arquivo da liturgia deve abrir. Na guia Avulsa, na pasta
+//dos arquivos do pacote: e de la que o usuario tira o que ja veio dentro do
+//.llja -- inclusive para recuperar item apagado sem querer, ja que o arquivo
+//so sai do pacote no carregamento. Vazio deixa o openDialog decidir.
+function TfmIndex.pastaInicialSeletorLiturgia: string;
+begin
+  Result := '';
+
+  if (diaLiturgiaAberto = DIA_AVULSA) and
+     DirectoryExists(pastaArquivosAvulsa) then
+    Result := pastaArquivosAvulsa;
+end;
+
+//A guia Avulsa mora dentro do .llja. Serve ao fmLiturgia, que precisa saber
+//disso para nao oferecer o que nao cabe num pacote de arquivos.
+function TfmIndex.liturgiaAvulsaAberta: Boolean;
+begin
+  Result := (diaLiturgiaAberto = DIA_AVULSA);
+end;
+
+//Pasta onde os arquivos do pacote ficam depois de extraidos.
+function TfmIndex.pastaArquivosAvulsa: string;
+begin
+  Result := IncludeTrailingPathDelimiter(
+              pastaExtracaoAvulsa + PASTA_ARQUIVOS_LLJA);
+end;
+
+//Qual pacote a guia Avulsa esta mostrando: o aberto de fora nesta sessao,
+//se houver, senao o guardado. O da sessao ocupa a guia NO LUGAR do guardado
+//sem tocar nele, entao fechar o programa traz o guardado de volta.
+function TfmIndex.pacoteAvulsaAtivo: string;
+begin
+  if (lljaSessao <> '')
+    then Result := lljaSessao
+    else Result := caminhoLljaAvulsa;
+end;
+
+//Esvazia a guia Avulsa. Sem pacote nenhum ela nao tem o que mostrar, e
+//sobra do que foi aberto na execucao anterior seria mentira.
+procedure TfmIndex.limpaDiaAvulsa;
+var
+  ids: TStringList;
+  i: Integer;
+begin
+  ids := TStringList.Create;
+  try
+    ids.Delimiter := ';';
+    ids.StrictDelimiter := True;
+    ids.DelimitedText := lerParam('Geral', IntToStr(DIA_AVULSA), '', arq_liturgia);
+
+    for i := 0 to ids.Count - 1 do
+      if (Trim(ids[i]) <> '') then
+        apagaParam(Trim(ids[i]), '', arq_liturgia);
+  finally
+    ids.Free;
+  end;
+
+  if (lerParam('Geral', IntToStr(DIA_AVULSA), '', arq_liturgia) <> '') then
+    gravaParam('Geral', IntToStr(DIA_AVULSA), '', arq_liturgia);
+end;
+
+//Abre um pacote e poe o conteudo dele na guia Avulsa.
+//
+//sessao = True quando veio de fora (duplo clique no gerenciador de
+//arquivos): o pacote e copiado para o dir_temp e o guardado fica intocado.
+//False quando o usuario importou: ai o guardado e que e substituido.
+procedure TfmIndex.carregaPacoteAvulsa(const origem: string; sessao: Boolean);
+var
+  alvo, texto, novoDir: string;
+  col: TColecaoTroca;
+  lit: TLiturgiaTroca;
+  it: TItemTroca;
+  doc: TMemIniFile;
+  usados, extraidos: TStringList;
+  i: Integer;
+  sobrou: Boolean;
+begin
+  if sessao
+    then alvo := IncludeTrailingPathDelimiter(dir_temp + 'liturgia') + 'sessao.llja'
+    else alvo := caminhoLljaAvulsa;
+
+  if not ForceDirectories(ExtractFilePath(alvo)) then
+    raise Exception.Create('Não foi possível criar a pasta ' +
+                           ExtractFilePath(alvo));
+
+  if (ExpandFileName(origem) <> ExpandFileName(alvo)) then
+    if not CopyFile(PChar(origem), PChar(alvo), False) then
+      raise Exception.Create('Não foi possível guardar o arquivo de liturgia!');
+
+  if sessao
+    then lljaSessao := alvo
+    else lljaSessao := '';
+
+  limpaExtracaoAvulsa;
+  texto := abreLlja(alvo, pastaExtracaoAvulsa);
+  col := leJsonTroca(texto);
+  try
+    if (col.liturgias.Count = 0) then
+      raise Exception.Create('Este arquivo não tem nenhuma liturgia!');
+
+    lit := col.liturgia(0);
+    usados := TStringList.Create;
+    try
+      usados.CaseSensitive := {$IFDEF MSWINDOWS}False{$ELSE}True{$ENDIF};
+
+      //O L nao sai do pacote: vira caminho absoluto e o item volta a ser um
+      //arquivo comum, que a reproducao ja sabe tocar.
+      for i := 0 to lit.itens.Count - 1 do
+      begin
+        it := lit.item(i);
+
+        if not SameText(it.valor('dir_info'), DIR_INFO_LOCAL) then
+          Continue;
+
+        novoDir := resolveDirDoPacote(pastaExtracaoAvulsa, it.valor('dir'));
+
+        if (novoDir = '') then
+        begin
+          //Caminho que escapa da pasta: o item perde o arquivo, de proposito.
+          it.poe('tipo', 'anotacao');
+          it.poe('subitem', 'Arquivo recusado por caminho inválido');
+          it.poe('dir', '');
+          it.poe('dir_info', '');
+          Continue;
+        end;
+
+        it.poe('dir', novoDir);
+        it.poe('dir_info', 'E');
+        it.poe('subitem', 'Arquivo ' + ExtractFileName(novoDir));
+        usados.Add(ExtractFileName(novoDir));
+      end;
+
+      doc := abreIniLiturgia;
+      try
+        lit.aplicaEm(doc, DIA_AVULSA);
+        if (doc is TLiturgiaArq)
+          then gravaLiturgiaJson(TLiturgiaArq(doc))
+          else doc.UpdateFile;
+      finally
+        doc.Free;
+      end;
+
+      //Faxina: arquivo que nenhum item do manifesto usa sai. SO aqui, no
+      //carregamento de verdade -- apagar item na guia nao tira o arquivo do
+      //pacote, para dar chance de recuperar pelo seletor na mesma sessao.
+      sobrou := False;
+
+      if DirectoryExists(pastaArquivosAvulsa) then
+      begin
+        extraidos := arquivosDaPasta(pastaArquivosAvulsa);
+        try
+          for i := 0 to extraidos.Count - 1 do
+            if (usados.IndexOf(ExtractFileName(extraidos[i])) < 0) then
+            begin
+              DeleteFile(extraidos[i]);
+              sobrou := True;
+            end;
+        finally
+          extraidos.Free;
+        end;
+      end;
+
+      //O pacote so e regravado quando havia mesmo o que tirar.
+      if sobrou then
+        sincronizaAvulsaNoPacote;
+    finally
+      usados.Free;
+    end;
+  finally
+    col.Free;
+  end;
+end;
+
+//Pede a regravacao do pacote, sem fazer nada agora.
+//
+//Uma acao da tela grava a liturgia mais de uma vez: incluir grava as chaves
+//do item e SO DEPOIS poe o id na ordem do [Geral]; apagar apaga a secao e SO
+//DEPOIS tira o id da ordem. Entre as duas gravacoes o arquivo esta
+//inconsistente, e regravar o pacote ali gerava item fantasma.
+//
+//Port: o Delphi postava WM_SINCRONIZA_AVULSA; aqui e QueueAsyncCall, que e o
+//equivalente do LCL e funciona igual em X11, Wayland e Windows. As gravacoes
+//de uma acao viram UM pedido, atendido quando a acao inteira acabou.
+procedure TfmIndex.pedeSincronizaAvulsa;
+begin
+  if avulsaPendente or sincronizandoAvulsa then
+    Exit;
+
+  //Sem pacote nesta sessao nao ha o que sincronizar: evita enfileirar a
+  //toa a cada gravacao de outro dia.
+  if not DirectoryExists(pastaExtracaoAvulsa) then
+    Exit;
+
+  avulsaPendente := True;
+  Application.QueueAsyncCall(@SincronizaAvulsaAsync, 0);
+end;
+
+procedure TfmIndex.SincronizaAvulsaAsync(Data: PtrInt);
+begin
+  if not avulsaPendente then
+    Exit;
+
+  avulsaPendente := False;
+  sincronizaAvulsaNoPacote;
+end;
+
+//Atende um pedido pendente antes de o programa fechar e levar o dir_temp
+//com ele. Sem isto a ultima mexida na Avulsa nao chegaria ao pacote, e o
+//carregamento seguinte a desfaria.
+procedure TfmIndex.encerraSincronizaAvulsa;
+begin
+  Application.RemoveAsyncCalls(Self);
+
+  if not avulsaPendente then
+    Exit;
+
+  avulsaPendente := False;
+
+  //Sem repintar: isto roda no FormDestroy, onde mexer nos paineis da
+  //liturgia seria tocar em controle que ja esta sendo destruido.
+  sincronizaAvulsaNoPacote(False);
+end;
+
+//Regrava o pacote a partir do que esta na guia Avulsa, que e o que torna o
+//.llja a fonte dela de verdade.
+//
+//Arquivo que o usuario apontou de fora e COPIADO para dentro do pacote e o
+//item passa a apontar para a copia extraida -- assim ele continua tocando
+//agora, sem reabrir nada, e existe na outra maquina.
+procedure TfmIndex.sincronizaAvulsaNoPacote(atualizaTela: Boolean = True);
+var
+  doc: TMemIniFile;
+  lit: TLiturgiaTroca;
+  it: TItemTroca;
+  nomes, origens, jaUsados, redesenha, extraidos: TStringList;
+  i: Integer;
+  absoluto, nome, destino, temp, subitemNovo: string;
+begin
+  if sincronizandoAvulsa then
+    Exit;
+
+  if not DirectoryExists(pastaExtracaoAvulsa) then
+    Exit;
+
+  if not FileExists(pacoteAvulsaAtivo) then
+    Exit;
+
+  sincronizandoAvulsa := True;
+  lit := nil;
+  nomes := nil; origens := nil; jaUsados := nil; redesenha := nil;
+  try
+    try
+      doc := abreIniLiturgia;
+      try
+        lit := liturgiaDoDia(doc, DIA_AVULSA, NOMES_DIAS[DIA_AVULSA]);
+      finally
+        doc.Free;
+      end;
+
+      nomes := TStringList.Create;
+      origens := TStringList.Create;
+      jaUsados := TStringList.Create;
+      redesenha := TStringList.Create;
+      jaUsados.CaseSensitive := {$IFDEF MSWINDOWS}False{$ELSE}True{$ENDIF};
+      ForceDirectories(pastaArquivosAvulsa);
+
+      extraidos := arquivosDaPasta(pastaArquivosAvulsa);
+      try
+        for i := 0 to extraidos.Count - 1 do
+          jaUsados.Add(ExtractFileName(extraidos[i]));
+      finally
+        extraidos.Free;
+      end;
+
+      for i := 0 to lit.itens.Count - 1 do
+      begin
+        it := lit.item(i);
+
+        if not SameText(it.valor('tipo'), 'arquivo') then
+          Continue;
+
+        absoluto := caminhoAbsolutoItemLiturgia(it.valor('dir'),
+                                                it.valor('dir_info'));
+
+        if (absoluto = '') or not FileExists(absoluto) then
+          Continue;
+
+        nome := nomeDentroDaPasta(absoluto, pastaArquivosAvulsa);
+
+        if (nome = '') then
+        begin
+          //Veio de fora: entra no pacote e o item passa a apontar para ca.
+          nome := nomeLivreNoPacote(jaUsados, ExtractFileName(absoluto));
+          destino := pastaArquivosAvulsa + nome;
+
+          if not CopyFile(PChar(absoluto), PChar(destino), False) then
+            Continue;
+
+          gravaParam(it.ident, 'dir', destino, arq_liturgia);
+          gravaParam(it.ident, 'dir_info', 'E', arq_liturgia);
+        end;
+
+        //O rotulo do item e o subitem, e arquivo que mora no pacote aparece
+        //pelo NOME -- o caminho dentro do dir_temp nao diz nada ao operador.
+        subitemNovo := 'Arquivo ' + nome;
+
+        if (it.valor('subitem') <> subitemNovo) then
+        begin
+          gravaParam(it.ident, 'subitem', subitemNovo, arq_liturgia);
+          redesenha.Add(it.ident);
+        end;
+
+        //Separador do zip e '/': o pacote abre igual no Windows e no Linux.
+        it.poe('dir', PASTA_ARQUIVOS_LLJA + '/' + nome);
+        it.poe('dir_info', DIR_INFO_LOCAL);
+        it.poe('subitem', subitemNovo);
+      end;
+
+      //Entram TODOS os arquivos extraidos, inclusive os que nenhum item usa
+      //agora: e isso que permite recuperar um item apagado sem querer. A
+      //faxina deles e so no carregamento.
+      extraidos := arquivosDaPasta(pastaArquivosAvulsa);
+      try
+        for i := 0 to extraidos.Count - 1 do
+        begin
+          nomes.Add(ExtractFileName(extraidos[i]));
+          origens.Add(extraidos[i]);
+        end;
+      finally
+        extraidos.Free;
+      end;
+
+      //Grava num temporario e troca: pacote pela metade seria pior que
+      //nao ter gravado.
+      temp := pacoteAvulsaAtivo + '.tmp';
+      gravaLlja(temp, lit.comoJson(True), nomes, origens);
+
+      if not SubstituiArquivo(temp, pacoteAvulsaAtivo) then
+        raise Exception.Create('não foi possível substituir ' + pacoteAvulsaAtivo);
+
+      //O item ja foi desenhado antes desta sincronizacao. Sem repintar, o
+      //nome curto so apareceria na proxima abertura. So repinta o que existe
+      //na tela: se outro dia estiver aberto, os paineis da Avulsa nao estao
+      //montados.
+      if atualizaTela then
+        for i := 0 to redesenha.Count - 1 do
+          if Assigned(FindComponent(redesenha[i])) then
+            carregaItemLiturgia(redesenha[i]);
+    except
+      on E: Exception do
+        gravaLog('sincronizaAvulsaNoPacote: ' + E.ClassName + ' - ' + E.Message);
+    end;
+  finally
+    redesenha.Free;
+    jaUsados.Free;
+    origens.Free;
+    nomes.Free;
+    lit.Free;
+    sincronizandoAvulsa := False;
+  end;
+end;
+
+//Um .llja aberto de fora (duplo clique no gerenciador de arquivos): ocupa a
+//guia Avulsa nesta sessao, no lugar do pacote guardado, que fica intocado.
+procedure TfmIndex.abreLljaExterno(const arq: string);
+begin
+  //A janela primeiro: duplo clique num .llja e pedido para USAR o programa,
+  //entao ele volta para a tela antes de a extracao comecar, e um erro de
+  //leitura aparece na frente.
+  TrazJanelaParaFrente(Self);
+
+  try
+    carregaPacoteAvulsa(arq, True);
+  except
+    on E: Exception do
+    begin
+      Application.MessageBox(PChar(E.Message), TITULO, mb_ok + MB_ICONERROR);
+      Exit;
+    end;
+  end;
+
+  abrePagina(tsLiturgia);
+  LiturgiaCalendarClick(lcal_8);
+end;
+
+//Carrega o pacote da Avulsa uma vez por execucao, quando a guia e aberta.
+//A pasta de extracao existir significa que isso ja aconteceu -- e ela nao
+//sobrevive ao fechamento do programa, que limpa o dir_temp.
+procedure TfmIndex.garanteArquivosAvulsa;
+begin
+  if DirectoryExists(pastaExtracaoAvulsa) then
+    Exit;
+
+  if not FileExists(pacoteAvulsaAtivo) then
+  begin
+    limpaDiaAvulsa;
+    Exit;
+  end;
+
+  try
+    carregaPacoteAvulsa(pacoteAvulsaAtivo, False);
+  except
+    on E: Exception do
+      gravaLog('garanteArquivosAvulsa: ' + E.ClassName + ' - ' + E.Message);
+  end;
+end;
+
+//Caminho absoluto de um item de arquivo da liturgia, no mesmo criterio que
+//a reproducao usa: I e relativo a pasta do exe, qualquer outro valor e
+//caminho absoluto.
+function TfmIndex.caminhoAbsolutoItemLiturgia(const dir, dirInfo: string): string;
+begin
+  if (Trim(dir) = '') then
+    Exit('');
+
+  if (dirInfo = 'I')
+    then Result := ExtractFilePath(Application.ExeName) + dir
+    else Result := dir;
+end;
+
+//Item agendado guarda a CATEGORIA, e o arquivo sai do calendario pela data.
+//Fora desta maquina nao ha calendario nenhum, entao ele viaja como arquivo
+//fixo -- e por isso o usuario e avisado.
+//
+//A data vem do dia POR PARAMETRO, nunca do LITURGIA:SEMANA: exportando um dia
+//diferente do que esta na tela, o global resolveria o dia errado.
+procedure TfmIndex.converteItemAgendadoParaArquivo(it: TItemTroca; dia: Integer;
+  avisos: TStringList);
+var
+  data: TDateTime;
+  arq: string;
+begin
+  data := dataDoDiaLiturgia(IntToStr(dia));
+
+  if not DM.cdsItensAgendados.Active then
+  begin
+    DM.cdsItensAgendados.CreateDataSet;
+    DM.cdsItensAgendados.IndexName := '';
+    DM.cdsItensAgendados.IndexFieldNames := 'DATA';
+  end;
+
+  if (FileExists(dir_dados + 'itensAgendados.xml')) then
+    DM.cdsItensAgendados.LoadFromFile(dir_dados + 'itensAgendados.xml');
+  DM.cdsItensAgendados.Open;
+  DM.cdsItensAgendados.Filtered := False;
+  try
+    if not DM.cdsItensAgendados.Locate('CATEGORIA;DATA',
+         VarArrayOf([it.valor('id'), data]), []) then
+    begin
+      avisos.Add('- ' + it.valor('item') + ': nada agendado para ' +
+                 FormatDateTime('dd/mm/yyyy', data));
+
+      //Sem arquivo nenhum, item agendado nao tem como virar arquivo. Vira
+      //anotacao para aparecer na liturgia em vez de virar item quebrado.
+      it.poe('tipo', 'anotacao');
+      it.poe('subitem', 'Item agendado sem arquivo na exportação');
+      it.poe('id', '');
+      it.poe('dir', '');
+      it.poe('dir_info', '');
+      Exit;
+    end;
+
+    arq := DM.cdsItensAgendados.FieldByName('ARQUIVO').AsString;
+
+    avisos.Add('- ' + it.valor('item') + ': ' + ExtractFileName(arq) +
+               ' (agendado para ' + FormatDateTime('dd/mm/yyyy', data) + ')');
+
+    it.poe('tipo', 'arquivo');
+    it.poe('subtipo', 'arq');
+    it.poe('dir', arq);
+    it.poe('dir_info',
+           DM.cdsItensAgendados.FieldByName('ARQUIVO_INFO').AsString);
+    it.poe('subitem', 'Arquivo ' + arq);
+
+    //A categoria nao faz sentido num item de arquivo.
+    it.poe('id', '');
+  finally
+    DM.cdsItensAgendados.Filtered := True;
+  end;
+end;
+
+//Uma caixa so para tudo que muda na exportacao.
+//Port: TTaskDialog -> QuestionDlg, com os mesmos dois botoes. Esc cancela.
+function TfmIndex.confirmaExportacaoLlja(avisos, pastas,
+  semArquivo: TStringList): Boolean;
+var
+  texto: string;
+
+  procedure Secao(const titulo: string; lista: TStringList;
+    const rodape: string);
+  begin
+    if (lista.Count = 0) then
+      Exit;
+
+    if (texto <> '') then
+      texto := texto + LineEnding;
+
+    texto := texto + titulo + LineEnding + lista.Text;
+
+    if (rodape <> '') then
+      texto := texto + rodape + LineEnding;
+  end;
+begin
+  Result := True;
+
+  if (avisos.Count = 0) and (pastas.Count = 0) and (semArquivo.Count = 0) then
+    Exit;
+
+  texto := '';
+
+  Secao('Itens agendados vão como arquivo fixo:', avisos,
+        'Se a data mudar depois, o arquivo exportado continua sendo esse.');
+
+  Secao('Pasta NÃO é exportada no arquivo de liturgia:', pastas,
+        'Só arquivo entra no pacote. Esses itens continuam apontando para a ' +
+        'pasta original, que pode não existir na outra máquina.');
+
+  Secao('Arquivo não encontrado, não vai no pacote:', semArquivo, '');
+
+  texto := 'Há itens que não viajam exatamente como estão.' + LineEnding +
+           LineEnding + texto;
+
+  Result := QuestionDlg(TITULO, texto, mtWarning,
+              [mrYes, 'Exportar assim', 'IsDefault',
+               mrCancel, 'Cancelar', 'IsCancel'], 0) = mrYes;
+end;
+
+//Exporta a liturgia de UM dia como .llja: o JSON de troca com uma liturgia
+//mais os arquivos que os itens apontam.
+function TfmIndex.exportaLiturgiaLlja(dia: Integer): Boolean;
+var
+  doc: TMemIniFile;
+  lit: TLiturgiaTroca;
+  it: TItemTroca;
+  nomes, origens, avisos, pastas, semArquivo: TStringList;
+  i, k: Integer;
+  dirOrig, absoluto, nomePacote, destino, sugestao: string;
+begin
+  Result := False;
+
+  if (dia < PRIMEIRO_DIA) or (dia > ULTIMO_DIA) then
+    Exit;
+
+  doc := abreIniLiturgia;
+  try
+    lit := liturgiaDoDia(doc, dia, NOMES_DIAS[dia]);
+  finally
+    doc.Free;
+  end;
+
+  nomes := TStringList.Create;
+  origens := TStringList.Create;
+  avisos := TStringList.Create;
+  pastas := TStringList.Create;
+  semArquivo := TStringList.Create;
+  try
+    if (lit.itens.Count = 0) then
+    begin
+      Application.MessageBox(PChar('Não há nada na liturgia de ' +
+        NOMES_DIAS[dia] + ' para exportar!'), TITULO,
+        mb_ok + mb_iconexclamation);
+      Exit;
+    end;
+
+    //Os ids do pacote ganham o sufixo _avulso. Sem isso importar de volta
+    //faria a Avulsa citar as mesmas secoes do dia de origem, e o
+    //carregamento seguinte do pacote apagaria o dia de origem.
+    //So aqui, nunca na sincronizacao da Avulsa.
+    lit.marcaIdentsComoAvulso;
+
+    //Primeiro resolve os itens agendados: eles viram itens de arquivo e dai
+    //entram no empacotamento abaixo como qualquer outro.
+    for i := 0 to lit.itens.Count - 1 do
+    begin
+      it := lit.item(i);
+
+      if SameText(it.valor('tipo'), 'itensagendados') then
+        converteItemAgendadoParaArquivo(it, dia, avisos);
+    end;
+
+    for i := 0 to lit.itens.Count - 1 do
+    begin
+      it := lit.item(i);
+
+      if not SameText(it.valor('tipo'), 'arquivo') then
+        Continue;
+
+      dirOrig := it.valor('dir');
+      absoluto := caminhoAbsolutoItemLiturgia(dirOrig, it.valor('dir_info'));
+
+      //Pasta nao cabe num pacote de arquivos: vira anotacao, que e exibivel
+      //e diz a verdade. O usuario e avisado.
+      if SameText(it.valor('subtipo'), 'dir') or
+         ((absoluto <> '') and DirectoryExists(absoluto)) then
+      begin
+        pastas.Add('- ' + it.valor('item') + ': ' + dirOrig);
+
+        it.poe('tipo', 'anotacao');
+        it.poe('subitem', 'Pasta não exportada: ' + dirOrig);
+        it.poe('subtipo', '');
+        it.poe('dir', '');
+        it.poe('dir_info', '');
+        Continue;
+      end;
+
+      if (absoluto = '') or not FileExists(absoluto) then
+      begin
+        semArquivo.Add('- ' + it.valor('item') + ': ' + dirOrig);
+        Continue;
+      end;
+
+      //Mesmo arquivo em dois itens viaja uma vez so.
+      k := origens.IndexOf(absoluto);
+
+      if (k >= 0) then
+        nomePacote := nomes[k]
+      else
+      begin
+        nomePacote := nomeLivreNoPacote(nomes, ExtractFileName(absoluto));
+        origens.Add(absoluto);
+      end;
+
+      //Separador do zip e '/': o pacote abre igual no Windows e no Linux.
+      it.poe('dir', PASTA_ARQUIVOS_LLJA + '/' + nomePacote);
+      it.poe('dir_info', DIR_INFO_LOCAL);
+      it.poe('subitem', 'Arquivo ' + nomePacote);
+    end;
+
+    if not confirmaExportacaoLlja(avisos, pastas, semArquivo) then
+      Exit;
+
+    //A Avulsa nao e dia da semana, entao nao ha data de culto para o nome.
+    if (dia = DIA_AVULSA) then
+      sugestao := 'Liturgia ' + NOMES_DIAS[dia] + '.llja'
+    else
+      sugestao := 'Liturgia ' + NOMES_DIAS[dia] + ' ' +
+                  FormatDateTime('dd-mm-yyyy',
+                                 dataDoDiaLiturgia(IntToStr(dia))) + '.llja';
+
+    destino := saveDialog('arquivo',
+      'Liturgia do LouvorJA (*.llja)|*.llja', 'LiturgiaLlja', '',
+      'Exportar a liturgia de ' + NOMES_DIAS[dia], sugestao);
+
+    if (Trim(destino) = '') then
+      Exit;
+
+    if not SameText(ExtractFileExt(destino), '.llja') then
+      destino := destino + '.llja';
+
+    try
+      gravaLlja(destino, lit.comoJson(True), nomes, origens);
+    except
+      on E: Exception do
+      begin
+        Application.MessageBox(PChar(E.Message), TITULO, mb_ok + MB_ICONERROR);
+        Exit;
+      end;
+    end;
+
+    Result := True;
+
+    Application.MessageBox(PChar('Liturgia de ' + NOMES_DIAS[dia] +
+      ' exportada com ' + IntToStr(nomes.Count) + ' arquivo(s)!'), TITULO,
+      mb_ok + mb_iconinformation);
+  finally
+    semArquivo.Free;
+    pastas.Free;
+    avisos.Free;
+    origens.Free;
+    nomes.Free;
+    lit.Free;
+  end;
+end;
+
+//Importa um .llja para a guia Avulsa, que e o oitavo dia -- o lugar de uma
+//liturgia que chegou de fora e nao pertence a semana montada aqui.
+function TfmIndex.importaLiturgiaLlja: Boolean;
+var
+  arq: string;
+begin
+  Result := False;
+
+  arq := openDialog('arquivo', 'Liturgia do LouvorJA (*.llja)|*.llja',
+    'LiturgiaLlja', False, '', 'Importar liturgia de um dia');
+
+  if (Trim(arq) = '') then
+    Exit;
+
+  //Port: PerguntaSimNao (QuestionDlg, botoes Sim/Nao) em vez do MessageBox
+  //com mb_yesno, que no Qt6 aparecia so com a letra "A" na tela.
+  if not PerguntaSimNao(
+       'A liturgia deste arquivo vai para a guia ' + NOMES_DIAS[DIA_AVULSA] +
+       ', substituindo o que estiver lá. Deseja continuar?', TITULO) then
+    Exit;
+
+  try
+    carregaPacoteAvulsa(arq, False);
+  except
+    on E: Exception do
+    begin
+      Application.MessageBox(PChar(E.Message), TITULO, mb_ok + MB_ICONERROR);
+      Exit;
+    end;
+  end;
+
+  Result := True;
+
+  Application.MessageBox(PChar('Liturgia importada para a guia ' +
+    NOMES_DIAS[DIA_AVULSA] + '!'), TITULO, mb_ok + mb_iconinformation);
+
+  //Mostra o resultado onde ele caiu, em vez de deixar o usuario procurar.
+  LiturgiaCalendarClick(lcal_8);
+end;
+
+procedure TfmIndex.btImportaLiturgiaClick(Sender: TObject);
+begin
+  importaLiturgiaLlja;
+end;
+
+procedure TfmIndex.btExportaLiturgiaClick(Sender: TObject);
+begin
+  exportaLiturgiaLlja(diaLiturgiaAberto);
+end;
+
+//Port: o GridPanel23 do Delphi (TGridPanel) virou TPanel com posicoes fixas.
+//Com o oitavo botao (Avulsa) as posicoes do .lfm nao cabem mais em telas
+//estreitas; aqui os 8 dias sao distribuidos como as colunas do Delphi:
+//margem de 30, botoes iguais, 10 entre eles e a divisoria antes da Avulsa.
+procedure TfmIndex.GridPanel23Resize(Sender: TObject);
+const
+  MARGEM = 30;
+  ESPACO = 10;
+  TOTAL = 8;
+var
+  larg, x, i: Integer;
+  bt: TControl;
+begin
+  larg := (GridPanel23.ClientWidth - 2 * MARGEM - (TOTAL - 1) * ESPACO) div TOTAL;
+  if larg < 40 then
+    larg := 40;
+
+  x := MARGEM;
+  for i := 1 to TOTAL do
+  begin
+    bt := TControl(FindComponent('lcal_' + IntToStr(i)));
+    if Assigned(bt) then
+      bt.SetBounds(x, 10, larg, 29);
+
+    if (i = TOTAL - 1) and Assigned(divLitAvulsa) then
+      divLitAvulsa.SetBounds(x + larg + ESPACO div 2, 4, 2, 41);
+
+    Inc(x, larg + ESPACO);
+  end;
+end;
+
+{ ===== fim da guia Avulsa ===== }
+
 procedure TfmIndex.importaArquivoLiturgia;
 var
   arq, destino, guardado: string;
   teste: TColecaoTroca;
 begin
-  if (Application.MessageBox(PChar(
+  if not PerguntaSimNao(
        'Atenção: a liturgia importada irá sobrepor a que está no sistema. ' +
-       'Deseja continuar?'),
-       TITULO, mb_yesno + MB_ICONQUESTION) <> 6) then
+       'Deseja continuar?', TITULO) then
     Exit;
 
   arq := openDialog('arquivo',

@@ -5545,7 +5545,7 @@ object fmIndex: TfmIndex
       object bsRibbonGroup59: TGroupBox
         Left = 93
         Top = 0
-        Width = 342
+        Width = 382
         Height = 86
         TabOrder = 1
         Align = alLeft
@@ -5596,6 +5596,12 @@ object fmIndex: TfmIndex
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
+          ChildSizing.EnlargeHorizontal = crsHomogenousChildResize
+          ChildSizing.EnlargeVertical = crsHomogenousChildResize
+          ChildSizing.ShrinkHorizontal = crsHomogenousChildResize
+          ChildSizing.ShrinkVertical = crsHomogenousChildResize
+          ChildSizing.Layout = cclLeftToRightThenTopToBottom
+          ChildSizing.ControlsPerLine = 1
           object bsSkinSpeedButton53: TSpeedButton
             Left = 0
             Top = 0
@@ -5609,7 +5615,7 @@ object fmIndex: TfmIndex
             Caption = 'Marcar Todos'
             ShowCaption = True
             NumGlyphs = 1
-            Spacing = 1
+            Spacing = 4
             OnClick = bsSkinSpeedButton53Click
             Margin = 5
             Images = DM.ico_16x16
@@ -5627,7 +5633,7 @@ object fmIndex: TfmIndex
             Caption = 'Desmarcar Todos'
             ShowCaption = True
             NumGlyphs = 1
-            Spacing = 1
+            Spacing = 4
             OnClick = bsSkinSpeedButton54Click
             Margin = 5
             Images = DM.ico_16x16
@@ -5645,11 +5651,58 @@ object fmIndex: TfmIndex
             Caption = 'Inverter Sele'#231#227'o'
             ShowCaption = True
             NumGlyphs = 1
-            Spacing = 1
+            Spacing = 4
             OnClick = bsSkinSpeedButton55Click
             Margin = 5
             Images = DM.ico_16x16
           end
+        end
+      end
+      object grpLitArquivo: TGroupBox
+        Left = 690
+        Top = 0
+        Width = 210
+        Height = 86
+        TabOrder = 3
+        Align = alLeft
+        Caption = 'Liturgia em Arquivo'
+        object btImportaLiturgia: TSpeedButton
+          Left = 2
+          Top = 2
+          Width = 102
+          Height = 65
+          ImageIndex = 26
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Importar Avulsa'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alLeft
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = btImportaLiturgiaClick
+          Images = DM.ico_40x40
+        end
+        object btExportaLiturgia: TSpeedButton
+          Left = 104
+          Top = 2
+          Width = 100
+          Height = 65
+          ImageIndex = 32
+          Transparent = True
+          Flat = True
+          Down = False
+          GroupIndex = 0
+          Caption = 'Exportar Dia'
+          ShowCaption = True
+          NumGlyphs = 1
+          Align = alClient
+          Spacing = 1
+          Layout = blGlyphTop
+          OnClick = btExportaLiturgiaClick
+          Images = DM.ico_40x40
         end
       end
     end
@@ -20793,6 +20846,7 @@ object fmIndex: TfmIndex
         Align = alTop
         BevelOuter = bvNone
         TabOrder = 0
+        OnResize = GridPanel23Resize
         object lcal_2: TSpeedButton
           Tag = 2
           Left = 218
@@ -20895,6 +20949,31 @@ object fmIndex: TfmIndex
           Down = False
           GroupIndex = 1
           Caption = 'S'#225'bado'
+          ShowCaption = True
+          NumGlyphs = 1
+          Spacing = 1
+          OnClick = LiturgiaCalendarClick
+          Images = DM.ico_24x24
+        end
+        object divLitAvulsa: TBevel
+          Left = 1340
+          Top = 4
+          Width = 10
+          Height = 41
+          Shape = bsLeftLine
+        end
+        object lcal_8: TSpeedButton
+          Tag = 8
+          Left = 1350
+          Top = 10
+          Width = 178
+          Height = 29
+          ImageIndex = 39
+          Transparent = False
+          Flat = False
+          Down = False
+          GroupIndex = 1
+          Caption = 'Avulsa'
           ShowCaption = True
           NumGlyphs = 1
           Spacing = 1
