@@ -68,7 +68,7 @@ implementation
 
 {$R *.lfm}
 
-uses fmMusica, fmMenu, dmComponentes, fmIniciando;
+uses fmMusica, fmMenu, dmComponentes, fmIniciando, uMensagens;
 
 { TfMusicaOperador }
 
@@ -227,7 +227,7 @@ begin
   begin
     if Tag = 1 then
     begin
-      if (Application.MessageBox(PChar('Ao fechar esta tela, os slides também serão fechados! Deseja fechar os slides?'), fmIndex.TITULO, MB_YESNO + MB_ICONQUESTION) <> mrYes) then
+      if (not PerguntaSimNao('Ao fechar esta tela, os slides também serão fechados! Deseja fechar os slides?', fmIndex.TITULO)) then
       begin
         Abort;
         Exit;

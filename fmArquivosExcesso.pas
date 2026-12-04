@@ -83,7 +83,7 @@ implementation
 {$R *.lfm}
 
 uses
-  fmMenu, fmIniciando,
+  fmMenu, fmIniciando, uMensagens,
   qt6, qtwidgets, qtobjects;
 
 procedure TfArquivosExcesso.pnlTopoMouseDown(Sender: TObject; Button: TMouseButton;
@@ -140,7 +140,7 @@ procedure TfArquivosExcesso.btApagaClick(Sender: TObject);
 var
   i: Integer;
 begin
-  if (Application.MessageBox(PChar('Atenção: Este recurso irá apagar os arquivos selecionados. Uma vez apagado, não é possível recuperar estes arquivos. Deseja realmente apagar estes arquivos?'), fmIndex.titulo, mb_yesno + MB_ICONWARNING) <> 6)
+  if (not PerguntaSimNao('Atenção: Este recurso irá apagar os arquivos selecionados. Uma vez apagado, não é possível recuperar estes arquivos. Deseja realmente apagar estes arquivos?', fmIndex.titulo))
     then Exit;
 
   for i := 0 to lvArquivos.Items.Count - 1 do

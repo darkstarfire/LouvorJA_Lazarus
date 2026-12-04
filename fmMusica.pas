@@ -155,7 +155,7 @@ implementation
 {$R *.lfm}
 
 uses fmMusicaOperador, fmMusicaRetorno, fmAtualiza, fmIniciando, fmTransmitir,
-  fmListaMusica;
+  fmListaMusica, uMensagens;
 
 { TfMusica }
 
@@ -871,7 +871,7 @@ begin
     begin
       if (musicaID <= 0) then
         audio := false
-      else if (Application.MessageBox(PChar('Arquivo "' + musica + '" não encontrado! Deseja baixar este arquivo agora?'), fmIndex.TITULO, mb_YesNo + mb_IconError) = IDYES) then
+      else if (PerguntaSimNao('Arquivo "' + musica + '" não encontrado! Deseja baixar este arquivo agora?', fmIndex.TITULO)) then
       begin
         lista := TStringList.Create;
         try
@@ -1208,7 +1208,7 @@ begin
       and (lista_img.IndexOf(DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('IMAGEM').AsString) = -1) then
       begin
         lista_img.Add(DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('IMAGEM').AsString);
-        if (Application.MessageBox(PChar('Arquivo "' + fmIndex.dir_config + 'imagens' + PathDelim + DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('IMAGEM').AsString + '" não encontrado! Deseja baixar este arquivo agora?'), fmIndex.TITULO, mb_YesNo + mb_IconError) = IDYES) then
+        if (PerguntaSimNao('Arquivo "' + fmIndex.dir_config + 'imagens' + PathDelim + DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('IMAGEM').AsString + '" não encontrado! Deseja baixar este arquivo agora?', fmIndex.TITULO)) then
         begin
           lista := TStringList.Create;
           try

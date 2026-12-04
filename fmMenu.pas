@@ -32,6 +32,17 @@ type
     Param: string;
     Valor: string;
   end;
+  { Port: no LCL o botao do TFileNameEdit chama o OnButtonClick e DEPOIS abre o
+    seletor de arquivo proprio do componente (TFileNameEdit.ButtonClick ->
+    RunDialog). Os campos de arquivo do LouvorJA ja abrem o seletor deles no
+    OnButtonClick (inputOpenDialog / inputOpenPictureDialog), entao o usuario
+    via dois seletores seguidos. Esta classe (mesmo nome, resolvida pelo .lfm)
+    so abre o seletor do LCL quando o campo nao tem OnButtonClick, como o
+    TbsSkinFileEdit do Delphi. }
+  TFileNameEdit = class(editbtn.TFileNameEdit)
+  protected
+    procedure RunDialog; override;
+  end;
   { Cores originais de um controle da pagina (antes do tema escuro) }
   TCoresOrig = record
     Cor: TColor;
@@ -1637,8 +1648,8 @@ TfmIndex = class(TForm)
     procedure FormActivate(Sender: TObject);
     procedure tsHinarioShow(Sender: TObject);
     procedure txtHinoChange(Sender: TObject);
-    procedure corCampoBusca(Query: TSQLQuery; Campo: TEdit; aGrade: TDBGrid);
-    function qtItens(Query: TSQLQuery;texto_sing,texto_plu,texto_nenh:string): string;
+    procedure corCampoBusca(Query: TDataSet; Campo: TEdit; aGrade: TDBGrid);
+    function qtItens(Query: TDataSet;texto_sing,texto_plu,texto_nenh:string): string;
     procedure DBGrid1DblClick(Sender: TObject);
     procedure txtHinoKeyPress(Sender: TObject; var Key: Char);
     procedure abreLetra(ID: integer; BUSCA: string = '');
@@ -3881,7 +3892,7 @@ begin
   dbGrid1.Columns[1].Width := dbGrid1.Width - dbGrid1.Columns[0].Width;
 end;
 
-procedure TfmIndex.corCampoBusca(Query: TSQLQuery; Campo: TEdit; aGrade: TDBGrid);
+procedure TfmIndex.corCampoBusca(Query: TDataSet; Campo: TEdit; aGrade: TDBGrid);
 begin
   if aGrade <> nil then
     { TODO UNIX: TGrid do LCL nao expoes VScrollBar }
@@ -3932,7 +3943,7 @@ begin
   gravaParam('Musicas', 'Cor Titulo', ColorToString(TfmColorButton(Sender).ColorValue));
 end;
 
-function TfmIndex.qtItens(Query: TSQLQuery; texto_sing,
+function TfmIndex.qtItens(Query: TDataSet; texto_sing,
   texto_plu,texto_nenh: string): string;
 begin
   if Query.Active = false then
@@ -4859,7 +4870,7 @@ begin
     btVidOnlPExec.Enabled := ((DM.cdsVideosOnPerso.Active = true) and (DM.cdsVideosOnPerso.RecordCount > 0));
 
 
-    stVideosOnPerso_1.caption := qtItens(TSQLQuery(DM.cdsVideosOnPerso),'vídeo encontrado','vídeos encontrados','Nenhum vídeo encontrado');
+    stVideosOnPerso_1.caption := qtItens(DM.cdsVideosOnPerso,'vídeo encontrado','vídeos encontrados','Nenhum vídeo encontrado');
   end;
   carrega_opc := False;
 end;
@@ -4944,6 +4955,8 @@ begin
       bmp.Height := 88;
       bmp.Width := 88;
       DM.ico_doxologia.Add(bmp, nil);
+      bmp.Free;  { Add copia a imagem para a lista }
+      Jpg.Free;
       { TODO UNIX: TListBox sem ImageIndex por item }
 
       DM.qrDOXOLOGIA_CATE.Next;
@@ -7780,7 +7793,7 @@ begin
   begin
     Result := false;
 
-    if (application.messagebox(PChar(fIniciando.Translate('Esta versão do sistema exige o banco de dados mais recente! Deseja se conectar para fazer o download do banco de dados?')), TITULO, MB_yesno + mb_iconquestion) <> 6) then
+    if not PerguntaSimNao(fIniciando.Translate('Esta versão do sistema exige o banco de dados mais recente! Deseja se conectar para fazer o download do banco de dados?'), TITULO) then
     begin
       application.terminate;
       DM.tmrSair.enabled := true;
@@ -7904,7 +7917,7 @@ begin
       then pergunta := 'O banco de dados precisa ser atualizado para o programa conseguir baixar arquivos. Deseja baixar agora?'
       else pergunta := 'Uma versão mais recente do banco de dados foi encontrada. Deseja baixar agora?';
 
-    if (application.messagebox(PChar(fIniciando.Translate(pergunta)), TITULO, MB_yesno + mb_iconquestion) <> 6) then
+    if not PerguntaSimNao(fIniciando.Translate(pergunta), TITULO) then
     begin
       Exit;
     end
@@ -9181,6 +9194,7 @@ begin
     if StrToInt(str[i]) > StrToInt(m) then
       m := str[i];
   end;
+  str.Free;
   result := m;
 end;
 
@@ -9266,6 +9280,7 @@ begin
     if (StrToInt(str[i]) > 0) and (StrToInt(str[i]) < StrToInt(m)) then
       m := str[i];
   end;
+  str.Free;
   result := m;
 end;
 
@@ -9970,6 +9985,8 @@ begin
       bmp.Height := 88;
       bmp.Width := 88;
       DM.ico_on_canais.Add(bmp, nil);
+      bmp.Free;  { Add copia a imagem para a lista }
+      Jpg.Free;
       { TODO UNIX: TListBox sem ImageIndex por item }
 
       DM.qrONL_CANAIS.Next;
@@ -10037,6 +10054,8 @@ begin
       bmp.Height := 90;
       bmp.Width := 120;
       DM.ico_on_playlists.Add(bmp, nil);
+      bmp.Free;  { Add copia a imagem para a lista }
+      Jpg.Free;
       { TODO UNIX: TListBox sem ImageIndex por item }
     end;
     finally
@@ -10161,9 +10180,9 @@ begin
       stColetPerso_0.Caption := '';
     end;
 
-    stColetPerso_1.Caption := qtItens(TSQLQuery(DM.cdsCOLETANEAS_PERSO),'álbum encontrado','álbuns encontrados','Nenhum álbum encontrado');
+    stColetPerso_1.Caption := qtItens(DM.cdsCOLETANEAS_PERSO,'álbum encontrado','álbuns encontrados','Nenhum álbum encontrado');
 
-    corCampoBusca(TSQLQuery(DM.cdsCOLETANEAS_PERSO),txtBuscaColetPeso,nil);
+    corCampoBusca(DM.cdsCOLETANEAS_PERSO,txtBuscaColetPeso,nil);
     fExibeColetaneasPerso(sbColPERSO);
   end;
 end;
@@ -12300,7 +12319,7 @@ begin
         musica := DM.qrSLIDE_MUSICA.FieldByName('URL_MUSICA_PB').AsString;
         if (musica <> '') then
         begin
-          musica := diretorio(ExtractFilePath(Application.ExeName)+'\config\musicas\'+musica);
+          musica := caminhoDoSistema(dir_config + 'musicas' + PathDelim + musica);  { Port: era '\config\musicas\' fixo (Windows) }
           musica := audioComAlternativaMp3(musica);
           Memo1.Lines.Add(musica);
           if (mus) then
@@ -12369,7 +12388,7 @@ begin
         musica := DM.qrSLIDE_MUSICA.FieldByName('URL_MUSICA').AsString;
         if (musica <> '') then
         begin
-          musica := diretorio(ExtractFilePath(Application.ExeName)+'\config\musicas\'+musica);
+          musica := caminhoDoSistema(dir_config + 'musicas' + PathDelim + musica);  { Port: era '\config\musicas\' fixo (Windows) }
           musica := audioComAlternativaMp3(musica);
           Memo1.Lines.Add(musica);
           if (mus) then
@@ -15408,7 +15427,7 @@ begin
 
   txtNomeVideoOn3.Text := '';
   txtUrlVideoOn3.Text := '';
-  stVideosOnPerso_1.Caption := qtItens(TSQLQuery(DM.cdsVideosOnPerso),'vídeo encontrado','vídeos encontrados','Nenhum vídeo encontrado');
+  stVideosOnPerso_1.Caption := qtItens(DM.cdsVideosOnPerso,'vídeo encontrado','vídeos encontrados','Nenhum vídeo encontrado');
 
   btVidOnlPExcluir.Enabled := ((DM.cdsVideosOnPerso.Active = true) and (DM.cdsVideosOnPerso.RecordCount > 0));
   btVidOnlPCopiarLink.Enabled := ((DM.cdsVideosOnPerso.Active = true) and (DM.cdsVideosOnPerso.RecordCount > 0));
@@ -15980,6 +15999,7 @@ begin
   S := StringReplace(S, '-,', '-', [rfIgnoreCase, rfReplaceAll]);
   S := StringReplace(S, '--', '-', [rfIgnoreCase, rfReplaceAll]);
   Result := S;
+  str.Free;
 end;
 
 procedure TfmIndex.formataTexto(RichEdit: TMemo);
@@ -16100,7 +16120,9 @@ begin
         S := S + ',';
       S := S + IntToStr(j);
     end;
+    str2.Free;
   end;
+  str.Free;
   result := S;
 end;
 
@@ -16400,6 +16422,8 @@ begin
             DM.progressDialog.Value := 0;
             DM.progressDialog.MaxValue := StrToInt(lerParam('Config', 'Form Buffer', '200'));
 
+            ip := nil;
+            lParams := nil;
             try
               ip := TIdIPWatch.Create(nil);
               lParams := TStringList.Create;
@@ -16417,6 +16441,8 @@ begin
                 lParams, api_token, 1);
             except
             end;
+            FreeAndNil(lParams);
+            FreeAndNil(ip);
             gravaParam('Config', 'EnviaAcesso', vers);
 
             if Buffer > 0 then
@@ -16512,7 +16538,7 @@ begin
 
   DM.cdsVideosOnPerso.Locate('ID', id, []);
   DM.cdsVideosOnPerso.Delete;
-  stVideosOnPerso_1.Caption := qtItens(TSQLQuery(DM.cdsVideosOnPerso),'vídeo encontrado','vídeos encontrados','Nenhum vídeo encontrado');
+  stVideosOnPerso_1.Caption := qtItens(DM.cdsVideosOnPerso,'vídeo encontrado','vídeos encontrados','Nenhum vídeo encontrado');
 
   btVidOnlPExcluir.Enabled := ((DM.cdsVideosOnPerso.Active = true) and (DM.cdsVideosOnPerso.RecordCount > 0));
   btVidOnlPCopiarLink.Enabled := ((DM.cdsVideosOnPerso.Active = true) and (DM.cdsVideosOnPerso.RecordCount > 0));
@@ -21263,6 +21289,15 @@ var
 begin
   arq := openDialog('imagem', TFileNameEdit(Sender).Filter,'',False,ExtractFileDir(TFileNameEdit(Sender).Text));
   if arq <> '' then TFileNameEdit(Sender).Text := arq;
+end;
+
+{ TFileNameEdit }
+
+procedure TFileNameEdit.RunDialog;
+begin
+  if Assigned(OnButtonClick) then
+    Exit;
+  inherited RunDialog;
 end;
 
 procedure TfmIndex.usaFontes(usar: boolean);

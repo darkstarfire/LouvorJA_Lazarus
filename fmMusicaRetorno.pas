@@ -49,7 +49,7 @@ implementation
 
 {$R *.lfm}
 
-uses fmMenu, fmMusica;
+uses fmMenu, fmMusica, uMensagens;
 
 procedure TfMusicaRetorno.CreateParams(var Params: TCreateParams);
 begin
@@ -91,7 +91,7 @@ begin
   begin
     if fMusicaRetorno.Tag = 1 then
     begin
-      if (Application.MessageBox(PChar('Ao fechar esta tela, os slides também serão fechados! Deseja fechar os slides?'), fmIndex.TITULO, mb_YesNo + mb_IconQuestion) <> IDYES) then
+      if (not PerguntaSimNao('Ao fechar esta tela, os slides também serão fechados! Deseja fechar os slides?', fmIndex.TITULO)) then
       begin
         Abort;
         Exit;

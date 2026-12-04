@@ -1427,3 +1427,42 @@ Pendencias:
 - Revisar detalhes do tema fixo que o usuario ainda vai indicar.
 - Botao "Excluir selecionado" (Biblia): corrigido por contraste; validar no tema fixo.
 - Versao exibida em Sobre (0.0.0.0 na simulacao do menu): verificar.
+
+## 2026-12-04 — Auditoria do código portado e documentação
+
+Escopo: estabilizar o que já existe (sem funcionalidades novas) e documentar.
+
+Inspecionado:
+- Build completo do zero (`lazbuild -B --ws=qt6`): 0 erros; avisos do compilador
+  revisados (conversões entre classes não relacionadas, resultados/variáveis
+  sem inicialização, métodos ocultos).
+- Varredura de objetos locais criados sem `Free`, caminhos fixos do Windows,
+  arquivos gravados em caminhos relativos e perguntas Sim/Não pelo MessageBox.
+
+Corrigido:
+1. Campos de arquivo (13 TFileNameEdit do fmMenu: imagens de fundo, capas,
+   abrir coletânea) abriam dois seletores seguidos: o do LouvorJA
+   (OnButtonClick) e depois o do próprio TFileNameEdit (RunDialog). Classe
+   intermediária `TFileNameEdit` em fmMenu.pas só abre o seletor do LCL
+   quando o campo não tem OnButtonClick.
+2. Perguntas Sim/Não restantes pelo `Application.MessageBox` (no Qt6 apareciam
+   vazias/só "A" ou com botões em inglês) trocadas por `PerguntaSimNao`:
+   fechar a Tela do Operador e a de Retorno, baixar áudio/imagem que falta
+   (fmMusica), apagar arquivos em excesso, atualização do banco (fmMenu).
+3. `qtItens`/`corCampoBusca` recebiam `TBufDataset` convertido à força para
+   `TSQLQuery` (aviso 4040): parâmetro passou a ser `TDataSet`.
+4. Vazamentos de memória: listas em maiorLista, menorLista,
+   formataIntervaloNum, geraIntervaloNum, carregaParams (TIdIPWatch e lista
+   de parâmetros) e tmrVersaoTimer; imagens das capas da Doxologia e dos
+   canais/playlists online (a ImageList copia o bitmap).
+5. Caminho fixo `'\config\musicas\'` (Windows) na rotina de manutenção de
+   tempos de playback: passa a usar dir_config + PathDelim.
+6. `.gitignore`: executável `/LouvorJA` e `*.dll` (cópias do Delphi para testes).
+
+Documentação: README.md (novo) e docs/COMPILACAO.md (novo, guia de
+compilação e ambiente).
+
+Validação: build limpo; teste de fumaça em Xvfb (Doxologia, Localizar
+Músicas, funções de intervalo, abrir/fechar música com operador) sem
+exceções; a classe intermediária confirmada em execução
+(fmMenu.TFileNameEdit, pai EditBtn.TFileNameEdit).

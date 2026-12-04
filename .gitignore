@@ -17,3 +17,8 @@ config/
 
 # Arquivo acidental com nome de path do Windows (0 bytes)
 D:*
+
+# Executavel gerado pelo lazbuild (Linux) e DLLs do Windows copiadas do
+# LouvorJA Delphi para testes lado a lado: nao fazem parte do codigo do port.
+/LouvorJA
+*.dll

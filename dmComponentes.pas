@@ -894,6 +894,9 @@ begin
         fHelp.ShowModal;
       end;
 
+      versao_atu.Free;
+      versao_hlp.Free;
+
       gravaParam('Config', 'AbreHelp', lblVersao.Caption);
     end;
 
