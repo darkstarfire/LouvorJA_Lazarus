@@ -43,6 +43,21 @@ type
   protected
     procedure RunDialog; override;
   end;
+  { Botoes da barra de titulo (download, minimizar, maximizar/restaurar,
+    fechar). Como TSpeedButton plano, o estilo do Qt pintava o realce do mouse
+    quase branco sobre a barra azul. Aqui o botao pinta o proprio fundo: a cor
+    da barra, clareada com o mouse em cima (ou CorRealce, ex. vermelho no
+    fechar, como no Windows/Delphi), e o glyph branco centralizado. }
+  TBotaoJanela = class(TSpeedButton)
+  private
+    FCorRealce: TColor;
+  protected
+    procedure Paint; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    { clNone = realce claro sobre a cor da barra }
+    property CorRealce: TColor read FCorRealce write FCorRealce;
+  end;
   { Cores originais de um controle da pagina (antes do tema escuro) }
   TCoresOrig = record
     Cor: TColor;
@@ -581,13 +596,13 @@ TfmIndex = class(TForm)
     pnlfmBarraTituloForm: TPanel;
     pnlQuickBtns: TPanel;
     btwsformBotoes: TToolBar;
-    btwsMinimize: TSpeedButton;
-    btwsMaximized: TSpeedButton;
-    btwsClose: TSpeedButton;
+    btwsMinimize: TBotaoJanela;
+    btwsMaximized: TBotaoJanela;
+    btwsClose: TBotaoJanela;
     pnlfmTituloRib: TPanel;
     pnlTitForm: TPanel;
     btwsspDownload: TBevel;
-    btwsDownload: TSpeedButton;
+    btwsDownload: TBotaoJanela;
     lblfmTituloRib: TLabel;
     btAppMenu: TSpeedButton;
     pnlAppMenu: TPanel;
@@ -3064,6 +3079,7 @@ begin
   DesenhaGlyphJanela(btwsMinimize, 'm');
   DesenhaGlyphJanela(btwsMaximized, 'x');
   DesenhaGlyphJanela(btwsClose, 'c');
+  btwsClose.CorRealce := RGBToColor(232, 17, 35);  { vermelho do fechar (Delphi/Windows) }
   { Botao de nova versao (mostrado por verVersao): sem o glyph ele ficaria
     vazio, ja que DM.ico_janela nao existe no port. }
   DesenhaGlyphJanela(btwsDownload, 'd');
@@ -21291,6 +21307,76 @@ begin
   if arq <> '' then TFileNameEdit(Sender).Text := arq;
 end;
 
+{ TBotaoJanela }
+
+constructor TBotaoJanela.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FCorRealce := clNone;
+end;
+
+procedure TBotaoJanela.Paint;
+
+  { mistura a cor c com branco (peso de 0 a 255) }
+  function Clareia(c: TColor; peso: Integer): TColor;
+  var
+    r, g, b: Integer;
+  begin
+    c := ColorToRGB(c);
+    r := Red(c) + (255 - Red(c)) * peso div 255;
+    g := Green(c) + (255 - Green(c)) * peso div 255;
+    b := Blue(c) + (255 - Blue(c)) * peso div 255;
+    Result := RGBToColor(r, g, b);
+  end;
+
+var
+  fundo: TColor;
+  ctl: TControl;
+  x, y: Integer;
+begin
+  {$IFDEF MSWINDOWS}
+  inherited Paint;
+  Exit;
+  {$ENDIF}
+  { cor da barra: primeiro pai com cor definida (a barra segue o tema) }
+  fundo := clNone;
+  ctl := Parent;
+  while (ctl <> nil) and (fundo = clNone) do
+  begin
+    if (ctl.Color <> clDefault) and (ctl.Color <> clNone) and
+       not ((ctl is TToolBar) and TToolBar(ctl).Transparent) then
+      fundo := ctl.Color;
+    ctl := ctl.Parent;
+  end;
+  if fundo = clNone then
+    fundo := clBtnFace;
+
+  if Enabled and (MouseInControl or (FState = bsDown)) then
+  begin
+    if FCorRealce <> clNone then
+    begin
+      if FState = bsDown
+        then fundo := Clareia(FCorRealce, 70)
+        else fundo := FCorRealce;
+    end
+    else if FState = bsDown then
+      fundo := Clareia(fundo, 60)
+    else
+      fundo := Clareia(fundo, 35);
+  end;
+
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := fundo;
+  Canvas.FillRect(ClientRect);
+
+  if (Glyph <> nil) and not Glyph.Empty then
+  begin
+    x := (Width - Glyph.Width) div 2;
+    y := (Height - Glyph.Height) div 2;
+    Canvas.Draw(x, y, Glyph);
+  end;
+end;
+
 { TFileNameEdit }
 
 procedure TFileNameEdit.RunDialog;
@@ -21317,7 +21403,7 @@ initialization
   { Classes referenciadas no fmMenu.lfm que nao sao registradas pelo LCL:
     TfmColorButton (classe propria), TMediaPlayer (uMediaPlayer) e
     TIdAntiFreeze (Indy). Precisa rodar antes do streaming do form. }
-  RegisterClasses([TfmColorButton, TMediaPlayer, TIdAntiFreeze]);
+  RegisterClasses([TfmColorButton, TMediaPlayer, TIdAntiFreeze, TBotaoJanela]);
   FCoresOrig := specialize TDictionary<Pointer, TCoresOrig>.Create;
   FTemaIdx := 0;
   FTemaEscuro := False;

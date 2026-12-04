@@ -22157,7 +22157,7 @@ object fmIndex: TfmIndex
       DisabledImages = DM.ico_janela_dis
       HotImages = DM.ico_janela_hot
       Images = DM.ico_janela
-      object btwsMinimize: TSpeedButton
+      object btwsMinimize: TBotaoJanela
         Left = 0
         Top = 0
         Width = 46
@@ -22175,7 +22175,7 @@ object fmIndex: TfmIndex
         OnMouseDown = btwsMouseDown
         OnMouseUp = btwsMouseUp
       end
-      object btwsMaximized: TSpeedButton
+      object btwsMaximized: TBotaoJanela
         Left = 46
         Top = 0
         Width = 46
@@ -22193,7 +22193,7 @@ object fmIndex: TfmIndex
         OnMouseDown = btwsMouseDown
         OnMouseUp = btwsMouseUp
       end
-      object btwsClose: TSpeedButton
+      object btwsClose: TBotaoJanela
         Left = 92
         Top = 0
         Width = 46
@@ -22220,7 +22220,7 @@ object fmIndex: TfmIndex
         Style = bsRaised
         Visible = False
       end
-      object btwsDownload: TSpeedButton
+      object btwsDownload: TBotaoJanela
         Left = 0
         Top = 0
         Width = 46
