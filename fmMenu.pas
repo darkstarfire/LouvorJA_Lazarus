@@ -2324,6 +2324,9 @@ TfmIndex = class(TForm)
     //flag manual no Qt6). Usado por todos os leitores de estado.
     function EstaMaximizado: Boolean;
     procedure CriaAppMenuItens;
+    //Coluna do menu do programa: largura pelo texto mais longo; paginas
+    //logo depois da coluna
+    procedure OrganizaAppMenu;
     procedure EscondeAppMenu;
     {$IFNDEF MSWINDOWS}
     //Desenha o glyph de um controle de janela (min/max/restore/close) direto
@@ -11578,6 +11581,10 @@ begin
     begin
       Parent := FAppMenuItens[i];
       SetBounds(20, 0, 130, 35);
+      { sem AutoSize=False o TLabel do LCL encolhe para a altura do texto e
+        fica no topo do item: o Layout=tlCenter nao tinha efeito e o texto
+        aparecia colado no alto da faixa de realce }
+      AutoSize := False;
       Caption := AppMenuItemCaptions[i];
       Layout := tlCenter;
       Transparent := True;
@@ -11592,6 +11599,51 @@ begin
     end;
     FAppMenuLbls[i] := lbl;
   end;
+end;
+
+{ Coluna do menu do programa.
+  - Largura: a do Delphi (150) era fixa e o rotulo tinha 130 px a partir de
+    x=20; "Ativar/Desativar Albuns" nao cabia com a fonte do Qt. Agora a
+    coluna mede o texto mais longo (mesma fonte dos rotulos) e soma as
+    margens (20 a esquerda, 24 a direita).
+  - Os itens ficam na mesma posicao do Delphi (47 + 35*i); o texto de cada
+    um fica centralizado na altura do item (ver AutoSize em
+    CriaAppMenuItens).
+  - As paginas (bsAppMenu1) comecam logo depois da coluna (antes 152 fixo),
+    com as mesmas margens de 25 px do Delphi. }
+procedure TfmIndex.OrganizaAppMenu;
+const
+  ALT_ITEM = 35;
+  MARGEM_ESQ = 20;
+  MARGEM_DIR = 24;
+var
+  i, larg, maior: Integer;
+  bmp: TBitmap;
+begin
+  if FAppMenuItens[1] = nil then Exit;
+
+  maior := 0;
+  bmp := TBitmap.Create;
+  try
+    bmp.Canvas.Font.Assign(FAppMenuLbls[1].Font);
+    for i := 0 to 10 do
+      if FAppMenuLbls[i] <> nil then
+        maior := Max(maior, bmp.Canvas.TextWidth(FAppMenuLbls[i].Caption));
+  finally
+    bmp.Free;
+  end;
+  larg := Max(150, MARGEM_ESQ + maior + MARGEM_DIR);
+  if pnlAppMenuColuna.Width <> larg then
+    pnlAppMenuColuna.Width := larg;
+
+  for i := 0 to 10 do
+    if FAppMenuItens[i] <> nil then
+    begin
+      FAppMenuItens[i].SetBounds(0, 47 + ALT_ITEM * i, larg, ALT_ITEM);
+      FAppMenuLbls[i].SetBounds(MARGEM_ESQ, 0, larg - MARGEM_ESQ, ALT_ITEM);
+    end;
+
+  bsAppMenu1.SetBounds(larg + 2, 25, ClientWidth - larg - 27, ClientHeight - 50);
 end;
 
 procedure TfmIndex.AplicaCorAppMenuItem(idx: Integer);
@@ -11646,7 +11698,7 @@ begin
     itemIndex := ItemIndexDaPaginaAtiva;
   { ShowAppMenu do Delphi cobre o form inteiro (a skin tem BackButtonRect) }
   pnlAppMenu.SetBounds(0, 0, ClientWidth, ClientHeight);
-  bsAppMenu1.SetBounds(152, 25, ClientWidth - 177, ClientHeight - 50);
+  OrganizaAppMenu;
   pnlAppMenu.Visible := True;
   pnlAppMenu.BringToFront;
   if FPnlIconeMenu <> nil then
@@ -15918,7 +15970,10 @@ begin
       da coluna (a pagina ampDesenvolvedor continua existindo e faz parte
       do menu quando visivel) }
     if FAppMenuItens[0] <> nil then
+    begin
       FAppMenuItens[0].Visible := ativo;
+      OrganizaAppMenu;
+    end;
   pnlModDes.Visible := ativo;
   txtIDMusica.Visible := ativo;
   gpLiturgiaDes.Visible := ativo;
@@ -16272,7 +16327,7 @@ begin
   if pnlAppMenu.Visible then
   begin
     pnlAppMenu.SetBounds(0, 0, ClientWidth, ClientHeight);
-    bsAppMenu1.SetBounds(152, 25, ClientWidth - 177, ClientHeight - 50);
+    OrganizaAppMenu;
   end;
 
   {$IFNDEF MSWINDOWS}
