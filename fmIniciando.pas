@@ -590,6 +590,17 @@ begin
     fmMenu.fmIndex.fadeJanela(fmMenu.fmIndex, 255);
     fmMenu.fmIndex.DumpAppButtonInfo('shown');
 
+    { A janela principal tem de aparecer sempre: reconfere visibilidade,
+      opacidade, geometria e frente assim que o laco de mensagens rodar e
+      de novo ~1 s depois (ver TfmIndex.GaranteJanelaVisivel). }
+    Application.QueueAsyncCall(@fmMenu.fmIndex.GaranteJanelaVisivel, 0);
+    with TTimer.Create(fmMenu.fmIndex) do
+    begin
+      Interval := 1000;
+      OnTimer := @fmMenu.fmIndex.TimerJanelaTimer;
+      Enabled := True;
+    end;
+
     { Diagnostico visual (LOUVORJA_DEBUGOPEN=1): abre o menu do programa sem
       clique - o ponteiro sintetico (xdotool/XTEST) nao atravessa o bloqueio
       de tela do ambiente de teste. }

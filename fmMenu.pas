@@ -15,7 +15,7 @@ uses
   Spin, editbtn, groupededit, sqldb, calendar,
   DBCtrls, CheckLst, ClipBrd, Zipper, IdStack, Types, Generics.Collections,
   Generics.Defaults, LCLIntf, base64, BASS, uMediaPlayer, uGradeVideos,
-  uLiturgia, uLiturgiaTroca, uLiturgiaLlja, uBaixaCatalogo{$IFNDEF MSWINDOWS}, uRede{$ENDIF};
+  uLiturgia, uLiturgiaTroca, uLiturgiaLlja, uBaixaCatalogo, uAreaUtil{$IFNDEF MSWINDOWS}, uRede{$ENDIF};
   (*"MidasLib" NECESSÁRIA PARA EVITAR ERRO DE ACCESS VIOLATION NO DM.cds*)
 
 type
@@ -2483,6 +2483,11 @@ TfmIndex = class(TForm)
     //arranque apos o Show - o maximize pre-Show nao sobrevive a criacao do
     //handle no Qt6. Idempotente: preserva o tamanho "restaurar" existente.
     procedure GaranteMaximizada;
+    //Depois do arranque, ja com o laco de mensagens rodando: garante a
+    //janela principal visivel, opaca, na area util e na frente
+    procedure GaranteJanelaVisivel(Data: PtrInt);
+    procedure TimerJanelaTimer(Sender: TObject);
+    procedure AplicaGeometria(const r: TRect);
 
     //Seleciona item do menu do programa (equivalente a TbsAppMenu.ItemIndex;
     //o Delphi expoe ItemIndex publico - fmIniciando usa no arranque).
@@ -15398,8 +15403,10 @@ begin
     { guarda o tamanho "restaurar" atual (ex.: 75%/85% definido no arranque) }
     FBoundsRestore := Bounds(Left, Top, Width, Height);
     FMaximizado := True;
-    SetBounds(Screen.WorkAreaLeft, Screen.WorkAreaTop,
-              Screen.WorkAreaWidth, Screen.WorkAreaHeight);
+    { area util do monitor onde a janela esta (sem os paineis do sistema);
+      Screen.WorkArea* e a do monitor principal e, com dois monitores de
+      alturas diferentes, nao desconta o painel (ver uAreaUtil) }
+    AplicaGeometria(AreaUtilDoMonitor(MonitorDoRetangulo(BoundsRect)));
   end
   else
   begin
@@ -15428,9 +15435,51 @@ begin
   if not FMaximizado then
     FBoundsRestore := Bounds(Left, Top, Width, Height);
   FMaximizado := True;
-  SetBounds(Screen.WorkAreaLeft, Screen.WorkAreaTop,
-            Screen.WorkAreaWidth, Screen.WorkAreaHeight);
+  { arranque: monitor principal (o LCL ainda nao sabe onde o gerenciador de
+    janelas colocou a janela) }
+  AplicaGeometria(AreaUtilDoMonitor(Screen.PrimaryMonitor));
   {$ENDIF}
+end;
+
+{ Aplica a geometria mesmo que o LCL ache que a janela ja esta nela: logo
+  apos o Show o gerenciador de janelas pode ter movido a janela sem o LCL
+  saber ainda (o aviso so chega pelo laco de mensagens), e um SetBounds com
+  os mesmos valores nao faz nada. }
+procedure TfmIndex.AplicaGeometria(const r: TRect);
+begin
+  if (Left = r.Left) and (Top = r.Top) and (Width = r.Right - r.Left) and
+     (Height = r.Bottom - r.Top) then
+    SetBounds(r.Left, r.Top, r.Right - r.Left - 1, r.Bottom - r.Top);
+  SetBounds(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
+end;
+
+{ Chamado depois do arranque pela fila de mensagens e de novo ~1 s depois
+  (TimerJanelaTimer). A janela principal e mostrada com opacidade 0 e um
+  fade; a geometria e aplicada antes de o laco de mensagens rodar. Se algo
+  disso se perder (handle recriado, gerenciador de janelas colocando a
+  janela em outro monitor ou atras de outra), aqui tudo e reaplicado. }
+procedure TfmIndex.GaranteJanelaVisivel(Data: PtrInt);
+begin
+  if Application.Terminated or (csDestroying in ComponentState) then Exit;
+  if AlphaBlend and (AlphaBlendValue < 255) then
+    AlphaBlendValue := 255;
+  if WindowState = wsMinimized then
+    WindowState := wsNormal;
+  if not Visible then
+    Show;
+  {$IFNDEF MSWINDOWS}
+  if FMaximizado then
+    AplicaGeometria(AreaUtilDoMonitor(Screen.PrimaryMonitor));
+  {$ENDIF}
+  BringToFront;
+  gravaLog(Format('Janela principal: visivel=%s alfa=%d estado=%d geometria=%d,%d %dx%d',
+    [BoolToStr(Visible, True), AlphaBlendValue, Ord(WindowState), Left, Top, Width, Height]));
+end;
+
+procedure TfmIndex.TimerJanelaTimer(Sender: TObject);
+begin
+  (Sender as TTimer).Enabled := False;
+  GaranteJanelaVisivel(1);
 end;
 
 procedure TfmIndex.btwsMaximizedClick(Sender: TObject);

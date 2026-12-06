@@ -20196,25 +20196,34 @@ object fmIndex: TfmIndex
           Left = 1
           Top = 21
           Width = 872
-          Height = 35
+          Height = 37
           Align = alTop
           BevelOuter = bvNone
           TabOrder = 0
           object bsSkinButton26: TButton
-            Left = 682
+            AnchorSideLeft.Control = GridPanel81
+            AnchorSideLeft.Side = asrCenter
+            Left = 342
             Top = 3
             Width = 187
             Height = 29
+            Anchors = [akTop, akLeft]
             TabOrder = 1
             TabStop = True
             Caption = '    Atualizar V'#237'deos'
             OnClick = bsSkinButton26Click
           end
           object gaOnlVideos: TProgressBar
-            Left = 3
-            Top = 3
-            Width = 673
-            Height = 29
+            AnchorSideLeft.Control = bsSkinButton26
+            AnchorSideTop.Control = bsSkinButton26
+            AnchorSideTop.Side = asrBottom
+            AnchorSideRight.Control = bsSkinButton26
+            AnchorSideRight.Side = asrBottom
+            Left = 342
+            Top = 32
+            Width = 187
+            Height = 4
+            Anchors = [akTop, akLeft, akRight]
             TabOrder = 0
             Visible = False
             Min = 0
