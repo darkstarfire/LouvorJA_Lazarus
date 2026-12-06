@@ -15,7 +15,7 @@ uses
   Spin, editbtn, groupededit, sqldb, calendar,
   DBCtrls, CheckLst, ClipBrd, Zipper, IdStack, Types, Generics.Collections,
   Generics.Defaults, LCLIntf, base64, BASS, uMediaPlayer, uGradeVideos,
-  uLiturgia, uLiturgiaTroca, uLiturgiaLlja{$IFNDEF MSWINDOWS}, uRede{$ENDIF};
+  uLiturgia, uLiturgiaTroca, uLiturgiaLlja, uBaixaCatalogo{$IFNDEF MSWINDOWS}, uRede{$ENDIF};
   (*"MidasLib" NECESSÁRIA PARA EVITAR ERRO DE ACCESS VIOLATION NO DM.cds*)
 
 type
@@ -1915,6 +1915,7 @@ TfmIndex = class(TForm)
     //Coletanea On-line > Videos: grade de cartoes com miniatura (uGradeVideos)
     procedure CriaGradeVideos;
     procedure GradeVideosAbre(Sender: TObject; const VideoID, Titulo: string);
+    procedure GradeVideosPreCarrega(Sender: TObject; const VideoID: string);
 
     //Prepara um .slja/.lja para exibição: devolve o caminho do .lja pronto
     //para ler e diz se o áudio deve tocar. O .slja é um zip, e precisa ser
@@ -2301,9 +2302,16 @@ TfmIndex = class(TForm)
     FCbTema: TComboBox;       //Opcoes > Tema da interface
     FCarregandoTema: Boolean;
     FGradeVideos: TGradeVideos; //Coletanea On-line > Videos (cartoes com miniatura)
+    //Atualizacao do catalogo on-line em segundo plano (uBaixaCatalogo)
+    FBaixaCatalogo: TBaixaCatalogo;
+    FCatalogoPendente: Boolean;     //pedido diferente feito durante o download
+    FCatalogoPendTipo, FCatalogoPendId: string;
+    FCaptionsCatalogo: array[0..3] of string;
     FAppMenuLbls: array[0..10] of TLabel;
     FAppMenuPaginas: array[0..10] of TTabSheet;
     FAppMenuItem: Integer;
+    procedure CatalogoBaixado(Data: PtrInt);
+    procedure IndicaAtualizacaoCatalogo(const p: string; ativo: Boolean);
     {$IFNDEF MSWINDOWS}
     //Aplica maximize (True) ou restaura (False) via SetBounds na area de trabalho.
     procedure AplicaMaximizeFrameless(valor: Boolean);
@@ -3127,6 +3135,16 @@ end;
 
 procedure TfmIndex.FormDestroy(Sender: TObject);
 begin
+  //Download do catalogo em andamento: cancela sem esperar a rede (a thread
+  //nao chama mais a interface depois do Terminate)
+  if FBaixaCatalogo <> nil then
+  begin
+    FBaixaCatalogo.Terminate;
+    if FBaixaCatalogo.Finished then
+      FBaixaCatalogo.Free;
+    FBaixaCatalogo := nil;
+  end;
+  Application.RemoveAsyncCalls(Self);
   RemoveGanchoRoda;
   DragAcceptFiles(Self.Handle, False);
   RichEdit1Exit(Sender);
@@ -5367,27 +5385,32 @@ begin
   end;
 end;
 
+{ Atualiza o catalogo dos Videos On-line (p = canais, playlists, videos ou
+  tudo). O download roda numa thread (uBaixaCatalogo) e a interface segue
+  livre; os botoes de atualizar ficam desabilitados e o botao do pedido
+  mostra "Atualizando...". Um pedido igual ao que esta em andamento e
+  ignorado; um diferente fica guardado e roda em seguida (vale o ultimo).
+  Os comandos SQL sao aplicados na thread principal (CatalogoBaixado). }
 procedure TfmIndex.atualiza_coletaneas_web(p: string; id: string);
 var
   Flags: Cardinal;
-  url_conexao: string;
-  txt: TStringList;
-  sql: string;
-  i: integer;
-  dir: string;
-  QUERY: TSQLQuery;
+  url_conexao, url1, url2: string;
 begin
+  if FBaixaCatalogo <> nil then
+  begin
+    if (FBaixaCatalogo.Tipo = p) and (FBaixaCatalogo.Id = id) then
+      Exit;
+    FCatalogoPendente := True;
+    FCatalogoPendTipo := p;
+    FCatalogoPendId := id;
+    Exit;
+  end;
+
   if not InternetGetConnectedState(@Flags, 0) then
   begin
     application.messagebox(PChar('Não foi possível conectar à internet! Verifique sua conexão e tente novamente.'), TITULO, MB_OK + mb_iconerror);
     Exit;
   end;
-
-  DM.progressDialog.Caption := 'Coletânea JA';
-  DM.progressDialog.LabelCaption := 'Atualizando... Aguarde...';
-  DM.progressDialog.Value := 0;
-  DM.progressDialog.MaxValue := 100;
-  DM.progressDialog.Execute;
 
   url_conexao := Trim(param.Strings.Values['coletaneas_online']);
   if (url_conexao = '') then
@@ -5399,74 +5422,164 @@ begin
   url_conexao := Trim(param.Strings.Values['coletaneas_online']);
   if (url_conexao = '') then
   begin
-    application.messagebox(PChar('Não foi possível atualizar coletâneas on-line! Algum firewall ou antivírus pode estar impedidno o programa de se conectar a internet!'), TITULO, MB_OK + mb_iconerror);
-    DM.progressDialog.MaxValue := 1;
-    DM.progressDialog.Value := DM.progressDialog.MaxValue;
-    DM.progressDialog.Close;
+    application.messagebox(PChar('Não foi possível atualizar coletâneas on-line! Algum firewall ou antivírus pode estar impedindo o programa de se conectar à internet!'), TITULO, MB_OK + mb_iconerror);
     Exit;
   end;
 
-  DM.progressDialog.MaxValue := 100;
-  DM.progressDialog.Value := 20;
+  //Mesmos enderecos do Delphi: o segundo (http, sem idioma) se o primeiro falhar
+  url1 := url_conexao + '?tipo=' + p + '&id=' + id +
+    '&atualiza_playlist=1&lang=' + fIniciando.LANG;
+  url2 := StringReplace(url_conexao, 'https://', 'http://', [rfIgnoreCase, rfReplaceAll]) +
+    '?tipo=' + p + '&id=' + id + '&atualiza_playlist=1';
 
-  txt := TStringList.Create;
-  try
-    sql := HttpGet(url_conexao + '?tipo=' + p + '&id=' + id +
-      '&atualiza_playlist=1&lang=' + fIniciando.LANG, api_token, 1);
-  except
-    try
-      url_conexao := StringReplace(url_conexao, 'https://', 'http://', [rfIgnoreCase, rfReplaceAll]);
-      sql := HttpGet(url_conexao + '?tipo=' + p + '&id=' + id +
-        '&atualiza_playlist=1', api_token, 1);
-    except
-      application.messagebox(PChar('O sistema não conseguiu se conectar ao servidor! Tente novamente mais tarde.'), TITULO, MB_OK + mb_iconerror);
-      DM.progressDialog.MaxValue := 1;
-      DM.progressDialog.Value := DM.progressDialog.MaxValue;
-      DM.progressDialog.Close;
-      Exit;
-    end;
+  IndicaAtualizacaoCatalogo(p, True);
+  FBaixaCatalogo := TBaixaCatalogo.Create(p, id, url1, url2, api_token, @CatalogoBaixado);
+end;
+
+{ Status discreto da atualizacao do catalogo: botoes desabilitados (sem
+  clique duplo), o do pedido com "Atualizando..." e a barra da aba Videos
+  em modo continuo }
+procedure TfmIndex.IndicaAtualizacaoCatalogo(const p: string; ativo: Boolean);
+var
+  botoes: array[0..3] of TControl;
+  alvo, i: Integer;
+begin
+  botoes[0] := bsSkinButton25;        //canais
+  botoes[1] := bsSkinButton24;        //listas de reproducao
+  botoes[2] := bsSkinButton26;        //videos
+  botoes[3] := bsSkinSpeedButton60;   //atualizar tudo
+  if p = 'playlists' then alvo := 1
+  else if p = 'videos' then alvo := 2
+  else if p = 'tudo' then alvo := 3
+  else alvo := 0;
+
+  for i := 0 to 3 do
+  begin
+    if ativo then
+    begin
+      FCaptionsCatalogo[i] := botoes[i].Caption;
+      if i = alvo then
+      begin
+        if botoes[i] is TButton then
+          botoes[i].Caption := '    Atualizando...'
+        else
+          botoes[i].Caption := 'Atualizando...';
+      end;
+    end
+    else if FCaptionsCatalogo[i] <> '' then
+      botoes[i].Caption := FCaptionsCatalogo[i];
+    botoes[i].Enabled := not ativo;
   end;
 
-  DM.progressDialog.MaxValue := 100;
-  DM.progressDialog.Value := 50;
-  ExtractStrings(['|'], [], PChar(sql), txt);
-  try
-    for i := 0 to txt.Count - 1 do
+  if ativo and (p = 'videos') then
+  begin
+    gaOnlVideos.Style := pbstMarquee;
+    gaOnlVideos.Visible := True;
+  end
+  else
+  begin
+    gaOnlVideos.Visible := False;
+    gaOnlVideos.Style := pbstNormal;
+  end;
+
+  if ativo then
+    Screen.Cursor := crAppStart
+  else
+    Screen.Cursor := crDefault;
+end;
+
+{ Download do catalogo terminou (fila de mensagens, thread principal) }
+procedure TfmIndex.CatalogoBaixado(Data: PtrInt);
+var
+  t: TBaixaCatalogo;
+  p, id, sql, atual: string;
+  ok, aplicou: Boolean;
+  txt: TStringList;
+  i: Integer;
+begin
+  t := FBaixaCatalogo;
+  if (t = nil) or (PtrInt(t) <> Data) then Exit;
+  t.WaitFor;
+  FBaixaCatalogo := nil;
+  p := t.Tipo;
+  id := t.Id;
+  ok := t.Ok;
+  sql := t.Resposta;
+  t.Free;
+  IndicaAtualizacaoCatalogo(p, False);
+
+  if not ok then
+    application.messagebox(PChar('O sistema não conseguiu se conectar ao servidor! Tente novamente mais tarde.'), TITULO, MB_OK + mb_iconerror)
+  else
+  begin
+    aplicou := True;
+    txt := TStringList.Create;
+    try
+      ExtractStrings(['|'], [], PChar(sql), txt);
+      try
+        for i := 0 to txt.Count - 1 do
+          if Trim(txt[i]) <> '' then
+          begin
+            DM.ADOQuery.SQL.Text := txt[i];
+            DM.ADOQuery.ExecSQL;
+          end;
+      except
+        aplicou := False;
+      end;
+    finally
+      txt.Free;
+    end;
+
+    { Grava de fato no banco: sem o commit a transacao trDados era desfeita
+      ao fechar o programa e o catalogo era baixado de novo a cada sessao.
+      CommitRetaining mantem as consultas abertas. }
+    try
+      if DM.trDados.Active then
+        DM.trDados.CommitRetaining;
+    except
+      aplicou := False;
+    end;
+
+    if not aplicou then
+      application.messagebox(PChar('Houve um erro ao tentar atualizar! Tente novamente mais tarde.'), TITULO, MB_OK + mb_iconerror)
+    else
     begin
-      if Trim(txt[i]) <> '' then
+      if (p = 'canais') then
+        application.messagebox(PChar('Canais atualizados com sucesso!'), TITULO, MB_OK + mb_iconinformation);
+      if (p = 'playlists') then
+        application.messagebox(PChar('Listas de Reprodução atualizadas com sucesso!'), TITULO, MB_OK + mb_iconinformation);
+      if (p = 'videos') or (p = 'tudo') then
+        application.messagebox(PChar('Vídeos atualizados com sucesso!'), TITULO, MB_OK + mb_iconinformation);
+
+      { Remonta a lista so se o usuario ainda estiver nela: durante o
+        download ele pode ter escolhido outro canal ou outra lista }
+      if (p = 'tudo') or (p = 'canais') then
+        lista_coletaneas_web('canais', id)
+      else if p = 'playlists' then
       begin
-        DM.ADOQuery.SQL.Text := txt[i];
-        DM.ADOQuery.ExecSQL;
+        atual := '';
+        if (bgOnlCanais.ItemIndex >= 0) and (bgOnlCanais.ItemIndex < lbbgOnlCanais.Items.Count) then
+          atual := lbbgOnlCanais.Items[bgOnlCanais.ItemIndex];
+        if (atual = id) and pnlOnlPlaylists.Visible then
+          lista_coletaneas_web(p, id);
+      end
+      else if p = 'videos' then
+      begin
+        atual := '';
+        if (bgOnlPlaylists.ItemIndex >= 0) and (bgOnlPlaylists.ItemIndex < lbbgOnlPlaylists.Items.Count) then
+          atual := lbbgOnlPlaylists.Items[bgOnlPlaylists.ItemIndex];
+        if (atual = id) and pnlOnlVideos.Visible then
+          lista_coletaneas_web(p, id);
       end;
     end;
-  except
-    application.messagebox(PChar('Houve um erro ao tentar atualizar! Tente novamente mais tarde.'), TITULO, MB_OK + mb_iconerror);
-    DM.progressDialog.MaxValue := 1;
-    DM.progressDialog.Value := DM.progressDialog.MaxValue;
-    DM.progressDialog.Close;
-    Exit;
   end;
 
-  DM.progressDialog.MaxValue := 100;
-  DM.progressDialog.Value := 100;
-
-  if (p = 'canais') then
-    application.messagebox(PChar('Canais atualizados com sucesso!'), TITULO, MB_OK + mb_iconinformation);
-  if (p = 'playlists') then
-    application.messagebox(PChar('Listas de Reprodução atualizadas com sucesso!'), TITULO, MB_OK + mb_iconinformation);
-  if (p = 'videos') then
-    application.messagebox(PChar('Vídeos atualizadas com sucesso!'), TITULO, MB_OK + mb_iconinformation);
-  if (p = 'tudo') then
-    application.messagebox(PChar('Vídeos atualizadas com sucesso!'), TITULO, MB_OK + mb_iconinformation);
-
-  DM.progressDialog.MaxValue := 1;
-  DM.progressDialog.Value := DM.progressDialog.MaxValue;
-  DM.progressDialog.Close;
-
-  if (p = 'tudo') then
-    p := 'canais';
-
-  lista_coletaneas_web(p, id);
+  //Pedido feito durante o download (outro canal/lista)
+  if FCatalogoPendente then
+  begin
+    FCatalogoPendente := False;
+    atualiza_coletaneas_web(FCatalogoPendTipo, FCatalogoPendId);
+  end;
 end;
 
 procedure TfmIndex.bgDoxologiaCateButtonClicked(Sender: TObject;
@@ -5594,6 +5707,13 @@ begin
   FGradeVideos.Parent := pnlOnlVideos;
   FGradeVideos.Align := alClient;
   FGradeVideos.OnAbreVideo := @GradeVideosAbre;
+  FGradeVideos.OnPreCarrega := @GradeVideosPreCarrega;
+end;
+
+procedure TfmIndex.GradeVideosPreCarrega(Sender: TObject; const VideoID: string);
+begin
+  //Resolve o link do YouTube em segundo plano: o clique abre na hora
+  PreCarregaVideo(VideoID);
 end;
 
 procedure TfmIndex.GradeVideosAbre(Sender: TObject; const VideoID, Titulo: string);

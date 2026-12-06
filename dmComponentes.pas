@@ -728,8 +728,12 @@ begin
       //vez de o video sumir sem explicacao
       if (fVideoOn <> nil) then
         fVideoOn.consultaEstado;
-      fmMenu.fmIndex.btplFecharClick(Sender);
-      Exit;
+      //consultaEstado pode ter reaberto o video (links do cache vencidos)
+      if (fVideoOn = nil) or (not fVideoOn.Ativo) then
+      begin
+        fmMenu.fmIndex.btplFecharClick(Sender);
+        Exit;
+      end;
     end;
 
     {

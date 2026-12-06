@@ -23,7 +23,9 @@ unit uGradeVideos;
   - formato não suportado (ex.: WebP) ou base64 inválido mantém a miniatura
     provisória, sem exceção;
   - clique, Enter ou espaço abrem o vídeo (OnAbreVideo); a roda do mouse rola
-    a grade. }
+    a grade;
+  - o mouse parado sobre um cartão por PRECARGA_MS dispara OnPreCarrega
+    (o player resolve o link do vídeo antes do clique). }
 
 {$mode objfpc}{$H+}
 
@@ -34,6 +36,7 @@ uses
 
 type
   TAbreVideoEvent = procedure(Sender: TObject; const VideoID, Titulo: string) of object;
+  TPreCarregaEvent = procedure(Sender: TObject; const VideoID: string) of object;
 
   TItemVideo = record
     VideoID: string;
@@ -52,6 +55,9 @@ type
     FHover: Integer;
     FCliqueIdx: Integer;
     FOnAbreVideo: TAbreVideoEvent;
+    FOnPreCarrega: TPreCarregaEvent;
+    FTimerPre: TTimer;
+    procedure TimerPreTick(Sender: TObject);
     function Colunas: Integer;
     function IndiceDe(aCol, aRow: Integer): Integer;
     procedure Reorganiza;
@@ -79,6 +85,7 @@ type
     procedure Conclui;
     property Quantidade: Integer read FQtd;
     property OnAbreVideo: TAbreVideoEvent read FOnAbreVideo write FOnAbreVideo;
+    property OnPreCarrega: TPreCarregaEvent read FOnPreCarrega write FOnPreCarrega;
   end;
 
 { Quebra o texto em linhas que cabem na largura, na ordem das palavras;
@@ -97,6 +104,7 @@ uses
   base64, Math, LazUTF8, LCLIntf, StdCtrls;
 
 const
+  PRECARGA_MS = 700;   { mouse parado sobre o cartão antes de pré-carregar }
   CARTAO_LARG = 250;   { largura mínima do cartão (ButtonWidth do Delphi) }
   CARTAO_ALT  = 92;    { ButtonHeight do Delphi }
   ESPACO      = 6;     { espaço entre cartões }
@@ -129,11 +137,23 @@ begin
   FTimer.Enabled := False;
   FTimer.Interval := 15;
   FTimer.OnTimer := @TimerTick;
+  FTimerPre := TTimer.Create(Self);
+  FTimerPre.Enabled := False;
+  FTimerPre.Interval := PRECARGA_MS;
+  FTimerPre.OnTimer := @TimerPreTick;
+end;
+
+procedure TGradeVideos.TimerPreTick(Sender: TObject);
+begin
+  FTimerPre.Enabled := False;
+  if (FHover >= 0) and (FHover < FQtd) and Assigned(FOnPreCarrega) then
+    FOnPreCarrega(Self, FItens[FHover].VideoID);
 end;
 
 destructor TGradeVideos.Destroy;
 begin
   FTimer.Enabled := False;
+  FTimerPre.Enabled := False;
   Limpa;
   inherited Destroy;
 end;
@@ -573,6 +593,9 @@ begin
     if antes >= 0 then InvalidaItem(antes);
     if idx >= 0 then InvalidaItem(idx);
     if idx >= 0 then Cursor := crHandPoint else Cursor := crDefault;
+    //Recomeca a contagem: so pre-carrega se o mouse parar no cartao
+    FTimerPre.Enabled := False;
+    FTimerPre.Enabled := idx >= 0;
   end;
 end;
 
@@ -583,6 +606,7 @@ begin
   inherited MouseLeave;
   antes := FHover;
   FHover := -1;
+  FTimerPre.Enabled := False;
   Cursor := crDefault;
   if antes >= 0 then InvalidaItem(antes);
 end;

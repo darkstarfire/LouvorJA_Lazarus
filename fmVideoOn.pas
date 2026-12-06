@@ -27,8 +27,24 @@ unit fmVideoOn;
   tempoAtual, duracao, estado, reproduz, pausa, buscaSegundos,
   consultaEstado, tocando, terminou. Tambem: AbreVideo, Encerra, Ativo.
 
+  Abertura (Fase 2):
+  - Ao abrir, a tela "Carregando..." (este form, sem borda) aparece no
+    monitor de projecao e some quando o video comeca a tocar, quando o
+    usuario fecha o painel ou quando ha erro.
+  - O link do stream e resolvido pelo yt-dlp numa thread (TResolvedorYt),
+    sem travar a interface; fechar o painel ou abrir outro video cancela a
+    resolucao. O resultado fica num cache em memoria por videoID (50 min,
+    ou menos se o link do YouTube expirar antes), e reabrir o mesmo video
+    na sessao e imediato. PreCarregaVideo resolve antes do clique (o mouse
+    parado sobre o cartao do video).
+  - O mpv recebe os links ja resolvidos (--ytdl=no). Se isso falhar antes
+    de tocar (link expirado, formato), o video e reaberto uma vez pelo
+    caminho antigo: o mpv resolve sozinho pelo yt-dlp (ytdl_hook).
+  - Cache/buffer do mpv ajustados para rede instavel (ver IniciaMpv).
+
   Teste automatico: se LOUVORJA_VIDEO_URL estiver definida, ela substitui o
-  link do YouTube (ex.: av://lavfi:testsrc=duration=60). }
+  link do YouTube (ex.: av://lavfi:testsrc=duration=60) e nao ha resolucao
+  previa. }
 
 {$mode objfpc}{$H+}
 
@@ -36,7 +52,7 @@ interface
 
 uses
   Classes, SysUtils, Graphics, Controls, Forms, StdCtrls, ExtCtrls, LCLType,
-  Dialogs, LCLIntf, Clipbrd, Process, Sockets, BaseUnix, SyncObjs, fpjson, jsonparser;
+  Dialogs, LCLIntf, Clipbrd, Process, Pipes, Sockets, BaseUnix, SyncObjs, fpjson, jsonparser;
 
 const
   //Estados do player (mesmos valores do Delphi, para compatibilidade)
@@ -111,7 +127,20 @@ type
     FEncerrando: Boolean;
     FMsgFalha: string;
     FUrlNavegador: string;
+    FTitulo: string;
+    FMonitor: Integer;
+    FAguardando: Boolean;    //esperando o yt-dlp resolver o link
+    FUsouStream: Boolean;    //o mpv recebeu os links ja resolvidos
+    FTentouPagina: Boolean;  //ja reabriu pelo ytdl_hook do mpv
+    FTmrCarga: TTimer;
     procedure FinalizaComFalha(const texto: string);
+    procedure FalhaAoIniciar(const msg: string);
+    function IniciaMpv(const url, audio: string; direto: Boolean): Boolean;
+    procedure LiberaMpv;
+    procedure MostraCarregando;
+    procedure EscondeCarregando;
+    procedure TmrCargaTimer(Sender: TObject);
+    procedure ResolucaoConcluida;
     procedure NotificaFalha(Data: PtrInt);
     function ErrosDoLog: string;
   public
@@ -129,7 +158,7 @@ type
     function AbreVideo(const aVideoID, aTitulo: string; indiceMonitor: Integer): Boolean;
     //Encerra o mpv, a thread leitora e o socket
     procedure Encerra;
-    //True enquanto o mpv do video atual esta rodando
+    //True enquanto o video atual esta carregando ou o mpv esta rodando
     function Ativo: Boolean;
 
     procedure reproduz;
@@ -144,6 +173,11 @@ type
 
 var
   fVideoOn: TfVideoOn;
+
+{ Resolve o link do video em segundo plano (para o cache), antes de o
+  usuario clicar. Nao faz nada se ja estiver no cache ou se um video
+  estiver sendo aberto. }
+procedure PreCarregaVideo(const aVideoID: string);
 
 implementation
 
@@ -161,7 +195,6 @@ const
 var
   //Verificacao de ambiente: feita uma vez por sessao, quando da certo
   FAmbienteOk: Boolean = False;
-  FVersaoYtDlp: string = '';
   //Caminho completo dos programas (achados no PATH ou nas pastas padrao)
   FCaminhoMpv: string = '';
   FCaminhoYtDlp: string = '';
@@ -251,17 +284,100 @@ begin
     AbreNoNavegador(url);
 end;
 
-{ Confere mpv e yt-dlp. Roda "yt-dlp --version" (com limite de tempo) para
-  saber se ele funciona, nao so se existe. Fica em cache quando da certo. }
-function VerificaAmbiente(out msg: string): Boolean;
+type
+  { Le a versao do yt-dlp em segundo plano ("yt-dlp --version" leva ~3 s:
+    o Python carrega o programa inteiro). So serve para a mensagem de
+    yt-dlp desatualizado; a interface nao espera por ela. }
+  TVersaoYtDlp = class(TThread)
+  private
+    FYtDlp: string;
+  protected
+    procedure Execute; override;
+  public
+    Versao: string;
+    constructor Create(const aYtDlp: string);
+  end;
+
 var
-  mpv, ytdlp, saida: string;
+  gVersao: TVersaoYtDlp = nil;
+
+constructor TVersaoYtDlp.Create(const aYtDlp: string);
+begin
+  FYtDlp := aYtDlp;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+procedure TVersaoYtDlp.Execute;
+var
   p: TProcess;
-  inicio: QWord;
+  saida, pedaco: string;
   buf: array[0..255] of Char;
   n, i: Integer;
-  pedaco: string;
+  inicio: QWord;
   linhas: TStringList;
+begin
+  saida := '';
+  p := TProcess.Create(nil);
+  try
+    try
+      p.Executable := FYtDlp;
+      p.Parameters.Add('--version');
+      p.Options := [poUsePipes, poStderrToOutPut, poNoConsole];
+      p.Execute;
+      inicio := GetTickCount64;
+      while p.Running do
+      begin
+        if Terminated or (GetTickCount64 - inicio > 15000) then
+        begin
+          p.Terminate(1);
+          Exit;
+        end;
+        Sleep(50);
+      end;
+      while p.Output.NumBytesAvailable > 0 do
+      begin
+        n := p.Output.Read(buf[0], SizeOf(buf));
+        if n <= 0 then Break;
+        SetString(pedaco, buf, n);
+        saida := saida + pedaco;
+      end;
+      if p.ExitCode <> 0 then Exit;
+      //Avisos podem vir antes: a versao e a ultima linha
+      linhas := TStringList.Create;
+      try
+        linhas.Text := saida;
+        for i := linhas.Count - 1 downto 0 do
+          if Trim(linhas[i]) <> '' then
+          begin
+            Versao := Trim(linhas[i]);
+            Break;
+          end;
+      finally
+        linhas.Free;
+      end;
+    except
+      Versao := '';
+    end;
+  finally
+    p.Free;
+  end;
+end;
+
+{ Versao do yt-dlp, se a leitura em segundo plano ja terminou }
+function VersaoYtDlp: string;
+begin
+  Result := '';
+  if (gVersao <> nil) and gVersao.Finished then
+    Result := gVersao.Versao;
+end;
+
+{ Confere se mpv e yt-dlp existem (instantaneo: so procura os arquivos).
+  Se o yt-dlp existe mas nao funciona, isso aparece na resolucao do link
+  (TResolvedorYt), que ja roda em segundo plano. }
+function VerificaAmbiente(out msg: string): Boolean;
+var
+  mpv, ytdlp: string;
 begin
   msg := '';
   if FAmbienteOk then
@@ -286,74 +402,22 @@ begin
     Exit;
   end;
 
-  saida := '';
-  p := TProcess.Create(nil);
-  try
-    p.Executable := ytdlp;
-    p.Parameters.Add('--version');
-    p.Options := [poUsePipes, poStderrToOutPut];
-    Screen.Cursor := crHourGlass;
-    try
-      try
-        p.Execute;
-        inicio := GetTickCount64;
-        while p.Running and (GetTickCount64 - inicio < 8000) do
-          Sleep(50);
-        if p.Running then
-          p.Terminate(1)
-        else
-          while p.Output.NumBytesAvailable > 0 do
-          begin
-            n := p.Output.Read(buf[0], SizeOf(buf));
-            if n <= 0 then Break;
-            SetString(pedaco, buf, n);
-            saida := saida + pedaco;
-          end;
-      except
-        on E: Exception do
-          saida := '';
-      end;
-    finally
-      Screen.Cursor := crDefault;
-    end;
-
-    saida := Trim(saida);
-    //Avisos podem vir antes: a versao e a ultima linha
-    if saida <> '' then
-    begin
-      linhas := TStringList.Create;
-      try
-        linhas.Text := saida;
-        for i := linhas.Count - 1 downto 0 do
-          if Trim(linhas[i]) <> '' then
-          begin
-            pedaco := Trim(linhas[i]);
-            Break;
-          end;
-      finally
-        linhas.Free;
-      end;
-    end
-    else
-      pedaco := '';
-    if (p.Running) or (p.ExitCode <> 0) or (pedaco = '') then
-    begin
-      msg := 'O yt-dlp está instalado, mas não está funcionando.' + LineEnding +
-             'Ele é usado para obter os vídeos do YouTube. Reinstale ou atualize ' +
-             'o yt-dlp.';
-      if saida <> '' then
-        msg := msg + LineEnding + LineEnding + 'Detalhe: ' + Copy(saida, 1, 300);
-      Exit;
-    end;
-  finally
-    p.Free;
-  end;
-
-  FVersaoYtDlp := pedaco;
   FCaminhoMpv := mpv;
   FCaminhoYtDlp := ytdlp;
   FAmbienteOk := True;
+  if gVersao = nil then
+    gVersao := TVersaoYtDlp.Create(ytdlp);
   Result := True;
+end;
+
+{ yt-dlp existe mas falhou sem dizer por que (ex.: Python quebrado) }
+function MsgYtDlpQuebrado(const detalhe: string): string;
+begin
+  Result := 'O yt-dlp está instalado, mas não está funcionando.' + LineEnding +
+            'Ele é usado para obter os vídeos do YouTube. Reinstale ou atualize ' +
+            'o yt-dlp.';
+  if Trim(detalhe) <> '' then
+    Result := Result + LineEnding + LineEnding + 'Detalhe: ' + Copy(Trim(detalhe), 1, 300);
 end;
 
 { Transforma as mensagens de erro do mpv/yt-dlp num texto para o usuario }
@@ -393,8 +457,8 @@ begin
     Result := 'O yt-dlp não conseguiu obter este vídeo do YouTube. Isso costuma ' +
               'acontecer quando o yt-dlp está desatualizado: o YouTube muda com ' +
               'frequência. Atualize o yt-dlp e tente de novo.';
-    if FVersaoYtDlp <> '' then
-      Result := Result + LineEnding + 'Versão instalada: ' + FVersaoYtDlp + '.';
+    if VersaoYtDlp <> '' then
+      Result := Result + LineEnding + 'Versão instalada: ' + VersaoYtDlp + '.';
   end
   else
   begin
@@ -419,6 +483,299 @@ begin
 end;
 
 { TLeitorMpv }
+
+{ ---------------------------------------------------------------------
+  Resolucao do link (yt-dlp -g) em thread, e cache em memoria
+  --------------------------------------------------------------------- }
+
+const
+  FORMATO_YT = 'bestvideo[height<=1080]+bestaudio/best[height<=1080]/best';
+  VALIDADE_CACHE = 50 * 60;          //segundos
+  MARGEM_EXPIRA = 5 * 60;            //nao usa link a menos de 5 min de expirar
+  LIMITE_RESOLUCAO_MS = 45000;
+  MAX_CACHE = 60;
+
+type
+  { Roda "yt-dlp -g" e guarda os links. Nao toca na interface: o form
+    consulta Concluido por um timer. Terminate cancela (mata o yt-dlp). }
+  TResolvedorYt = class(TThread)
+  private
+    FVideoID: string;
+    FUrl: string;
+    FYtDlp: string;
+    FConcluido: LongInt;
+  protected
+    procedure Execute; override;
+  public
+    Ok: Boolean;
+    UrlVideo: string;
+    UrlAudio: string;
+    Erro: string;
+    constructor Create(const aVideoID, aUrl, aYtDlp: string);
+    function Concluido: Boolean;
+    property VideoID: string read FVideoID;
+  end;
+
+  TResolucao = class
+    UrlVideo: string;
+    UrlAudio: string;
+    Expira: Int64;   //segundos Unix
+  end;
+
+var
+  //Usados so na thread principal
+  gResolvedor: TResolvedorYt = nil;
+  gResolvedorDoPlayer: Boolean = False;  //o player esta esperando por ele
+  gCache: TStringList = nil;
+
+constructor TResolvedorYt.Create(const aVideoID, aUrl, aYtDlp: string);
+begin
+  FVideoID := aVideoID;
+  FUrl := aUrl;
+  FYtDlp := aYtDlp;
+  FConcluido := 0;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+function TResolvedorYt.Concluido: Boolean;
+begin
+  Result := InterlockedCompareExchange(FConcluido, 0, 0) = 1;
+end;
+
+procedure TResolvedorYt.Execute;
+var
+  p: TProcess;
+  saida, erros, tmp: string;
+  buf: array[0..4095] of Char;
+  inicio: QWord;
+  sl: TStringList;
+  i: Integer;
+  leu: Boolean;
+
+  function Le(s: TInputPipeStream; var dest: string): Boolean;
+  var
+    n: LongInt;
+  begin
+    Result := False;
+    while (s <> nil) and (s.NumBytesAvailable > 0) do
+    begin
+      n := s.Read(buf, SizeOf(buf));
+      if n <= 0 then Break;
+      SetString(tmp, buf, n);
+      dest := dest + tmp;
+      Result := True;
+    end;
+  end;
+
+begin
+  Ok := False;
+  saida := '';
+  erros := '';
+  p := TProcess.Create(nil);
+  try
+    try
+      p.Executable := FYtDlp;
+      p.Parameters.Add('--no-playlist');
+      p.Parameters.Add('--no-warnings');
+      p.Parameters.Add('--no-progress');
+      p.Parameters.Add('-f');
+      p.Parameters.Add(FORMATO_YT);
+      p.Parameters.Add('-g');
+      p.Parameters.Add('--');      //IDs podem comecar com "-"
+      p.Parameters.Add(FUrl);
+      p.Options := [poUsePipes, poNoConsole];
+      if Terminated then Exit;
+      p.Execute;
+      inicio := GetTickCount64;
+      while True do
+      begin
+        leu := Le(p.Output, saida);
+        leu := Le(p.Stderr, erros) or leu;
+        if not p.Running then
+        begin
+          Le(p.Output, saida);
+          Le(p.Stderr, erros);
+          Break;
+        end;
+        if Terminated then
+        begin
+          p.Terminate(1);
+          Exit;
+        end;
+        if GetTickCount64 - inicio > LIMITE_RESOLUCAO_MS then
+        begin
+          p.Terminate(1);
+          Erro := 'yt-dlp: timed out';
+          Exit;
+        end;
+        if not leu then
+          Sleep(50);
+      end;
+
+      //Uma linha por stream: so video+audio juntos, ou video e depois audio
+      sl := TStringList.Create;
+      try
+        sl.Text := saida;
+        for i := 0 to sl.Count - 1 do
+          if Pos('http', Trim(sl[i])) = 1 then
+          begin
+            if UrlVideo = '' then
+              UrlVideo := Trim(sl[i])
+            else if UrlAudio = '' then
+              UrlAudio := Trim(sl[i]);
+          end;
+      finally
+        sl.Free;
+      end;
+      Ok := (UrlVideo <> '') and (p.ExitCode = 0);
+      if not Ok then
+        Erro := Trim(erros);
+    except
+      on E: Exception do
+        Erro := E.Message;
+    end;
+  finally
+    p.Free;
+    InterlockedExchange(FConcluido, 1);
+  end;
+end;
+
+function AgoraUnix: Int64;
+begin
+  Result := fpTime;
+end;
+
+{ Validade do link do YouTube: parametro "expire=" (ou "/expire/") }
+function ExpiraDaUrl(const url: string): Int64;
+var
+  p, q: Integer;
+begin
+  Result := 0;
+  p := Pos('expire=', url);
+  if p > 0 then
+    Inc(p, Length('expire='))
+  else
+  begin
+    p := Pos('/expire/', url);
+    if p = 0 then Exit;
+    Inc(p, Length('/expire/'));
+  end;
+  q := p;
+  while (q <= Length(url)) and (url[q] in ['0'..'9']) do
+    Inc(q);
+  Result := StrToInt64Def(Copy(url, p, q - p), 0);
+end;
+
+procedure TiraDoCache(const aVideoID: string);
+var
+  i: Integer;
+begin
+  if gCache = nil then Exit;
+  i := gCache.IndexOf(aVideoID);
+  if i >= 0 then
+  begin
+    gCache.Objects[i].Free;
+    gCache.Delete(i);
+  end;
+end;
+
+procedure GuardaNoCache(r: TResolvedorYt);
+var
+  item: TResolucao;
+  exp: Int64;
+begin
+  if gCache = nil then
+  begin
+    gCache := TStringList.Create;
+    gCache.CaseSensitive := True;  //IDs do YouTube diferenciam maiusculas
+  end;
+  TiraDoCache(r.VideoID);
+  //Mais antigo sai primeiro (entradas novas vao para o fim)
+  while gCache.Count >= MAX_CACHE do
+  begin
+    gCache.Objects[0].Free;
+    gCache.Delete(0);
+  end;
+  item := TResolucao.Create;
+  item.UrlVideo := r.UrlVideo;
+  item.UrlAudio := r.UrlAudio;
+  item.Expira := AgoraUnix + VALIDADE_CACHE;
+  exp := ExpiraDaUrl(r.UrlVideo);
+  if (exp > 0) and (exp - MARGEM_EXPIRA < item.Expira) then
+    item.Expira := exp - MARGEM_EXPIRA;
+  gCache.AddObject(r.VideoID, item);
+end;
+
+function PegaDoCache(const aVideoID: string; out video, audio: string): Boolean;
+var
+  i: Integer;
+  item: TResolucao;
+begin
+  Result := False;
+  video := '';
+  audio := '';
+  if gCache = nil then Exit;
+  i := gCache.IndexOf(aVideoID);
+  if i < 0 then Exit;
+  item := TResolucao(gCache.Objects[i]);
+  if item.Expira <= AgoraUnix then
+  begin
+    TiraDoCache(aVideoID);
+    Exit;
+  end;
+  video := item.UrlVideo;
+  audio := item.UrlAudio;
+  Result := True;
+end;
+
+{ Cancela e libera o resolvedor atual (sai em ~50 ms: mata o yt-dlp) }
+procedure CancelaResolvedor;
+begin
+  if gResolvedor = nil then Exit;
+  gResolvedor.Terminate;
+  gResolvedor.WaitFor;
+  FreeAndNil(gResolvedor);
+  gResolvedorDoPlayer := False;
+end;
+
+{ Resolvedor terminado e que ninguem espera (pre-carga): guarda e libera }
+procedure ColhePreCarga;
+begin
+  if (gResolvedor = nil) or gResolvedorDoPlayer or (not gResolvedor.Concluido) then
+    Exit;
+  gResolvedor.WaitFor;
+  if gResolvedor.Ok then
+    GuardaNoCache(gResolvedor);
+  FreeAndNil(gResolvedor);
+end;
+
+function CaminhoYtDlp: string;
+begin
+  if FCaminhoYtDlp = '' then
+    FCaminhoYtDlp := ProcuraPrograma('yt-dlp');
+  Result := FCaminhoYtDlp;
+end;
+
+procedure PreCarregaVideo(const aVideoID: string);
+var
+  v, a, yt: string;
+begin
+  if (aVideoID = '') or (GetEnvironmentVariable('LOUVORJA_VIDEO_URL') <> '') then
+    Exit;
+  //Um video sendo aberto tem prioridade: nao mexe no resolvedor dele
+  if gResolvedorDoPlayer then Exit;
+  ColhePreCarga;
+  if PegaDoCache(aVideoID, v, a) then Exit;
+  if gResolvedor <> nil then
+  begin
+    if gResolvedor.VideoID = aVideoID then Exit;  //ja esta resolvendo
+    CancelaResolvedor;
+  end;
+  yt := CaminhoYtDlp;
+  if yt = '' then Exit;
+  gResolvedor := TResolvedorYt.Create(aVideoID, UrlDoVideo(aVideoID), yt);
+end;
 
 constructor TLeitorMpv.Create(const aSockPath: string);
 begin
@@ -661,9 +1018,17 @@ begin
   FLogPath := '';
   FTerminou := False;
   FEncerrando := False;
+  FAguardando := False;
   estado := -1;
   tempoAtual := 0;
   duracao := 0;
+  //Tela "Carregando..." sem borda (fica no monitor de projecao)
+  BorderStyle := bsNone;
+  ShowInTaskBar := stNever;
+  FTmrCarga := TTimer.Create(Self);
+  FTmrCarga.Enabled := False;
+  FTmrCarga.Interval := 100;
+  FTmrCarga.OnTimer := @TmrCargaTimer;
 end;
 
 destructor TfVideoOn.Destroy;
@@ -701,12 +1066,52 @@ end;
 
 function TfVideoOn.Ativo: Boolean;
 begin
-  Result := (FProc <> nil) and FProc.Running;
+  Result := FAguardando or ((FProc <> nil) and FProc.Running);
+end;
+
+procedure TfVideoOn.MostraCarregando;
+var
+  mi: TMonitorInfo;
+begin
+  lblLoading.Caption := 'Carregando...' + LineEnding + LineEnding + FTitulo;
+  mi := fmMenu.fmIndex.monitorInfo(FMonitor);
+  //Legivel no projetor: proporcional a altura do monitor
+  if mi.Height div 18 > 21 then
+    lblLoading.Font.Height := -(mi.Height div 18)
+  else
+    lblLoading.Font.Height := -21;
+  lblLoading.WordWrap := True;
+  if not Visible then
+  begin
+    SetBounds(mi.Left, mi.Top, mi.Width, mi.Height);
+    Show;
+  end;
+  //O Qt so aplica a posicao depois do Show
+  SetBounds(mi.Left, mi.Top, mi.Width, mi.Height);
+  FTmrCarga.Enabled := True;
+end;
+
+procedure TfVideoOn.EscondeCarregando;
+begin
+  if Visible then
+    Hide;
+end;
+
+{ Falha antes de o mpv rodar: mensagem fora do fluxo atual (fila) }
+procedure TfVideoOn.FalhaAoIniciar(const msg: string);
+begin
+  EscondeCarregando;
+  FAguardando := False;
+  FTerminou := True;
+  estado := YT_ENCERRADO;
+  if FEncerrando or (FMsgFalha <> '') then Exit;
+  FMsgFalha := msg;
+  Application.QueueAsyncCall(@NotificaFalha, 0);
 end;
 
 function TfVideoOn.AbreVideo(const aVideoID, aTitulo: string; indiceMonitor: Integer): Boolean;
 var
-  url, tmpDir, msg: string;
+  msg, v, a, yt: string;
 begin
   Result := False;
   Encerra;
@@ -715,12 +1120,16 @@ begin
   videoID := aVideoID;
   id := aVideoID;
   Caption := aTitulo;
+  FTitulo := aTitulo;
+  FMonitor := indiceMonitor;
   tempoAtual := 0;
   duracao := 0;
   estado := -1;
   FTerminou := False;
   FEncerrando := False;
   FMsgFalha := '';
+  FUsouStream := False;
+  FTentouPagina := False;
   FUrlNavegador := UrlDoVideo(aVideoID);
 
   if not VerificaAmbiente(msg) then
@@ -730,6 +1139,115 @@ begin
     OfereceNavegador(msg, FUrlNavegador);
     Exit;
   end;
+
+  MostraCarregando;
+
+  //Teste: link fixo, sem resolucao previa
+  if GetEnvironmentVariable('LOUVORJA_VIDEO_URL') <> '' then
+  begin
+    FTentouPagina := True;
+    Result := IniciaMpv(GetEnvironmentVariable('LOUVORJA_VIDEO_URL'), '', False);
+    Exit;
+  end;
+
+  //Ja resolvido nesta sessao: abre na hora
+  ColhePreCarga;
+  if PegaDoCache(aVideoID, v, a) then
+  begin
+    Result := IniciaMpv(v, a, True);
+    Exit;
+  end;
+
+  //Resolve em segundo plano; a pre-carga deste mesmo video e aproveitada
+  if (gResolvedor <> nil) and (gResolvedor.VideoID <> aVideoID) then
+    CancelaResolvedor;
+  if gResolvedor = nil then
+  begin
+    yt := CaminhoYtDlp;
+    gResolvedor := TResolvedorYt.Create(aVideoID, FUrlNavegador, yt);
+  end;
+  gResolvedorDoPlayer := True;
+  FAguardando := True;
+  FTmrCarga.Enabled := True;
+  Result := True;
+end;
+
+{ Resolucao do link terminou (chamado pelo timer, na thread principal) }
+procedure TfVideoOn.ResolucaoConcluida;
+var
+  ok: Boolean;
+  v, a, erro: string;
+begin
+  gResolvedor.WaitFor;
+  ok := gResolvedor.Ok;
+  v := gResolvedor.UrlVideo;
+  a := gResolvedor.UrlAudio;
+  erro := gResolvedor.Erro;
+  if ok then
+    GuardaNoCache(gResolvedor);
+  FreeAndNil(gResolvedor);
+  gResolvedorDoPlayer := False;
+  FAguardando := False;
+
+  if ok then
+    IniciaMpv(v, a, True)
+  else if (Pos('ERROR:', erro) > 0) or (Pos('timed out', erro) > 0) then
+  begin
+    //Erro informado pelo yt-dlp (video indisponivel, rede, extracao): o mpv
+    //falharia do mesmo jeito; avisa ja
+    FTentouPagina := True;
+    EscondeCarregando;
+    FinalizaComFalha(erro);
+  end
+  else if erro <> '' then
+    //Falhou sem um "ERROR:" do yt-dlp: o proprio yt-dlp nao roda
+    FalhaAoIniciar(MsgYtDlpQuebrado(erro))
+  else
+  begin
+    //Saida inesperada: deixa o mpv resolver sozinho (caminho antigo)
+    FTentouPagina := True;
+    IniciaMpv(FUrlNavegador, '', False);
+  end;
+end;
+
+procedure TfVideoOn.TmrCargaTimer(Sender: TObject);
+begin
+  if FAguardando then
+  begin
+    if (gResolvedor = nil) or (not gResolvedorDoPlayer) then
+    begin
+      //Perdeu o resolvedor (nao deveria): abre pelo caminho antigo
+      FAguardando := False;
+      FTentouPagina := True;
+      IniciaMpv(FUrlNavegador, '', False);
+    end
+    else if gResolvedor.Concluido then
+      ResolucaoConcluida;
+    Exit;
+  end;
+
+  //A tela "Carregando..." sai quando o video comeca a tocar ou o mpv sai
+  if Visible then
+  begin
+    if (FProc = nil) or (not FProc.Running) or
+       ((FLeitor <> nil) and FLeitor.Estado.TemTempo) then
+      EscondeCarregando;
+  end;
+  if not Visible then
+    FTmrCarga.Enabled := False;
+end;
+
+{ Inicia o mpv. direto = links ja resolvidos pelo yt-dlp (video e, se
+  separado, audio); senao url e a pagina do video (o mpv resolve). }
+function TfVideoOn.IniciaMpv(const url, audio: string; direto: Boolean): Boolean;
+var
+  tmpDir: string;
+begin
+  Result := False;
+  LiberaMpv;
+  FUsouStream := direto;
+  FTerminou := False;
+  estado := -1;
 
   //Socket e log por processo do LouvorJA (nao colide com outra sessao)
   tmpDir := IncludeTrailingPathDelimiter(GetTempDir(False));
@@ -755,26 +1273,50 @@ begin
     Free;
   end;
 
-  url := FUrlNavegador;
-  if GetEnvironmentVariable('LOUVORJA_VIDEO_URL') <> '' then
-    url := GetEnvironmentVariable('LOUVORJA_VIDEO_URL');
-
   FProc := TProcess.Create(nil);
   FProc.Executable := FCaminhoMpv;
   FProc.Parameters.Add('--fullscreen');
-  FProc.Parameters.Add('--fs-screen=' + IntToStr(indiceMonitor));
-  FProc.Parameters.Add('--force-window=yes');
+  FProc.Parameters.Add('--fs-screen=' + IntToStr(FMonitor));
+  //A janela do mpv so aparece quando o video estiver pronto: ate la fica a
+  //tela "Carregando..." do LouvorJA
+  FProc.Parameters.Add('--force-window=no');
   FProc.Parameters.Add('--osc=no');
-  FProc.Parameters.Add('--ytdl-format=bestvideo[height<=1080]+bestaudio/best[height<=1080]/best');
   FProc.Parameters.Add('--no-input-default-bindings');
   if FConfPath <> '' then
     FProc.Parameters.Add('--input-conf=' + FConfPath);
-  //yt-dlp pelo caminho completo: funciona mesmo fora do PATH do mpv
-  FProc.Parameters.Add('--script-opts=ytdl_hook-ytdl_path=' + FCaminhoYtDlp);
+
+  { Cache para rede instavel: le ate 60 s adiante (limitado a 150 MiB) e
+    guarda 50 MiB do que ja passou (voltar um pouco nao baixa de novo). Se o
+    cache esvaziar, pausa e so retoma com 3 s guardados, em vez de engasgar
+    a cada pedaco (o estado paused-for-cache vira "buffer" no painel). }
+  FProc.Parameters.Add('--cache=yes');
+  FProc.Parameters.Add('--cache-secs=60');
+  FProc.Parameters.Add('--demuxer-readahead-secs=20');
+  FProc.Parameters.Add('--demuxer-max-bytes=150MiB');
+  FProc.Parameters.Add('--demuxer-max-back-bytes=50MiB');
+  FProc.Parameters.Add('--cache-pause-wait=3');
+  FProc.Parameters.Add('--network-timeout=20');
+
+  if direto then
+  begin
+    FProc.Parameters.Add('--ytdl=no');
+    FProc.Parameters.Add('--force-media-title=' + FTitulo);
+    //Video e audio separados (DASH): o audio entra como faixa externa.
+    //"--audio-file" acrescenta um item so (nao divide a URL em ":")
+    if audio <> '' then
+      FProc.Parameters.Add('--audio-file=' + audio);
+  end
+  else
+  begin
+    FProc.Parameters.Add('--ytdl-format=' + FORMATO_YT);
+    //yt-dlp pelo caminho completo: funciona mesmo fora do PATH do mpv
+    FProc.Parameters.Add('--script-opts=ytdl_hook-ytdl_path=' + FCaminhoYtDlp);
+  end;
   FProc.Parameters.Add('--no-terminal');
   FProc.Parameters.Add('--log-file=' + FLogPath);
-  FProc.Parameters.Add('--title=' + aTitulo);
+  FProc.Parameters.Add('--title=' + FTitulo);
   FProc.Parameters.Add('--input-ipc-server=' + FSockPath);
+  FProc.Parameters.Add('--');
   FProc.Parameters.Add(url);
   try
     FProc.Execute;
@@ -782,23 +1324,22 @@ begin
     on E: Exception do
     begin
       FreeAndNil(FProc);
-      estado := YT_ENCERRADO;
-      FTerminou := True;
-      OfereceNavegador('Não foi possível abrir o player de vídeo (mpv).' +
-        LineEnding + LineEnding + 'Detalhe: ' + E.Message, FUrlNavegador);
+      FalhaAoIniciar('Não foi possível abrir o player de vídeo (mpv).' +
+        LineEnding + LineEnding + 'Detalhe: ' + E.Message);
       Exit;
     end;
   end;
 
   FLeitor := TLeitorMpv.Create(FSockPath);
+  FTmrCarga.Enabled := True;
   Result := True;
 end;
 
-procedure TfVideoOn.Encerra;
+{ Fecha o mpv, a thread leitora e o socket (sem mexer no estado do video) }
+procedure TfVideoOn.LiberaMpv;
 var
   i: Integer;
 begin
-  FEncerrando := True;
   if FProc <> nil then
   begin
     if FProc.Running then
@@ -828,6 +1369,22 @@ begin
 
   if FSockPath <> '' then
     DeleteFile(FSockPath);
+end;
+
+procedure TfVideoOn.Encerra;
+begin
+  FEncerrando := True;
+  //Fechar o painel (ou abrir outro video) cancela a resolucao em andamento
+  if FAguardando then
+  begin
+    FAguardando := False;
+    if gResolvedorDoPlayer then
+      CancelaResolvedor;
+  end;
+  LiberaMpv;
+  if FTmrCarga <> nil then
+    FTmrCarga.Enabled := False;
+  EscondeCarregando;
   FTerminou := True;
   estado := YT_ENCERRADO;
 end;
@@ -968,10 +1525,23 @@ begin
       falha := detalhes <> '';
     end;
 
+    { Links ja resolvidos falharam antes de tocar (expirados, formato): tira
+      do cache e reabre uma vez pelo caminho antigo (o mpv resolve sozinho) }
+    if falha and FUsouStream and (not FTentouPagina) and (not e.TemTempo) and
+       (not FEncerrando) then
+    begin
+      TiraDoCache(videoID);
+      FTentouPagina := True;
+      MostraCarregando;
+      IniciaMpv(FUrlNavegador, '', False);
+      Exit;
+    end;
+
     if falha then
     begin
       if detalhes = '' then
         detalhes := ErrosDoLog;
+      EscondeCarregando;
       FinalizaComFalha(detalhes);
     end
     else
@@ -1024,12 +1594,14 @@ var
   t1, t2: Double;
   ok: Boolean;
   k: Integer;
+  t0: QWord;
 begin
+  t0 := GetTickCount64;
   AbreVideo(aVideoID, 'Teste', 0);
-  WriteLn('TESTE 0 abre: ativo=', Ativo);
+  WriteLn('TESTE 0 abre: ativo=', Ativo, ' carregando=', Visible);
 
   ok := False;
-  for k := 1 to 150 do
+  for k := 1 to 400 do
   begin
     Espera(100);
     consultaEstado;
@@ -1039,7 +1611,8 @@ begin
       Break;
     end;
   end;
-  WriteLn('TESTE 1 inicio: ok=', ok, ' estado=', estado, ' duracao=', FormatFloat('0.00', duracao));
+  WriteLn('TESTE 1 inicio: ok=', ok, ' estado=', estado, ' duracao=', FormatFloat('0.00', duracao),
+    ' ms=', GetTickCount64 - t0);
 
   pausa;
   Espera(1000);
@@ -1071,6 +1644,45 @@ begin
     ' ok=', (tempoAtual >= 30) and (tempoAtual < 33));
 
   Encerra;
-  WriteLn('TESTE 6 encerra: ativo=', Ativo, ' estado=', estado, ' terminou=', terminou);
+  WriteLn('TESTE 6 encerra: ativo=', Ativo, ' estado=', estado, ' terminou=', terminou,
+    ' carregando=', Visible);
+
+  //Reabre o mesmo video: deve vir do cache (sem esperar o yt-dlp)
+  t0 := GetTickCount64;
+  AbreVideo(aVideoID, 'Teste', 0);
+  ok := False;
+  for k := 1 to 400 do
+  begin
+    Espera(100);
+    consultaEstado;
+    if (estado >= 0) and (duracao > 0) and (tempoAtual > 0) then
+    begin
+      ok := True;
+      Break;
+    end;
+  end;
+  Espera(300);
+  WriteLn('TESTE 7 reabre: ok=', ok, ' cache=', FUsouStream, ' ms=', GetTickCount64 - t0,
+    ' carregando=', Visible);
+  Encerra;
 end;
+procedure LiberaCache;
+var
+  i: Integer;
+begin
+  if gCache = nil then Exit;
+  for i := 0 to gCache.Count - 1 do
+    gCache.Objects[i].Free;
+  FreeAndNil(gCache);
+end;
+
+finalization
+  CancelaResolvedor;
+  LiberaCache;
+  if gVersao <> nil then
+  begin
+    gVersao.Terminate;
+    gVersao.WaitFor;
+    FreeAndNil(gVersao);
+  end;
 end.
