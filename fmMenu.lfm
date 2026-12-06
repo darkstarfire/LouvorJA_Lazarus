@@ -15274,6 +15274,44 @@ object fmIndex: TfmIndex
                   OnClick = btInstalarCodecsClick
                 end
               end
+              object pnlSuporteYouTube: TPanel
+                Left = 0
+                Top = 380
+                Width = 873
+                Height = 24
+                TabOrder = 43
+                BevelOuter = bvNone
+                Align = alTop
+                object lblSuporteYouTube: TLabel
+                  Font.Color = 2955528
+                  Left = 36
+                  Top = 0
+                  Width = 144
+                  Height = 13
+                  Font.Charset = ANSI_CHARSET
+                  Font.Height = -13
+                  Font.Name = 'Tahoma'
+                  Font.Style = [fsBold]
+                  Align = alLeft
+                  BorderSpacing.Right = 6
+                  Caption = 'Suporte ao YouTube (yt-dlp):'
+                  ParentFont = False
+                  Layout = tlCenter
+                end
+                object btSuporteYouTube: TButton
+                  Font.Name = 'Tahoma'
+                  Font.Height = -11
+                  Left = 266
+                  Top = 1
+                  Width = 250
+                  Height = 22
+                  TabOrder = 0
+                  TabStop = True
+                  Caption = 'Baixar/Atualizar suporte ao YouTube'
+                  Align = alLeft
+                  OnClick = btSuporteYouTubeClick
+                end
+              end
               object bsSkinPanel166: TPanel
                 Left = 0
                 Top = -470

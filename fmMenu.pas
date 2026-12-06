@@ -1402,6 +1402,9 @@ TfmIndex = class(TForm)
     pnlInstalarCodecs: TPanel;
     lblInstalarCodecs: TLabel;
     btInstalarCodecs: TButton;
+    pnlSuporteYouTube: TPanel;
+    lblSuporteYouTube: TLabel;
+    btSuporteYouTube: TButton;
     bsRibbonGroup12: TGroupBox;
     btHinoSlideMusica: TSpeedButton;
     GridPanel69: TPanel;
@@ -1945,6 +1948,7 @@ TfmIndex = class(TForm)
     function mciErroDeCodec(erro: DWORD): Boolean;
     function avisaCodecAusente: Boolean;
     procedure btInstalarCodecsClick(Sender: TObject);
+    procedure btSuporteYouTubeClick(Sender: TObject);
     procedure sbVideoOnAreaExtendidaChange(Sender: TObject);
     procedure ckVideoOnJanelaClick(Sender: TObject);
     procedure bsSkinSpeedButton60Click(Sender: TObject);
@@ -3094,6 +3098,9 @@ begin
   DesenhaGlyphJanela(btwsMaximized, 'x');
   DesenhaGlyphJanela(btwsClose, 'c');
   btwsClose.CorRealce := RGBToColor(232, 17, 35);  { vermelho do fechar (Delphi/Windows) }
+  { Opcoes: o K-Lite Codec Pack e para o player interno do Windows (MCI);
+    aqui os Videos On-line dependem do yt-dlp (painel Suporte ao YouTube) }
+  pnlInstalarCodecs.Visible := False;
   { Botao de nova versao (mostrado por verVersao): sem o glyph ele ficaria
     vazio, ja que DM.ico_janela nao existe no port. }
   DesenhaGlyphJanela(btwsDownload, 'd');
@@ -10784,6 +10791,13 @@ begin
 
   if Result then
     ShellExecute(handle, nil, PChar(URL_CODECS), nil, nil, SW_MAXIMIZE);
+end;
+
+{ Opcoes > Suporte ao YouTube: baixa/atualiza o yt-dlp na pasta do
+  LouvorJA (ver fmVideoOn.AtualizaSuporteYouTube e uAtualizaYtDlp) }
+procedure TfmIndex.btSuporteYouTubeClick(Sender: TObject);
+begin
+  AtualizaSuporteYouTube;
 end;
 
 procedure TfmIndex.btInstalarCodecsClick(Sender: TObject);

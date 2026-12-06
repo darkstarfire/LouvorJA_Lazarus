@@ -18,7 +18,7 @@ mas os passos são os mesmos.
 | `libbass.so` e `libbassopus.so` | já estão no repositório | áudio (BASS); o executável procura na própria pasta (`rpath=$ORIGIN`) |
 | `libsqlite3` | do sistema | banco `config/database.db` (carregada em tempo de execução) |
 | OpenSSL 3 | do sistema | HTTPS (TFPHTTPClient + opensslsockets) |
-| `mpv` + `yt-dlp` (opcional) | qualquer | Vídeos Online (YouTube); sem eles só essa tela não funciona |
+| `mpv` + `yt-dlp` (opcional) | qualquer | Vídeos Online (YouTube); sem eles só essa tela não funciona. O `yt-dlp` também pode ser baixado pelo próprio programa (Opções > Vídeos On-line > Baixar/Atualizar suporte ao YouTube), para `~/.local/share/LouvorJA/bin/` |
 
 ### Instalação mais simples: fpcupdeluxe
 

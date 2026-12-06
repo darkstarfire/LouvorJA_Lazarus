@@ -126,6 +126,7 @@ type
     FTerminou: Boolean;
     FEncerrando: Boolean;
     FMsgFalha: string;
+    FFalhaYtDlp: Boolean;    //a falha e do yt-dlp: oferece baixar/atualizar
     FUrlNavegador: string;
     FTitulo: string;
     FMonitor: Integer;
@@ -134,7 +135,7 @@ type
     FTentouPagina: Boolean;  //ja reabriu pelo ytdl_hook do mpv
     FTmrCarga: TTimer;
     procedure FinalizaComFalha(const texto: string);
-    procedure FalhaAoIniciar(const msg: string);
+    procedure FalhaAoIniciar(const msg: string; ehYtDlp: Boolean = False);
     function IniciaMpv(const url, audio: string; direto: Boolean): Boolean;
     procedure LiberaMpv;
     procedure MostraCarregando;
@@ -142,6 +143,7 @@ type
     procedure TmrCargaTimer(Sender: TObject);
     procedure ResolucaoConcluida;
     procedure NotificaFalha(Data: PtrInt);
+    procedure ReabreVideo(Data: PtrInt);
     function ErrosDoLog: string;
   public
     videoID: string;
@@ -179,12 +181,17 @@ var
   estiver sendo aberto. }
 procedure PreCarregaVideo(const aVideoID: string);
 
+{ Baixar/Atualizar suporte ao YouTube (menu Opcoes e mensagens de falha):
+  baixa o yt-dlp oficial para a pasta do LouvorJA (uAtualizaYtDlp) e, se
+  der certo, passa a usar a copia nova (descarta cache de links). }
+function AtualizaSuporteYouTube: Boolean;
+
 implementation
 
 {$R *.lfm}
 
 uses
-  fmMenu, fmIniciando;
+  fmMenu, fmIniciando, uAtualizaYtDlp;
 
 const
   SO_RCVTIMEO_LINUX = 20;
@@ -275,13 +282,45 @@ begin
   Result := 'https://www.youtube.com/watch?v=' + aVideoID;
 end;
 
-{ Pergunta se abre o video no navegador; usado em todas as falhas }
-procedure OfereceNavegador(const msg, url: string);
+{ Mensagem de falha com as saidas possiveis; usada em todas as falhas.
+  ehYtDlp: a falha e do yt-dlp (ausente, quebrado, desatualizado) e
+  tambem se oferece baixar/atualizar. True = o yt-dlp foi atualizado (o
+  chamador pode tentar abrir o video de novo). }
+function OfereceOpcoes(const msg, url: string; ehYtDlp: Boolean = False): Boolean;
 begin
-  if QuestionDlg(fmMenu.fmIndex.TITULO,
+  Result := False;
+  if ehYtDlp and (GetEnvironmentVariable('LOUVORJA_AUTO_YES') = '1') then
+  begin
+    //Teste automatico: escolhe baixar/atualizar
+    WriteLn('FALHA_YTDLP: ', StringReplace(msg, LineEnding, ' | ', [rfReplaceAll]));
+    Flush(Output);
+    Exit(AtualizaSuporteYouTube);
+  end;
+  if ehYtDlp then
+  begin
+    case QuestionDlg(fmMenu.fmIndex.TITULO,
+           msg + LineEnding + LineEnding +
+           'Você pode baixar a versão mais recente do yt-dlp para o LouvorJA ' +
+           '(sem senha de administrador) ou abrir o vídeo no navegador.',
+           mtError, [mrRetry, 'Baixar/Atualizar suporte ao YouTube', 'isdefault',
+                     mrYes, 'Abrir no navegador', mrNo, 'Fechar'], 0) of
+      mrRetry: Result := AtualizaSuporteYouTube;
+      mrYes: AbreNoNavegador(url);
+    end;
+  end
+  else if QuestionDlg(fmMenu.fmIndex.TITULO,
        msg + LineEnding + LineEnding + 'Deseja abrir o vídeo no navegador?',
        mtError, [mrYes, 'Abrir no navegador', mrNo, 'Fechar', 'isdefault'], 0) = mrYes then
     AbreNoNavegador(url);
+end;
+
+{ yt-dlp: primeiro a copia do LouvorJA (Baixar/Atualizar suporte ao
+  YouTube), depois o do sistema }
+function ProcuraYtDlp: string;
+begin
+  Result := YtDlpLocalUtilizavel;
+  if Result = '' then
+    Result := ProcuraPrograma('yt-dlp');
 end;
 
 type
@@ -375,11 +414,12 @@ end;
 { Confere se mpv e yt-dlp existem (instantaneo: so procura os arquivos).
   Se o yt-dlp existe mas nao funciona, isso aparece na resolucao do link
   (TResolvedorYt), que ja roda em segundo plano. }
-function VerificaAmbiente(out msg: string): Boolean;
+function VerificaAmbiente(out msg: string; out ehYtDlp: Boolean): Boolean;
 var
   mpv, ytdlp: string;
 begin
   msg := '';
+  ehYtDlp := False;
   if FAmbienteOk then
     Exit(True);
   Result := False;
@@ -393,9 +433,10 @@ begin
     Exit;
   end;
 
-  ytdlp := ProcuraPrograma('yt-dlp');
+  ytdlp := ProcuraYtDlp;
   if ytdlp = '' then
   begin
+    ehYtDlp := True;
     msg := 'O yt-dlp não está instalado.' + LineEnding +
            'Ele é usado para obter os vídeos do YouTube. Instale o pacote ' +
            '"yt-dlp" pelo gerenciador de pacotes da sua distribuição.';
@@ -421,7 +462,7 @@ begin
 end;
 
 { Transforma as mensagens de erro do mpv/yt-dlp num texto para o usuario }
-function ClassificaFalha(const detalhes: string): string;
+function ClassificaFalha(const detalhes: string; out ehYtDlp: Boolean): string;
 var
   t, primeira: string;
   i: Integer;
@@ -434,10 +475,14 @@ var
 
 begin
   t := LowerCase(detalhes);
+  ehYtDlp := False;
 
   if Tem('not found or not enough permissions') or Tem('youtube-dl failed: not found') then
+  begin
+    ehYtDlp := True;
     Result := 'O yt-dlp, usado para obter os vídeos do YouTube, não foi encontrado.' +
-              LineEnding + 'Instale o pacote "yt-dlp" pelo gerenciador de pacotes da sua distribuição.'
+              LineEnding + 'Instale o pacote "yt-dlp" pelo gerenciador de pacotes da sua distribuição.';
+  end
   else if Tem('video unavailable') or Tem('private video') or Tem('has been removed') or
           Tem('this video is not available') or Tem('video is unavailable') or
           Tem('members-only') or Tem('confirm your age') or Tem('account associated') or
@@ -454,6 +499,7 @@ begin
           Tem('requested format is not available') or Tem('http error 403') or
           Tem('youtube-dl failed') or Tem('ytdl_hook') or Tem('please report this issue') then
   begin
+    ehYtDlp := True;
     Result := 'O yt-dlp não conseguiu obter este vídeo do YouTube. Isso costuma ' +
               'acontecer quando o yt-dlp está desatualizado: o YouTube muda com ' +
               'frequência. Atualize o yt-dlp e tente de novo.';
@@ -753,7 +799,7 @@ end;
 function CaminhoYtDlp: string;
 begin
   if FCaminhoYtDlp = '' then
-    FCaminhoYtDlp := ProcuraPrograma('yt-dlp');
+    FCaminhoYtDlp := ProcuraYtDlp;
   Result := FCaminhoYtDlp;
 end;
 
@@ -1098,7 +1144,7 @@ begin
 end;
 
 { Falha antes de o mpv rodar: mensagem fora do fluxo atual (fila) }
-procedure TfVideoOn.FalhaAoIniciar(const msg: string);
+procedure TfVideoOn.FalhaAoIniciar(const msg: string; ehYtDlp: Boolean);
 begin
   EscondeCarregando;
   FAguardando := False;
@@ -1106,12 +1152,14 @@ begin
   estado := YT_ENCERRADO;
   if FEncerrando or (FMsgFalha <> '') then Exit;
   FMsgFalha := msg;
+  FFalhaYtDlp := ehYtDlp;
   Application.QueueAsyncCall(@NotificaFalha, 0);
 end;
 
 function TfVideoOn.AbreVideo(const aVideoID, aTitulo: string; indiceMonitor: Integer): Boolean;
 var
   msg, v, a, yt: string;
+  ehYtDlp: Boolean;
 begin
   Result := False;
   Encerra;
@@ -1128,15 +1176,18 @@ begin
   FTerminou := False;
   FEncerrando := False;
   FMsgFalha := '';
+  FFalhaYtDlp := False;
   FUsouStream := False;
   FTentouPagina := False;
   FUrlNavegador := UrlDoVideo(aVideoID);
 
-  if not VerificaAmbiente(msg) then
+  if not VerificaAmbiente(msg, ehYtDlp) then
   begin
     estado := YT_ENCERRADO;
     FTerminou := True;
-    OfereceNavegador(msg, FUrlNavegador);
+    //Baixou o yt-dlp: tenta de novo (fora desta chamada)
+    if OfereceOpcoes(msg, FUrlNavegador, ehYtDlp) then
+      Application.QueueAsyncCall(@ReabreVideo, 0);
     Exit;
   end;
 
@@ -1201,7 +1252,7 @@ begin
   end
   else if erro <> '' then
     //Falhou sem um "ERROR:" do yt-dlp: o proprio yt-dlp nao roda
-    FalhaAoIniciar(MsgYtDlpQuebrado(erro))
+    FalhaAoIniciar(MsgYtDlpQuebrado(erro), True)
   else
   begin
     //Saida inesperada: deixa o mpv resolver sozinho (caminho antigo)
@@ -1440,7 +1491,7 @@ begin
   FTerminou := True;
   estado := YT_ENCERRADO;
   if FEncerrando or (FMsgFalha <> '') then Exit;
-  FMsgFalha := ClassificaFalha(texto);
+  FMsgFalha := ClassificaFalha(texto, FFalhaYtDlp);
   //Fora do timer do painel: a mensagem e modal e o timer continua rodando
   Application.QueueAsyncCall(@NotificaFalha, 0);
 end;
@@ -1448,7 +1499,16 @@ end;
 procedure TfVideoOn.NotificaFalha(Data: PtrInt);
 begin
   if FMsgFalha = '' then Exit;
-  OfereceNavegador(FMsgFalha, FUrlNavegador);
+  if OfereceOpcoes(FMsgFalha, FUrlNavegador, FFalhaYtDlp) then
+    ReabreVideo(0);
+end;
+
+{ Depois de baixar o yt-dlp: abre de novo o video que falhou, pelo mesmo
+  caminho do clique (painel do player incluido) }
+procedure TfVideoOn.ReabreVideo(Data: PtrInt);
+begin
+  if (videoID = '') or Application.Terminated then Exit;
+  fmMenu.fmIndex.abreVideoOn(videoID, FTitulo);
 end;
 
 procedure TfVideoOn.reproduz;
@@ -1674,6 +1734,28 @@ begin
   for i := 0 to gCache.Count - 1 do
     gCache.Objects[i].Free;
   FreeAndNil(gCache);
+end;
+
+function AtualizaSuporteYouTube: Boolean;
+var
+  atual: string;
+begin
+  atual := ProcuraYtDlp;
+  Result := BaixaAtualizaYtDlp(atual);
+  if not Result then Exit;
+  //Passa a usar a copia nova: refaz a procura e a leitura da versao
+  FAmbienteOk := False;
+  FCaminhoYtDlp := '';
+  if gVersao <> nil then
+  begin
+    gVersao.Terminate;
+    gVersao.WaitFor;
+    FreeAndNil(gVersao);
+  end;
+  //Links resolvidos pelo yt-dlp antigo (e pre-carga em andamento) saem
+  if not gResolvedorDoPlayer then
+    CancelaResolvedor;
+  LiberaCache;
 end;
 
 finalization
