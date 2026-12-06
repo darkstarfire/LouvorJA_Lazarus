@@ -2450,7 +2450,17 @@ TfmIndex = class(TForm)
     function exportaLiturgiaLlja(dia: Integer): Boolean;
     function importaLiturgiaLlja: Boolean;
 
+  private
+    //Tecla do controle remoto (ver TeclaRemota): janela que o FormKeyUp
+    //deve tratar como ativa enquanto a tecla e processada. nil = foco real.
+    FFormaRemota: TCustomForm;
+    function FormAtiva: TCustomForm;
+    function EstaAtiva(f: TCustomForm): Boolean;
+    function ControleLivre: Boolean;
   public
+    //Tecla vinda do controle remoto / API (/api/keyboard): tratada como se
+    //tivesse sido digitada na projecao aberta (ou na janela principal)
+    procedure TeclaRemota(tecla: Word);
     procedure abreLljaExterno(const arq: string);
     //Usados pelo fmLiturgia (a guia Avulsa so aceita arquivos).
     function pastaInicialSeletorLiturgia: string;
@@ -2540,6 +2550,17 @@ var
     Quando o port estiver validado, trocar para True. }
   VerificaNovaVersaoNoInicio: Boolean = False;
 
+{ Descarta uma janela de projecao da musica (fMusica, fMusicaOperador,
+  fMusicaRetorno) que acabou de ser fechada, liberando-a. Essas janelas so
+  se escondem ao fechar (caHide) e cada abertura cria janelas novas: antes
+  a referencia era so zerada e as janelas antigas (com as imagens de fundo)
+  ficavam na memoria ate o fim do programa - cerca de 20 MB por musica
+  aberta e fechada (medido abrindo e fechando pelo controle remoto). A
+  liberacao e adiada (Application.ReleaseComponent), entao pode ser chamada
+  de dentro dos eventos da propria janela. Se o fechamento foi cancelado
+  (janela ainda visivel), nada muda. }
+procedure DescartaForm(var f);
+
 {$IFNDEF MSWINDOWS}
 { Aplica o icone do recurso MAINICON a uma janela (visivel na barra de
   tarefas / no alternador de janelas atraves de _NET_WM_ICON).
@@ -2564,6 +2585,19 @@ uses
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
   fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
   fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmIdentificaMonitores, fmLiturgia, fmItensAgendados, fmArquivosExcesso, fmEditorSlides;
+
+procedure DescartaForm(var f);
+var
+  frm: TCustomForm;
+begin
+  frm := TCustomForm(f);
+  if frm = nil then
+    Exit;
+  if frm.Visible then
+    Exit;
+  Pointer(f) := nil;
+  Application.ReleaseComponent(frm);
+end;
 
 { Luminancia aproximada (0..255) de uma cor; clDefault conta como clara. }
 function Lumi(c: TColor): Integer;
@@ -3177,6 +3211,60 @@ begin
   FreeAndNil(FLitClipboard);
 end;
 
+{ Janela ativa para o FormKeyUp. No Delphi o controle remoto chamava
+  SetForegroundWindow na projecao (ou na principal) e simulava a tecla com
+  keybd_event, entao o FormKeyUp via essa janela como ativa. No Linux o
+  programa nao pode simular tecla nem tomar o foco de forma confiavel
+  (Wayland, prevencao de roubo de foco do gerenciador); a tecla remota chega
+  direto aqui (TeclaRemota), e estas funcoes fazem o FormKeyUp tratar a
+  janela-alvo como ativa, com o mesmo resultado do Delphi. }
+function TfmIndex.FormAtiva: TCustomForm;
+begin
+  if FFormaRemota <> nil then
+    Result := FFormaRemota
+  else
+    Result := Screen.ActiveForm;
+end;
+
+function TfmIndex.EstaAtiva(f: TCustomForm): Boolean;
+begin
+  if f = nil then
+    Exit(False);
+  if FFormaRemota <> nil then
+    Result := (f = FFormaRemota)
+  else
+    Result := f.Active;
+end;
+
+{ Tag 9999 = campo de digitacao: as setas ficam com ele. A tecla remota nao
+  vem de nenhum campo. Sem controle com foco (Screen.ActiveControl = nil) o
+  original dava violacao de acesso. }
+function TfmIndex.ControleLivre: Boolean;
+begin
+  if FFormaRemota <> nil then
+    Exit(True);
+  Result := (Screen.ActiveControl = nil) or (Screen.ActiveControl.Tag <> 9999);
+end;
+
+procedure TfmIndex.TeclaRemota(tecla: Word);
+var
+  k: Word;
+begin
+  //Reentrada (tecla remota abrindo dialogo que processa outra): ignora
+  if FFormaRemota <> nil then
+    Exit;
+  if (fMusica <> nil) and fMusica.Visible then
+    FFormaRemota := fMusica
+  else
+    FFormaRemota := Self;
+  try
+    k := tecla;
+    FormKeyUp(FFormaRemota, k, []);
+  finally
+    FFormaRemota := nil;
+  end;
+end;
+
 procedure TfmIndex.FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
 var
   t: integer;
@@ -3191,42 +3279,42 @@ begin
       EscondeAppMenu;
       Key := 0;
     end
-    else if (Screen.ActiveForm <> nil) and (Screen.ActiveForm.Name <> 'fmIndex') then
+    else if (FormAtiva <> nil) and (FormAtiva.Name <> 'fmIndex') then
     begin
-      if Screen.ActiveForm = fMusica then
+      if FormAtiva = fMusica then
       begin
         fMusica.Close;
-        fMusica := nil;
+        DescartaForm(fMusica);
       end
-      else if Screen.ActiveForm = fMusicaOperador then
+      else if FormAtiva = fMusicaOperador then
       begin
         fMusicaOperador.Close;
-        fMusicaOperador := nil;
+        DescartaForm(fMusicaOperador);
       end
-      else if Screen.ActiveForm = fMusicaRetorno then
+      else if FormAtiva = fMusicaRetorno then
       begin
         fMusicaRetorno.Close;
-        fMusicaRetorno := nil;
+        DescartaForm(fMusicaRetorno);
       end
-      else if Screen.ActiveForm = fPlayer then
+      else if FormAtiva = fPlayer then
       begin
         fPlayer.Close;
         fPlayer := nil;
       end
-      else if Screen.ActiveForm = fVideoOn then
+      else if FormAtiva = fVideoOn then
       begin
         fVideoOn.Encerra;
         fVideoOn := nil;
       end
       else
-        Screen.ActiveForm.Close;
+        FormAtiva.Close;
     end
     else
     begin
       if (fMusica <> nil) and (fMusica.Visible) then
       begin
         fMusica.Close;
-        fMusica := nil;
+        DescartaForm(fMusica);
       end
       else if (fVideoOn <> nil) and (fVideoOn.Ativo) then
       begin
@@ -3240,14 +3328,14 @@ begin
   begin
     cboard.Items.Clear;
     getClipboard();
-    if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsPersonalizadas)
+    if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsPersonalizadas)
       then btPersoClipBoardClick(Sender)
-    else if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsLiturgia)
+    else if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsLiturgia)
       then btLitClipBoardClick(Sender);
   end
   else if (((Chr(Key) = 'W') or (Chr(Key) = 'w')) and (Shift = [ssCtrl])) then
   begin
-    if ((Screen.ActiveForm.Name = 'fmIndex') and (PageControl1.Visible = True)) then
+    if ((FormAtiva.Name = 'fmIndex') and (PageControl1.Visible = True)) then
     begin
       t := TTabSheet(PageControl1.ActivePage).Tag;
       PageControl1.ActivePage.TabVisible := False;
@@ -3277,29 +3365,29 @@ begin
 
   else if ((Key = VK_F5) or (Key = VK_F9)) then
   begin
-    if (fListaMusica <> nil) and (fListaMusica.Visible) and (fListaMusica.Active) and (fListaMusica.btExp_MenuMusicas.ImageIndex = 53)
+    if (fListaMusica <> nil) and (fListaMusica.Visible) and EstaAtiva(fListaMusica) and (fListaMusica.btExp_MenuMusicas.ImageIndex = 53)
       then fListaMusica.btExp_MenuMusicasClick(fListaMusica.btExp_MenuMusicas)
 
-    else if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsHinario)
+    else if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsHinario)
       then DBGrid1DblClick(DBGrid1)
-    else if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsBuscaMusica)
+    else if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsBuscaMusica)
       then DBGrid2DblClick(DBGrid2)
 
-    else if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsBiblia) and (btExp_Biblia.ImageIndex = 10)
+    else if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsBiblia) and (btExp_Biblia.ImageIndex = 10)
       then expandirArea(btExp_Biblia)
-    else if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsBuscaBiblica) and (btExp_BibliaBusca.ImageIndex = 10)
+    else if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsBuscaBiblica) and (btExp_BibliaBusca.ImageIndex = 10)
       then expandirArea(btExp_BibliaBusca)
-    else if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsCronoCulto) and (btExp_EscolaSabatina.ImageIndex = 10)
+    else if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsCronoCulto) and (btExp_EscolaSabatina.ImageIndex = 10)
       then expandirArea(btExp_EscolaSabatina)
-    else if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsSorteio) and (btExp_Sorteio.ImageIndex = 10)
+    else if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsSorteio) and (btExp_Sorteio.ImageIndex = 10)
       then expandirArea(btExp_Sorteio)
-    else if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsCronometro) and (btExp_Cronometro.ImageIndex = 10)
+    else if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsCronometro) and (btExp_Cronometro.ImageIndex = 10)
       then expandirArea(btExp_Cronometro)
-    else if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsPainelD) and (btExp_PainelD.ImageIndex = 10)
+    else if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsPainelD) and (btExp_PainelD.ImageIndex = 10)
       then expandirArea(btExp_PainelD)
-    else if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsTextoInterativo) and (btExp_TextoInterativo.ImageIndex = 10)
+    else if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsTextoInterativo) and (btExp_TextoInterativo.ImageIndex = 10)
       then expandirArea(btExp_TextoInterativo)
-    else if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsRelogio) and (btExp_Relogio.ImageIndex = 10)
+    else if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsRelogio) and (btExp_Relogio.ImageIndex = 10)
       then expandirArea(btExp_Relogio)
 
     else if (fMusica <> nil) and (fMusica.Visible) and (pnlModDes.Visible)
@@ -3312,9 +3400,9 @@ begin
 
   else if (fMusica <> nil) and (fMusica.Visible) then
   begin
-    if (Screen.ActiveControl.Tag <> 9999) then
+    if ControleLivre then
     begin
-      if (fMusica.Active) or (fMusicaOperador.Active) then
+      if EstaAtiva(fMusica) or EstaAtiva(fMusicaOperador) then
       begin
         if (Key = VK_DOWN) and (Shift = [ssCtrl])  then
           fMusica.btProxGravaClick(Sender)
@@ -3340,9 +3428,9 @@ begin
 
   end
 
-  else if (fEditorSlides <> nil) and (fEditorSlides.Visible) and (fEditorSlides.Active) then
+  else if (fEditorSlides <> nil) and (fEditorSlides.Visible) and EstaAtiva(fEditorSlides) then
   begin
-    if (Screen.ActiveControl.Tag <> 9999) then
+    if ControleLivre then
     begin
       if ((Key = VK_RIGHT) and (Shift = [ssCtrl])) or ((Key = VK_DOWN) and (Shift = [ssCtrl]))  then
         fEditorSlides.btGravaAClick(Sender)
@@ -3380,7 +3468,7 @@ begin
 
   else if (PageControl1.Visible) and (PageControl1.ActivePage = tsBiblia) then
   begin
-    if (Screen.ActiveControl.Tag <> 9999) then
+    if ControleLivre then
     begin
       if ((Key = VK_UP) or (Key = VK_LEFT) or (Key = VK_PRIOR)) then
       begin
@@ -3394,7 +3482,7 @@ begin
   end
   else if (PageControl1.Visible) and (PageControl1.ActivePage = tsBuscaBiblica) then
   begin
-    if (Screen.ActiveControl.Tag <> 9999) then
+    if ControleLivre then
     begin
       if ((Key = VK_UP) or (Key = VK_LEFT) or (Key = VK_PRIOR)) then btBibBusVersAntClick(Sender)
       else if ((Key = VK_DOWN) or (Key = VK_RIGHT) or (Key = VK_NEXT)) then btBibBusVersSegClick(Sender);
@@ -3403,20 +3491,20 @@ begin
 
   else if (Key = VK_PRIOR) then  //PASSADOR DE SLIDES
   begin
-    if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsCronoCulto)
+    if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsCronoCulto)
       then bsAddTClick(bsAddTm1)
-    else if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsSorteio)
+    else if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsSorteio)
       then btLimpaSorteioReiniciaClick(btLimpaSorteioReinicia)
-    else if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsCronometro)
+    else if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsCronometro)
       then btZerarCronoClick(btZerarCrono);
   end
   else if (Key = VK_NEXT) then  //PASSADOR DE SLIDES
   begin
-    if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsCronoCulto)
+    if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsCronoCulto)
       then bsAddTClick(bsAddT1)
-    else if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsSorteio)
+    else if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsSorteio)
       then btSortearClick(btSortear)
-    else if (fmIndex.Active) and (PageControl1.Visible) and (PageControl1.ActivePage = tsCronometro)
+    else if EstaAtiva(fmIndex) and (PageControl1.Visible) and (PageControl1.ActivePage = tsCronometro)
       then btIniciarCronoClick(btIniciarCrono);
   end;
 end;
@@ -4208,19 +4296,19 @@ begin
   if fMusica <> nil then
   begin
     fMusica.Close;
-    fMusica := nil;
+    DescartaForm(fMusica);
   end;
 
   if fMusicaOperador <> nil then
   begin
     fMusicaOperador.Close;
-    fMusicaOperador := nil;
+    DescartaForm(fMusicaOperador);
   end;
 
   if fMusicaRetorno <> nil then
   begin
     fMusicaRetorno.Close;
-    fMusicaRetorno := nil;
+    DescartaForm(fMusicaRetorno);
   end;
 
   fIniciando.AppCreateForm(TfMusicaOperador, fMusicaOperador);
@@ -4491,20 +4579,20 @@ begin
   if fMusica <> nil then
   begin
     fMusica.Close;
-    fMusica := nil;
+    DescartaForm(fMusica);
   end;
 
 
   if fMusicaOperador <> nil then
   begin
     fMusicaOperador.Close;
-    fMusicaOperador := nil;
+    DescartaForm(fMusicaOperador);
   end;
 
   if fMusicaRetorno <> nil then
   begin
     fMusicaRetorno.Close;
-    fMusicaRetorno := nil;
+    DescartaForm(fMusicaRetorno);
   end;
 
   fIniciando.AppCreateForm(TfMusicaOperador, fMusicaOperador);
@@ -8827,20 +8915,47 @@ end;
 
 procedure TfmIndex.gravaParamServer(Grupo, ppar, Valor: string);
 var
+  {$IFNDEF UNIX}
   ArqIni: TIniFile;
+  {$ENDIF}
   Arquivo: string;
+  {$IFDEF UNIX}
+  ArqMem: TMemIniFile;
+  destino, temp: string;
+  {$ENDIF}
 begin
   Arquivo := 'file.ja';
 
   Valor := StringReplace(Valor, #13#10, '|', [rfIgnoreCase, rfReplaceAll]);
   Valor := StringReplace(Valor, #10, '|', [rfIgnoreCase, rfReplaceAll]);
   try
+    {$IFDEF UNIX}
+    { Gravacao atomica: as paginas de transmissao (mirror.html) leem este
+      arquivo pelo servidor a cada 500 ms, numa thread do Indy, enquanto a
+      interface o regrava a cada slide. Regravado no lugar, uma leitura no
+      meio da gravacao pegava o arquivo pela metade e a transmissao piscava
+      vazia. Grava num temporario e troca pelo rename, que e atomico: quem
+      le ve o arquivo antigo inteiro ou o novo inteiro. }
+    destino := dir_config + 'server/file/' + Arquivo;
+    temp := destino + '.tmp';
+    ArqMem := TMemIniFile.Create(destino);
+    try
+      ArqMem.WriteString(Grupo, ppar, Valor);
+      ArqMem.Rename(temp, False);
+      ArqMem.UpdateFile;
+    finally
+      ArqMem.Free;
+    end;
+    if not RenameFile(temp, destino) then
+      DeleteFile(temp);
+    {$ELSE}
     ArqIni := TIniFile.Create(dir_config + 'server/file/' + Arquivo);
     try
       ArqIni.WriteString(Grupo, ppar, Valor);
     finally
       ArqIni.Free;
     end;
+    {$ENDIF}
   except
     //
   end;
@@ -11218,9 +11333,9 @@ begin
     if (fVideoOn <> nil) and (fVideoOn.Ativo) then
       fVideoOn.Encerra;
     // Fecha janelas de slides
-    if (fMusica <> nil) then begin fMusica.Close; fMusica := nil; end;
-    if (fMusicaOperador <> nil) then begin fMusicaOperador.Close; fMusicaOperador := nil; end;
-    if (fMusicaRetorno <> nil) then begin fMusicaRetorno.Close; fMusicaRetorno := nil; end;
+    if (fMusica <> nil) then begin fMusica.Close; DescartaForm(fMusica); end;
+    if (fMusicaOperador <> nil) then begin fMusicaOperador.Close; DescartaForm(fMusicaOperador); end;
+    if (fMusicaRetorno <> nil) then begin fMusicaRetorno.Close; DescartaForm(fMusicaRetorno); end;
     Exit;
   end;
 
@@ -11228,9 +11343,9 @@ begin
   begin
     fechaPlayerBass;
     // Fecha janelas de slides
-    if (fMusica <> nil) then begin fMusica.Close; fMusica := nil; end;
-    if (fMusicaOperador <> nil) then begin fMusicaOperador.Close; fMusicaOperador := nil; end;
-    if (fMusicaRetorno <> nil) then begin fMusicaRetorno.Close; fMusicaRetorno := nil; end;
+    if (fMusica <> nil) then begin fMusica.Close; DescartaForm(fMusica); end;
+    if (fMusicaOperador <> nil) then begin fMusicaOperador.Close; DescartaForm(fMusicaOperador); end;
+    if (fMusicaRetorno <> nil) then begin fMusicaRetorno.Close; DescartaForm(fMusicaRetorno); end;
     Exit;
   end;
 
@@ -11245,9 +11360,9 @@ begin
     fPlayer.Close;
 
   // Fecha janelas de slides (fMusic, operador, retorno)
-  if (fMusica <> nil) then begin fMusica.Close; fMusica := nil; end;
-  if (fMusicaOperador <> nil) then begin fMusicaOperador.Close; fMusicaOperador := nil; end;
-  if (fMusicaRetorno <> nil) then begin fMusicaRetorno.Close; fMusicaRetorno := nil; end;
+  if (fMusica <> nil) then begin fMusica.Close; DescartaForm(fMusica); end;
+  if (fMusicaOperador <> nil) then begin fMusicaOperador.Close; DescartaForm(fMusicaOperador); end;
+  if (fMusicaRetorno <> nil) then begin fMusicaRetorno.Close; DescartaForm(fMusicaRetorno); end;
 end;
 
 procedure TfmIndex.btplPauseClick(Sender: TObject);

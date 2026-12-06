@@ -104,6 +104,10 @@ type
     // INTERNET_FLAG_NO_READ + lpBytesAvailable no WinInet).
     FDownloadLimite: Int64;
     tentativaConexao: Integer;
+    //Servidor sendo desligado: quem espera a interface desiste na hora (ver
+    //executaNaInterface e DesligaServidor)
+    FDesligando: Boolean;
+    procedure DesligaServidor;
     function IsAllowedExternalSljaUrl(const AUrl: string): Boolean;
     function IsPublicHostname(const AHost: string): Boolean;
     function ExternalCacheDir: string;
@@ -138,6 +142,13 @@ type
     // Executa na thread da interface e espera pelo fim, com prazo. Todo
     // acesso a componente visual ou ao banco passa por aqui.
     function executaNaInterface(const rotina: TProc; timeoutMs: Integer): Boolean;
+  public
+    destructor Destroy; override;
+  private
+    //API v1 (usada pelo controle remoto): comando que mexe na tela ou no
+    //banco roda na thread da interface (ver TJobV1Interface)
+    function v1NaInterface(const comando, termo: string;
+      AResponseInfo: TIdHTTPResponseInfo): Boolean;
 
     // Autenticação: página servida pelo próprio programa dispensa token
     function v2PaginaInterna(AContext: TIdContext;
@@ -241,20 +252,22 @@ uses
 // Linux (TFile, THashMD5, WinInet, keybd_event, SetForegroundWindow).
 // ---------------------------------------------------------------------------
 
-// Ponto de extensao para trazer a janela para frente (SetForegroundWindow no
-// Windows). No Linux a sintese de foco ainda nao existe: o comando /api/keyboard
-// e /api/media continuam funcionando, mas sem roubar o foco do gerenciador.
-// TODO: XCB/Wayland quando o restante do UI estiver portado.
+// SetForegroundWindow do Delphi. Nao e preciso tomar o foco: a tecla
+// remota ja e entregue a janela certa (ver EnviaTecla). Tomar o foco no
+// Linux nem e confiavel (Wayland, prevencao de roubo de foco).
 procedure TrazParaFrente(AHandle: THandle);
 begin
-  // no-op
 end;
 
-// Sintese de teclado (keybd_event no Windows). No Linux ainda nao envia a
-// tecla; usa xdotool quando houver display. TODO.
+// keybd_event do Delphi: a tecla do controle remoto (parar = ESC, avancar e
+// voltar slide = setas, pausa = espaco...). Antes era vazia no Linux: o
+// servidor respondia "tecla enviada" e nada acontecia. Agora vai direto ao
+// tratamento de teclas do LouvorJA, como se tivesse sido digitada na
+// projecao aberta (ou na janela principal), igual ao Delphi.
 procedure EnviaTecla(tecla: Integer);
 begin
-  // no-op
+  if (fmMenu.fmIndex <> nil) and (tecla >= 1) and (tecla <= 254) then
+    fmMenu.fmIndex.TeclaRemota(Word(tecla));
 end;
 
 // Le arquivo como bytes crus - equivalente a TFile.ReadAllText UTF-8 (o
@@ -285,6 +298,23 @@ var
 // --- Jobs: substituem os procedimentos anonimos (FPC 3.2 nao os tem) ---
 
 type
+  { Comandos da API v1 que leem ou mexem em componente visual ou no banco
+    (slides da musica, sorteio, cronometro, busca). Na v1 do Delphi eles
+    rodavam direto na thread da conexao do Indy - acesso concorrente a tela
+    e a conexao do banco, causa de travamentos e artefatos. Aqui rodam na
+    thread da interface, com as mesmas respostas JSON. }
+  TJobV1Interface = class
+  public
+    Comando: string;
+    Termo: string;
+    //Resposta: status HTTP e corpo JSON. Conteudo vazio = sem resposta
+    //(get-last com o botao de sortear ainda desabilitado)
+    Status: Integer;
+    Conteudo: string;
+    LiberarAoTerminar: Boolean;
+    procedure Executar;
+  end;
+
   TJob_IdHTTPServer1CommandGet_1 = class
   public
     keyCode: Integer;
@@ -748,7 +778,7 @@ begin
   btIPRede.Enabled := True;
   fmMenu.fmIndex.spServer.Caption := '';
   btServidor.Enabled := False;
-  IdHTTPServer1.Active := False;
+  DesligaServidor;
   IdHTTPServer1.Bindings.Clear;
   lblStatus.Caption := 'Desconectado';
 
@@ -826,7 +856,7 @@ begin
       ForceDirectories(fmMenu.fmIndex.dir_config+'server'+PathDelim+'file'+PathDelim);
       memo1.lines.savetofile(fmMenu.fmIndex.dir_config+'server/file/file.ja');
     except
-      IdHTTPServer1.Active := False;
+      DesligaServidor;
       IdHTTPServer1.Bindings.Clear;
       btServidor.Enabled := True;
 
@@ -850,6 +880,32 @@ begin
       end;
     end;
   end;
+end;
+
+{ Desligar o servidor espera as conexoes em andamento terminarem, aqui na
+  thread da interface. Uma conexao que estivesse esperando a interface
+  executar um comando (executaNaInterface) so desistiria no fim do prazo
+  (ate 15 s), com o programa congelado. Com FDesligando ela desiste na hora. }
+procedure TfTransmitir.DesligaServidor;
+begin
+  if not IdHTTPServer1.Active then
+    Exit;
+  FDesligando := True;
+  try
+    IdHTTPServer1.Active := False;
+  finally
+    FDesligando := False;
+  end;
+end;
+
+destructor TfTransmitir.Destroy;
+begin
+  //Ao fechar o programa: mesma razao do DesligaServidor
+  try
+    DesligaServidor;
+  except
+  end;
+  inherited Destroy;
 end;
 
 procedure TfTransmitir.ckSrvAltIPPortaClick(Sender: TObject);
@@ -1093,23 +1149,17 @@ procedure TfTransmitir.IdHTTPServer1CommandGet(AContext: TIdContext;
   ARequestInfo: TIdHTTPRequestInfo; AResponseInfo: TIdHTTPResponseInfo);
 var
   url:string;
+  base, ext: string;
   arq:string;
-  txt: TStringList;
   songId: Integer;
   tagValue: Integer;
   txtModo: string;
   tocarAudio: Boolean;
-  messageDraw: string;
-  messageStopwatch: string;
-  messageSlide: string;
   attemptCount: Integer;
   success: Boolean;
   isLocalRequest: Boolean;
   keyCode: Integer;
-  I: Integer;
   searchTerm: String;
-  jsonResult: String;
-  primeiro: Boolean;
   externalUrl: string;
   forceRefresh: Boolean;
   openSource: string;
@@ -1192,99 +1242,15 @@ begin
     if arq = '/api/song-slides' then
     begin
       if (ARequestInfo.Params.Values['action'] = 'next') then
-      begin
-        if (fMusica <> nil) and (fMusica.Visible) then
-        begin
-          fMusica.acaoSlide('prox');
-          AResponseInfo.ContentText := '{"status":"ok","message":"Advanced to the next slide","code":"ADVANCED_SLIDE"}';
-          Exit;
-        end
-        else
-        begin
-          AResponseInfo.ContentText := '{"status":"ok","message":"No song playing","code":"NO_SONG_PLAYING"}';
-          Exit;
-        end;
-      end
+        v1NaInterface('slides-next', '', AResponseInfo)
       else if (ARequestInfo.Params.Values['action'] = 'previous') then
-      begin
-        if (fMusica <> nil) and (fMusica.Visible) then
-        begin
-          fMusica.acaoSlide('ant');
-          AResponseInfo.ContentText :=
-            '{"status":"ok","message":"Reverted to the previous slide"}';
-          Exit;
-        end
-        else
-        begin
-          AResponseInfo.ContentText :=
-            '{"status":"ok","message":"No song playing","code":"NO_SONG_PLAYING"}';
-          Exit;
-        end;
-      end
+        v1NaInterface('slides-previous', '', AResponseInfo)
       else if (ARequestInfo.Params.Values['action'] = 'playing-check') then
-      begin
-        if (fMusica <> nil) and (fMusica.Visible) then
-        begin
-          AResponseInfo.ContentText :=
-            '{"status":"ok","message":"Song playing","code":"SONG_PLAYING"}';
-          Exit;
-        end
-        else
-        begin
-          AResponseInfo.ContentText :=
-            '{"status":"ok","message":"No song playing","code":"NO_SONG_PLAYING"}';
-          Exit;
-        end;
-      end
+        v1NaInterface('slides-check', '', AResponseInfo)
       else if (ARequestInfo.Params.Values['action'] = 'get-slide') then
-      begin
-        if (fMusica <> nil) and (fMusica.Visible) then
-        begin
-          messageSlide := '';
-
-          if (ARequestInfo.Params.Values['slide'] = 'current') then
-          begin
-            messageSlide := fMusica.lblLetra.Caption;
-          end
-          else if (ARequestInfo.Params.Values['slide'] = 'next') then
-          begin
-            if (fMusica.lbLetras.Items.Count > fMusica.nslide) then
-              messageSlide := fMusica.lbLetras.Items[fMusica.nslide]
-            else
-              messageSlide := '< FIM >';
-          end;
-
-          messageSlide := StringReplace(messageSlide, '"', '\"', [rfReplaceAll]);
-
-          messageSlide := StringReplace(messageSlide, #13#10, '\n', [rfReplaceAll]);
-          messageSlide := StringReplace(messageSlide, #13, '\n', [rfReplaceAll]);
-          messageSlide := StringReplace(messageSlide, #10, '\n', [rfReplaceAll]);
-
-          AResponseInfo.ContentText := '{"status":"ok","message":"' + messageSlide + '","code":"SONG_PLAYING"}';
-          Exit;
-        end
-        else
-        begin
-          AResponseInfo.ContentText := '{"status":"ok","message":"","code":"NO_SONG_PLAYING"}';
-          Exit;
-        end;
-      end
+        v1NaInterface('slides-get', ARequestInfo.Params.Values['slide'], AResponseInfo)
       else if (ARequestInfo.Params.Values['action'] = 'close') then
-      begin
-        if (fMusica <> nil) and (fMusica.Visible) then
-        begin
-          fMusica.Close;
-          AResponseInfo.ContentText :=
-            '{"status":"ok","message":"Song closed","code":"SONG_CLOSED"}';
-          Exit;
-        end
-        else
-        begin
-          AResponseInfo.ContentText :=
-            '{"status":"ok","message":"No song playing","code":"NO_SONG_PLAYING"}';
-          Exit;
-        end;
-      end
+        v1NaInterface('slides-close', '', AResponseInfo)
       else
       begin
         AResponseInfo.ResponseNo := 400;
@@ -1307,23 +1273,23 @@ begin
     begin
       if (ARequestInfo.Params.Values['action'] = 'get-last') then
       begin
+        //Espera o sorteio em andamento terminar (botao habilitado de novo):
+        //ate 3 tentativas, 1 s entre elas, aqui na thread da conexao - a
+        //interface nao fica parada esperando
         attemptCount := 0;
         success := False;
-
         while (attemptCount < 3) do
         begin
-          if (fmMenu.fmIndex.btSortear.Enabled) then
+          if not v1NaInterface('draw-get-last', '', AResponseInfo) then
+            Exit;
+          if AResponseInfo.ContentText <> '' then
           begin
-            messageDraw := fmMenu.fmIndex.lmdSorteio.Caption;
-            AResponseInfo.ContentText := '{"status":"ok","action":"get-last","message":"' + messageDraw + '"}';
             success := True;
             Break;
-          end
-          else
-          begin
-            Inc(attemptCount);
-            Sleep(1000);
           end;
+          Inc(attemptCount);
+          if attemptCount < 3 then
+            Sleep(1000);
         end;
 
         if not success then
@@ -1331,43 +1297,11 @@ begin
           AResponseInfo.ResponseNo := 400;
           AResponseInfo.ContentText := '{"status":"error","message":"Failed after 3 attempts, button not enabled","code":"BUTTON_NOT_ENABLED"}';
         end;
-        Exit;
       end
       else if (ARequestInfo.Params.Values['action'] = 'draw') then
-      begin
-
-        if fmMenu.fmIndex.lbSorteio.Items.Count = 0 then
-        begin
-          AResponseInfo.ResponseNo := 400;
-          AResponseInfo.ContentText :=
-            '{"status":"error","message":"Nenhum participante adicionado ao sorteio","code":"EMPTY_PARTICIPANTS"}';
-          Exit;
-        end;
-
-        fmMenu.fmIndex.btSortearClick(fmMenu.fmIndex.btSortear);
-
-        AResponseInfo.ContentText :=
-          '{"status":"ok","message":"Sorteando número"}';
-
-        Exit;
-      end
+        v1NaInterface('draw', '', AResponseInfo)
       else if (ARequestInfo.Params.Values['action'] = 'get-participants') then
-      begin
-
-        messageDraw := '';
-
-        for I := 0 to fmMenu.fmIndex.lbSorteio.Items.Count - 1 do
-        begin
-          if messageDraw <> '' then
-            messageDraw := messageDraw + ', ';
-
-          messageDraw := messageDraw + fmMenu.fmIndex.lbSorteio.Items[I];
-        end;
-
-        AResponseInfo.ContentText := '{"status":"ok","action":"participants","message":"' + StringReplace(messageDraw, '"', '\"', [rfReplaceAll]) +'"}';
-
-        Exit;
-      end
+        v1NaInterface('draw-participants', '', AResponseInfo)
       else
       begin
         AResponseInfo.ResponseNo := 400;
@@ -1381,36 +1315,22 @@ begin
     if arq = '/api/stopwatch' then
     begin
       if (ARequestInfo.Params.Values['action'] = 'get-time') then
-      begin
-        messageStopwatch := fmMenu.fmIndex.lmdCrono.Caption;
-        AResponseInfo.ContentText := '{"status":"ok","action":"get-time","message":"' + messageStopwatch + '"}';
-        // success := True;
-        Exit;
-      end
+        v1NaInterface('sw-get-time', '', AResponseInfo)
       else if (ARequestInfo.Params.Values['action'] = 'start') then
-      begin
-        fmMenu.fmIndex.btIniciarCronoClick(fmMenu.fmIndex.btIniciarCrono);
-        AResponseInfo.ContentText := '{"status":"ok","action":"start","message":"Iniciando cronÃ´metro"}';
-        Exit;
-      end
+        v1NaInterface('sw-start', '', AResponseInfo)
       else if (ARequestInfo.Params.Values['action'] = 'stop') then
-      begin
-        fmMenu.fmIndex.btZerarCronoClick(fmMenu.fmIndex.btZerarCrono);
-        AResponseInfo.ContentText := '{"status":"ok","action":"stop","message":"Parando e zerando cronÃ´metro"}';
-        Exit;
-      end
+        v1NaInterface('sw-stop', '', AResponseInfo)
       else if (ARequestInfo.Params.Values['action'] = 'note') then
-      begin
-        fmMenu.fmIndex.btAnotTempoClick(fmMenu.fmIndex.btAnotTempo);
-        AResponseInfo.ContentText := '{"status":"ok","action":"note","message":"Anotando tempo"}';
-        Exit;
-      end
+        v1NaInterface('sw-note', '', AResponseInfo)
       else
       begin
         AResponseInfo.ResponseNo := 400;
         AResponseInfo.ContentText :=
           '{"status":"error","message":"Missing or invalid action. Usage example: /api/stopwatch?action=start","code":"MISSING_ACTION"}';
       end;
+      //Sem este Exit (como no Delphi) a acao invalida seguia adiante e o
+      //400 em JSON era trocado pela pagina 404 do servidor de arquivos
+      Exit;
     end;
 
     // API: Search songs by title or author
@@ -1432,31 +1352,9 @@ begin
             Exit;
         end;
 
-        qrBUSCA.Close;
-        qrBUSCA.ParamByName('VALOR').AsString := fmMenu.fmIndex.termo_busca(searchTerm);
-        qrBUSCA.Open;
-
-        jsonResult := '{"status":"ok","musicas":[';
-        primeiro := True;
-
-        while not qrBUSCA.Eof do
-        begin
-            if not primeiro then
-                jsonResult := jsonResult + ',';
-            primeiro := False;
-
-            jsonResult := jsonResult + '{';
-            jsonResult := jsonResult + '"id":' + qrBUSCA.FieldByName('ID').AsString + ',';
-            jsonResult := jsonResult + '"nome":"' + StringReplace(qrBUSCA.FieldByName('NOME').AsString, '"', '\"', [rfReplaceAll]) + '",';
-            jsonResult := jsonResult + '"album":"' + StringReplace(qrBUSCA.FieldByName('NOME_ALBUM_COM').AsString, '"', '\"', [rfReplaceAll]) + '"';
-            jsonResult := jsonResult + '}';
-
-            qrBUSCA.Next;
-        end;
-
-        jsonResult := jsonResult + ']}';
-        AResponseInfo.ContentText := jsonResult;
-
+        //Consulta na thread da interface: a conexao do banco e a mesma que
+        //a tela esta usando
+        v1NaInterface('search', searchTerm, AResponseInfo);
         Exit;
     end;
 
@@ -1561,18 +1459,42 @@ begin
   if (arq = '/musica') or (arq = '/biblia') then
     arq := '/mirror.html';
 
-  url := fmMenu.fmIndex.dir_config+'server'+arq;
-  if not FileExists(url) then
+  { So arquivos de dentro de config/server. O caminho vinha direto da URL
+    (o Indy ja decodifica %2e%2e em ..): /../../qualquer/arquivo saia da
+    pasta e qualquer arquivo do usuario podia ser baixado por quem estivesse
+    na rede, sem token (a v1 do Delphi tinha o mesmo problema). }
+  base := IncludeTrailingPathDelimiter(ExpandFileName(fmMenu.fmIndex.dir_config + 'server'));
+  url := ExpandFileName(base + StringReplace(Copy(arq, 2, MaxInt), '/', PathDelim, [rfReplaceAll]));
+  if (Pos(#0, arq) > 0) or (Pos(base, url) <> 1) or DirectoryExists(url) or
+     not FileExists(url) then
   begin
     arq := '/404.html';
-    url := fmMenu.fmIndex.dir_config+'server'+arq;
+    url := base + '404.html';
   end;
-  txt := TStringList.Create;
+  { Envia os bytes do arquivo como estao, em UTF-8 (as paginas e o file.ja
+    sao UTF-8). Antes o texto ia pelo ContentText sem charset e o Indy o
+    convertia para ISO-8859-1: o que nao existe nesse conjunto (aspas
+    curvas, travessao, emoji na letra) virava "?" no controle remoto e na
+    transmissao. }
+  ext := LowerCase(ExtractFileExt(url));
+  if (ext = '.html') or (ext = '.htm') then
+    AResponseInfo.ContentType := 'text/html'
+  else if ext = '.css' then
+    AResponseInfo.ContentType := 'text/css'
+  else if ext = '.js' then
+    AResponseInfo.ContentType := 'application/javascript'
+  else if ext = '.json' then
+    AResponseInfo.ContentType := 'application/json'
+  else
+    AResponseInfo.ContentType := 'text/plain';
+  AResponseInfo.CharSet := 'utf-8';
+  //O file.ja muda a cada slide: o navegador nao pode guardar copia
+  AResponseInfo.CacheControl := 'no-store';
   try
-    txt.LoadFromFile(url);
-    AResponseInfo.ContentText := txt.Text;
-  finally
-    txt.Free;
+    AResponseInfo.ContentStream := TFileStream.Create(url, fmOpenRead or fmShareDenyNone);
+  except
+    AResponseInfo.ResponseNo := 404;
+    AResponseInfo.ContentText := '';
   end;
 end;
 
@@ -1663,6 +1585,7 @@ type
     procedure Executa(const rotina: TProc);
     function Espera(timeoutMs: Integer): Boolean;
     function Erro: string;
+    procedure Abandona(dono: TObject);
   end;
 
   // Enfileira a execucao na UI segurando as referencias que a rotina
@@ -1678,12 +1601,18 @@ type
   private
     FEvento: TEvent;
     FErro: string;
+    //Prazo estourado: quem pediu desistiu de esperar e o job (dono da
+    //rotina) passa a ser liberado aqui, quando a rotina terminar
+    FTrava: TCriticalSection;
+    FExecutada: Boolean;
+    FDono: TObject;
   public
     constructor Create;
     destructor Destroy; override;
     procedure Executa(const rotina: TProc);
     function Espera(timeoutMs: Integer): Boolean;
     function Erro: string;
+    procedure Abandona(dono: TObject);
   end;
 
 procedure TFilaExecucao.Executar;
@@ -1750,15 +1679,36 @@ begin
   inherited Create;
   //Manual reset: quem espera só precisa saber que terminou
   FEvento := TEvent.Create(nil, True, False, '');
+  FTrava := TCriticalSection.Create;
 end;
 
 destructor TExecucaoInterface.Destroy;
 begin
   FEvento.Free;
+  FTrava.Free;
   inherited;
 end;
 
+procedure TExecucaoInterface.Abandona(dono: TObject);
+var
+  liberaJa: Boolean;
+begin
+  FTrava.Enter;
+  try
+    liberaJa := FExecutada;
+    if not liberaJa then
+      FDono := dono;
+  finally
+    FTrava.Leave;
+  end;
+  //Terminou entre o fim do prazo e agora: ninguem mais vai usar
+  if liberaJa then
+    dono.Free;
+end;
+
 procedure TExecucaoInterface.Executa(const rotina: TProc);
+var
+  dono: TObject;
 begin
   try
     rotina();
@@ -1769,7 +1719,16 @@ begin
       //causa de uma requisição HTTP. É levada de volta a quem pediu.
       FErro := E.ClassName + ': ' + E.Message;
   end;
+  FTrava.Enter;
+  try
+    FExecutada := True;
+    dono := FDono;
+    FDono := nil;
+  finally
+    FTrava.Leave;
+  end;
   FEvento.SetEvent;
+  dono.Free;
 end;
 
 function TExecucaoInterface.Espera(timeoutMs: Integer): Boolean;
@@ -1797,6 +1756,7 @@ end;
 function TfTransmitir.executaNaInterface(const rotina: TProc;
   timeoutMs: Integer): Boolean;
 var
+  inicio: QWord;
   execucao: IExecucaoInterface;
   fila: TFilaExecucao;
 begin
@@ -1815,12 +1775,52 @@ begin
   fila.Rotina := rotina;
   TThread.Queue(nil, @fila.Executar);
 
-  Result := execucao.Espera(timeoutMs);
+  //Espera em fatias: se o servidor estiver sendo desligado (a interface esta
+  //parada esperando esta conexao terminar), desiste na hora
+  inicio := GetTickCount64;
+  repeat
+    Result := execucao.Espera(50);
+  until Result or FDesligando or (GetTickCount64 - inicio >= QWord(timeoutMs));
+
+  //Prazo estourado: quem chamou nao libera o job (ele ainda pode rodar).
+  //Antes ninguem liberava: cada comando com a interface ocupada vazava o
+  //job. Todo chamador passa @job.Executar, entao o dono e o Data do metodo.
+  if not Result then
+  begin
+    execucao.Abandona(TObject(TMethod(rotina).Data));
+    Exit;
+  end;
 
   //Falha dentro da interface volta como exceção aqui, para o endpoint
-  //responder erro em vez de fingir que deu certo
-  if Result and (execucao.Erro <> '') then
+  //responder erro em vez de fingir que deu certo. A exceção pula o Free de
+  //quem chamou: o job (ja executado) e liberado aqui.
+  if (execucao.Erro <> '') then
+  begin
+    TObject(TMethod(rotina).Data).Free;
     raise Exception.Create(execucao.Erro);
+  end;
+end;
+
+function TfTransmitir.v1NaInterface(const comando, termo: string;
+  AResponseInfo: TIdHTTPResponseInfo): Boolean;
+var
+  job: TJobV1Interface;
+begin
+  job := TJobV1Interface.Create;
+  job.Comando := comando;
+  job.Termo := termo;
+  job.Status := 200;
+  Result := executaNaInterface(@job.Executar, TIMEOUT_COMANDO);
+  if not Result then
+  begin
+    AResponseInfo.ResponseNo := 503;
+    AResponseInfo.ContentText :=
+      '{"status":"error","message":"O LouvorJA está ocupado. Tente de novo.","code":"BUSY"}';
+    Exit;
+  end;
+  AResponseInfo.ResponseNo := job.Status;
+  AResponseInfo.ContentText := job.Conteudo;
+  job.Free;
 end;
 
 {
@@ -3961,6 +3961,156 @@ end;
 
 
 // --- Corpos dos jobs (gerados da Fase B) ---
+
+procedure TJobV1Interface.Executar;
+const
+  SEM_MUSICA = '{"status":"ok","message":"No song playing","code":"NO_SONG_PLAYING"}';
+var
+  tocando: Boolean;
+  txt: string;
+  i: Integer;
+  consulta: TSQLQuery;
+begin
+  try
+    tocando := (fMusica <> nil) and fMusica.Visible;
+
+    if Comando = 'slides-next' then
+    begin
+      if tocando then
+      begin
+        fMusica.acaoSlide('prox');
+        Conteudo := '{"status":"ok","message":"Advanced to the next slide","code":"ADVANCED_SLIDE"}';
+      end
+      else
+        Conteudo := SEM_MUSICA;
+    end
+    else if Comando = 'slides-previous' then
+    begin
+      if tocando then
+      begin
+        fMusica.acaoSlide('ant');
+        Conteudo := '{"status":"ok","message":"Reverted to the previous slide"}';
+      end
+      else
+        Conteudo := SEM_MUSICA;
+    end
+    else if Comando = 'slides-check' then
+    begin
+      if tocando then
+        Conteudo := '{"status":"ok","message":"Song playing","code":"SONG_PLAYING"}'
+      else
+        Conteudo := SEM_MUSICA;
+    end
+    else if Comando = 'slides-get' then
+    begin
+      if tocando then
+      begin
+        txt := '';
+        if Termo = 'current' then
+          txt := fMusica.lblLetra.Caption
+        else if Termo = 'next' then
+        begin
+          if (fMusica.lbLetras.Items.Count > fMusica.nslide) then
+            txt := fMusica.lbLetras.Items[fMusica.nslide]
+          else
+            txt := '< FIM >';
+        end;
+        Conteudo := '{"status":"ok","message":"' + fTransmitir.escapaJson(txt) +
+          '","code":"SONG_PLAYING"}';
+      end
+      else
+        Conteudo := '{"status":"ok","message":"","code":"NO_SONG_PLAYING"}';
+    end
+    else if Comando = 'slides-close' then
+    begin
+      if tocando then
+      begin
+        fMusica.Close;
+        Conteudo := '{"status":"ok","message":"Song closed","code":"SONG_CLOSED"}';
+      end
+      else
+        Conteudo := SEM_MUSICA;
+    end
+    else if Comando = 'draw-get-last' then
+    begin
+      if fmMenu.fmIndex.btSortear.Enabled then
+        Conteudo := '{"status":"ok","action":"get-last","message":"' +
+          fTransmitir.escapaJson(fmMenu.fmIndex.lmdSorteio.Caption) + '"}';
+    end
+    else if Comando = 'draw' then
+    begin
+      if fmMenu.fmIndex.lbSorteio.Items.Count = 0 then
+      begin
+        Status := 400;
+        Conteudo := '{"status":"error","message":"Nenhum participante adicionado ao sorteio","code":"EMPTY_PARTICIPANTS"}';
+      end
+      else
+      begin
+        fmMenu.fmIndex.btSortearClick(fmMenu.fmIndex.btSortear);
+        Conteudo := '{"status":"ok","message":"Sorteando número"}';
+      end;
+    end
+    else if Comando = 'draw-participants' then
+    begin
+      txt := '';
+      for i := 0 to fmMenu.fmIndex.lbSorteio.Items.Count - 1 do
+      begin
+        if txt <> '' then
+          txt := txt + ', ';
+        txt := txt + fmMenu.fmIndex.lbSorteio.Items[i];
+      end;
+      Conteudo := '{"status":"ok","action":"participants","message":"' +
+        fTransmitir.escapaJson(txt) + '"}';
+    end
+    else if Comando = 'sw-get-time' then
+      Conteudo := '{"status":"ok","action":"get-time","message":"' +
+        fTransmitir.escapaJson(fmMenu.fmIndex.lmdCrono.Caption) + '"}'
+    else if Comando = 'sw-start' then
+    begin
+      fmMenu.fmIndex.btIniciarCronoClick(fmMenu.fmIndex.btIniciarCrono);
+      Conteudo := '{"status":"ok","action":"start","message":"Iniciando cronômetro"}';
+    end
+    else if Comando = 'sw-stop' then
+    begin
+      fmMenu.fmIndex.btZerarCronoClick(fmMenu.fmIndex.btZerarCrono);
+      Conteudo := '{"status":"ok","action":"stop","message":"Parando e zerando cronômetro"}';
+    end
+    else if Comando = 'sw-note' then
+    begin
+      fmMenu.fmIndex.btAnotTempoClick(fmMenu.fmIndex.btAnotTempo);
+      Conteudo := '{"status":"ok","action":"note","message":"Anotando tempo"}';
+    end
+    else if Comando = 'search' then
+    begin
+      //Consulta propria (a qrBUSCA do form ficava aberta entre buscas e era
+      //compartilhada por conexoes simultaneas)
+      txt := '';
+      consulta := TSQLQuery.Create(nil);
+      try
+        consulta.Database := DM.ADO;
+        consulta.Transaction := DM.trDados;
+        consulta.SQL.Text := fTransmitir.qrBUSCA.SQL.Text;
+        consulta.ParamByName('VALOR').AsString := fmMenu.fmIndex.termo_busca(Termo);
+        consulta.Open;
+        while not consulta.Eof do
+        begin
+          if txt <> '' then
+            txt := txt + ',';
+          txt := txt + '{"id":' + consulta.FieldByName('ID').AsString +
+            ',"nome":"' + fTransmitir.escapaJson(consulta.FieldByName('NOME').AsString) + '"' +
+            ',"album":"' + fTransmitir.escapaJson(consulta.FieldByName('NOME_ALBUM_COM').AsString) + '"}';
+          consulta.Next;
+        end;
+      finally
+        consulta.Free;
+      end;
+      Conteudo := '{"status":"ok","musicas":[' + txt + ']}';
+    end;
+  finally
+    if LiberarAoTerminar then
+      Free;
+  end;
+end;
 
 procedure TJob_IdHTTPServer1CommandGet_1.Executar;
 begin
