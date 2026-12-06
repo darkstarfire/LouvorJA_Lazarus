@@ -85,8 +85,13 @@ type
   private
     FColorValue: TColor;
     FOnChangeColor: TNotifyEvent;
+    procedure SetColorValue(AValue: TColor);
+  protected
+    procedure Paint; override;
+  public
+    procedure Click; override;
   published
-    property ColorValue: TColor read FColorValue write FColorValue;
+    property ColorValue: TColor read FColorValue write SetColorValue;
     property OnChangeColor: TNotifyEvent read FOnChangeColor write FOnChangeColor;
   end;
 
@@ -2090,6 +2095,9 @@ TfmIndex = class(TForm)
     procedure cbAnotacoesLiturgiaClick(Sender: TObject);
     procedure pnlAnotacoesLiturgiaClose(Sender: TObject);
     procedure RichEdit1Exit(Sender: TObject);
+    procedure RichEdit1KeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure RichEdit1MouseUp(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
     procedure mmPopMonitorClick(Sender: TObject);
     procedure identifica_monitores(Sender: TObject);
     function lista_monitores(): TMonitorInfoArray;
@@ -2465,6 +2473,14 @@ TfmIndex = class(TForm)
     //Usados pelo fmLiturgia (a guia Avulsa so aceita arquivos).
     function pastaInicialSeletorLiturgia: string;
     function liturgiaAvulsaAberta: Boolean;
+  private
+    //Barra das Anotacoes sendo ajustada ao texto: os OnChange da fonte e do
+    //tamanho nao podem reaplicar o valor na selecao
+    FSincronizandoAnotacoes: Boolean;
+    function AnotacaoRica(Sender: TObject): Boolean;
+    procedure SincronizaBarraAnotacoes;
+    function arqAnotacoesLiturgia(const dia: string): string;
+    function DigitandoTexto: Boolean;
   public
     { Public declarations }
     dir_dados: string;
@@ -2581,10 +2597,10 @@ implementation
 
 uses
   StrUtils, Math, LCLType, WSComCtrls, RegExpr, Process, uTema, uHttpClient, uMensagens, uArquivosWeb, uContraste,
-  fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando,
+  fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando, uTextoRico,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
   fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
-  fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmIdentificaMonitores, fmLiturgia, fmItensAgendados, fmArquivosExcesso, fmEditorSlides;
+  fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmIdentificaMonitores, fmLiturgia, fmItensAgendados, fmArquivosExcesso, fmEditorSlides, fmCopiaLiturgiaDia;
 
 procedure DescartaForm(var f);
 var
@@ -2945,6 +2961,55 @@ begin
   Result := RenameFile(origem, destino);
 end;
 {$ENDIF}
+
+{ TfmColorButton: o TbsSkinColorButton abria um seletor de cor e mostrava a
+  cor escolhida numa faixa sob o icone. Sem OnChangeColor ligado o botao fica
+  como antes (so o icone). }
+procedure TfmColorButton.SetColorValue(AValue: TColor);
+begin
+  if FColorValue = AValue then
+    Exit;
+  FColorValue := AValue;
+  if Assigned(FOnChangeColor) then
+    Invalidate;
+end;
+
+procedure TfmColorButton.Paint;
+var
+  r: TRect;
+begin
+  inherited Paint;
+  if not Assigned(FOnChangeColor) then
+    Exit;
+  r := Rect(4, Height - 5, Width - 4, Height - 2);
+  Canvas.Brush.Style := bsSolid;
+  if FColorValue = clNone
+    then Canvas.Brush.Color := clWhite
+    else Canvas.Brush.Color := FColorValue;
+  Canvas.Pen.Color := clGray;
+  Canvas.Rectangle(r);
+end;
+
+procedure TfmColorButton.Click;
+var
+  dlg: TColorDialog;
+begin
+  inherited Click;
+  if not Assigned(FOnChangeColor) then
+    Exit;
+  dlg := TColorDialog.Create(nil);
+  try
+    if FColorValue <> clNone then
+      dlg.Color := FColorValue;
+    if dlg.Execute then
+    begin
+      ColorValue := dlg.Color;
+      FOnChangeColor(Self);
+    end;
+  finally
+    dlg.Free;
+  end;
+end;
 
 procedure TfmIndex.FormClose(Sender: TObject; var aAction: TCloseAction);
 begin
@@ -3324,7 +3389,8 @@ begin
       ;
     end;
   end
-  else if (((Chr(Key) = 'V') or (Chr(Key) = 'v')) and (Shift = [ssCtrl])) then
+  else if (((Chr(Key) = 'V') or (Chr(Key) = 'v')) and (Shift = [ssCtrl])) and
+          not DigitandoTexto then
   begin
     cboard.Items.Clear;
     getClipboard();
@@ -6232,7 +6298,10 @@ end;
 
 procedure TfmIndex.RichEditChange(Sender: TObject);
 begin
-  copiaDadosTelaExtendida;
+  //As anotacoes nao aparecem em nenhuma tela de projecao: copiar a tela
+  //estendida a cada tecla so gastava tempo (no Delphi tambem copiava)
+  if (Sender <> RichEdit1) then
+    copiaDadosTelaExtendida;
   RichEditEnter(Sender);
 end;
 
@@ -6257,6 +6326,12 @@ begin
 
   RichEdit := TMemo(Sender);
   atag := RichEdit.Tag;
+
+  if (RichEdit = RichEdit1) and TextoRicoDisponivel(RichEdit1) then
+  begin
+    SincronizaBarraAnotacoes;
+    Exit;
+  end;
 
   fcTxtI := TComboBox(FindComponent('fcTxtI'+inttostr(atag)));
   { TODO UNIX: SelAttributes (TMemo nao tem rich text) }
@@ -6322,7 +6397,86 @@ end;
 
 procedure TfmIndex.RichEditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
+  //Atalhos do RichEdit do Windows, que o QTextEdit nao tem
+  if (Sender = RichEdit1) and (Shift = [ssCtrl]) and TextoRicoDisponivel(RichEdit1) then
+    case Key of
+      VK_B: begin TRAlternaEstilo(RichEdit1, fsBold); Key := 0; end;
+      VK_I: begin TRAlternaEstilo(RichEdit1, fsItalic); Key := 0; end;
+      VK_U: begin TRAlternaEstilo(RichEdit1, fsUnderline); Key := 0; end;
+    end;
   RichEditEnter(Sender);
+end;
+
+//A barra acompanha o cursor DEPOIS que ele anda (no KeyDown/MouseDown ele
+//ainda esta no lugar antigo)
+procedure TfmIndex.RichEdit1KeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  edtKeyUp(Sender, Key, Shift);
+  RichEditEnter(Sender);
+end;
+
+procedure TfmIndex.RichEdit1MouseUp(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
+begin
+  RichEditEnter(Sender);
+end;
+
+function TfmIndex.AnotacaoRica(Sender: TObject): Boolean;
+begin
+  Result := (Sender is TComponent) and (TComponent(Sender).Tag = RichEdit1.Tag) and
+    TextoRicoDisponivel(RichEdit1);
+end;
+
+//Estado da barra das Anotacoes pelo formato onde esta o cursor (o
+//SelAttributes/Paragraph do RichEditEnter do Delphi)
+procedure TfmIndex.SincronizaBarraAnotacoes;
+var
+  e: TEstadoTexto;
+  i: Integer;
+begin
+  if carrega_opc or FSincronizandoAnotacoes then
+    Exit;
+  if not TRLeEstado(RichEdit1, e) then
+    Exit;
+
+  FSincronizandoAnotacoes := True;
+  try
+    if fcTxtI1.Items.Count = 0 then
+    begin
+      fcTxtI1.Items.Assign(Screen.Fonts);
+      fcTxtI1.DropDownCount := 16;
+    end;
+    i := fcTxtI1.Items.IndexOf(e.Fonte);
+    if (i < 0) and (e.Fonte <> '') then
+      i := fcTxtI1.Items.Add(e.Fonte);
+    if fcTxtI1.ItemIndex <> i then
+      fcTxtI1.ItemIndex := i;
+    if seTxtITamanho1.Text <> IntToStr(e.Tamanho) then
+      seTxtITamanho1.Text := IntToStr(e.Tamanho);
+
+    btfsBold1.Down := e.Negrito;
+    btfsItalic1.Down := e.Italico;
+    btfsUnderline1.Down := e.Sublinhado;
+    btfsStrikeOut1.Down := e.Riscado;
+    cbColorTxtI1.ColorValue := e.Cor;
+    bttaLeftJustify1.Down := e.Alinhamento in [atEsquerda, atJustificado];
+    bttaCenter1.Down := e.Alinhamento = atCentro;
+    bttaRightJustify1.Down := e.Alinhamento = atDireita;
+  finally
+    FSincronizandoAnotacoes := False;
+  end;
+end;
+
+function TfmIndex.arqAnotacoesLiturgia(const dia: string): string;
+begin
+  Result := dir_dados + 'AnotacoesLiturgia_' + dia + '.rtf';
+end;
+
+//Foco num campo de texto: atalhos como o Ctrl+V sao dele, nao da tela
+function TfmIndex.DigitandoTexto: Boolean;
+begin
+  Result := (Screen.ActiveControl is TCustomEdit) or
+            (Screen.ActiveControl is TCustomComboBox);
 end;
 
 procedure TfmIndex.RichEditMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
@@ -13348,6 +13502,12 @@ var
   ntag: Integer;
   RichEdit:TMemo;
 begin
+  if AnotacaoRica(Sender) then
+  begin
+    TRAplicaRealce(RichEdit1, TfmColorButton(Sender).ColorValue);
+    Exit;
+  end;
+
   ntag := TfmColorButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
   RE_SetSelBgColor(RichEdit, TfmColorButton(Sender).ColorValue);
@@ -13358,6 +13518,12 @@ var
   ntag: Integer;
   RichEdit:TMemo;
 begin
+  if AnotacaoRica(Sender) then
+  begin
+    TRAplicaCor(RichEdit1, TfmColorButton(Sender).ColorValue);
+    Exit;
+  end;
+
   ntag := TfmColorButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
   { TODO UNIX: SelAttributes.Color }
@@ -15032,6 +15198,13 @@ var
   ntag: integer;
   RichEdit: TMemo;
 begin
+  if AnotacaoRica(Sender) then
+  begin
+    TRAlternaEstilo(RichEdit1, fsBold);
+    SincronizaBarraAnotacoes;
+    Exit;
+  end;
+
   ntag := TSpeedButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
   { TODO UNIX: SelAttributes.Style fsBold }
@@ -15042,6 +15215,13 @@ var
   ntag: integer;
   RichEdit: TMemo;
 begin
+  if AnotacaoRica(Sender) then
+  begin
+    TRAlternaEstilo(RichEdit1, fsItalic);
+    SincronizaBarraAnotacoes;
+    Exit;
+  end;
+
   ntag := TSpeedButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
   { TODO UNIX: SelAttributes.Style fsItalic }
@@ -15052,6 +15232,13 @@ var
   ntag: integer;
   RichEdit: TMemo;
 begin
+  if AnotacaoRica(Sender) then
+  begin
+    TRAlternaEstilo(RichEdit1, fsStrikeOut);
+    SincronizaBarraAnotacoes;
+    Exit;
+  end;
+
   ntag := TSpeedButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
   { TODO UNIX: SelAttributes.Style fsStrikeOut }
@@ -15062,6 +15249,13 @@ var
   ntag: integer;
   RichEdit: TMemo;
 begin
+  if AnotacaoRica(Sender) then
+  begin
+    TRAlternaEstilo(RichEdit1, fsUnderline);
+    SincronizaBarraAnotacoes;
+    Exit;
+  end;
+
   ntag := TSpeedButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
   { TODO UNIX: SelAttributes.Style fsUnderline }
@@ -15101,6 +15295,13 @@ var
   ntag: Integer;
   RichEdit:TMemo;
 begin
+  if AnotacaoRica(Sender) then
+  begin
+    TRLimpaFormatacao(RichEdit1);
+    SincronizaBarraAnotacoes;
+    Exit;
+  end;
+
   ntag := TSpeedButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
 
@@ -15127,6 +15328,13 @@ begin
   if not PerguntaSimNao('Deseja realmente apagar o texto?', TITULO) then
     exit;
 
+  if AnotacaoRica(Sender) then
+  begin
+    TRApagaTudo(RichEdit1);
+    SincronizaBarraAnotacoes;
+    Exit;
+  end;
+
   ntag := TComboBox(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
   RichEdit.Lines.Clear;
@@ -15142,6 +15350,13 @@ var
   ntag: integer;
   RichEdit: TMemo;
 begin
+  if AnotacaoRica(Sender) then
+  begin
+    TRAlinha(RichEdit1, atEsquerda);
+    SincronizaBarraAnotacoes;
+    Exit;
+  end;
+
   ntag := TSpeedButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
   { TODO UNIX: Paragraph.Alignment }
@@ -15152,6 +15367,13 @@ var
   ntag: integer;
   RichEdit: TMemo;
 begin
+  if AnotacaoRica(Sender) then
+  begin
+    TRAlinha(RichEdit1, atDireita);
+    SincronizaBarraAnotacoes;
+    Exit;
+  end;
+
   ntag := TSpeedButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
   { TODO UNIX: Paragraph.Alignment }
@@ -15162,6 +15384,13 @@ var
   ntag: integer;
   RichEdit: TMemo;
 begin
+  if AnotacaoRica(Sender) then
+  begin
+    TRAlinha(RichEdit1, atCentro);
+    SincronizaBarraAnotacoes;
+    Exit;
+  end;
+
   ntag := TSpeedButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
   { TODO UNIX: Paragraph.Alignment }
@@ -15254,6 +15483,8 @@ var
   itensExistentes, existingIds, keys: TStringList;
   iniRead: TMemIniFile;
   params: array of TParamItem;
+  copiados: TStringList;
+  valor: string;
 
   procedure AddParam(const grupo, param, valor: string);
   begin
@@ -15261,6 +15492,51 @@ var
     params[High(params)].Grupo := grupo;
     params[High(params)].Param := param;
     params[High(params)].Valor := valor;
+  end;
+
+  //Arquivo de item da Avulsa mora na pasta onde o pacote foi extraido,
+  //dentro do dir_temp -- que e apagado ao fechar o programa. O item copiado
+  //para um dia da semana apontaria para la e, no dia seguinte, estaria com o
+  //arquivo ausente. Ele ganha uma copia fixa em dados/liturgias/arquivos (uma
+  //vez so por arquivo, mesmo indo para varios dias).
+  function arquivoFixo(const caminho: string): string;
+  var
+    pasta, destino, nome, base, ext: string;
+    n: Integer;
+  begin
+    Result := caminho;
+    if (Trim(caminho) = '') or not FileExists(caminho) or
+       (nomeDentroDaPasta(caminho, pastaArquivosAvulsa) = '') then
+      Exit;
+
+    if copiados.Values[caminho] <> '' then
+      Exit(copiados.Values[caminho]);
+
+    pasta := IncludeTrailingPathDelimiter(pastaLiturgiasLlja + 'arquivos');
+    if not ForceDirectories(pasta) then
+      Exit;
+
+    //Mesmo nome e mesmo tamanho: e o mesmo arquivo de uma copia anterior
+    nome := ExtractFileName(caminho);
+    ext := ExtractFileExt(nome);
+    base := Copy(nome, 1, Length(nome) - Length(ext));
+    destino := pasta + nome;
+    n := 1;
+    while FileExists(destino) and (FileSize(destino) <> FileSize(caminho)) do
+    begin
+      Inc(n);
+      destino := pasta + base + ' (' + IntToStr(n) + ')' + ext;
+    end;
+
+    if not FileExists(destino) then
+      if not CopyFile(PChar(caminho), PChar(destino), True) then
+      begin
+        gravaLog('btCopiaLitSelClick: falha ao copiar ' + caminho);
+        Exit;
+      end;
+
+    copiados.Values[caminho] := destino;
+    Result := destino;
   end;
 begin
   FLitClipboard.Clear;
@@ -15292,6 +15568,9 @@ begin
       Exit;
     end;
 
+    copiados := TStringList.Create;
+    Screen.Cursor := crHourGlass;
+    try
     for dia in diasDestino do
     begin
       semanaStr := IntToStr(dia);
@@ -15333,7 +15612,12 @@ begin
               iniRead.ReadSection(item, keys);
               for k := 0 to keys.Count - 1 do
                 if keys[k] <> 'checked' then
-                  AddParam(novoId, keys[k], iniRead.ReadString(item, keys[k], ''));
+                begin
+                  valor := iniRead.ReadString(item, keys[k], '');
+                  if (diaOrigem = DIA_AVULSA) and SameText(keys[k], 'dir') then
+                    valor := arquivoFixo(valor);
+                  AddParam(novoId, keys[k], valor);
+                end;
             finally
               iniRead.Free;
             end;
@@ -15354,6 +15638,10 @@ begin
       finally
         itensExistentes.Free;
       end;
+    end;
+    finally
+      Screen.Cursor := crDefault;
+      copiados.Free;
     end;
 
     Application.MessageBox(
@@ -17028,9 +17316,17 @@ begin
       TSpeedButton(FindComponent('lcal_' + inttostr(i)) as TSpeedButton).Font.Style := [];
   end;
 
-  RichEdit1.Lines.Clear;
-  if FileExists(dir_dados+'AnotacoesLiturgia_'+IntToStr(dia_semana)+'.rtf') then
-    RichEdit1.Lines.LoadFromFile(dir_dados+'AnotacoesLiturgia_'+IntToStr(dia_semana)+'.rtf');
+  //RTF do RichEdit (Windows) ou o texto puro que versoes anteriores do port
+  //gravavam com a extensao .rtf
+  try
+    TRCarrega(RichEdit1, arqAnotacoesLiturgia(IntToStr(dia_semana)));
+  except
+    on E: Exception do
+    begin
+      gravaLog('LiturgiaCalendarClick: anotacoes - ' + E.Message);
+      RichEdit1.Lines.Clear;
+    end;
+  end;
   RichEdit1.Font.Name := 'Tahoma';
   fcTxtI1.Text := RichEdit1.Font.Name;
   seTxtITamanho1.Text := IntToStr(RichEdit1.Font.Size);
@@ -17625,9 +17921,27 @@ begin
   end;
 end;
 
+{ Grava as anotacoes do dia aberto. So quando mudaram: o Delphi regravava a
+  cada saida de foco, e no port isso criava um arquivo vazio para cada dia
+  (e um AnotacoesLiturgia_.rtf quando nenhum dia estava aberto). }
 procedure TfmIndex.RichEdit1Exit(Sender: TObject);
+var
+  dia, msg: string;
 begin
-  RichEdit1.Lines.SaveToFile(dir_dados+'AnotacoesLiturgia_'+loadCol.Strings.Values['LITURGIA:SEMANA']+'.rtf');
+  dia := Trim(loadCol.Strings.Values['LITURGIA:SEMANA']);
+  if (dia = '') or not TRModificado(RichEdit1) then
+    Exit;
+  try
+    TRSalva(RichEdit1, arqAnotacoesLiturgia(dia));
+  except
+    on E: Exception do
+    begin
+      gravaLog('RichEdit1Exit: ' + E.ClassName + ' - ' + E.Message);
+      msg := 'Não foi possível gravar as anotações: ';
+      msg := msg + E.Message;
+      Application.MessageBox(PChar(msg), TITULO, MB_OK + MB_ICONERROR);
+    end;
+  end;
 end;
 
 procedure TfmIndex.mmBDKeyUp(Sender: TObject; var Key: Word;
@@ -20053,6 +20367,13 @@ var
   ntag: Integer;
   RichEdit:TMemo;
 begin
+  if AnotacaoRica(Sender) then
+  begin
+    if not FSincronizandoAnotacoes then
+      TRAplicaFonte(RichEdit1, TComboBox(Sender).Text);
+    Exit;
+  end;
+
   ntag := TComboBox(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
   { TODO UNIX: SelAttributes.Name }
@@ -20139,6 +20460,13 @@ var
   ntag: Integer;
   RichEdit:TMemo;
 begin
+  if AnotacaoRica(Sender) then
+  begin
+    if not FSincronizandoAnotacoes then
+      TRAplicaTamanho(RichEdit1, StrToIntDef(Trim(TComboBox(Sender).Text), 0));
+    Exit;
+  end;
+
   ntag := TComboBox(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
 

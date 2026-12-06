@@ -135,17 +135,8 @@ type
     procedure lit_modItem_textoClick(Sender: TObject);
   end;
 
-  TfCopiaLiturgiaDia = class(TForm)
-  public
-    constructor CreateNew(AOwner: TComponent; Num: Integer = 0); override;
-    constructor CreateDialog(AOwner: TComponent; ADiaOrigem: Integer);
-    function GetDiasSelecionados: TDiasArray;
-    function GetSobrescrever: Boolean;
-  end;
-
 var
   fmIndex: TfmIndexStub;
-  fCopiaLiturgiaDia: TfCopiaLiturgiaDia;
 
 implementation
 
@@ -544,25 +535,9 @@ end;
 // Demais forms
 // ---------------------------------------------------------------------------
 
-constructor TfCopiaLiturgiaDia.CreateNew(AOwner: TComponent; Num: Integer);
-begin
-  inherited CreateNew(AOwner, Num);
-end;
 
-constructor TfCopiaLiturgiaDia.CreateDialog(AOwner: TComponent; ADiaOrigem: Integer);
-begin
-  inherited CreateNew(AOwner, 0);
-end;
 
-function TfCopiaLiturgiaDia.GetDiasSelecionados: TDiasArray;
-begin
-  Result := nil;
-end;
 
-function TfCopiaLiturgiaDia.GetSobrescrever: Boolean;
-begin
-  Result := False;
-end;
 
 initialization
   fmIndex := TfmIndexStub.CreateNew(nil);

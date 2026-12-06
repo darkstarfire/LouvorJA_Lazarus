@@ -21072,7 +21072,7 @@ object fmIndex: TfmIndex
           Top = 21
           Width = 271
           Height = 184
-          ScrollBars = ssBoth
+          ScrollBars = ssAutoVertical
           Align = alClient
           Font.Charset = DEFAULT_CHARSET
           Font.Color = clBlack
@@ -21087,8 +21087,9 @@ object fmIndex: TfmIndex
           OnEnter = RichEditEnter
           OnExit = RichEdit1Exit
           OnKeyDown = RichEditKeyDown
-          OnKeyUp = edtKeyUp
+          OnKeyUp = RichEdit1KeyUp
           OnMouseDown = RichEditMouseDown
+          OnMouseUp = RichEdit1MouseUp
         end
         object bsSkinScrollBar5: TScrollBar
           Left = 272
@@ -21097,6 +21098,7 @@ object fmIndex: TfmIndex
           Height = 184
           TabOrder = 1
           Enabled = False
+          Visible = False
           Align = alRight
           Kind = sbVertical
           PageSize = 5
@@ -21153,12 +21155,13 @@ object fmIndex: TfmIndex
               ShowHint = True
               ParentShowHint = False
               Down = False
-              GroupIndex = -1
+              GroupIndex = 11
               ShowCaption = True
               NumGlyphs = 1
               Spacing = 1
               OnClick = btfsBoldClick
               Images = DM.ico_16x16
+              AllowAllUp = True
             end
             object btfsItalic1: TSpeedButton
               Tag = 1
@@ -21173,12 +21176,13 @@ object fmIndex: TfmIndex
               ShowHint = True
               ParentShowHint = False
               Down = False
-              GroupIndex = -1
+              GroupIndex = 12
               ShowCaption = True
               NumGlyphs = 1
               Spacing = 1
               OnClick = btfsItalicClick
               Images = DM.ico_16x16
+              AllowAllUp = True
             end
             object btfsUnderline1: TSpeedButton
               Tag = 1
@@ -21193,12 +21197,13 @@ object fmIndex: TfmIndex
               ShowHint = True
               ParentShowHint = False
               Down = False
-              GroupIndex = -1
+              GroupIndex = 13
               ShowCaption = True
               NumGlyphs = 1
               Spacing = 1
               OnClick = btfsUnderlineClick
               Images = DM.ico_16x16
+              AllowAllUp = True
             end
             object btfsStrikeOut1: TSpeedButton
               Tag = 1
@@ -21213,12 +21218,13 @@ object fmIndex: TfmIndex
               ShowHint = True
               ParentShowHint = False
               Down = False
-              GroupIndex = -1
+              GroupIndex = 14
               ShowCaption = True
               NumGlyphs = 1
               Spacing = 1
               OnClick = btfsStrikeOutClick
               Images = DM.ico_16x16
+              AllowAllUp = True
             end
           end
           object GridPanel61: TPanel
@@ -21280,6 +21286,7 @@ object fmIndex: TfmIndex
               Spacing = 1
               ColorValue = clBlack
               Images = DM.ico_16x16
+              OnChangeColor = cbColorTxtIChangeColor
             end
             object cbColorRTxtI1: TfmColorButton
               Tag = 1
@@ -21298,8 +21305,9 @@ object fmIndex: TfmIndex
               ShowCaption = True
               NumGlyphs = 1
               Spacing = 1
-              ColorValue = clWhite
+              ColorValue = clYellow
               Images = DM.ico_16x16
+              OnChangeColor = cbColorRTxtIChangeColor
             end
             object bsSkinSpeedButton34: TSpeedButton
               Tag = 1
@@ -21360,7 +21368,7 @@ object fmIndex: TfmIndex
               Transparent = True
               Flat = True
               Down = False
-              GroupIndex = -1
+              GroupIndex = 15
               ShowCaption = True
               NumGlyphs = 1
               Spacing = 1
@@ -21377,7 +21385,7 @@ object fmIndex: TfmIndex
               Transparent = True
               Flat = True
               Down = False
-              GroupIndex = -1
+              GroupIndex = 15
               ShowCaption = True
               NumGlyphs = 1
               Spacing = 1
@@ -21394,7 +21402,7 @@ object fmIndex: TfmIndex
               Transparent = True
               Flat = True
               Down = False
-              GroupIndex = -1
+              GroupIndex = 15
               ShowCaption = True
               NumGlyphs = 1
               Spacing = 1
@@ -21410,6 +21418,7 @@ object fmIndex: TfmIndex
           Height = 19
           TabOrder = 2
           Enabled = False
+          Visible = False
           Align = alBottom
           Kind = sbHorizontal
           PageSize = 0
