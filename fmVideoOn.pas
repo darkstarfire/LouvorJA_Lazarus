@@ -191,7 +191,7 @@ implementation
 {$R *.lfm}
 
 uses
-  fmMenu, fmIniciando, uAtualizaYtDlp;
+  fmMenu, fmIniciando, uAtualizaYtDlp, uAreaUtil;
 
 const
   SO_RCVTIMEO_LINUX = 20;
@@ -1292,8 +1292,10 @@ end;
   separado, audio); senao url e a pagina do video (o mpv resolve). }
 function TfVideoOn.IniciaMpv(const url, audio: string; direto: Boolean): Boolean;
 var
-  tmpDir: string;
+  tmpDir, nomeSaida: string;
+  mi: TMonitorInfo;
 begin
+  mi := fmMenu.fmIndex.monitorInfo(FMonitor);
   Result := False;
   LiberaMpv;
   FUsouStream := direto;
@@ -1327,7 +1329,20 @@ begin
   FProc := TProcess.Create(nil);
   FProc.Executable := FCaminhoMpv;
   FProc.Parameters.Add('--fullscreen');
-  FProc.Parameters.Add('--fs-screen=' + IntToStr(FMonitor));
+  { Monitor do video. O numero do monitor no LouvorJA segue a lista ordenada
+    por posicao (como no Delphi), e o --fs-screen=N do mpv segue a ordem do
+    sistema grafico: com o monitor principal a direita (ou em cima), o video
+    ia para o monitor errado. O nome da saida (HDMI-1, eDP-1...) identifica o
+    mesmo monitor nos dois programas, no X11 e no Wayland; o numero fica so
+    para quando o nome nao e conhecido. }
+  nomeSaida := NomeSaidaDoMonitor(Bounds(mi.Left, mi.Top, mi.Width, mi.Height));
+  if nomeSaida <> '' then
+  begin
+    FProc.Parameters.Add('--screen-name=' + nomeSaida);
+    FProc.Parameters.Add('--fs-screen-name=' + nomeSaida);
+  end
+  else
+    FProc.Parameters.Add('--fs-screen=' + IntToStr(FMonitor));
   //A janela do mpv so aparece quando o video estiver pronto: ate la fica a
   //tela "Carregando..." do LouvorJA
   FProc.Parameters.Add('--force-window=no');

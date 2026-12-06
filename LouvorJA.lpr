@@ -3,6 +3,7 @@ program LouvorJA;
 
 uses
   cthreads,
+  uPlataformaQt, { antes de Interfaces: escolhe X11/XWayland antes do Qt }
   Interfaces,
   Forms,
   ExtCtrls,

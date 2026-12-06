@@ -29,11 +29,23 @@ function AreaUtilDoMonitor(mon: TMonitor): TRect;
 { Monitor onde esta a maior parte do retangulo (ou o principal) }
 function MonitorDoRetangulo(const r: TRect): TMonitor;
 
+{ Refaz a lista de monitores do LCL se um monitor foi ligado ou desligado.
+  O LCL monta Screen.Monitors uma vez so; no Windows o proprio LCL refaz a
+  lista (WM_DISPLAYCHANGE), mas no widgetset Qt ninguem refaz: um monitor
+  ligado com o programa aberto nao aparecia ate reiniciar e, ao desligar um,
+  o indice dele continuava na lista. A posicao e o tamanho de cada monitor
+  sao lidos na hora; so a quantidade ficava velha. }
+procedure AtualizaListaMonitores;
+
+{ Nome da saida de video do monitor com esse retangulo (ex.: HDMI-1, eDP-1),
+  como o sistema grafico o identifica (X11/RandR ou Wayland). Vazio se nao
+  for possivel saber. }
+function NomeSaidaDoMonitor(const r: TRect): string;
 implementation
 
 {$IFNDEF MSWINDOWS}
 uses
-  dynlibs, ctypes;
+  dynlibs, ctypes{$IFDEF LCLQt6}, qt6{$ENDIF};
 
 type
   TXID = culong;
@@ -247,6 +259,60 @@ begin
 end;
 {$ENDIF}
 
+{$IFNDEF MSWINDOWS}
+function EscalaDoMonitor(mon: TMonitor): Double;
+{$IFDEF LCLQt6}
+var
+  tela: QScreenH;
+{$ENDIF}
+begin
+  Result := 1;
+  {$IFDEF LCLQt6}
+  //No widgetset Qt o Handle do TMonitor e a posicao do QScreen + 1
+  if (mon = nil) or (mon.Handle = 0) then Exit;
+  tela := QGuiApplication_screenFromNumber(Integer(mon.Handle) - 1);
+  if tela <> nil then
+    Result := QScreen_devicePixelRatio(tela);
+  {$ENDIF}
+end;
+{$ENDIF}
+
+procedure AtualizaListaMonitores;
+begin
+  {$IFDEF LCLQt6}
+  if QGuiApplication_screenCount <> Screen.MonitorCount then
+    Screen.UpdateMonitors;
+  {$ENDIF}
+end;
+
+function NomeSaidaDoMonitor(const r: TRect): string;
+{$IFDEF LCLQt6}
+var
+  i: Integer;
+  tela: QScreenH;
+  g: TRect;
+  nome: WideString;
+{$ENDIF}
+begin
+  Result := '';
+  {$IFDEF LCLQt6}
+  for i := 0 to QGuiApplication_screenCount - 1 do
+  begin
+    tela := QGuiApplication_screenFromNumber(i);
+    if tela = nil then Continue;
+    QScreen_geometry(tela, @g);
+    if (g.Left = r.Left) and (g.Top = r.Top) and
+       (g.Right - g.Left = r.Right - r.Left) and
+       (g.Bottom - g.Top = r.Bottom - r.Top) then
+    begin
+      nome := '';
+      QScreen_name(tela, @nome);
+      Exit(UTF8Encode(nome));
+    end;
+  end;
+  {$ENDIF}
+end;
+
 function AreaUtilDoMonitor(mon: TMonitor): TRect;
 var
   r, qt: TRect;
@@ -259,6 +325,10 @@ begin
   Result := qt;
   {$IFNDEF MSWINDOWS}
   r := mon.BoundsRect;
+  //Com escala (HiDPI) o Qt trabalha em pixels logicos e as reservas do X11
+  //estao em pixels fisicos: nesse caso vale a area do Qt
+  if EscalaDoMonitor(mon) <> 1 then
+    Exit;
   if DescontaPaineisX11(r) then
   begin
     //Fica com o menor dos dois (o Qt pode ja ter descontado algo)
@@ -278,6 +348,7 @@ var
   i, area, melhor: Integer;
   c: TRect;
 begin
+  AtualizaListaMonitores;
   Result := Screen.PrimaryMonitor;
   melhor := 0;
   for i := 0 to Screen.MonitorCount - 1 do

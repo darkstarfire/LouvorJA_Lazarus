@@ -2257,6 +2257,10 @@ TfmIndex = class(TForm)
     procedure bsSkinButton45Click(Sender: TObject);
     procedure bsSkinButton46Click(Sender: TObject);
     function monitorInfo(index: integer): TMonitorInfo;
+    //Monitor configurado (1, 2, 3... como aparece para o usuario) -> indice
+    //em monitorInfo; inexistente ou invalido -> monitor principal
+    function IndiceMonitor(cfg: Integer): Integer;
+    function MonitorExiste(cfg: Integer): Boolean;
     procedure importColetaneasPerso();
     procedure ckgColetaneasClick(Sender: TObject);
     procedure ckgColetaneasItemClick(Sender: TObject; Index: Integer);
@@ -4195,20 +4199,11 @@ begin
   monitor_ret := strtoint(lerParam('Musicas', 'MonitorRetorno', '3'));
   monitor_ope := strtoint(lerParam('Musicas', 'MonitorOperador', '1'));
 
-  if (Screen.MonitorCount < mon) then
-    mon := 0
-  else
-    mon := mon - 1;
+  mon := IndiceMonitor(mon);
 
-  if (Screen.MonitorCount < monitor_ret) then
-    monitor_ret := 0
-  else
-    monitor_ret := monitor_ret - 1;
+  monitor_ret := IndiceMonitor(monitor_ret);
 
-  if (Screen.MonitorCount < monitor_ope) then
-    monitor_ope := 0
-  else
-    monitor_ope := monitor_ope - 1;
+  monitor_ope := IndiceMonitor(monitor_ope);
 
   if fMusica <> nil then
   begin
@@ -4375,8 +4370,10 @@ begin
   mi := monitorInfo(idxMonitor);
   m := Screen.MonitorFromPoint(Point(mi.Left + mi.Width div 2,
     mi.Top + mi.Height div 2), mdNearest);
+  //Area util calculada por monitor (ver uAreaUtil): o WorkareaRect do Qt
+  //nao desconta o painel quando os monitores tem alturas diferentes
   if m <> nil then
-    r := m.WorkareaRect
+    r := AreaUtilDoMonitor(m)
   else
     r := Bounds(mi.Left, mi.Top, mi.Width, mi.Height);
   if fMusicaOperador.WindowState <> wsNormal then
@@ -4483,22 +4480,13 @@ var
   mon, monitor_ret, monitor_ope: integer;
 begin
   mon := strtoint(lerParam('Musicas', 'Monitor', '2'));
-  if (Screen.MonitorCount < mon) then
-    mon := 0
-  else
-    mon := mon - 1;
+  mon := IndiceMonitor(mon);
 
   monitor_ret := strtoint(lerParam('Musicas', 'MonitorRetorno', '3'));
-  if (Screen.MonitorCount < monitor_ret) then
-    monitor_ret := 0
-  else
-    monitor_ret := monitor_ret - 1;
+  monitor_ret := IndiceMonitor(monitor_ret);
 
   monitor_ope := strtoint(lerParam('Musicas', 'MonitorOperador', '1'));
-  if (Screen.MonitorCount < monitor_ope) then
-    monitor_ope := 0
-  else
-    monitor_ope := monitor_ope - 1;
+  monitor_ope := IndiceMonitor(monitor_ope);
 
   if fMusica <> nil then
   begin
@@ -4686,10 +4674,7 @@ begin
   end;
 
   mon := strtoint(lerParam('Videos Online', 'Monitor', '2'));
-  if (Screen.MonitorCount < mon) then
-    mon := 0
-  else
-    mon := mon - 1;
+  mon := IndiceMonitor(mon);
 
   //Reaproveita a janela em vez de criar outra: a anterior só era escondida,
   //nunca liberada, e cada uma mantém um navegador WebView2 com processo
@@ -10252,6 +10237,7 @@ var
   tmp: TMonitorInfo;
   MonitorsArray: TMonitorInfoArray;
 begin
+  AtualizaListaMonitores;
   qtd_monitores := Screen.MonitorCount;
   SetLength(MonitorsArray, qtd_monitores);
 
@@ -10821,10 +10807,7 @@ begin
   if (video) then
   begin
       mon := strtoint(lerParam('Player', 'Monitor', '2'));
-    if (Screen.MonitorCount < mon) then
-      mon := 0
-    else
-      mon := mon - 1;
+    mon := IndiceMonitor(mon);
 
     fIniciando.AppCreateForm(TfPlayer, fPlayer);
 
@@ -11670,14 +11653,17 @@ begin
   FAppMenuItem := idx;
   for i := 0 to 10 do
     AplicaCorAppMenuItem(i);
-  { troca de pagina dispara bsAppMenu1ChangePage ( igual Delphi
-    SetActivePage dentro de TbsAppMenu.SetItemIndex / Items1Click) }
   if (FAppMenuPaginas[idx] <> nil) and
      (bsAppMenu1.ActivePage <> FAppMenuPaginas[idx]) then
     bsAppMenu1.ActivePage := FAppMenuPaginas[idx];
-  { pagina ja ativa nao dispara ChangePage: reaplica as cores fixas aqui }
-  if bsAppMenu1.ActivePage <> nil then
-    ReaplicaCoresFixas(bsAppMenu1.ActivePage);
+  { No Delphi a troca de pagina dispara bsAppMenu1ChangePage, que reaplica
+    as cores e recarrega os monitores (bsAppMenu1Items1Click ->
+    carrega_monitores). No LCL o OnChange do TPageControl so dispara quando o
+    usuario troca a aba, nunca com ActivePage por codigo: a grade "Monitores"
+    de Opcoes ficava vazia ate clicar em "Identificar Monitores". Chama aqui,
+    a cada item, como o Delphi. }
+  if FAppMenuPaginas[idx] <> nil then
+    bsAppMenu1ChangePage(bsAppMenu1);
 end;
 
 function TfmIndex.ItemIndexDaPaginaAtiva: Integer;
@@ -16967,6 +16953,7 @@ var
   item: TListItem;
 begin
   lvMonitores.Items.Clear;
+  AtualizaListaMonitores;
   for i := 0 to Screen.MonitorCount - 1 do
   begin
     item := lvMonitores.Items.Add;
@@ -17682,15 +17669,12 @@ begin
   begin
     item_config := monitor_tp_config(TSpeedButton(Sender));
     mon := strtoint(lerParam(item_config, 'Monitor', '2'));
-    if (Screen.MonitorCount < mon) then
+    if not MonitorExiste(mon) then
     begin
-      if not PerguntaSimNao('Não foi possível localizar mon ' + IntToStr(mon) + '. Deseja abrir no mon principal?', TITULO) then
+      if not PerguntaSimNao('Não foi possível localizar o monitor ' + IntToStr(mon) + '. Deseja abrir no monitor principal?', TITULO) then
         Exit;
-
-      mon := 0;
-    end
-    else
-      mon := mon - 1;
+    end;
+    mon := IndiceMonitor(mon);
 
     if (botao = 'btExp_MenuMusicas') then
     begin
@@ -18877,6 +18861,36 @@ begin
   result := MonitorsArray[index];
 end;
 
+function TfmIndex.MonitorExiste(cfg: Integer): Boolean;
+begin
+  AtualizaListaMonitores;
+  Result := (cfg >= 1) and (cfg <= Screen.MonitorCount);
+end;
+
+{ No Delphi o monitor que nao existe (ex.: projetor desligado) virava o
+  indice 0, que e o primeiro da lista ordenada por posicao (o de cima/a
+  esquerda) e nem sempre o principal - e a mensagem de
+  "abrir no monitor principal" prometia o principal. Aqui vai para o
+  principal de fato; um valor invalido na configuracao (0, negativo) tambem,
+  em vez de virar o indice -1 (a area de trabalho inteira). }
+function TfmIndex.IndiceMonitor(cfg: Integer): Integer;
+var
+  lista: TMonitorInfoArray;
+  p: TMonitor;
+  i: Integer;
+begin
+  if MonitorExiste(cfg) then
+    Exit(cfg - 1);
+  Result := 0;
+  p := Screen.PrimaryMonitor;
+  if p = nil then Exit;
+  lista := lista_monitores();
+  for i := 0 to High(lista) do
+    if (lista[i].Left = p.Left) and (lista[i].Top = p.Top) and
+       (lista[i].Width = p.Width) and (lista[i].Height = p.Height) then
+      Exit(i);
+end;
+
 procedure TfmIndex.monitores(padrao: integer);
 var
   qtd_monitores: integer;
@@ -18884,6 +18898,7 @@ var
   item: TMenuItem;
   lista: TStringList;
 begin
+  AtualizaListaMonitores;
   qtd_monitores := Screen.MonitorCount;
 
 //Randomize;
@@ -18927,6 +18942,7 @@ begin
   sbMusicaOperadorAreaExtendida.Items := lista;
   sbVideoOnAreaExtendida.Items := lista;
   sbPlayerAreaExtendida.Items := lista;
+  lista.Free;
 
   sbMusicaAreaExtendida.ItemIndex := StrToInt(lerParam('Musicas', 'Monitor', '2')) - 1;
   sbMusicaRetornoAreaExtendida.ItemIndex := StrToInt(lerParam('Musicas', 'MonitorRetorno', '3')) - 1;

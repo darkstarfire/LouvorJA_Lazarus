@@ -127,8 +127,12 @@ O programa procura:
 - dados do usuário (configurações `.ja`, liturgia, log) em
   `$XDG_DATA_HOME/LouvorJA/` ou, sem essa variável, `~/.local/share/LouvorJA/`.
 
-Funciona em X11 e em Wayland. Para forçar um deles: `QT_QPA_PLATFORM=xcb ./LouvorJA`
-(X11/XWayland) ou `QT_QPA_PLATFORM=wayland ./LouvorJA`.
+Funciona em X11 e em Wayland. Numa sessão Wayland o programa usa o XWayland
+(plataforma `xcb`) sempre que ele estiver disponível: no Wayland nativo o programa
+não escolhe em qual monitor cada janela abre, e as telas de projeção (letra,
+retorno, Bíblia, vídeo...) iriam todas para o mesmo monitor. Para escolher
+manualmente: `QT_QPA_PLATFORM=xcb ./LouvorJA` (X11/XWayland) ou
+`QT_QPA_PLATFORM=wayland ./LouvorJA` (nativo, sem escolha de monitor).
 
 ### Variáveis de ambiente úteis
 

@@ -84,6 +84,7 @@ type
     procedure GarantirVisivel;
     procedure DesenhaModelo(const Cartao: TRect; Modelo: TPanel);
     procedure DesenhaControle(C: TControl; const R: TRect);
+    procedure DesenhaPainelInterno(P: TPanel; const R: TRect);
     function QuebraLinhas(const Texto: string; Largura: Integer): TStringList;
   protected
     procedure Paint; override;
@@ -691,9 +692,40 @@ begin
         if PtInRect(R, FPonto) then
           FAchado := C;
       end
+      else if (C is TPanel) and (TPanel(C).ControlCount > 0) then
+        DesenhaPainelInterno(TPanel(C), R)
       else
         DesenhaControle(C, R);
     end;
+end;
+
+{ Painel dentro do modelo (no Delphi, um TGridPanel com colunas em
+  porcentagem; ex.: "1600 x 900" no cartao de Monitores). Antes so os filhos
+  diretos do modelo eram desenhados e esse texto nao aparecia. Os filhos
+  ficam na mesma proporcao horizontal do projeto, para acompanhar a largura
+  da celula, e na posicao vertical de projeto. }
+procedure TDBCardGrid.DesenhaPainelInterno(P: TPanel; const R: TRect);
+var
+  i, x1, x2, larg: Integer;
+  C: TControl;
+begin
+  if not P.ParentColor then
+  begin
+    Canvas.Brush.Style := bsSolid;
+    Canvas.Brush.Color := P.Color;
+    Canvas.FillRect(R);
+  end;
+  larg := P.Width;
+  if larg <= 0 then Exit;
+  for i := 0 to P.ControlCount - 1 do
+  begin
+    C := P.Controls[i];
+    if not C.Visible then Continue;
+    x1 := R.Left + MulDiv(C.Left, R.Right - R.Left, larg);
+    x2 := R.Left + MulDiv(C.Left + C.Width, R.Right - R.Left, larg);
+    DesenhaControle(C, Rect(x1, R.Top + C.Top, x2,
+      Min(R.Bottom, R.Top + C.Top + C.Height)));
+  end;
 end;
 
 procedure TDBCardGrid.Paint;
