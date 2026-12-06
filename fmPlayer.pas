@@ -24,9 +24,22 @@ type
     procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormResize(Sender: TObject);
   private
+    //Fade por timer: o fade em laco (Sleep na thread da interface) travava
+    //o programa ~250 ms ao abrir e ao fechar, e no Qt a janela nem chegava a
+    //mostrar os passos intermediarios
+    FTmrFade: TTimer;
+    FFadeDe, FFadeAlvo: Integer;
+    FFadeInicio: QWord;
+    procedure TmrFadeTimer(Sender: TObject);
+    procedure IniciaFade(alvo: Integer);
+    function FadeLigado: Boolean;
     procedure CreateParams(var Params: TCreateParams); override;
   public
     procedure ajustaProporcao;
+    //Antes de mostrar: invisivel e sem fade pendente
+    procedure Prepara;
+    //Depois que o arquivo abriu: aparece (com fade, se ligado)
+    procedure Aparece;
   end;
 
 var
@@ -45,9 +58,68 @@ begin
   Params.WndParent := 0;
 end;
 
+function TfPlayer.FadeLigado: Boolean;
+begin
+  Result := fmIndex.ckFadeForm.Checked and (fade_ms > 0);
+end;
+
+procedure TfPlayer.IniciaFade(alvo: Integer);
+begin
+  if FTmrFade = nil then
+  begin
+    FTmrFade := TTimer.Create(Self);
+    FTmrFade.Enabled := False;
+    FTmrFade.Interval := 15;
+    FTmrFade.OnTimer := @TmrFadeTimer;
+  end;
+  FFadeDe := AlphaBlendValue;
+  FFadeAlvo := alvo;
+  FFadeInicio := GetTickCount64;
+  FTmrFade.Enabled := True;
+end;
+
+procedure TfPlayer.TmrFadeTimer(Sender: TObject);
+var
+  decorrido: QWord;
+  valor: Integer;
+begin
+  decorrido := GetTickCount64 - FFadeInicio;
+  if decorrido >= QWord(fade_ms) then
+    valor := FFadeAlvo
+  else
+    valor := FFadeDe + Round((FFadeAlvo - FFadeDe) * decorrido / fade_ms);
+  AlphaBlendValue := valor;
+  if valor = FFadeAlvo then
+  begin
+    FTmrFade.Enabled := False;
+    //Fim do fade de saida: so agora a janela some
+    if FFadeAlvo = 0 then
+      Hide;
+  end;
+end;
+
+procedure TfPlayer.Prepara;
+begin
+  if FTmrFade <> nil then
+    FTmrFade.Enabled := False;
+  AlphaBlend := True;
+  AlphaBlendValue := 0;
+end;
+
+procedure TfPlayer.Aparece;
+begin
+  if FadeLigado then
+    IniciaFade(255)
+  else
+  begin
+    if FTmrFade <> nil then
+      FTmrFade.Enabled := False;
+    AlphaBlendValue := 255;
+  end;
+end;
+
 procedure TfPlayer.FormClose(Sender: TObject; var aAction: TCloseAction);
 begin
-  fmIndex.fadeJanela(fPlayer, 0);
 
   //Stop exige o device aberto; sem a guarda ele levanta exceção sempre que
   //o Open falhou antes (o stub uMediaPlayer n�o levanta, mas guarda-se a
@@ -60,6 +132,16 @@ begin
   fmIndex.lblPlayer.Caption := '';
   DM.tmrPlayer.Enabled := False;
   fmIndex.pbPlayer.Position := 0;
+
+  //Fade de saida sem travar: a janela continua na tela ate o fade acabar
+  //(TmrFadeTimer esconde). Ainda invisivel (o arquivo nem abriu): some ja.
+  if FadeLigado and Visible and (AlphaBlendValue > 0) then
+  begin
+    aAction := caNone;
+    IniciaFade(0);
+  end
+  else if FTmrFade <> nil then
+    FTmrFade.Enabled := False;
 end;
 
 procedure TfPlayer.FormKeyUp(Sender: TObject; var Key: Word;

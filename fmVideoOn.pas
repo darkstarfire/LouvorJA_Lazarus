@@ -124,6 +124,9 @@ type
     FLogPath: string;
     FConfPath: string;
     FTerminou: Boolean;
+    //Destruindo a janela (fim do programa): o mpv e encerrado esperando,
+    //para nao sobrar processo quando o programa sair
+    FDestruindo: Boolean;
     FEncerrando: Boolean;
     FMsgFalha: string;
     FFalhaYtDlp: Boolean;    //a falha e do yt-dlp: oferece baixar/atualizar
@@ -133,6 +136,10 @@ type
     FAguardando: Boolean;    //esperando o yt-dlp resolver o link
     FUsouStream: Boolean;    //o mpv recebeu os links ja resolvidos
     FTentouPagina: Boolean;  //ja reabriu pelo ytdl_hook do mpv
+    //Arquivo de video local (player de arquivos): sem yt-dlp nem YouTube;
+    //na falha a alternativa e o player padrao do sistema
+    FArquivo: Boolean;
+    FCaminhoArquivo: string;
     FTmrCarga: TTimer;
     procedure FinalizaComFalha(const texto: string);
     procedure FalhaAoIniciar(const msg: string; ehYtDlp: Boolean = False);
@@ -158,6 +165,10 @@ type
     //Abre o video em tela cheia no monitor (indice 0-based) e comeca a
     //tocar. False quando o ambiente nao permite (o usuario ja foi avisado).
     function AbreVideo(const aVideoID, aTitulo: string; indiceMonitor: Integer): Boolean;
+    //Video local do player de arquivos, no mesmo mpv e com o mesmo painel.
+    //False quando nao abriu (o usuario ja foi avisado, com a opcao de abrir
+    //no player padrao do sistema).
+    function AbreArquivo(const aArquivo: string; indiceMonitor: Integer): Boolean;
     //Encerra o mpv, a thread leitora e o socket
     procedure Encerra;
     //True enquanto o video atual esta carregando ou o mpv esta rodando
@@ -188,10 +199,72 @@ function AtualizaSuporteYouTube: Boolean;
 
 implementation
 
-{$R *.lfm}
-
 uses
   fmMenu, fmIniciando, uAtualizaYtDlp, uAreaUtil;
+
+type
+  { Encerra um mpv fora da thread da interface. Esperar o mpv sair e a
+    thread leitora terminar custava 150-200 ms de tela travada a cada ESC.
+    Recebe o processo, a leitora e o socket (que agora sao so dela). }
+  TEncerraMpv = class(TThread)
+  private
+    FProc: TProcess;
+    FLeitor: TLeitorMpv;
+    FSockPath: string;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(aProc: TProcess; aLeitor: TLeitorMpv; const aSockPath: string);
+  end;
+
+var
+  //Encerramentos em andamento: o fim do programa espera por eles
+  gEncerrando: LongInt = 0;
+  //Numero do socket: cada mpv tem o seu, senao o encerramento do anterior
+  //(em segundo plano) poderia apagar o socket do seguinte
+  gSeqMpv: LongInt = 0;
+
+constructor TEncerraMpv.Create(aProc: TProcess; aLeitor: TLeitorMpv;
+  const aSockPath: string);
+begin
+  FProc := aProc;
+  FLeitor := aLeitor;
+  FSockPath := aSockPath;
+  FreeOnTerminate := True;
+  InterLockedIncrement(gEncerrando);
+  inherited Create(False);
+end;
+
+procedure TEncerraMpv.Execute;
+var
+  inicio: QWord;
+begin
+  try
+    if FProc <> nil then
+    begin
+      inicio := GetTickCount64;
+      while FProc.Running and (GetTickCount64 - inicio < 1000) do
+        Sleep(20);
+      //Processo filho deste programa: se ainda nao saiu, encerra
+      if FProc.Running then
+        FProc.Terminate(0);
+      FProc.Free;
+    end;
+    //A leitora sai em ate ~200 ms (limite de leitura do socket)
+    if FLeitor <> nil then
+    begin
+      FLeitor.Terminate;
+      FLeitor.WaitFor;
+      FLeitor.Free;
+    end;
+    if FSockPath <> '' then
+      DeleteFile(FSockPath);
+  finally
+    InterLockedDecrement(gEncerrando);
+  end;
+end;
+
+{$R *.lfm}
 
 const
   SO_RCVTIMEO_LINUX = 20;
@@ -535,7 +608,18 @@ end;
   --------------------------------------------------------------------- }
 
 const
-  FORMATO_YT = 'bestvideo[height<=1080]+bestaudio/best[height<=1080]/best';
+  { Ate 1080p, preferindo arquivo direto (https) em H.264. Sem filtro, o
+    yt-dlp atual escolhe o formato HLS "premium" (m3u8, ex.: 616): o mpv leva
+    ~4 s so para abrir o manifesto e os primeiros segmentos (H.264 por https:
+    ~1,4 s, medido), e o pre-carregamento do link quase nao fazia diferenca.
+    Tambem evita AV1/VP9, pesados de decodificar sem aceleracao de video.
+    Os ultimos itens sao os de antes: valem se o video nao tiver nada disso
+    (ex.: transmissao ao vivo, so em HLS). }
+  FORMATO_YT =
+    'bestvideo[height<=1080][vcodec^=avc1][protocol=https]+bestaudio[protocol=https]/' +
+    'bestvideo[height<=1080][vcodec^=vp09][protocol=https]+bestaudio[protocol=https]/' +
+    'bestvideo[height<=1080][protocol=https]+bestaudio[protocol=https]/' +
+    'bestvideo[height<=1080]+bestaudio/best[height<=1080]/best';
   VALIDADE_CACHE = 50 * 60;          //segundos
   MARGEM_EXPIRA = 5 * 60;            //nao usa link a menos de 5 min de expirar
   LIMITE_RESOLUCAO_MS = 45000;
@@ -1080,6 +1164,7 @@ end;
 destructor TfVideoOn.Destroy;
 begin
   Application.RemoveAsyncCalls(Self);
+  FDestruindo := True;
   Encerra;
   //Log e atalhos da sessao: so servem enquanto o programa roda
   if FLogPath <> '' then
@@ -1179,6 +1264,8 @@ begin
   FFalhaYtDlp := False;
   FUsouStream := False;
   FTentouPagina := False;
+  FArquivo := False;
+  FCaminhoArquivo := '';
   FUrlNavegador := UrlDoVideo(aVideoID);
 
   if not VerificaAmbiente(msg, ehYtDlp) then
@@ -1221,6 +1308,66 @@ begin
   FAguardando := True;
   FTmrCarga.Enabled := True;
   Result := True;
+end;
+
+{ Falha com video local: oferece o player padrao do sistema }
+procedure OfereceArquivoPadrao(const msg, arquivo: string);
+begin
+  if QuestionDlg(fmMenu.fmIndex.TITULO,
+       msg + LineEnding + LineEnding + 'Deseja abrir o vídeo no player padrão do sistema?',
+       mtError, [mrYes, 'Abrir no player padrão', 'isdefault', mrNo, 'Fechar'], 0) = mrYes then
+    fmMenu.fmIndex.abrirArquivo(arquivo, True);
+end;
+
+function TfVideoOn.AbreArquivo(const aArquivo: string; indiceMonitor: Integer): Boolean;
+begin
+  Result := False;
+  Encerra;
+  Application.RemoveAsyncCalls(Self);
+
+  videoID := '';
+  id := '';
+  FTitulo := ExtractFileName(aArquivo);
+  Caption := FTitulo;
+  FMonitor := indiceMonitor;
+  tempoAtual := 0;
+  duracao := 0;
+  estado := -1;
+  FTerminou := False;
+  FEncerrando := False;
+  FMsgFalha := '';
+  FFalhaYtDlp := False;
+  FUsouStream := False;
+  //Sem segunda tentativa pelo yt-dlp: o arquivo e aberto direto
+  FTentouPagina := True;
+  FArquivo := True;
+  FCaminhoArquivo := aArquivo;
+  FUrlNavegador := '';
+
+  if not FileExists(aArquivo) then
+  begin
+    estado := YT_ENCERRADO;
+    FTerminou := True;
+    MessageDlg(fmMenu.fmIndex.TITULO, 'O arquivo de vídeo não foi encontrado:' +
+      LineEnding + LineEnding + aArquivo, mtError, [mbOK], 0);
+    Exit;
+  end;
+
+  //So o mpv: o yt-dlp e dos Videos On-line
+  if FCaminhoMpv = '' then
+    FCaminhoMpv := ProcuraPrograma('mpv');
+  if FCaminhoMpv = '' then
+  begin
+    estado := YT_ENCERRADO;
+    FTerminou := True;
+    OfereceArquivoPadrao('O player de vídeo (mpv) não está instalado.' + LineEnding +
+      'Para reproduzir vídeos no player do programa, instale o pacote "mpv" ' +
+      'pelo gerenciador de pacotes da sua distribuição.', aArquivo);
+    Exit;
+  end;
+
+  MostraCarregando;
+  Result := IniciaMpv(aArquivo, '', True);
 end;
 
 { Resolucao do link terminou (chamado pelo timer, na thread principal) }
@@ -1304,7 +1451,8 @@ begin
 
   //Socket e log por processo do LouvorJA (nao colide com outra sessao)
   tmpDir := IncludeTrailingPathDelimiter(GetTempDir(False));
-  FSockPath := tmpDir + 'lja-mpv-' + IntToStr(GetProcessID) + '.sock';
+  FSockPath := tmpDir + 'lja-mpv-' + IntToStr(GetProcessID) + '-' +
+    IntToStr(InterLockedIncrement(gSeqMpv)) + '.sock';
   FLogPath := tmpDir + 'lja-mpv-' + IntToStr(GetProcessID) + '.log';
   FConfPath := tmpDir + 'lja-mpv-' + IntToStr(GetProcessID) + '.conf';
   DeleteFile(FSockPath);
@@ -1406,6 +1554,21 @@ procedure TfVideoOn.LiberaMpv;
 var
   i: Integer;
 begin
+  //Fora do fim do programa o mpv sai em segundo plano: a interface segue
+  //na hora (o mpv recebe "quit" agora e some da tela em seguida)
+  if (not FDestruindo) and ((FProc <> nil) or (FLeitor <> nil)) then
+  begin
+    if (FProc <> nil) and FProc.Running and (FLeitor <> nil) then
+      FLeitor.Comando('["quit"]');
+    if FLeitor <> nil then
+      FLeitor.Terminate;
+    TEncerraMpv.Create(FProc, FLeitor, FSockPath);
+    FProc := nil;
+    FLeitor := nil;
+    FSockPath := '';
+    Exit;
+  end;
+
   if FProc <> nil then
   begin
     if FProc.Running then
@@ -1501,12 +1664,44 @@ begin
     Result := Copy(Result, Length(Result) - MAX_ERROS + 1, MAX_ERROS);
 end;
 
+{ Mensagem de falha de um video local: o motivo e a primeira linha de erro
+  do mpv (ex.: formato nao reconhecido) }
+function MsgFalhaArquivo(const detalhes: string): string;
+var
+  sl: TStringList;
+  i: Integer;
+  primeira: string;
+begin
+  primeira := '';
+  sl := TStringList.Create;
+  try
+    sl.Text := detalhes;
+    for i := 0 to sl.Count - 1 do
+      if Trim(sl[i]) <> '' then
+      begin
+        primeira := Trim(sl[i]);
+        Break;
+      end;
+  finally
+    sl.Free;
+  end;
+  Result := 'Não foi possível reproduzir este vídeo no player do programa (mpv).';
+  if primeira <> '' then
+    Result := Result + LineEnding + LineEnding + 'Detalhe: ' + primeira;
+end;
+
 procedure TfVideoOn.FinalizaComFalha(const texto: string);
 begin
   FTerminou := True;
   estado := YT_ENCERRADO;
   if FEncerrando or (FMsgFalha <> '') then Exit;
-  FMsgFalha := ClassificaFalha(texto, FFalhaYtDlp);
+  if FArquivo then
+  begin
+    FFalhaYtDlp := False;
+    FMsgFalha := MsgFalhaArquivo(texto);
+  end
+  else
+    FMsgFalha := ClassificaFalha(texto, FFalhaYtDlp);
   //Fora do timer do painel: a mensagem e modal e o timer continua rodando
   Application.QueueAsyncCall(@NotificaFalha, 0);
 end;
@@ -1514,6 +1709,11 @@ end;
 procedure TfVideoOn.NotificaFalha(Data: PtrInt);
 begin
   if FMsgFalha = '' then Exit;
+  if FArquivo then
+  begin
+    OfereceArquivoPadrao(FMsgFalha, FCaminhoArquivo);
+    Exit;
+  end;
   if OfereceOpcoes(FMsgFalha, FUrlNavegador, FFalhaYtDlp) then
     ReabreVideo(0);
 end;
@@ -1773,7 +1973,15 @@ begin
   LiberaCache;
 end;
 
+var
+  inicioFim: QWord;
+
 finalization
+  //mpv encerrando em segundo plano: espera (no maximo 2 s) para nenhum
+  //ficar sem dono quando o programa sair
+  inicioFim := GetTickCount64;
+  while (gEncerrando > 0) and (GetTickCount64 - inicioFim < 2000) do
+    Sleep(20);
   CancelaResolvedor;
   LiberaCache;
   if gVersao <> nil then

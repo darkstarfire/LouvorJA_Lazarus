@@ -1907,6 +1907,7 @@ TfmIndex = class(TForm)
     procedure bsSkinButton26Click(Sender: TObject);
     procedure bgOnlVideosButtonClicked(Sender: TObject; Index: Integer);
     procedure abreVideoOn(videoID: string; videoTITULO: string = '');
+    procedure abreVideoLocal(url: string);
     procedure abreLetraMusica(tipo: string;ppar: string;musicaID: Integer;audio: boolean = True);
     procedure abreLetraMusicaInterno(tipo: string;ppar: string;musicaID: Integer;audio: boolean);
     procedure abreLetraMusicaAlbum(albumID: Integer;musicaID: Integer = 0);
@@ -3361,16 +3362,13 @@ begin
         fMusicaRetorno.Close;
         DescartaForm(fMusicaRetorno);
       end
+      //fPlayer e fVideoOn sao reaproveitados na proxima abertura (como no
+      //Delphi, o ESC so fecha). Zerar a referencia deixava a janela antiga
+      //viva e escondida e criava outra a cada vez.
       else if FormAtiva = fPlayer then
-      begin
-        fPlayer.Close;
-        fPlayer := nil;
-      end
+        fPlayer.Close
       else if FormAtiva = fVideoOn then
-      begin
-        fVideoOn.Encerra;
-        fVideoOn := nil;
-      end
+        fVideoOn.Encerra
       else
         FormAtiva.Close;
     end
@@ -3382,10 +3380,7 @@ begin
         DescartaForm(fMusica);
       end
       else if (fVideoOn <> nil) and (fVideoOn.Ativo) then
-      begin
-        fVideoOn.Encerra;
-        fVideoOn := nil;
-      end
+        fVideoOn.Encerra
       ;
     end;
   end
@@ -4859,6 +4854,36 @@ begin
   DM.tmrPlayer.Enabled := True;
 end;
 
+{ Vídeo local do player de arquivos. O player interno (BASS) só decodifica
+  áudio: o vídeo toca no mpv, em tela cheia no monitor do player, pelo mesmo
+  caminho dos Vídeos On-line (fVideoOn). O painel do player o controla como
+  a um vídeo on-line (origem 'YOUTUBE' = vídeo no mpv). }
+procedure TfmIndex.abreVideoLocal(url: string);
+var
+  mon: integer;
+begin
+  mon := strtoint(lerParam('Player', 'Monitor', '2'));
+  mon := IndiceMonitor(mon);
+
+  if fVideoOn = nil then
+    fIniciando.AppCreateForm(TfVideoOn, fVideoOn);
+
+  //False: sem mpv, arquivo inexistente ou o mpv não abriu (o usuário já foi
+  //avisado, com a opção do player padrão) - o painel não aparece
+  if not fVideoOn.AbreArquivo(url, mon) then
+    Exit;
+
+  origemPlayer := 'YOUTUBE';
+  pbPlayer.Position := 0;
+  pbPlayer.Max := 1;
+  lblPlayer.Caption := 'Reproduzindo: ' + ExtractFileName(url);
+  pnlPlayer.Visible := True;
+  btplPlay.Down := True;
+  btplPause.Down := False;
+  DM.tmrPlayer.Interval := 250;
+  DM.tmrPlayer.Enabled := True;
+end;
+
 procedure TfmIndex.abrirArquivo(url: string;externo: Boolean;
   sairSeInvalido: Boolean);
 var
@@ -4879,7 +4904,8 @@ begin
       player(url,false);
     end
     else if (ckPlayerVideo.Checked)
-      and ((ext = '.mp4') or (ext = '.avi') or (ext = '.wmv') or (ext = '.mkv')) then
+      and ((ext = '.mp4') or (ext = '.avi') or (ext = '.wmv') or (ext = '.mkv')
+        or (ext = '.webm')) then
     begin
       player(url);
     end
@@ -11065,13 +11091,31 @@ end;
 
 procedure TfmIndex.player(url: string;video: Boolean);
 var
-  mon, i: integer;
+  mon: integer;
   erro: cardinal;
 begin
   if (fPlayer <> nil) then
     fPlayer.Close;
 
   fechaPlayerBass;
+
+  //Outro arquivo no lugar de um vídeo que toca no mpv (on-line ou local):
+  //o vídeo para, senão seguiria tocando sem painel
+  if (fVideoOn <> nil) and fVideoOn.Ativo then
+    fVideoOn.Encerra;
+
+  {$IFDEF UNIX}
+  //Vídeo: o player interno (BASS) só decodifica áudio; toca no mpv
+  if (video) then
+  begin
+    if (MediaPlayer1.DeviceID <> 0) then
+      MediaPlayer1.Stop;
+    MediaPlayer1.Close;
+    MediaPlayer1.FileName := '';
+    abreVideoLocal(url);
+    Exit;
+  end;
+  {$ENDIF}
 
   if (video) then
   begin
@@ -11085,9 +11129,10 @@ begin
     else
       fPlayer.BorderStyle := bsSizeable;
     //Nasce invisível e só aparece depois que o Open der certo: falhando, o
-    //operador não chega a ver a tela cheia preta piscar antes do aviso
-    fPlayer.AlphaBlend := True;
-    fPlayer.AlphaBlendValue := 0;
+    //operador não chega a ver a tela cheia preta piscar antes do aviso. (O
+    //fadeJanela(255) que vinha aqui, também no Delphi, mostrava a janela
+    //antes do Open: ela aparecia, sumia e voltava.)
+    fPlayer.Prepara;
     fPlayer.Show;
 
     fPlayer.Left := monitorInfo(mon).Left;
@@ -11095,7 +11140,6 @@ begin
     fPlayer.Width := monitorInfo(mon).Width;
     fPlayer.Height := monitorInfo(mon).Height;
 
-    fadeJanela(fPlayer, 255);
     fPlayer.Caption := ExtractFileName(url);
   end;
 
@@ -11110,7 +11154,12 @@ begin
     pbPlayer.Position := 0;
     lblPlayer.Caption := 'Reproduzindo: '+ExtractFileName(url);
     pnlPlayer.Visible := True;
-    MediaPlayer1.Display := fPlayer.Panel1;
+    //Áudio não usa a janela do player: fPlayer pode nem existir ainda (só é
+    //criado ao abrir um vídeo) e ler fPlayer.Panel1 dava Access violation
+    if (video) and (fPlayer <> nil) then
+      MediaPlayer1.Display := fPlayer.Panel1
+    else
+      MediaPlayer1.Display := nil;
     MediaPlayer1.FileName := url;
     MediaPlayer1.Open;
     //Só depois do Open o MCI sabe informar as dimensões do vídeo
@@ -11118,19 +11167,10 @@ begin
       fPlayer.ajustaProporcao;
     MediaPlayer1.Play;
 
-    //Só agora a janela aparece, já com o vídeo montado
+    //Só agora a janela aparece, já com o vídeo montado (fade por timer,
+    //sem o laço com Sleep que travava a interface)
     if (video) and (fPlayer <> nil) then
-    begin
-      if ckFadeForm.Checked then
-      begin
-        for i := 0 to 255 do
-        begin
-          fPlayer.AlphaBlendValue := i;
-          sleep(1);
-        end;
-      end
-      else fPlayer.AlphaBlendValue := 255;
-    end;
+      fPlayer.Aparece;
 
     btplPlay.Down := True;
     btplPause.Down := False;
@@ -11483,8 +11523,10 @@ begin
   if eraYoutube then
   begin
     //A janela do vídeo online tem o próprio encerramento, que interrompe a
-    //reprodução; o MediaPlayer1 não está envolvido
-    if (fVideoOn <> nil) and (fVideoOn.Ativo) then
+    //reprodução; o MediaPlayer1 não está envolvido. Também quando o mpv já
+    //saiu sozinho (fim do vídeo, ESC na janela dele): libera o processo, a
+    //thread leitora e o socket agora, e não só na próxima abertura
+    if (fVideoOn <> nil) then
       fVideoOn.Encerra;
     // Fecha janelas de slides
     if (fMusica <> nil) then begin fMusica.Close; DescartaForm(fMusica); end;
