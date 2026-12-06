@@ -723,6 +723,11 @@ begin
   begin
     if (fVideoOn = nil) or (not fVideoOn.Ativo) then
     begin
+      //O mpv saiu: le o estado final antes de fechar o painel, para uma
+      //falha (sem internet, video indisponivel, yt-dlp) virar mensagem em
+      //vez de o video sumir sem explicacao
+      if (fVideoOn <> nil) then
+        fVideoOn.consultaEstado;
       fmMenu.fmIndex.btplFecharClick(Sender);
       Exit;
     end;

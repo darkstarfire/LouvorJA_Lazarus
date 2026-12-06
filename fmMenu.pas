@@ -15,7 +15,7 @@ uses
   Spin, editbtn, groupededit, sqldb, calendar,
   DBCtrls, CheckLst, ClipBrd, Zipper, IdStack, Types, Generics.Collections,
   Generics.Defaults, LCLIntf, base64, BASS, uMediaPlayer, uGradeVideos,
-  uLiturgia, uLiturgiaTroca, uLiturgiaLlja;
+  uLiturgia, uLiturgiaTroca, uLiturgiaLlja{$IFNDEF MSWINDOWS}, uRede{$ENDIF};
   (*"MidasLib" NECESSÁRIA PARA EVITAR ERRO DE ACCESS VIOLATION NO DM.cds*)
 
 type
@@ -2612,7 +2612,8 @@ end;
 function InternetGetConnectedState(lpdwFlags: Pointer;
   dwReserved: Cardinal): Boolean;
 begin
-  Result := True; { TODO UNIX: checagem real de conexao }
+  { Verificacao real (rota padrao + TCP com limite de tempo), ver uRede }
+  Result := TemConexaoInternet;
 end;
 
 function InternetOpen(lpszAgent: PChar; dwAccessType: Cardinal;
@@ -4663,8 +4664,11 @@ begin
   if fVideoOn = nil then
     fIniciando.AppCreateForm(TfVideoOn, fVideoOn);
 
-  //O video toca num mpv em tela cheia no monitor escolhido (ver fmVideoOn)
-  fVideoOn.AbreVideo(videoID, videoTITULO, mon);
+  //O video toca num mpv em tela cheia no monitor escolhido (ver fmVideoOn).
+  //False: falta mpv/yt-dlp ou o mpv nao abriu (o usuario ja foi avisado,
+  //com a opcao de abrir no navegador) - o painel do player nao aparece.
+  if not fVideoOn.AbreVideo(videoID, videoTITULO, mon) then
+    Exit;
 
   //O mesmo painel usado no player de arquivos passa a controlar o vídeo
   //online. A barra só ganha escala quando o YouTube informar a duração.
@@ -4677,8 +4681,8 @@ begin
   btplPause.Down := False;
 
   //O intervalo do timer é 1 ms, pensado para ler a posição do MCI, que é
-  //barata. Aqui cada ciclo faz uma chamada de script no navegador, então
-  //quatro por segundo bastam para a barra andar sem sobrecarregar nada.
+  //barata. Aqui cada ciclo só lê o estado guardado pela thread do mpv;
+  //quatro por segundo bastam para a barra andar.
   DM.tmrPlayer.Interval := 250;
   DM.tmrPlayer.Enabled := True;
 end;
