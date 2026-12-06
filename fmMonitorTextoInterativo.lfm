@@ -32,8 +32,7 @@ object fMonitorTextoInterativo: TfMonitorTextoInterativo
     Font.Style = []
     ParentFont = False
     ReadOnly = True
-    ScrollBars = ssBoth
+    ScrollBars = ssAutoVertical
     TabOrder = 0
-    WordWrap = False
   end
 end

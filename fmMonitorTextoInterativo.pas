@@ -8,7 +8,8 @@ unit fmMonitorTextoInterativo;
   e RichEdit0.Color).
 
   Mapeamentos Delphi -> LCL:
-  - TbsSkinRichEdit -> TMemo (somente-leitura, ScrollBars=ssBoth, alClient).
+  - TbsSkinRichEdit -> TMemo (somente-leitura, alClient). Quebra de linha e
+    barra vertical so quando precisa, como o RichEdit do Windows e o editor.
   - TbsBusinessSkinForm -> form nativo LCL (BorderStyle=bsNone). }
 
 {$mode objfpc}{$H+}

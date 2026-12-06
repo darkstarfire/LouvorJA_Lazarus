@@ -56,6 +56,8 @@ procedure TRCarrega(m: TCustomMemo; const arquivo: string);
 function TRModificado(m: TCustomMemo): Boolean;
 //Grava (atomico: temporario + troca) e zera o "modificado"
 procedure TRSalva(m: TCustomMemo; const arquivo: string);
+//Copia o texto com a formatacao (tela de projecao do Texto Interativo)
+procedure TRCopia(origem, destino: TCustomMemo);
 
 //Conversoes puras (sem widget)
 function EhRtf(const dados: RawByteString): Boolean;
@@ -1336,6 +1338,27 @@ begin
 
   m.Text := texto;
   m.Modified := False;
+end;
+
+procedure TRCopia(origem, destino: TCustomMemo);
+{$IFDEF LCLQt6}
+var
+  te1, te2: QTextEditH;
+  w: WideString;
+{$ENDIF}
+begin
+  {$IFDEF LCLQt6}
+  te1 := Editor(origem);
+  te2 := Editor(destino);
+  if (te1 <> nil) and (te2 <> nil) then
+  begin
+    w := '';
+    QTextEdit_toHtml(te1, @w);
+    QTextEdit_setHtml(te2, @w);
+    Exit;
+  end;
+  {$ENDIF}
+  destino.Text := origem.Text;
 end;
 
 function TRModificado(m: TCustomMemo): Boolean;

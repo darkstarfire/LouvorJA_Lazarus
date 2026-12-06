@@ -1090,7 +1090,7 @@ TfmIndex = class(TForm)
     bsSkinExPanel9: TPanel;
     GridPanel12: TPanel;
     bsSkinStdLabel20: TLabel;
-    btBibLocaliza: TButton;
+    btBibLocaliza: TBitBtn;
     txtBibLocaliza: TEdit;
     DBCtrlGridBibliaBusca: TDBCardGrid;
     pnlBibliaBusca: TPanel;
@@ -1744,6 +1744,7 @@ TfmIndex = class(TForm)
     procedure btOpcFileNameEditExit(Sender: TObject);
     function ColorToHtml(DColor: TColor): string;
     function termo_busca(busca: string): string;
+    function termo_busca_biblia(const campo, busca: string): string;
     procedure sButton10Click(Sender: TObject);
     procedure sTabSheet15Show(Sender: TObject);
     procedure sTabSheet16Show(Sender: TObject);
@@ -2141,6 +2142,8 @@ TfmIndex = class(TForm)
     procedure btBibLocalizaClick(Sender: TObject);
     procedure txtBibLocalizaKeyPress(Sender: TObject; var Key: Char);
     procedure dblBibVersao2Click(Sender: TObject);
+    procedure dblBibVersao2Change(Sender: TObject);
+    procedure AjustaLarguraVersao(cb: TDBLookupComboBox);
     procedure DBCtrlGridBibliaBuscaClick(Sender: TObject);
     procedure btLimparBBuscaClick(Sender: TObject);
     procedure btBibBusVersSegClick(Sender: TObject);
@@ -2195,6 +2198,7 @@ TfmIndex = class(TForm)
     procedure CriaGlyphMenuApp;
     procedure CriaAbasRibbon;
     procedure AjustaRotulosGrupos(pai: TWinControl);
+    procedure AjustaTextosCortados;
     procedure AlinhaAtalhosRibbon;
     procedure CriaAbasConteudo;
     procedure PageControl1MudouAba(Sender: TObject);
@@ -2319,6 +2323,12 @@ TfmIndex = class(TForm)
     FCbTema: TComboBox;       //Opcoes > Tema da interface
     FCarregandoTema: Boolean;
     FGradeVideos: TGradeVideos; //Coletanea On-line > Videos (cartoes com miniatura)
+    { Filtro das Coletaneas Personalizadas. O interpretador de Filter do
+      TBufDataset nao conhece LIKE nem "<>" com numero (no Delphi o
+      TClientDataSet conhecia): a busca e a checagem de nome repetido davam
+      EDatabaseError. O criterio fica em Pascal (OnFilterRecord). }
+    FFiltroColetModo: Integer;   //1 = busca por parte do nome; 2 = nome repetido
+    FFiltroColetNome, FFiltroColetID: string;
     //Atualizacao do catalogo on-line em segundo plano (uBaixaCatalogo)
     FBaixaCatalogo: TBaixaCatalogo;
     FCatalogoPendente: Boolean;     //pedido diferente feito durante o download
@@ -2466,6 +2476,8 @@ TfmIndex = class(TForm)
     function FormAtiva: TCustomForm;
     function EstaAtiva(f: TCustomForm): Boolean;
     function ControleLivre: Boolean;
+  private
+    procedure FiltraColetPerso(DataSet: TDataSet; var Accept: Boolean);
   public
     //Tecla vinda do controle remoto / API (/api/keyboard): tratada como se
     //tivesse sido digitada na projecao aberta (ou na janela principal)
@@ -2478,6 +2490,9 @@ TfmIndex = class(TForm)
     //Barra das Anotacoes sendo ajustada ao texto: os OnChange da fonte e do
     //tamanho nao podem reaplicar o valor na selecao
     FSincronizandoAnotacoes: Boolean;
+    //Editor rico do botao/campo da barra (pela Tag): RichEdit0 (Texto
+    //Interativo) ou RichEdit1 (Anotacoes da Liturgia)
+    FMemoRico: TMemo;
     function AnotacaoRica(Sender: TObject): Boolean;
     procedure SincronizaBarraAnotacoes;
     function arqAnotacoesLiturgia(const dia: string): string;
@@ -2597,7 +2612,7 @@ implementation
 
 
 uses
-  StrUtils, Math, LCLType, WSComCtrls, RegExpr, Process, uTema, uHttpClient, uMensagens, uArquivosWeb, uContraste,
+  StrUtils, Math, LCLType, LazUTF8, WSComCtrls, RegExpr, Process, uTema, uHttpClient, uMensagens, uArquivosWeb, uContraste,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando, uTextoRico,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
   fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
@@ -3241,6 +3256,7 @@ begin
   CriaAbasRibbon;
   { titulo dos grupos da aba Coletaneas embaixo dos botoes, centralizado }
   AjustaRotulosGrupos(bsRibbon1);
+  AjustaTextosCortados;
   CriaAbasConteudo;
   CriaCalendariosAgenda;
   { btAppMenu agora nasce (LFM) DENTRO de pnlTitForm, junto com o painel que
@@ -3959,7 +3975,6 @@ begin
     pnlHinario1996Ativo.Visible := True;
     pnlHinario1996Inativo.Visible := False;
 
-    dbGrid1N.Columns[1].Width := dbGrid1N.Width - dbGrid1N.Columns[0].Width;
 
     txtHinoNChange(Sender);
     txtHinoN.SetFocus;
@@ -3970,7 +3985,6 @@ procedure TfmIndex.tsHinarioShow(Sender: TObject);
 begin
   PaginaMenuAtiva(bsHinario,tsHinario);
   marcaAbaAberta(tsHinario);
-  dbGrid1.Columns[1].Width := dbGrid1.Width - dbGrid1.Columns[0].Width;
 
   txtHinoChange(Sender);
   txtHino.SetFocus;
@@ -4039,8 +4053,6 @@ var
   letra: string;
 begin
   pnlreHino.Visible := False;
-  bsSkinScrollBar7.Visible := true;
-  dbGrid1.Columns[1].Width := dbGrid1.Width - dbGrid1.Columns[0].Width;
   valor := trim(txtHino.Text);
   stHinos0.Caption := '';
   if trim(valor) <> '' then
@@ -4082,8 +4094,6 @@ begin
     pnlreHino.Top := 0;
     formataTexto(reHino);
     pnlreHino.Visible := true;
-    bsSkinScrollBar7.Visible := False;
-    dbGrid1.Columns[1].Width := dbGrid1.Width - dbGrid1.Columns[0].Width;
   end
   else
   begin
@@ -4092,7 +4102,6 @@ begin
 
   corCampoBusca(DM.qrHinos, txtHino, DBGrid1);
   stHinos1.Caption := qtItens(DM.qrHinos,'hino encontrado','hinos encontrados','Nenhum hino encontrado');;
-  dbGrid1.Columns[1].Width := dbGrid1.Width - dbGrid1.Columns[0].Width;
 end;
 
 procedure TfmIndex.corCampoBusca(Query: TDataSet; Campo: TEdit; aGrade: TDBGrid);
@@ -4193,8 +4202,6 @@ var
   letra: string;
 begin
   pnlreHinoN.Visible := False;
-  bsSkinScrollBar7N.Visible := true;
-  dbGrid1N.Columns[1].Width := dbGrid1N.Width - dbGrid1N.Columns[0].Width;
   valor := trim(txtHinoN.Text);
   stHinos0N.Caption := '';
   if trim(valor) <> '' then
@@ -4236,8 +4243,6 @@ begin
     pnlreHinoN.Top := 0;
     formataTexto(reHinoN);
     pnlreHinoN.Visible := true;
-    bsSkinScrollBar7N.Visible := False;
-    dbGrid1N.Columns[1].Width := dbGrid1N.Width - dbGrid1N.Columns[0].Width;
   end
   else
   begin
@@ -4246,7 +4251,6 @@ begin
 
   corCampoBusca(DM.qrHinosN, txtHinoN, DBGrid1N);
   stHinos1N.Caption := qtItens(DM.qrHinosN,'hino encontrado','hinos encontrados','Nenhum hino encontrado');
-  dbGrid1N.Columns[1].Width := dbGrid1N.Width - dbGrid1N.Columns[0].Width;
 end;
 
 procedure TfmIndex.txtHinoNKeyPress(Sender: TObject; var Key: Char);
@@ -6010,58 +6014,22 @@ begin
 end;
 
 procedure TfmIndex.DBGrid2DrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
-var
-  icone: TBitmap;
-  fixRect: TRect;
 begin
+  { Icones da grade direto da lista (16x16, sem esticar). Antes cada celula
+    pintada criava um TBitmap liberado so no "except" (nunca, na pratica):
+    ~230 kB perdidos a cada vez que a tela era exibida. }
   Canvas.Brush.Style := bsClear;
   if (DM.qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') and (Column.FieldName = 'ICONE1') then
   begin
-    icone := TBitmap.Create;
-    try
-      DM.ico_16x16.GetBitmap(82, icone);
-      fixRect := Rect;
-      fixRect.Top := Rect.Top + 1;
-      fixRect.Bottom := Rect.Top + 17;
-      fixRect.Left := Rect.Left + 1;
-      fixRect.Right := Rect.Left + 17;
-      //TDBGrid(Sender).Canvas.CopyMode := cmMergeCopy;
-      TDBGrid(Sender).Canvas.StretchDraw(fixRect, icone);
-    except
-      FreeAndNil(icone);
-    end;
+    DM.ico_16x16.Draw(TDBGrid(Sender).Canvas, Rect.Left + 1, Rect.Top + 1, 82);
   end;
   if (DM.qrBUSCA.fieldbyname('TIPO_PERSO').AsString = 'S') and (Column.FieldName = 'ICONE1') then
   begin
-    icone := TBitmap.Create;
-    try
-      DM.ico_16x16.GetBitmap(37, icone);
-      fixRect := Rect;
-      fixRect.Top := Rect.Top + 1;
-      fixRect.Bottom := Rect.Top + 17;
-      fixRect.Left := Rect.Left + 1;
-      fixRect.Right := Rect.Left + 17;
-      //TDBGrid(Sender).Canvas.CopyMode := cmMergeCopy;
-      TDBGrid(Sender).Canvas.StretchDraw(fixRect, icone);
-    except
-      FreeAndNil(icone);
-    end;
+    DM.ico_16x16.Draw(TDBGrid(Sender).Canvas, Rect.Left + 1, Rect.Top + 1, 37);
   end;
   if (DM.qrBUSCA.fieldbyname('URL_INSTRUMENTAL').AsString <> '') and (Column.FieldName = 'ICONE2') then
   begin
-    icone := TBitmap.Create;
-    try
-      DM.ico_16x16.GetBitmap(103, icone);
-      fixRect := Rect;
-      fixRect.Top := Rect.Top + 1;
-      fixRect.Bottom := Rect.Top + 17;
-      fixRect.Left := Rect.Left + 1;
-      fixRect.Right := Rect.Left + 17;
-      //TDBGrid(Sender).Canvas.CopyMode := cmMergeCopy;
-      TDBGrid(Sender).Canvas.StretchDraw(fixRect, icone);
-    except
-      FreeAndNil(icone);
-    end;
+    DM.ico_16x16.Draw(TDBGrid(Sender).Canvas, Rect.Left + 1, Rect.Top + 1, 103);
   end;
 end;
 
@@ -6157,19 +6125,39 @@ end;
 
 procedure TfmIndex.removeItensAgendadosPassados;
 var
-  filter: string;
+  hoje: TDateTime;
+  campo: TField;
 begin
-  DM.cdsItensAgendados.Filtered := true;
-  filter := DM.cdsItensAgendados.Filter;
-  DM.cdsItensAgendados.Filter := 'DATA < '''+formatdatetime('dd/mm/yyyy',now())+'''';
-  DM.cdsItensAgendados.First;
-  while not DM.cdsItensAgendados.eof do
-  begin
-    DM.cdsItensAgendados.Delete;
+  { Apaga os itens com data anterior a hoje. O Delphi filtrava com
+    "DATA < 'dd/mm/aaaa'", que o TBufDataset não interpreta (EDatabaseError
+    "Index based on unknown field" ao abrir Itens Agendados). }
+  hoje := Date;
+  campo := DM.cdsItensAgendados.FieldByName('DATA');
+  DM.cdsItensAgendados.DisableControls;
+  try
     DM.cdsItensAgendados.First;
-//    DM.cdsItensAgendados.Next;
+    while not DM.cdsItensAgendados.Eof do
+      if (not campo.IsNull) and (campo.AsDateTime < hoje) then
+        DM.cdsItensAgendados.Delete
+      else
+        DM.cdsItensAgendados.Next;
+  finally
+    DM.cdsItensAgendados.EnableControls;
   end;
-  DM.cdsItensAgendados.Filter := filter;
+end;
+
+procedure TfmIndex.FiltraColetPerso(DataSet: TDataSet; var Accept: Boolean);
+var
+  nome: string;
+begin
+  nome := UTF8UpperCase(DataSet.FieldByName('NOME').AsString);
+  case FFiltroColetModo of
+    1: Accept := Pos(FFiltroColetNome, nome) > 0;
+    2: Accept := (nome = FFiltroColetNome) and
+                 (DataSet.FieldByName('ID').AsString <> FFiltroColetID);
+  else
+    Accept := True;
+  end;
 end;
 
 
@@ -6353,8 +6341,9 @@ begin
   RichEdit := TMemo(Sender);
   atag := RichEdit.Tag;
 
-  if (RichEdit = RichEdit1) and TextoRicoDisponivel(RichEdit1) then
+  if ((RichEdit = RichEdit0) or (RichEdit = RichEdit1)) and TextoRicoDisponivel(RichEdit) then
   begin
+    FMemoRico := RichEdit;
     SincronizaBarraAnotacoes;
     Exit;
   end;
@@ -6424,11 +6413,12 @@ end;
 procedure TfmIndex.RichEditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
   //Atalhos do RichEdit do Windows, que o QTextEdit nao tem
-  if (Sender = RichEdit1) and (Shift = [ssCtrl]) and TextoRicoDisponivel(RichEdit1) then
+  if ((Sender = RichEdit0) or (Sender = RichEdit1)) and (Shift = [ssCtrl]) and
+     TextoRicoDisponivel(TMemo(Sender)) then
     case Key of
-      VK_B: begin TRAlternaEstilo(RichEdit1, fsBold); Key := 0; end;
-      VK_I: begin TRAlternaEstilo(RichEdit1, fsItalic); Key := 0; end;
-      VK_U: begin TRAlternaEstilo(RichEdit1, fsUnderline); Key := 0; end;
+      VK_B: begin TRAlternaEstilo(TMemo(Sender), fsBold); Key := 0; end;
+      VK_I: begin TRAlternaEstilo(TMemo(Sender), fsItalic); Key := 0; end;
+      VK_U: begin TRAlternaEstilo(TMemo(Sender), fsUnderline); Key := 0; end;
     end;
   RichEditEnter(Sender);
 end;
@@ -6448,9 +6438,19 @@ begin
 end;
 
 function TfmIndex.AnotacaoRica(Sender: TObject): Boolean;
+var
+  c: TComponent;
 begin
-  Result := (Sender is TComponent) and (TComponent(Sender).Tag = RichEdit1.Tag) and
-    TextoRicoDisponivel(RichEdit1);
+  //A barra do Texto Interativo (Tag 0) e a das Anotacoes (Tag 1) usam os
+  //mesmos handlers; cada uma age no seu editor
+  FMemoRico := nil;
+  if Sender is TComponent then
+  begin
+    c := FindComponent('RichEdit' + IntToStr(TComponent(Sender).Tag));
+    if ((c = RichEdit0) or (c = RichEdit1)) and TextoRicoDisponivel(TMemo(c)) then
+      FMemoRico := TMemo(c);
+  end;
+  Result := FMemoRico <> nil;
 end;
 
 //Estado da barra das Anotacoes pelo formato onde esta o cursor (o
@@ -6459,35 +6459,56 @@ procedure TfmIndex.SincronizaBarraAnotacoes;
 var
   e: TEstadoTexto;
   i: Integer;
+  t: string;
+  fc, tam: TComboBox;
+  cor: TComponent;
+
+  procedure Baixa(const nome: string; valor: Boolean);
+  var
+    b: TComponent;
+  begin
+    b := FindComponent(nome + t);
+    if b is TSpeedButton then
+      TSpeedButton(b).Down := valor;
+  end;
+
 begin
-  if carrega_opc or FSincronizandoAnotacoes then
+  if carrega_opc or FSincronizandoAnotacoes or (FMemoRico = nil) then
     Exit;
-  if not TRLeEstado(RichEdit1, e) then
+  if not TRLeEstado(FMemoRico, e) then
     Exit;
 
+  t := IntToStr(FMemoRico.Tag);
+  fc := TComboBox(FindComponent('fcTxtI' + t));
+  tam := TComboBox(FindComponent('seTxtITamanho' + t));
+  cor := FindComponent('cbColorTxtI' + t);
   FSincronizandoAnotacoes := True;
   try
-    if fcTxtI1.Items.Count = 0 then
+    if fc <> nil then
     begin
-      fcTxtI1.Items.Assign(Screen.Fonts);
-      fcTxtI1.DropDownCount := 16;
+      if fc.Items.Count = 0 then
+      begin
+        fc.Items.Assign(Screen.Fonts);
+        fc.DropDownCount := 16;
+      end;
+      i := fc.Items.IndexOf(e.Fonte);
+      if (i < 0) and (e.Fonte <> '') then
+        i := fc.Items.Add(e.Fonte);
+      if fc.ItemIndex <> i then
+        fc.ItemIndex := i;
     end;
-    i := fcTxtI1.Items.IndexOf(e.Fonte);
-    if (i < 0) and (e.Fonte <> '') then
-      i := fcTxtI1.Items.Add(e.Fonte);
-    if fcTxtI1.ItemIndex <> i then
-      fcTxtI1.ItemIndex := i;
-    if seTxtITamanho1.Text <> IntToStr(e.Tamanho) then
-      seTxtITamanho1.Text := IntToStr(e.Tamanho);
+    if (tam <> nil) and (tam.Text <> IntToStr(e.Tamanho)) then
+      tam.Text := IntToStr(e.Tamanho);
 
-    btfsBold1.Down := e.Negrito;
-    btfsItalic1.Down := e.Italico;
-    btfsUnderline1.Down := e.Sublinhado;
-    btfsStrikeOut1.Down := e.Riscado;
-    cbColorTxtI1.ColorValue := e.Cor;
-    bttaLeftJustify1.Down := e.Alinhamento in [atEsquerda, atJustificado];
-    bttaCenter1.Down := e.Alinhamento = atCentro;
-    bttaRightJustify1.Down := e.Alinhamento = atDireita;
+    Baixa('btfsBold', e.Negrito);
+    Baixa('btfsItalic', e.Italico);
+    Baixa('btfsUnderline', e.Sublinhado);
+    Baixa('btfsStrikeOut', e.Riscado);
+    if cor is TfmColorButton then
+      TfmColorButton(cor).ColorValue := e.Cor;
+    Baixa('bttaLeftJustify', e.Alinhamento in [atEsquerda, atJustificado]);
+    Baixa('bttaCenter', e.Alinhamento = atCentro);
+    Baixa('bttaRightJustify', e.Alinhamento = atDireita);
   finally
     FSincronizandoAnotacoes := False;
   end;
@@ -6621,6 +6642,28 @@ begin
 //  loadCol.Strings.Values['BUSCA:'+busca_ori] := busca;
   busca := LowerCase(busca);
   Result := busca;
+end;
+
+{ A Biblia nao tem coluna sem acento (como NOME_SEMAC dos hinos): com o
+  termo_busca, "coração" virava "coracao" e nao achava nada (o texto tem
+  acento). Aqui o termo mantem o acento, em minusculas (UTF-8). O LIKE do
+  SQLite so ignora a caixa no ASCII: se o termo comeca com letra acentuada,
+  procura tambem com ela maiuscula ("água" acha "Água", "é" acha "É").
+  O apostrofo e dobrado, senao quebrava o SQL montado por concatenacao. }
+function TfmIndex.termo_busca_biblia(const campo, busca: string): string;
+var
+  t, ini: string;
+begin
+  t := UTF8LowerCase(busca);
+  t := StringReplace(t, '*', '%', [rfReplaceAll]);
+  t := StringReplace(t, '''', '''''', [rfReplaceAll]);
+  Result := campo + ' LIKE ''%' + t + '%''';
+  if (t <> '') and (Ord(t[1]) > 127) then
+  begin
+    ini := UTF8Copy(t, 1, 1);
+    Result := '(' + Result + ' OR ' + campo + ' LIKE ''%' + UTF8UpperCase(ini) +
+      UTF8Copy(t, 2, MaxInt) + '%'')';
+  end;
 end;
 
 procedure TfmIndex.ogFavoritosItemClick(Sender: TObject);
@@ -7226,12 +7269,14 @@ begin
     DM.qrBIBLIA_VERSAO.Close;
     DM.qrBIBLIA_VERSAO.Open;
     dblBibVersao.KeyValue := loadCol.Strings.Values['BIBLIA_VERSAO'];
+    AjustaLarguraVersao(dblBibVersao);
   end
   else if (tipo = 'VER2') then
   begin
     DM.qrBIBLIA_VERSAO_2.Close;
     DM.qrBIBLIA_VERSAO_2.Open;
     dblBibVersao2.KeyValue := loadCol.Strings.Values['BIBLIA_BUSCA_VERSAO'];
+    AjustaLarguraVersao(dblBibVersao2);
   end
   else if (tipo = 'LIV') then
   begin
@@ -7264,13 +7309,13 @@ begin
     if (trim(busBibliaVersiculo.Text) <> '') then
     begin
       busp := geraIntervaloNum(GetStrNumber2(trim(busBibliaVersiculo.Text)));
-      bus := termo_busca(trim(busBibliaVersiculo.Text));
+      bus := termo_busca_biblia('PASSAGEM', trim(busBibliaVersiculo.Text));
       DM.qrBIBLIA_VERSICULOS.SQL.Add('SELECT ID, LIVRO, CAPITULO, VERSICULO, VERSICULO || " " AS VERSICULO_TXT, PASSAGEM || "" AS PASSAGEM, PASSAGEM AS PASSAGEM_ORI FROM BIBLIA');
       DM.qrBIBLIA_VERSICULOS.SQL.Add('WHERE LIVRO = 0'+loadCol.Strings.Values['BIBLIA_LIVRO']);
       DM.qrBIBLIA_VERSICULOS.SQL.Add('AND VERSAO = '''+loadCol.Strings.Values['BIBLIA_VERSAO']+'''');
       DM.qrBIBLIA_VERSICULOS.SQL.Add('AND CAPITULO = 0'+loadCol.Strings.Values['BIBLIA_CAPITULO']);
       DM.qrBIBLIA_VERSICULOS.SQL.Add('AND (VERSICULO IN (0'+busp+')');
-      DM.qrBIBLIA_VERSICULOS.SQL.Add('OR PASSAGEM LIKE ''%'+bus+'%'')');
+      DM.qrBIBLIA_VERSICULOS.SQL.Add('OR ' + bus + ')');
       DM.qrBIBLIA_VERSICULOS.SQL.Add('ORDER BY VERSICULO');
     end
     else
@@ -7294,7 +7339,7 @@ begin
     DM.qrBIBLIA_BUSCA.SQL.Clear;
     if (Trim(txtBibLocaliza.Text) <> '') then
     begin
-      bus := termo_busca(trim(txtBibLocaliza.Text));
+      bus := termo_busca_biblia('BIBLIA.PASSAGEM', trim(txtBibLocaliza.Text));
       DM.qrBIBLIA_BUSCA.SQL.Add('SELECT "" AS BRANCO,');
       DM.qrBIBLIA_BUSCA.SQL.Add('BIBLIA.VERSAO,BIBLIA.LIVRO,');
       DM.qrBIBLIA_BUSCA.SQL.Add('BIBLIA.CAPITULO,BIBLIA.VERSICULO,BIBLIA.PASSAGEM || "" AS PASSAGEM,');
@@ -7303,7 +7348,7 @@ begin
       DM.qrBIBLIA_BUSCA.SQL.Add('FROM BIBLIA,LIVRO');
       DM.qrBIBLIA_BUSCA.SQL.Add('WHERE BIBLIA.LIVRO = LIVRO.ID');
       DM.qrBIBLIA_BUSCA.SQL.Add('AND BIBLIA.VERSAO = '''+loadCol.Strings.Values['BIBLIA_BUSCA_VERSAO']+'''');
-      DM.qrBIBLIA_BUSCA.SQL.Add('AND BIBLIA.PASSAGEM LIKE ''%'+bus+'%''');
+      DM.qrBIBLIA_BUSCA.SQL.Add('AND ' + bus);
       DM.qrBIBLIA_BUSCA.SQL.Add('AND BIBLIA.LIVRO IN (0');
       for i := 0 to ckLivros.Items.Count-1 do
       begin
@@ -10606,8 +10651,13 @@ begin
 
     if trim(txtBuscaColetPeso.Text) <> '' then
     begin
+      //Como o LIKE do Delphi: parte do nome, sem diferenciar maiúsculas
+      FFiltroColetModo := 1;
+      FFiltroColetNome := UTF8UpperCase(txtBuscaColetPeso.Text);
+      DM.cdsCOLETANEAS_PERSO.Filter := '';
+      DM.cdsCOLETANEAS_PERSO.OnFilterRecord := @FiltraColetPerso;
+      DM.cdsCOLETANEAS_PERSO.Filtered := false;
       DM.cdsCOLETANEAS_PERSO.Filtered := true;
-      DM.cdsCOLETANEAS_PERSO.Filter := 'UPPER(NOME) LIKE UPPER(' + (QuotedStr('%'+txtBuscaColetPeso.Text+'%')) + ')';
       stColetPerso_0.Caption := 'Buscando nome: ''' + txtBuscaColetPeso.Text + '''';
     end
     else
@@ -11406,7 +11456,6 @@ begin
   loadCol.Strings.Values['BUSCA:STATUS'] := 'I';
 
   pnlreBusca.Visible := False;
-  bsSkinScrollBar8.Visible := true;
   valor := trim(txtBusca.Text);
 
   if (ckgFiltros.Checked[0] = False) and (ckgFiltros.Checked[1] = False) and (ckgFiltros.Checked[2] = False)
@@ -11484,7 +11533,6 @@ begin
       formataTexto(reBusca);
       pnlreBusca.Visible := true;
     end;
-    bsSkinScrollBar8.Visible := False;
     { Port: a coluna Musica preenche a largura pelo AutoFillColumns da grade
     (SizePriority no .lfm), que desconta a barra de rolagem vertical e as
     linhas de grade. A conta do Delphi (Width - demais colunas) usava a
@@ -12415,7 +12463,12 @@ begin
   end;
 
   DM.cdsCOLETANEAS_PERSO.Filtered := false;
-  DM.cdsCOLETANEAS_PERSO.Filter := 'UPPER(NOME) = UPPER(' + (QuotedStr(txtColetanea2.Text)) + ') AND ID <> ' + id;
+  //Outra coletânea (ID diferente) com o mesmo nome, sem diferenciar maiúsculas
+  FFiltroColetModo := 2;
+  FFiltroColetNome := UTF8UpperCase(txtColetanea2.Text);
+  FFiltroColetID := id;
+  DM.cdsCOLETANEAS_PERSO.Filter := '';
+  DM.cdsCOLETANEAS_PERSO.OnFilterRecord := @FiltraColetPerso;
   DM.cdsCOLETANEAS_PERSO.Filtered := True;
   if (DM.cdsCOLETANEAS_PERSO.RecordCount > 0) then
   begin
@@ -13546,7 +13599,7 @@ var
 begin
   if AnotacaoRica(Sender) then
   begin
-    TRAplicaRealce(RichEdit1, TfmColorButton(Sender).ColorValue);
+    TRAplicaRealce(FMemoRico, TfmColorButton(Sender).ColorValue);
     Exit;
   end;
 
@@ -13562,7 +13615,7 @@ var
 begin
   if AnotacaoRica(Sender) then
   begin
-    TRAplicaCor(RichEdit1, TfmColorButton(Sender).ColorValue);
+    TRAplicaCor(FMemoRico, TfmColorButton(Sender).ColorValue);
     Exit;
   end;
 
@@ -13785,6 +13838,64 @@ end;
 { Faixa de abas da ribbon desenhada pelo programa (como o Delphi). O Qt6
   nao permite pintar as abas do TPageControl, entao escondemos a faixa
   nativa (ShowTabs) e desenhamos as abas num TPaintBox acima da ribbon. }
+{ Caixas de marcar dos grupos do ribbon e botoes estreitos: no Delphi o skin
+  usava Tahoma 8; com a fonte do sistema no Qt o texto saia cortado a direita
+  ("Nome da Mús", "Personalizad") e a ultima caixa cortada embaixo. Cada grupo
+  ganha a largura que o Qt pede para o maior texto; os itens ficam sem
+  espacamento extra entre si. }
+procedure TfmIndex.AjustaTextosCortados;
+const
+  GRUPOS: array[0..4] of string = ('ckgFiltros', 'ckgColetaneas', 'cbCronoEl',
+    'ckSorteioExp', 'cgEscSBAudio');
+  //Quadrado da caixa + espaco ate o texto, e folga das bordas (estilo Qt)
+  CAIXA = 28;
+var
+  i, j, w, maior, falta: Integer;
+  cg: TCheckGroup;
+  c: TComponent;
+  bmp: TBitmap;
+begin
+  { Mede pelo texto (sem criar janelas: aqui o form ainda esta sendo criado
+    e invisivel). A fonte padrao do canvas e a mesma dos controles no Qt. }
+  bmp := TBitmap.Create;
+  try
+    bmp.SetSize(1, 1);
+    for i := 0 to High(GRUPOS) do
+    begin
+      c := FindComponent(GRUPOS[i]);
+      if not (c is TCheckGroup) then Continue;
+      cg := TCheckGroup(c);
+      if not (cg.Parent is TGroupBox) then Continue;
+      cg.ChildSizing.TopBottomSpacing := 0;
+      cg.ChildSizing.VerticalSpacing := 0;
+      bmp.Canvas.Font.Assign(cg.Font);
+      maior := 0;
+      for j := 0 to cg.Items.Count - 1 do
+      begin
+        w := bmp.Canvas.TextWidth(cg.Items[j]) + CAIXA;
+        if w > maior then
+          maior := w;
+      end;
+      //A moldura interna do grupo de caixas ocupa ~6 px de cada lado
+      falta := maior + 12 - cg.Width;
+      if falta > 0 then
+        cg.Parent.Width := cg.Parent.Width + falta;
+    end;
+
+    //Sorteio: "Apagar Selecionados" perdia a primeira letra
+    bmp.Canvas.Font.Assign(bsSkinButton5.Font);
+    w := bmp.Canvas.TextWidth(bsSkinButton5.Caption) + 20;
+    falta := w - bsSkinButton5.Width;
+    if falta > 0 then
+    begin
+      pnlSorteioE.Width := pnlSorteioE.Width + falta;
+      bsSkinButton5.Width := w;
+    end;
+  finally
+    bmp.Free;
+  end;
+end;
+
 procedure TfmIndex.AjustaRotulosGrupos(pai: TWinControl);
 var
   i: Integer;
@@ -14834,8 +14945,9 @@ begin
   arq := openDialog('arquivo', 'Formato Rich Text (*.rtf)|*.rtf|Arquivos de Texto (*.txt)|*.txt|Todos os Arquivos (*.*)|*.*');
   if arq <> '' then
   begin
-    RichEdit0.Lines.Clear;
-    RichEdit0.Lines.LoadFromFile(arq);
+    //.rtf do Windows com a formatacao; .txt como texto (BytesParaTexto)
+    TRCarrega(RichEdit0, arq);
+    copiaDadosTelaExtendida;
   end;
 end;
 
@@ -15242,7 +15354,7 @@ var
 begin
   if AnotacaoRica(Sender) then
   begin
-    TRAlternaEstilo(RichEdit1, fsBold);
+    TRAlternaEstilo(FMemoRico, fsBold);
     SincronizaBarraAnotacoes;
     Exit;
   end;
@@ -15259,7 +15371,7 @@ var
 begin
   if AnotacaoRica(Sender) then
   begin
-    TRAlternaEstilo(RichEdit1, fsItalic);
+    TRAlternaEstilo(FMemoRico, fsItalic);
     SincronizaBarraAnotacoes;
     Exit;
   end;
@@ -15276,7 +15388,7 @@ var
 begin
   if AnotacaoRica(Sender) then
   begin
-    TRAlternaEstilo(RichEdit1, fsStrikeOut);
+    TRAlternaEstilo(FMemoRico, fsStrikeOut);
     SincronizaBarraAnotacoes;
     Exit;
   end;
@@ -15293,7 +15405,7 @@ var
 begin
   if AnotacaoRica(Sender) then
   begin
-    TRAlternaEstilo(RichEdit1, fsUnderline);
+    TRAlternaEstilo(FMemoRico, fsUnderline);
     SincronizaBarraAnotacoes;
     Exit;
   end;
@@ -15328,7 +15440,8 @@ var
   arq: string;
 begin
   arq := saveDialog('texto', 'Formato Rich Text (*.rtf)|*.rtf');
-  if arq <> '' then RichEdit0.Lines.SaveToFile(arq);
+  //Grava em RTF de verdade (o SaveToFile gravava texto puro com .rtf)
+  if arq <> '' then TRSalva(RichEdit0, arq);
 end;
 
 procedure TfmIndex.bsSkinSpeedButton44Click(Sender: TObject);
@@ -15339,7 +15452,7 @@ var
 begin
   if AnotacaoRica(Sender) then
   begin
-    TRLimpaFormatacao(RichEdit1);
+    TRLimpaFormatacao(FMemoRico);
     SincronizaBarraAnotacoes;
     Exit;
   end;
@@ -15372,7 +15485,7 @@ begin
 
   if AnotacaoRica(Sender) then
   begin
-    TRApagaTudo(RichEdit1);
+    TRApagaTudo(FMemoRico);
     SincronizaBarraAnotacoes;
     Exit;
   end;
@@ -15394,7 +15507,7 @@ var
 begin
   if AnotacaoRica(Sender) then
   begin
-    TRAlinha(RichEdit1, atEsquerda);
+    TRAlinha(FMemoRico, atEsquerda);
     SincronizaBarraAnotacoes;
     Exit;
   end;
@@ -15411,7 +15524,7 @@ var
 begin
   if AnotacaoRica(Sender) then
   begin
-    TRAlinha(RichEdit1, atDireita);
+    TRAlinha(FMemoRico, atDireita);
     SincronizaBarraAnotacoes;
     Exit;
   end;
@@ -15428,7 +15541,7 @@ var
 begin
   if AnotacaoRica(Sender) then
   begin
-    TRAlinha(RichEdit1, atCentro);
+    TRAlinha(FMemoRico, atCentro);
     SincronizaBarraAnotacoes;
     Exit;
   end;
@@ -16537,10 +16650,82 @@ begin
   end;
 end;
 
+{ Troca de versao da Busca Biblica. O Delphi lia a sigla do cursor de
+  qrBIBLIA_VERSAO_2, que o combo da skin movia; o TDBLookupComboBox do LCL
+  guarda as chaves numa lista propria e nao move o cursor, entao a sigla lida
+  era sempre a do registro parado (ACF) e a troca nao tinha efeito. Agora vem
+  do KeyValue (OnChange cobre tambem o teclado; a guarda evita repetir).
+  Com termo digitado a busca e refeita na nova versao e, se o versiculo que
+  estava na previa/Monitor 2 tambem aparece nela, ele continua selecionado,
+  agora com o texto da nova versao. }
+procedure TfmIndex.dblBibVersao2Change(Sender: TObject);
+var
+  ref: TStringArray;
+begin
+  if carrega_opc or VarIsNull(dblBibVersao2.KeyValue) then Exit;
+  if VarToStr(dblBibVersao2.KeyValue) = loadCol.Strings.Values['BIBLIA_BUSCA_VERSAO'] then Exit;
+  loadCol.Strings.Values['BIBLIA_BUSCA_VERSAO'] := VarToStr(dblBibVersao2.KeyValue);
+  gravaParam('Busca Biblica', 'Versão', loadCol.Strings.Values['BIBLIA_BUSCA_VERSAO']);
+
+  if Trim(txtBibLocaliza.Text) = '' then Exit;
+
+  ref := loadCol.Strings.Values['BIBLIA_BUSCA_REF'].Split([';']);
+
+  Screen.Cursor := crHourGlass;
+  try
+    carregaBiblia('BUS');
+    if (Length(ref) = 3) and DM.qrBIBLIA_BUSCA.Active and
+      DM.qrBIBLIA_BUSCA.Locate('LIVRO;CAPITULO;VERSICULO',
+      VarArrayOf([StrToIntDef(ref[0], 0), StrToIntDef(ref[1], 0),
+      StrToIntDef(ref[2], 0)]), []) then
+      DBCtrlGridBibliaBuscaClick(nil)
+    else
+    begin
+      DBCtrlGridBibliaBusca.ScrollBy(0);
+      DBCtrlGridBibliaBusca.Invalidate;
+    end;
+  finally
+    Screen.Cursor := crDefault;
+  end;
+end;
+
 procedure TfmIndex.dblBibVersao2Click(Sender: TObject);
 begin
-  loadCol.Strings.Values['BIBLIA_BUSCA_VERSAO'] := DM.qrBIBLIA_VERSAO_2.FieldByName('SIGLA').AsString;
-  gravaParam('Busca Biblica', 'Versão', loadCol.Strings.Values['BIBLIA_BUSCA_VERSAO']);
+  dblBibVersao2Change(Sender);
+end;
+
+{ Nome da versao: com a fonte do Qt "NTLH (Nova Tradução na Linguagem de
+  Hoje)" nao cabia nos 256 px do Delphi; a caixa rolava o texto e escondia a
+  sigla, e a lista cortava os nomes. A caixa (e o grupo) crescem ate caber o
+  maior nome; so cresce, entao chamar de novo nao muda nada. }
+procedure TfmIndex.AjustaLarguraVersao(cb: TDBLookupComboBox);
+const
+  SETA = 36; //botao da seta + margens internas do combo no Qt
+var
+  bmp: TBitmap;
+  i, w, maior, falta: Integer;
+begin
+  if (cb.Parent = nil) or (cb.Items.Count = 0) then Exit;
+  bmp := TBitmap.Create;
+  try
+    bmp.SetSize(1, 1);
+    bmp.Canvas.Font.Assign(cb.Font);
+    maior := 0;
+    for i := 0 to cb.Items.Count - 1 do
+    begin
+      w := bmp.Canvas.TextWidth(cb.Items[i]);
+      if w > maior then
+        maior := w;
+    end;
+  finally
+    bmp.Free;
+  end;
+  falta := maior + SETA - cb.Width;
+  if falta > 0 then
+  begin
+    cb.Parent.Width := cb.Parent.Width + falta;
+    cb.Width := cb.Width + falta;
+  end;
 end;
 
 { Troca de versao da Biblia. O OnClick do TDBLookupComboBox no LCL pode disparar
@@ -19032,15 +19217,8 @@ begin
 
   if (fMonitorTextoInterativo <> nil) then
   begin
-    Stream := TStringStream.Create('');
-    try
-     RichEdit0.Lines.SaveToStream(Stream);
-
-      Stream.Seek(0, soFromBeginning);
-     fMonitorTextoInterativo.RichEdit0.Lines.LoadFromStream(Stream);
-    finally
-      Stream.Free;
-    end;
+    //Com a formatacao (no Delphi ia como RTF pelo stream)
+    TRCopia(RichEdit0, fMonitorTextoInterativo.RichEdit0);
     fMonitorTextoInterativo.RichEdit0.Color := RichEdit0.Color;
   end;
 end;
@@ -19965,6 +20143,10 @@ end;
 procedure TfmIndex.DBCtrlGridBibliaBuscaClick(Sender: TObject);
 begin
   loadCol.Strings.Values['BIBLIA_BUSCA_INFO'] := DM.qrBIBLIA_BUSCA.FieldByName('DESC_PASSAGEM2').AsString;
+  //versiculo da previa, para reencontra-lo ao trocar de versao
+  loadCol.Strings.Values['BIBLIA_BUSCA_REF'] := DM.qrBIBLIA_BUSCA.FieldByName('LIVRO').AsString +
+    ';' + DM.qrBIBLIA_BUSCA.FieldByName('CAPITULO').AsString + ';' +
+    DM.qrBIBLIA_BUSCA.FieldByName('VERSICULO').AsString;
   lmdBibliaBuscaTxt.Caption := DM.qrBIBLIA_BUSCA.FieldByName('PASSAGEM').AsString;
   lmdBibliaBuscaInfo.Caption := DM.qrBIBLIA_BUSCA.FieldByName('DESC_PASSAGEM2').AsString;
 
@@ -20412,7 +20594,7 @@ begin
   if AnotacaoRica(Sender) then
   begin
     if not FSincronizandoAnotacoes then
-      TRAplicaFonte(RichEdit1, TComboBox(Sender).Text);
+      TRAplicaFonte(FMemoRico, TComboBox(Sender).Text);
     Exit;
   end;
 
@@ -20505,7 +20687,7 @@ begin
   if AnotacaoRica(Sender) then
   begin
     if not FSincronizandoAnotacoes then
-      TRAplicaTamanho(RichEdit1, StrToIntDef(Trim(TComboBox(Sender).Text), 0));
+      TRAplicaTamanho(FMemoRico, StrToIntDef(Trim(TComboBox(Sender).Text), 0));
     Exit;
   end;
 

@@ -81,58 +81,21 @@ end;
 procedure TfBuscaMusica.DBGrid1DrawColumnCell(Sender: TObject;
   const Rect: TRect; DataCol: Integer; Column: TColumn;
   State: TGridDrawState);
-var
-  icone: TBitmap;
-  fixRect: TRect;
 begin
+  { Icones direto da lista (16x16): o TBitmap por celula era liberado so no
+    "except" e vazava a cada pintura. }
   Canvas.Brush.Style := bsClear;
   if (qrBUSCA.fieldbyname('TIPO_WEB').AsString = 'S') and (Column.FieldName = 'ICONE1') then
   begin
-    icone := TBitmap.Create;
-    try
-      DM.ico_16x16.GetBitmap(82, icone);
-      fixRect := Rect;
-      fixRect.Top := Rect.Top + 1;
-      fixRect.Bottom := Rect.Top + 17;
-      fixRect.Left := Rect.Left + 1;
-      fixRect.Right := Rect.Left + 17;
-      //TDBGrid(Sender).Canvas.CopyMode := cmMergeCopy;
-      TDBGrid(Sender).Canvas.StretchDraw(fixRect, icone);
-    except
-      FreeAndNil(icone);
-    end;
+    DM.ico_16x16.Draw(TDBGrid(Sender).Canvas, Rect.Left + 1, Rect.Top + 1, 82);
   end;
   if (qrBUSCA.fieldbyname('TIPO_PERSO').AsString = 'S') and (Column.FieldName = 'ICONE1') then
   begin
-    icone := TBitmap.Create;
-    try
-      DM.ico_16x16.GetBitmap(37, icone);
-      fixRect := Rect;
-      fixRect.Top := Rect.Top + 1;
-      fixRect.Bottom := Rect.Top + 17;
-      fixRect.Left := Rect.Left + 1;
-      fixRect.Right := Rect.Left + 17;
-      //TDBGrid(Sender).Canvas.CopyMode := cmMergeCopy;
-      TDBGrid(Sender).Canvas.StretchDraw(fixRect, icone);
-    except
-      FreeAndNil(icone);
-    end;
+    DM.ico_16x16.Draw(TDBGrid(Sender).Canvas, Rect.Left + 1, Rect.Top + 1, 37);
   end;
   if (qrBUSCA.fieldbyname('URL_INSTRUMENTAL').AsString <> '') and (Column.FieldName = 'ICONE2') then
   begin
-    icone := TBitmap.Create;
-    try
-      DM.ico_16x16.GetBitmap(103, icone);
-      fixRect := Rect;
-      fixRect.Top := Rect.Top + 1;
-      fixRect.Bottom := Rect.Top + 17;
-      fixRect.Left := Rect.Left + 1;
-      fixRect.Right := Rect.Left + 17;
-      //TDBGrid(Sender).Canvas.CopyMode := cmMergeCopy;
-      TDBGrid(Sender).Canvas.StretchDraw(fixRect, icone);
-    except
-      FreeAndNil(icone);
-    end;
+    DM.ico_16x16.Draw(TDBGrid(Sender).Canvas, Rect.Left + 1, Rect.Top + 1, 103);
   end;
 end;
 
