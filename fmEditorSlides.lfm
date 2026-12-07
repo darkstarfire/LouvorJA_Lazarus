@@ -1,262 +1,1310 @@
 object fEditorSlides: TfEditorSlides
   Left = 0
   Top = 0
-  BorderStyle = bsNone
-  Caption = 'Editor de Slides'
-  ClientHeight = 600
-  ClientWidth = 800
+  Width = 1263
+  Height = 640
+  Caption = 'Novo - Editor de M'#250'sicas'
+  ClientHeight = 640
+  ClientWidth = 1263
   Color = clBtnFace
-  Font.Charset = DEFAULT_CHARSET
-  Font.Color = clWindowText
   Font.Height = -11
   Font.Name = 'Tahoma'
-  Font.Style = []
   KeyPreview = True
-  OldCreateOrder = False
+  Position = poScreenCenter
+  WindowState = wsMaximized
   OnActivate = FormActivate
   OnClose = FormClose
+  OnDestroy = FormDestroy
   OnKeyUp = FormKeyUp
   OnResize = FormResize
-  PixelsPerInch = 96
-  TextHeight = 13
-  object Panel1: TPanel
+  object bsRibbon1: TPageControl
     Left = 0
     Top = 0
-    Width = 800
-    Height = 600
-    Align = alClient
+    Width = 1263
+    Height = 120
+    ActivePage = bsArquivo
+    Align = alTop
+    TabOrder = 0
+    object bsArquivo: TTabSheet
+      Caption = 'Arquivo'
+      object bsRibbonGroup1: TGroupBox
+        Left = 0
+        Top = 0
+        Width = 356
+        Height = 86
+        Align = alLeft
+        Caption = 'A'#231#245'es'
+        TabOrder = 0
+        object btNovo: TSpeedButton
+          Left = 2
+          Top = 0
+          Width = 60
+          Height = 65
+          Align = alLeft
+          Caption = 'Novo'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 67
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btNovoClick
+        end
+        object btAbrir: TSpeedButton
+          Left = 62
+          Top = 0
+          Width = 60
+          Height = 65
+          Align = alLeft
+          Caption = 'Abrir'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 32
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btAbrirClick
+        end
+        object btSalvar: TSpeedButton
+          Left = 122
+          Top = 0
+          Width = 60
+          Height = 65
+          Align = alLeft
+          Caption = 'Salvar'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 2
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btSalvarClick
+        end
+        object bsRibbonDivider1: TBevel
+          Left = 182
+          Top = 0
+          Width = 9
+          Height = 65
+          Align = alLeft
+          Shape = bsSpacer
+        end
+        object btSalvarComo: TSpeedButton
+          Left = 191
+          Top = 0
+          Width = 80
+          Height = 65
+          Align = alLeft
+          Caption = 'Salvar como'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 84
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btSalvarComoClick
+        end
+        object bsRibbonDivider3: TBevel
+          Left = 271
+          Top = 0
+          Width = 9
+          Height = 65
+          Align = alLeft
+          Shape = bsSpacer
+        end
+        object brImportar: TSpeedButton
+          Left = 280
+          Top = 0
+          Width = 70
+          Height = 65
+          Align = alLeft
+          Caption = 'Importar'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 97
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = brImportarClick
+        end
+      end
+    end
+    object bsRibbonPage2: TTabSheet
+      Caption = 'Slides'
+      object bsRibbonGroup3: TGroupBox
+        Left = 0
+        Top = 0
+        Width = 193
+        Height = 86
+        Align = alLeft
+        Caption = 'Controles de Slides'
+        TabOrder = 0
+        object bsSkinSpeedButton13: TSpeedButton
+          Left = 2
+          Top = 0
+          Width = 44
+          Height = 65
+          Align = alLeft
+          Caption = ''
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 79
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = bsSkinSpeedButton5Click
+        end
+        object bsSkinSpeedButton11: TSpeedButton
+          Left = 46
+          Top = 0
+          Width = 44
+          Height = 65
+          Align = alLeft
+          Caption = ''
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 22
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = bsSkinSpeedButton1Click
+        end
+        object bsRibbonDivider4: TBevel
+          Left = 90
+          Top = 0
+          Width = 9
+          Height = 65
+          Align = alLeft
+          Shape = bsSpacer
+        end
+        object bsSkinSpeedButton9: TSpeedButton
+          Left = 99
+          Top = 0
+          Width = 44
+          Height = 65
+          Align = alLeft
+          Caption = ''
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 21
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = bsSkinSpeedButton3Click
+        end
+        object bsSkinSpeedButton12: TSpeedButton
+          Left = 143
+          Top = 0
+          Width = 44
+          Height = 65
+          Align = alLeft
+          Caption = ''
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 78
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = bsSkinSpeedButton4Click
+        end
+      end
+      object bsRibbonGroup4: TGroupBox
+        Left = 193
+        Top = 0
+        Width = 455
+        Height = 86
+        Align = alLeft
+        Caption = 'A'#231#245'es'
+        TabOrder = 1
+        object btNovoSlide: TSpeedButton
+          Tag = 1
+          Left = 2
+          Top = 0
+          Width = 80
+          Height = 65
+          Align = alLeft
+          Caption = 'Novo Slide'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 91
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btNovoSlideClick
+        end
+        object btExcluiSlide: TSpeedButton
+          Left = 82
+          Top = 0
+          Width = 80
+          Height = 65
+          Align = alLeft
+          Caption = 'Excluir Slide'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 92
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btExcluiSlideClick
+        end
+        object btDuplicaSlide: TSpeedButton
+          Tag = 2
+          Left = 162
+          Top = 0
+          Width = 88
+          Height = 65
+          Align = alLeft
+          Caption = 'Duplicar Slide'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 93
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btNovoSlideClick
+        end
+        object bsRibbonDivider2: TBevel
+          Left = 250
+          Top = 0
+          Width = 9
+          Height = 65
+          Align = alLeft
+          Shape = bsSpacer
+        end
+        object btDivideSlide: TSpeedButton
+          Left = 259
+          Top = 0
+          Width = 80
+          Height = 65
+          Align = alLeft
+          Caption = 'Dividir Slide'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 94
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btDivideSlideClick
+        end
+        object btMesclaSlide: TSpeedButton
+          Left = 339
+          Top = 0
+          Width = 110
+          Height = 65
+          Align = alLeft
+          Caption = 'Mesclar Pr'#243'x. Slide'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 95
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btMesclaSlideClick
+        end
+      end
+      object bsRibbonGroup5: TGroupBox
+        Left = 648
+        Top = 0
+        Width = 98
+        Height = 86
+        Align = alLeft
+        Caption = 'Projetar Slides'
+        TabOrder = 2
+        object btProjeta: TSpeedButton
+          Left = 2
+          Top = 0
+          Width = 90
+          Height = 65
+          Align = alLeft
+          Caption = 'Projetar'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 53
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btProjetaClick
+        end
+      end
+    end
+    object bsRibbonPage3: TTabSheet
+      Caption = #193'udio/Grava'#231#227'o'
+      object bsRibbonGroup7: TGroupBox
+        Left = 0
+        Top = 0
+        Width = 510
+        Height = 86
+        Align = alLeft
+        Caption = 'Grava'#231#227'o'
+        TabOrder = 0
+        object btPausePlay2: TSpeedButton
+          Left = 2
+          Top = 0
+          Width = 72
+          Height = 65
+          Align = alLeft
+          Caption = 'Reproduzir'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 8
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btPausePlayClick
+        end
+        object bsRibbonDivider5: TBevel
+          Left = 74
+          Top = 0
+          Width = 9
+          Height = 65
+          Align = alLeft
+          Shape = bsSpacer
+        end
+        object btGravaI: TSpeedButton
+          Left = 83
+          Top = 0
+          Width = 82
+          Height = 65
+          Align = alLeft
+          Caption = 'Gravar In'#237'cio'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 99
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btGravaIClick
+        end
+        object btGravaA: TSpeedButton
+          Left = 165
+          Top = 0
+          Width = 104
+          Height = 65
+          Align = alLeft
+          Caption = 'Gravar e Avan'#231'ar'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 98
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btGravaAClick
+        end
+        object btGravaR: TSpeedButton
+          Left = 269
+          Top = 0
+          Width = 108
+          Height = 65
+          Align = alLeft
+          Caption = 'Gravar Retroativo'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 100
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btGravaRClick
+        end
+        object bsRibbonDivider6: TBevel
+          Left = 377
+          Top = 0
+          Width = 9
+          Height = 65
+          Align = alLeft
+          Shape = bsSpacer
+        end
+        object btRemoveGr: TSpeedButton
+          Left = 386
+          Top = 0
+          Width = 118
+          Height = 65
+          Align = alLeft
+          Caption = 'Remover grava'#231#245'es'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 101
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btRemoveGrClick
+        end
+      end
+      object bsRibbonGroup2: TGroupBox
+        Left = 510
+        Top = 0
+        Width = 158
+        Height = 86
+        Align = alLeft
+        Caption = 'Arquivo de '#193'udio'
+        TabOrder = 1
+        object btAudio: TSpeedButton
+          Tag = 1
+          Left = 2
+          Top = 0
+          Width = 50
+          Height = 65
+          Align = alLeft
+          Caption = #193'udio'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 60
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btAudioClick
+        end
+        object btRemoveAudio: TSpeedButton
+          Tag = 1
+          Left = 52
+          Top = 0
+          Width = 100
+          Height = 65
+          Align = alLeft
+          Caption = 'Remover '#193'udio'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 107
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btRemoveAudioClick
+        end
+      end
+    end
+    object bsRibbonPage4: TTabSheet
+      Caption = 'Formatar'
+      object bsRibbonGroup8: TGroupBox
+        Left = 0
+        Top = 0
+        Width = 134
+        Height = 86
+        Align = alLeft
+        Caption = 'Texto Principal'
+        TabOrder = 0
+        object bsSkinStdLabel1: TLabel
+          Left = 6
+          Top = 4
+          Width = 62
+          Height = 24
+          AutoSize = False
+          Caption = 'Tamanho:'
+          Layout = tlCenter
+        end
+        object tamanhoLetra: TSpinEdit
+          Tag = 9999
+          Left = 68
+          Top = 4
+          Width = 60
+          Height = 24
+          MaxValue = 100
+          MinValue = 0
+          TabOrder = 0
+          OnChange = tamanhoLetraChange
+        end
+        object bsSkinStdLabel2: TLabel
+          Left = 6
+          Top = 34
+          Width = 62
+          Height = 24
+          AutoSize = False
+          Caption = 'Cor:'
+          Layout = tlCenter
+        end
+        object corLetra: TColorButton
+          Left = 68
+          Top = 34
+          Width = 60
+          Height = 24
+          BorderWidth = 2
+          ButtonColorSize = 16
+          ButtonColor = clBlack
+          Hint = 'Cor da Fonte'
+          ShowHint = True
+          OnColorChanged = corLetraChangeColor
+        end
+      end
+      object bsRibbonGroup12: TGroupBox
+        Left = 134
+        Top = 0
+        Width = 134
+        Height = 86
+        Align = alLeft
+        Caption = 'Texto Auxiliar'
+        TabOrder = 1
+        object bsSkinStdLabel3: TLabel
+          Left = 6
+          Top = 4
+          Width = 62
+          Height = 24
+          AutoSize = False
+          Caption = 'Tamanho:'
+          Layout = tlCenter
+        end
+        object tamanhoLetra_aux: TSpinEdit
+          Tag = 9999
+          Left = 68
+          Top = 4
+          Width = 60
+          Height = 24
+          MaxValue = 100
+          MinValue = 0
+          TabOrder = 0
+          OnChange = tamanhoLetra_auxChange
+        end
+        object bsSkinStdLabel4: TLabel
+          Left = 6
+          Top = 34
+          Width = 62
+          Height = 24
+          AutoSize = False
+          Caption = 'Cor:'
+          Layout = tlCenter
+        end
+        object corLetra_aux: TColorButton
+          Left = 68
+          Top = 34
+          Width = 60
+          Height = 24
+          BorderWidth = 2
+          ButtonColorSize = 16
+          ButtonColor = clBlack
+          Hint = 'Cor da Fonte'
+          ShowHint = True
+          OnColorChanged = corLetra_auxChangeColor
+        end
+      end
+      object bsRibbonGroup9: TGroupBox
+        Left = 268
+        Top = 0
+        Width = 312
+        Height = 86
+        Align = alLeft
+        Caption = 'Fundo'
+        TabOrder = 2
+        object bsSkinSpeedButton6: TSpeedButton
+          Tag = 1
+          Left = 2
+          Top = 0
+          Width = 56
+          Height = 65
+          Align = alLeft
+          Caption = 'Imagem'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 105
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = bsSkinSpeedButton6Click
+        end
+        object btRemoveImagem: TSpeedButton
+          Tag = 1
+          Left = 58
+          Top = 0
+          Width = 104
+          Height = 65
+          Align = alLeft
+          Caption = 'Remover Imagem'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 106
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = btRemoveImagemClick
+        end
+        object GridPanel4: TPanel
+          Left = 162
+          Top = 0
+          Width = 146
+          Height = 65
+          Align = alClient
+          BevelOuter = bvNone
+          Caption = ''
+          TabOrder = 0
+          object bsSkinStdLabel8: TLabel
+            Left = 2
+            Top = 4
+            Width = 50
+            Height = 24
+            AutoSize = False
+            Caption = 'Posi'#231#227'o:'
+            Layout = tlCenter
+          end
+          object posicaoFundo: TComboBox
+            Tag = 9999
+            Left = 52
+            Top = 4
+            Width = 92
+            Height = 24
+            Style = csDropDownList
+            TabOrder = 0
+            OnChange = posicaoFundoClick
+            Items.Strings = (
+              'Topo Esq.'
+              'Topo'
+              'Topo Dir.'
+              'Centro Esq.'
+              'Centro'
+              'Centro Dir.'
+              'Rodap'#233' Esq.'
+              'Rodap'#233
+              'Rodap'#233' Dir.'
+            )
+          end
+          object bsSkinStdLabel9: TLabel
+            Left = 2
+            Top = 34
+            Width = 50
+            Height = 24
+            AutoSize = False
+            Caption = ' Cor:'
+            Layout = tlCenter
+          end
+          object corFundo: TColorButton
+            Tag = 19
+            Left = 52
+            Top = 34
+            Width = 92
+            Height = 24
+            BorderWidth = 2
+            ButtonColorSize = 16
+            ButtonColor = clBlack
+            OnColorChanged = corFundoChangeColor
+          end
+        end
+      end
+      object bsRibbonGroup13: TGroupBox
+        Left = 580
+        Top = 0
+        Width = 272
+        Height = 86
+        Align = alLeft
+        Caption = 'Replicar Fundo'
+        TabOrder = 3
+        object bsSkinSpeedButton8: TSpeedButton
+          Tag = 1
+          Left = 2
+          Top = 0
+          Width = 86
+          Height = 65
+          Align = alLeft
+          Caption = 'Slide Seguinte'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 85
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = replicaFormatacaoFundo
+        end
+        object bsSkinSpeedButton10: TSpeedButton
+          Tag = 2
+          Left = 88
+          Top = 0
+          Width = 98
+          Height = 65
+          Align = alLeft
+          Caption = 'Todos Seguintes'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 86
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = replicaFormatacaoFundo
+        end
+        object bsSkinSpeedButton2: TSpeedButton
+          Tag = 3
+          Left = 186
+          Top = 0
+          Width = 80
+          Height = 65
+          Align = alLeft
+          Caption = 'Todos Slides'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 87
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = replicaFormatacaoFundo
+        end
+      end
+      object bsRibbonGroup14: TGroupBox
+        Left = 852
+        Top = 0
+        Width = 272
+        Height = 86
+        Align = alLeft
+        Caption = 'Replicar Formata'#231#227'o de Texto'
+        TabOrder = 4
+        object bsSkinSpeedButton18: TSpeedButton
+          Tag = 1
+          Left = 2
+          Top = 0
+          Width = 86
+          Height = 65
+          Align = alLeft
+          Caption = 'Slide Seguinte'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 88
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = replicaFormatacaoTexto
+        end
+        object bsSkinSpeedButton23: TSpeedButton
+          Tag = 2
+          Left = 88
+          Top = 0
+          Width = 98
+          Height = 65
+          Align = alLeft
+          Caption = 'Todos Seguintes'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 89
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = replicaFormatacaoTexto
+        end
+        object bsSkinSpeedButton17: TSpeedButton
+          Tag = 3
+          Left = 186
+          Top = 0
+          Width = 80
+          Height = 65
+          Align = alLeft
+          Caption = 'Todos Slides'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 90
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          OnClick = replicaFormatacaoTexto
+        end
+      end
+      object bsRibbonGroup15: TGroupBox
+        Left = 1124
+        Top = 0
+        Width = 136
+        Height = 86
+        Align = alLeft
+        Caption = 'Op'#231#245'es de Texto'
+        TabOrder = 5
+        object fundoTransparente: TCheckBox
+          Left = 6
+          Top = 4
+          Width = 124
+          Height = 56
+          Align = alClient
+          BorderSpacing.Left = 6
+          Caption = 'Fundo Transparente'
+          TabOrder = 0
+          OnClick = fundoTransparenteClick
+        end
+      end
+    end
+    object bsRibbonPage1: TTabSheet
+      Caption = 'Visualiza'#231#227'o'
+      object bsRibbonGroup6: TGroupBox
+        Left = 0
+        Top = 0
+        Width = 184
+        Height = 86
+        Align = alLeft
+        Caption = 'Resolu'#231#227'o'
+        TabOrder = 0
+        object btRes0: TSpeedButton
+          Left = 2
+          Top = 0
+          Width = 72
+          Height = 65
+          Align = alLeft
+          Caption = 'Tela Cheia'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 102
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          GroupIndex = 1
+          Down = True
+          OnClick = btRes0Click
+        end
+        object btRes43: TSpeedButton
+          Tag = 43
+          Left = 74
+          Top = 0
+          Width = 52
+          Height = 65
+          Align = alLeft
+          Caption = '4:3'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 103
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          GroupIndex = 1
+          OnClick = btRes0Click
+        end
+        object btRes169: TSpeedButton
+          Tag = 169
+          Left = 126
+          Top = 0
+          Width = 52
+          Height = 65
+          Align = alLeft
+          Caption = '16:9'
+          Flat = True
+          Images = DM.ico_24x24
+          ImageIndex = 104
+          Layout = blGlyphTop
+          Spacing = 2
+          Margin = 4
+          GroupIndex = 1
+          OnClick = btRes0Click
+        end
+      end
+    end
+  end
+  object param: TValueListEditor
+    Left = 0
+    Top = 120
+    Width = 259
+    Height = 401
+    Align = alLeft
+    Visible = False
+    TabOrder = 1
+    DisplayOptions = [doColumnTitles, doAutoColResize, doKeyColFixed]
+    TitleCaptions.Strings = (
+      'Chave'
+      'Valor'
+    )
+  end
+  object dbGrid: TDBGrid
+    Left = 0
+    Top = 521
+    Width = 1263
+    Height = 119
+    Align = alBottom
+    DataSource = DM.dsSLIDE_MUSICA2
+    ReadOnly = True
+    Visible = False
+    TabOrder = 2
+    OnDrawColumnCell = dbGridDrawColumnCell
+  end
+  object lbTempos: TListBox
+    Left = 1125
+    Top = 116
+    Width = 138
+    Height = 405
+    Align = alRight
+    ItemHeight = 0
+    Visible = False
+    TabOrder = 3
+  end
+  object Panel2: TPanel
+    Left = 259
+    Top = 116
+    Width = 300
+    Height = 405
+    Align = alLeft
     BevelOuter = bvNone
     Caption = ''
-    Color = clBtnFace
-    ParentBackground = False
-    TabOrder = 0
-    object dbGrid: TDBGrid
+    TabOrder = 4
+    object Panel5: TPanel
       Left = 0
       Top = 0
-      Width = 800
+      Width = 300
       Height = 150
       Align = alTop
-      DataSource = nil
-      FixedColor = clBtnFace
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = clWindowText
-      Font.Height = -11
-      Font.Name = 'Tahoma'
-      Font.Style = []
-      Options = [dgTitles, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgAlwaysShowSelection, dgConfirmDelete, dgCancelOnExit]
-      ParentFont = False
+      BevelOuter = bvNone
+      BorderWidth = 3
+      Caption = ''
       TabOrder = 0
-      TitleFont.Charset = DEFAULT_CHARSET
-      TitleFont.Color = clWindowText
-      TitleFont.Height = -11
-      TitleFont.Name = 'Tahoma'
-      TitleFont.Style = []
+      object bsSkinStdLabel5: TLabel
+        Left = 3
+        Top = 3
+        Width = 294
+        Height = 16
+        Align = alTop
+        Caption = 'Texto Principal:'
+      end
+      object textoLetra: TMemo
+        Tag = 9999
+        Left = 3
+        Top = 19
+        Width = 294
+        Height = 128
+        Align = alClient
+        ScrollBars = ssAutoVertical
+        WordWrap = False
+        TabOrder = 0
+        OnChange = textoLetraChange
+      end
     end
     object Panel4: TPanel
       Left = 0
       Top = 150
-      Width = 800
-      Height = 100
+      Width = 300
+      Height = 70
       Align = alTop
       BevelOuter = bvNone
+      BorderWidth = 3
       Caption = ''
-      Color = clBtnFace
-      ParentBackground = False
       TabOrder = 1
-      object lblLetra: TLabel
-        Left = 10
-        Top = 10
-        Width = 40
-        Height = 15
-        Caption = 'Letra'
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Tahoma'
-        Font.Style = []
-        ParentFont = False
-      end
-      object lblLetra_aux: TLabel
-        Left = 10
-        Top = 50
-        Width = 48
-        Height = 15
-        Caption = 'Letra Aux'
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Tahoma'
-        Font.Style = []
-        ParentFont = False
-      end
-      object textoLetra: TMemo
-        Left = 60
-        Top = 5
-        Width = 300
-        Height = 90
-        Align = alNone
-        Anchors = [akLeft, akTop, akRight]
-        TabOrder = 0
-        WordWrap = True
+      object bsSkinStdLabel6: TLabel
+        Left = 3
+        Top = 3
+        Width = 294
+        Height = 16
+        Align = alTop
+        Caption = 'Texto Auxiliar:'
       end
       object textoLetraAux: TMemo
-        Left = 60
-        Top = 45
-        Width = 300
-        Height = 50
-        TabOrder = 1
-        WordWrap = True
-      end
-    end
-    object Panel5: TPanel
-      Left = 0
-      Top = 250
-      Width = 800
-      Height = 100
-      Align = alTop
-      BevelOuter = bvNone
-      Caption = ''
-      Color = clBtnFace
-      ParentBackground = False
-      TabOrder = 2
-      object tamanhoLetra: TEdit
-        Left = 10
-        Top = 10
-        Width = 80
-        Height = 22
+        Tag = 9999
+        Left = 3
+        Top = 19
+        Width = 294
+        Height = 48
+        Align = alClient
+        ScrollBars = ssAutoVertical
+        WordWrap = False
         TabOrder = 0
-        Text = '14'
-      end
-      object tamanhoLetra_aux: TEdit
-        Left = 100
-        Top = 10
-        Width = 80
-        Height = 22
-        TabOrder = 1
-        Text = '10'
-      end
-      object corLetra: TButton
-        Left = 190
-        Top = 10
-        Width = 60
-        Height = 25
-        Caption = 'Cor Letra'
-        TabOrder = 2
-      end
-      object corLetra_aux: TButton
-        Left = 260
-        Top = 10
-        Width = 60
-        Height = 25
-        Caption = 'Cor Aux'
-        TabOrder = 3
-      end
-      object corFundo: TButton
-        Left = 330
-        Top = 10
-        Width = 60
-        Height = 25
-        Caption = 'Cor Fundo'
-        TabOrder = 4
-      end
-      object fundoTransparente: TCheckBox
-        Left = 400
-        Top = 15
-        Width = 80
-        Height = 17
-        Caption = 'Fundo Transp.'
-        TabOrder = 5
-      end
-      object posicaoFundo: TComboBox
-        Left = 490
-        Top = 12
-        Width = 120
-        Height = 22
-        TabOrder = 6
-        Text = 'Centro'
-        Items.Strings = (
-          'Centro'
-          'Esquerda'
-          'Direita'
-          'Topo'
-          'Rodapé'
-        )
+        OnChange = textoLetraAuxChange
       end
     end
     object Panel6: TPanel
       Left = 0
-      Top = 350
-      Width = 800
-      Height = 200
-      Align = alClient
+      Top = 220
+      Width = 300
+      Height = 22
+      Align = alTop
       BevelOuter = bvNone
+      BorderWidth = 3
       Caption = ''
-      Color = clBtnFace
-      ParentBackground = False
-      TabOrder = 3
-      object imgFundo: TImage
-        Left = 10
-        Top = 10
-        Width = 200
-        Height = 150
-        Stretch = True
-        Transparent = True
-      end
-      object imgFundoTexto: TImage
-        Left = 220
-        Top = 10
-        Width = 200
-        Height = 150
-        Stretch = True
-        Transparent = True
-      end
-      object lblSlides: TLabel
-        Left = 430
-        Top = 10
-        Width = 50
-        Height = 15
-        Caption = 'SLIDE 1 / 1'
-      end
-      object lbTempos: TListBox
-        Left = 430
-        Top = 30
-        Width = 140
-        Height = 110
-        TabOrder = 1
+      TabOrder = 2
+      object bsSkinStdLabel10: TLabel
+        Left = 3
+        Top = 3
+        Width = 294
+        Height = 16
+        Align = alClient
+        Caption = 'Slides:'
       end
     end
-    object Panel7: TPanel
+    object DBGrid1: TDBGrid
       Left = 0
-      Top = 550
-      Width = 800
-      Height = 50
+      Top = 242
+      Width = 300
+      Height = 163
+      Align = alClient
+      AutoFillColumns = True
+      BorderStyle = bsNone
+      Color = 3487029
+      DataSource = DM.dsSLIDE_MUSICA2
+      DefaultDrawing = False
+      DefaultRowHeight = 60
+      FixedCols = 0
+      Font.Color = clWhite
+      Font.Height = -29
+      Font.Name = 'DIN Condensed'
+      Options = [dgRowLines, dgRowSelect, dgAlwaysShowSelection, dgCancelOnExit]
+      ParentFont = False
+      ReadOnly = True
+      ScrollBars = ssAutoVertical
+      TabOrder = 3
+      OnCellClick = DBGrid1CellClick
+      OnDrawColumnCell = DBGrid1DrawColumnCell
+      OnKeyDown = DBGrid1KeyDown
+      OnKeyPress = DBGrid1KeyPress
+      OnKeyUp = DBGrid1KeyDown
+      Columns = <
+        item
+          FieldName = 'ORDEM'
+          SizePriority = 0
+          Width = 40
+        end
+        item
+          FieldName = 'LETRA_UCASE'
+          Width = 220
+        end
+        item
+          FieldName = 'TEMPO'
+          SizePriority = 0
+          Width = 40
+        end>
+    end
+  end
+  object Panel7: TPanel
+    Left = 559
+    Top = 116
+    Width = 566
+    Height = 405
+    Align = alClient
+    BevelOuter = bvNone
+    Caption = ''
+    TabOrder = 5
+    object pnlProgress: TPanel
+      Left = 0
+      Top = 366
+      Width = 566
+      Height = 39
       Align = alBottom
       BevelOuter = bvNone
       Caption = ''
-      Color = clBtnFace
-      ParentBackground = False
-      TabOrder = 4
-      object gSlide: TProgressBar
-        Left = 10
-        Top = 10
-        Width = 200
-        Height = 15
-        TabOrder = 0
-      end
-      object gSlideTotal: TProgressBar
-        Left = 220
-        Top = 10
-        Width = 200
-        Height = 15
-        TabOrder = 1
-      end
-      object btProjeta: TSpeedButton
-        Left = 450
-        Top = 10
+      TabOrder = 0
+      object lblTempo: TLabel
+        Left = 466
+        Top = 0
         Width = 100
-        Height = 25
-        Caption = 'Projetar (CDS)'
+        Height = 39
+        Align = alRight
+        Alignment = taCenter
+        AutoSize = False
+        Caption = ''
+        Layout = tlCenter
+        Visible = False
+      end
+      object pnlGauges: TPanel
+        Left = 50
+        Top = 0
+        Width = 416
+        Height = 39
+        Align = alClient
+        BorderSpacing.Left = 50
+        BevelOuter = bvNone
+        Caption = ''
+        TabOrder = 0
+        object gSlide: TProgressBar
+          Left = 0
+          Top = 2
+          Width = 416
+          Height = 16
+          Align = alTop
+          BorderSpacing.Top = 2
+          Max = 1
+          Smooth = True
+          TabOrder = 0
+        end
+        object gSlideTotal: TProgressBar
+          Left = 0
+          Top = 20
+          Width = 416
+          Height = 16
+          Align = alTop
+          BorderSpacing.Top = 2
+          Max = 1
+          Smooth = True
+          TabOrder = 1
+        end
       end
     end
+    object Panel3: TPanel
+      Left = 0
+      Top = 325
+      Width = 566
+      Height = 41
+      Align = alBottom
+      BevelOuter = bvNone
+      Caption = ''
+      TabOrder = 1
+      object bsSkinSpeedButton5: TSpeedButton
+        Left = 0
+        Top = 0
+        Width = 34
+        Height = 41
+        Align = alLeft
+        Caption = ''
+        Flat = True
+        Images = DM.ico_24x24
+        ImageIndex = 79
+        Layout = blGlyphTop
+        Spacing = 2
+        Margin = 4
+        OnClick = bsSkinSpeedButton5Click
+      end
+      object bsSkinSpeedButton1: TSpeedButton
+        Left = 34
+        Top = 0
+        Width = 34
+        Height = 41
+        Align = alLeft
+        Caption = ''
+        Flat = True
+        Images = DM.ico_24x24
+        ImageIndex = 22
+        Layout = blGlyphTop
+        Spacing = 2
+        Margin = 4
+        OnClick = bsSkinSpeedButton1Click
+      end
+      object btPausePlay: TSpeedButton
+        Left = 68
+        Top = 0
+        Width = 34
+        Height = 41
+        Align = alLeft
+        Caption = ''
+        Flat = True
+        Images = DM.ico_24x24
+        ImageIndex = 8
+        Layout = blGlyphTop
+        Spacing = 2
+        Margin = 4
+        OnClick = btPausePlayClick
+      end
+      object bsSkinSpeedButton4: TSpeedButton
+        Left = 532
+        Top = 0
+        Width = 34
+        Height = 41
+        Align = alRight
+        Caption = ''
+        Flat = True
+        Images = DM.ico_24x24
+        ImageIndex = 78
+        Layout = blGlyphTop
+        Spacing = 2
+        Margin = 4
+        OnClick = bsSkinSpeedButton4Click
+      end
+      object bsSkinSpeedButton3: TSpeedButton
+        Left = 498
+        Top = 0
+        Width = 34
+        Height = 41
+        Align = alRight
+        Caption = ''
+        Flat = True
+        Images = DM.ico_24x24
+        ImageIndex = 21
+        Layout = blGlyphTop
+        Spacing = 2
+        Margin = 4
+        OnClick = bsSkinSpeedButton3Click
+      end
+      object Panel1: TPanel
+        Left = 102
+        Top = 0
+        Width = 396
+        Height = 41
+        Align = alClient
+        BevelOuter = bvNone
+        Caption = ''
+        TabOrder = 0
+        object lblSlides: TLabel
+          Left = 0
+          Top = 0
+          Width = 396
+          Height = 41
+          Align = alClient
+          Alignment = taCenter
+          AutoSize = False
+          Caption = 'SLIDE    1 / 1'
+          Font.Height = -16
+          Font.Style = [fsBold]
+          Layout = tlCenter
+          ParentFont = False
+        end
+      end
+    end
+    object areaPanel: TPanel
+      Left = 0
+      Top = 0
+      Width = 566
+      Height = 325
+      Align = alClient
+      BevelOuter = bvNone
+      Caption = ''
+      Color = clBlack
+      ParentBackground = False
+      ParentColor = False
+      TabOrder = 2
+      object Panel: TPanel
+        Left = 0
+        Top = 0
+        Width = 566
+        Height = 325
+        Align = alClient
+        BevelOuter = bvNone
+        Caption = ''
+        Color = clBlack
+        ParentBackground = False
+        ParentColor = False
+        TabOrder = 0
+        object pnlLetra: TPanel
+          Left = 0
+          Top = 0
+          Width = 566
+          Height = 325
+          Align = alClient
+          BevelOuter = bvNone
+          Caption = ''
+          Color = clBlack
+          ParentBackground = False
+          ParentColor = False
+          TabOrder = 0
+          object imgFundo: TImage
+            Left = 0
+            Top = 0
+            Width = 65
+            Height = 50
+          end
+          object imgFundoTexto: TImage
+            Left = 0
+            Top = 0
+            Width = 105
+            Height = 57
+            Visible = False
+          end
+          object lblLetra_aux: TLabel
+            Left = 0
+            Top = 0
+            Width = 224
+            Height = 40
+            Alignment = taCenter
+            Caption = 'CARREGANDO...'
+            Font.Color = clWhite
+            Font.Height = 40
+            Font.Name = 'DIN Condensed'
+            Font.Style = [fsBold]
+            ParentFont = False
+            Transparent = True
+            Visible = False
+          end
+          object lblLetra: TLabel
+            Left = 0
+            Top = 0
+            Width = 224
+            Height = 40
+            Alignment = taCenter
+            Caption = 'CARREGANDO...'
+            Font.Color = clWhite
+            Font.Height = 40
+            Font.Name = 'DIN Condensed'
+            Font.Style = [fsBold]
+            ParentFont = False
+            Transparent = True
+            Visible = False
+          end
+        end
+      end
+    end
+  end
+  object tmrSlideCarregado: TTimer
+    Enabled = False
+    Interval = 1
+    OnTimer = tmrSlideCarregadoTimer
+  end
+  object tmrTempo: TTimer
+    Enabled = False
+    Interval = 100
+    OnTimer = tmrTempoTimer
   end
 end

@@ -2605,7 +2605,7 @@ implementation
 
 
 uses
-  StrUtils, Math, LCLType, LazUTF8, WSComCtrls, RegExpr, Process, uTema, uHttpClient, uMensagens, uArquivosWeb, uContraste,
+  StrUtils, Math, LCLType, LazUTF8, LConvEncoding, uApagaPasta, WSComCtrls, RegExpr, Process, uTema, uHttpClient, uMensagens, uArquivosWeb, uContraste,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando, uTextoRico,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
   fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
@@ -10155,7 +10155,7 @@ begin
           ZipFile.FileName := arquivo;
           ZipFile.OutputPath := dir_t;
           ZipFile.UnZipAllFiles;
-          arquivo := dir_t+'\slides.lja';
+          arquivo := dir_t+PathDelim+'slides.lja';
         finally
           ZipFile.Free;
         end;
@@ -14425,6 +14425,13 @@ begin
   if not(DirectoryExists(FullPath)) then
     Exit;
 
+  {$IFNDEF MSWINDOWS}
+  { Port: no Linux '*.*' so acha nomes com ponto, o atributo de pasta nao vem
+    so como faDirectory e o FindFirst corta o nome no '\' (zips do Windows);
+    as pastas ~edit_/~read_ ficavam no temp. Veja uApagaPasta. }
+  Result := ApagaConteudoPasta(FullPath, nivel > 0);
+  Exit;
+  {$ENDIF}
   iRetorno := FindFirst(FullPath + '*.*', faAnyFile, sr);
   while iRetorno = 0 do
   begin
@@ -18088,7 +18095,7 @@ begin
         //Pacote corrompido: para quem chamou vale como arquivo invalido
         Exit;
       end;
-      arq := dir_t+'\slides.lja';
+      arq := dir_t+PathDelim+'slides.lja';
     finally
       ZipFile.Free;
     end;
@@ -18937,13 +18944,56 @@ var
   i,slides: integer;
   slide,letra,letra_aux,tempo: string;
   uCor,uLetra: string;
+  urlIni: string;
+
+  { O Delphi grava o slides.lja em cp1252; o TIniFile do FPC le os bytes
+    como estao e os acentos chegavam quebrados. Arquivo que nao e UTF-8
+    valido e lido de uma copia convertida no dir_temp. }
+  function LjaEmUtf8(const arq: string): string;
+  var
+    ms: TMemoryStream;
+    s: string;
+  begin
+    Result := arq;
+    if not FileExists(arq) then Exit;
+    ms := TMemoryStream.Create;
+    try
+      ms.LoadFromFile(arq);
+      SetLength(s, ms.Size);
+      if ms.Size > 0 then
+        System.Move(ms.Memory^, s[1], ms.Size);
+      if FindInvalidUTF8Codepoint(PChar(s), Length(s)) < 0 then Exit;
+      s := CP1252ToUTF8(s);
+      ms.Clear;
+      if s <> '' then
+        ms.WriteBuffer(s[1], Length(s));
+      Result := dir_temp + '~lja_' + FormatDateTime('yyyymmddHHMMSSZZZ', now()) + '.lja';
+      ms.SaveToFile(Result);
+    finally
+      ms.Free;
+    end;
+  end;
+
+  { caminhos gravados no Windows (audio\x.mp3, imagens\x.jpg); se o zip
+    trouxe o nome com '\' literal, o arquivo extraido tem esse nome }
+  function CaminhoDoLja(const s: string): string;
+  begin
+    Result := s;
+    {$IFNDEF MSWINDOWS}
+    if (Result <> '') and not FileExists(ExtractFilePath(url) + Result) then
+      Result := StringReplace(Result, '\', PathDelim, [rfReplaceAll]);
+    {$ENDIF}
+  end;
+
 begin
 
   uCor := '';
   uLetra := '';
+  urlIni := LjaEmUtf8(url);
+  try
 
   try
-    slides := StrToInt('0'+fmIndex.lerParam('Geral', 'slides', '0',ExtractFileName(url), ExtractFilePath(url)));
+    slides := StrToInt('0'+fmIndex.lerParam('Geral', 'slides', '0',ExtractFileName(urlIni), ExtractFilePath(urlIni)));
     if (slides <= 0) then
     begin
       Application.MessageBox('Ocorreu um erro ao executar este arquivo!', fmIndex.titulo, mb_ok + mb_iconerror);
@@ -18967,47 +19017,47 @@ begin
   for i := 1 to slides do
   begin
     slide := 'Slide:'+inttostr(i);
-    letra := fmIndex.lerParam(slide, 'letra', '',ExtractFileName(url), ExtractFilePath(url));
+    letra := fmIndex.lerParam(slide, 'letra', '',ExtractFileName(urlIni), ExtractFilePath(urlIni));
     letra := StringReplace(letra,'|', #13#10, [rfIgnoreCase, rfReplaceAll]);
-    letra_aux := fmIndex.lerParam(slide, 'letra_aux', '',ExtractFileName(url), ExtractFilePath(url));
+    letra_aux := fmIndex.lerParam(slide, 'letra_aux', '',ExtractFileName(urlIni), ExtractFilePath(urlIni));
     letra_aux := StringReplace(letra_aux,'|', #13#10, [rfIgnoreCase, rfReplaceAll]);
-    tempo := fmIndex.lerParam(slide, 'tempo', '0',ExtractFileName(url), ExtractFilePath(url));
+    tempo := fmIndex.lerParam(slide, 'tempo', '0',ExtractFileName(urlIni), ExtractFilePath(urlIni));
 
     if ListBox <> nil then
       ListBox.Items.Add(tempo);
     cds.Append;
     cds.FieldByName('LOCAL').Value := 'EXT';
-    cds.FieldByName('TIPO').Value := fmIndex.lerParam(slide, 'tipo', 'LETRA',ExtractFileName(url), ExtractFilePath(url));
+    cds.FieldByName('TIPO').Value := fmIndex.lerParam(slide, 'tipo', 'LETRA',ExtractFileName(urlIni), ExtractFilePath(urlIni));
     cds.FieldByName('MUSICA_ID').Value := '-1';
     cds.FieldByName('LETRA_ID').Value := '-1';
-    if not (FileExists(ExtractFilePath(url)+fmIndex.lerParam('Geral', 'url_musica', '',ExtractFileName(url), ExtractFilePath(url)))) then
-      cds.FieldByName('URL_MUSICA').Value := fmIndex.lerParam('Geral', 'url_musica', '',ExtractFileName(url), ExtractFilePath(url))
+    if not (FileExists(ExtractFilePath(url)+CaminhoDoLja(fmIndex.lerParam('Geral', 'url_musica', '',ExtractFileName(urlIni), ExtractFilePath(urlIni))))) then
+      cds.FieldByName('URL_MUSICA').Value := CaminhoDoLja(fmIndex.lerParam('Geral', 'url_musica', '',ExtractFileName(urlIni), ExtractFilePath(urlIni)))
     else
-      cds.FieldByName('URL_MUSICA').Value := ExtractFilePath(url)+fmIndex.lerParam('Geral', 'url_musica', '',ExtractFileName(url), ExtractFilePath(url));
+      cds.FieldByName('URL_MUSICA').Value := ExtractFilePath(url)+CaminhoDoLja(fmIndex.lerParam('Geral', 'url_musica', '',ExtractFileName(urlIni), ExtractFilePath(urlIni)));
     cds.FieldByName('LETRA').Value := letra;
     cds.FieldByName('LETRA_UCASE').Value := AnsiUpperCase(letra);
     cds.FieldByName('ORDEM').Value := i;
-    if not (FileExists(ExtractFilePath(url)+fmIndex.lerParam(slide, 'imagem', '',ExtractFileName(url), ExtractFilePath(url)))) then
-      cds.FieldByName('IMAGEM').Value := fmIndex.lerParam(slide, 'imagem', '',ExtractFileName(url), ExtractFilePath(url))
+    if not (FileExists(ExtractFilePath(url)+CaminhoDoLja(fmIndex.lerParam(slide, 'imagem', '',ExtractFileName(urlIni), ExtractFilePath(urlIni))))) then
+      cds.FieldByName('IMAGEM').Value := CaminhoDoLja(fmIndex.lerParam(slide, 'imagem', '',ExtractFileName(urlIni), ExtractFilePath(urlIni)))
     else
-      cds.FieldByName('IMAGEM').Value := ExtractFilePath(url)+fmIndex.lerParam(slide, 'imagem', '',ExtractFileName(url), ExtractFilePath(url));
-    cds.FieldByName('IMAGEM_POSICAO').Value := '0'+fmIndex.lerParam(slide, 'imagem_posicao', '5',ExtractFileName(url), ExtractFilePath(url));
+      cds.FieldByName('IMAGEM').Value := ExtractFilePath(url)+CaminhoDoLja(fmIndex.lerParam(slide, 'imagem', '',ExtractFileName(urlIni), ExtractFilePath(urlIni)));
+    cds.FieldByName('IMAGEM_POSICAO').Value := '0'+fmIndex.lerParam(slide, 'imagem_posicao', '5',ExtractFileName(urlIni), ExtractFilePath(urlIni));
     cds.FieldByName('TEMPO').Value := tempo;
-    cds.FieldByName('FUNDO_LETRA').Value := (fmIndex.lerParam(slide, 'fundo_letra', '1',ExtractFileName(url), ExtractFilePath(url)) = '1');
+    cds.FieldByName('FUNDO_LETRA').Value := (fmIndex.lerParam(slide, 'fundo_letra', '1',ExtractFileName(urlIni), ExtractFilePath(urlIni)) = '1');
     if (i > 1) then
     begin
-      cds.FieldByName('TAMANHO_LETRA').Value := '0'+fmIndex.lerParam(slide, 'tamanho_letra', '14',ExtractFileName(url), ExtractFilePath(url));
-      cds.FieldByName('COR_LETRA').Value := HtmlToColor(fmIndex.lerParam(slide, 'cor_letra', '#FFFFFF',ExtractFileName(url), ExtractFilePath(url)));
+      cds.FieldByName('TAMANHO_LETRA').Value := '0'+fmIndex.lerParam(slide, 'tamanho_letra', '14',ExtractFileName(urlIni), ExtractFilePath(urlIni));
+      cds.FieldByName('COR_LETRA').Value := HtmlToColor(fmIndex.lerParam(slide, 'cor_letra', '#FFFFFF',ExtractFileName(urlIni), ExtractFilePath(urlIni)));
     end
     else
     begin
-      cds.FieldByName('TAMANHO_LETRA').Value := '0'+fmIndex.lerParam(slide, 'tamanho_letra', '18',ExtractFileName(url), ExtractFilePath(url));
-      cds.FieldByName('COR_LETRA').Value := HtmlToColor(fmIndex.lerParam(slide, 'cor_letra', '#efb400',ExtractFileName(url), ExtractFilePath(url)));
+      cds.FieldByName('TAMANHO_LETRA').Value := '0'+fmIndex.lerParam(slide, 'tamanho_letra', '18',ExtractFileName(urlIni), ExtractFilePath(urlIni));
+      cds.FieldByName('COR_LETRA').Value := HtmlToColor(fmIndex.lerParam(slide, 'cor_letra', '#efb400',ExtractFileName(urlIni), ExtractFilePath(urlIni)));
     end;
     cds.FieldByName('LETRA_AUX').Value := letra_aux;
-    cds.FieldByName('TAMANHO_LETRA_AUX').Value := '0'+fmIndex.lerParam(slide, 'tamanho_letra_aux', '10',ExtractFileName(url), ExtractFilePath(url));
-    cds.FieldByName('COR_LETRA_AUX').Value := HtmlToColor(fmIndex.lerParam(slide, 'cor_letra_aux', '#efb400',ExtractFileName(url), ExtractFilePath(url)));
-    cds.FieldByName('COR_FUNDO').Value := HtmlToColor(fmIndex.lerParam(slide, 'cor_fundo', '#000000',ExtractFileName(url), ExtractFilePath(url)));
+    cds.FieldByName('TAMANHO_LETRA_AUX').Value := '0'+fmIndex.lerParam(slide, 'tamanho_letra_aux', '10',ExtractFileName(urlIni), ExtractFilePath(urlIni));
+    cds.FieldByName('COR_LETRA_AUX').Value := HtmlToColor(fmIndex.lerParam(slide, 'cor_letra_aux', '#efb400',ExtractFileName(urlIni), ExtractFilePath(urlIni)));
+    cds.FieldByName('COR_FUNDO').Value := HtmlToColor(fmIndex.lerParam(slide, 'cor_fundo', '#000000',ExtractFileName(urlIni), ExtractFilePath(urlIni)));
 
     if (fmIndex.ckSlideTxtFormatPerso.Checked and fmIndex.ckSlideFormatPersoExt.Checked and not editor) then
     begin
@@ -19062,6 +19112,10 @@ begin
     end;
 
     cds.Post;
+  end;
+  finally
+    if urlIni <> url then
+      DeleteFile(urlIni);
   end;
 end;
 
@@ -19326,6 +19380,15 @@ begin
   application.messagebox(PChar(string('Link ''' + txt + ''' copiado para a Área de Transferência!')), TITULO, mb_ok + MB_ICONINFORMATION)
 end;
 
+{ Grava os slides do editor num .slja (zip com slides.lja, audio/ e imagens/).
+  Port: o Delphi tocava o áudio para medir os tempos e chamava BASS_Free
+  (derrubava o áudio das outras telas); aqui o tempo_hms sai de um canal só
+  de decodificação. O slides.lja era apagado antes de o zip ser montado e o
+  pacote saía sem ele; agora o zip é montado num .tmp e só então substitui o
+  arquivo, e os temporários são apagados no fim. Nomes dentro do zip usam '/'
+  (o TZipFile do Delphi faz o mesmo); no slides.lja os caminhos seguem com
+  '\' como o Delphi grava. O texto vai em cp1252 como no Delphi (TMemIniFile
+  sem codificação); só se houver caractere fora do cp1252 vai em UTF-8. }
 procedure TfmIndex.copiaSlidesParaArquivo(url: string; cds: TBufDataset);
 var
   arquivo : TMemIniFile;
@@ -19333,152 +19396,158 @@ var
   tempo: string;
   pos: integer;
   ZipFile: TZipper;
-  arq: string;
-  arq_e: string;
-  imgList: TStringList;
+  arq, arq_zip: string;
+  arq_e, origem: string;
+  imgList, texto: TStringList;
+  conteudo, ansi: string;
+  bass_canal: HSTREAM;
+  ms: TMemoryStream;
 
-  bass_musica: HSAMPLE;
-  bass_channel: HCHANNEL;
+  function CaminhoOrigem(const s: string): string;
+  begin
+    Result := StringReplace(s, '*', ExtractFilePath(Application.ExeName), [rfReplaceAll]);
+    if not FileExists(Result) then
+      Result := StringReplace(Result, '\', PathDelim, [rfReplaceAll]);
+  end;
+
 begin
-//url := url+'.zip';
+  bass_canal := 0;
   ZipFile := TZipper.Create;
   imgList := TStringList.Create;
-
+  arq := dir_temp+'~save_'+FormatDateTime('yyyymmddHHMMSSZZZ', now())+'.temp';
+  arq_zip := url + '.tmp';
   try
-    imgList.Clear;
+    ZipFile.FileName := arq_zip;
 
+    arquivo := TMemIniFile.Create(arq);
+    pos := 1;
+    if cds.RecNo > 0
+      then pos := cds.RecNo;
     try
-      ZipFile.FileName := url;
-
-      arq := dir_temp+'~save_'+ExtractFileName(url)+'_'+FormatDateTime('yyyymmddHHMMSSZZZ', now())+'.temp';
-      arquivo := Tmeminifile.Create(arq);
       arquivo.Clear;
+      cds.First;
 
-      pos := 1;
-      if cds.RecNo > 0
-        then pos := cds.RecNo;
-      try
-        cds.First;
+      arquivo.writeString('Geral', 'slides', IntToStr(cds.RecordCount));
+      arquivo.writeString('Geral', 'versao', lblVersao.Caption);
 
-        arquivo.writeString('Geral', 'slides', IntToStr(cds.RecordCount));
-        arquivo.writeString('Geral', 'versao', lblVersao.Caption);
+      if Trim(cds.FieldByName('URL_MUSICA').AsString) <> '' then
+      begin
+        origem := CaminhoOrigem(cds.FieldByName('URL_MUSICA').AsString);
+        arq_e := ExtractFileName(origem);
+        if FileExists(origem) then
+          ZipFile.Entries.AddFileEntry(origem, 'audio/' + arq_e);
+        arquivo.writeString('Geral', 'url_musica', 'audio\' + arq_e);
+        arquivo.writeString('Geral', 'audio', '1');
 
-        if Trim(cds.FieldByName('URL_MUSICA').AsString) <> '' then
-        begin
-          arq_e := StringReplace(cds.FieldByName('URL_MUSICA').AsString,'*', ExtractFilePath(application.ExeName), [rfIgnoreCase, rfReplaceAll]);
-          arq_e := StringReplace(arq_e,'/', '\', [rfIgnoreCase, rfReplaceAll]);
-          arq_e := 'audio\'+ExtractFileName(arq_e);
-          ZipFile.Entries.AddFileEntry(StringReplace(cds.FieldByName('URL_MUSICA').AsString,'*', ExtractFilePath(application.ExeName), [rfIgnoreCase, rfReplaceAll]),arq_e);
-          arquivo.writeString('Geral', 'url_musica', arq_e);
-          arquivo.writeString('Geral', 'audio', '1');
+        //So decodifica (nao toca): basta para converter bytes em segundos
+        if (not BASS_Init(-1, 44100, 0, Handle, nil)) and (BASS_ErrorGetCode <> BASS_ERROR_ALREADY) then
+          BASS_Init(0, 44100, 0, Handle, nil);
+        carregaPluginsBass;
+        bass_canal := BASS_StreamCreateFile(False, PChar(audioComAlternativaMp3(origem)), 0, 0, BASS_STREAM_DECODE or BASS_UNICODE);
+        if bass_canal = 0 then
+          arquivo.writeString('Geral', 'bass', 'error');
+      end
+      else
+        arquivo.writeString('Geral', 'audio', '0');
 
-          try
-            BASS_Init(-1, 44100, 0, Handle, nil);
-          except
-            //
-          end;
-          try
-            carregaPluginsBass;
-            bass_musica := BASS_SampleLoad(FALSE, PChar(audioComAlternativaMp3(cds.FieldByName('URL_MUSICA').AsString)), 0, 0, 3, BASS_SAMPLE_OVER_POS or BASS_UNICODE);
-            bass_channel := BASS_SampleGetChannel(bass_musica, False);
-            if not BASS_ChannelPlay(bass_channel, False) then
-            begin
-              arquivo.writeString('Geral', 'bass', 'error');
-            end;
-          except
-            //
-          end;
-        end
+      while not cds.eof do
+      begin
+        slide := 'Slide:'+inttostr(cds.RecNo);
+        if cds.RecNo = 1 then
+          arquivo.writeString(slide, 'tipo', 'CAPA')
         else
-          arquivo.writeString('Geral', 'audio', '0');
+          arquivo.writeString(slide, 'tipo', 'LETRA');
 
-        while not cds.eof do
+        if Trim(cds.FieldByName('LETRA').AsString) <> ''
+          then arquivo.writeString(slide, 'letra', StringReplace(StringReplace(cds.FieldByName('LETRA').AsString,#13#10,'|',[rfReplaceAll]),#10,'|',[rfReplaceAll]));
+
+        if cds.FieldByName('FUNDO_LETRA').AsBoolean = True
+          then arquivo.writeString(slide, 'fundo_letra', '1')
+          else arquivo.writeString(slide, 'fundo_letra', '0');
+
+        if (Trim(cds.FieldByName('TAMANHO_LETRA').AsString) <> '0') and (Trim(cds.FieldByName('TAMANHO_LETRA').AsString) <> '')
+          then arquivo.writeString(slide, 'tamanho_letra', cds.FieldByName('TAMANHO_LETRA').AsString);
+
+        if (Trim(cds.FieldByName('COR_LETRA').AsString) <> '0') and (Trim(cds.FieldByName('COR_LETRA').AsString) <> '')
+          then arquivo.writeString(slide, 'cor_letra', ColorToHtml(StringToColor(cds.FieldByName('COR_LETRA').AsString)));
+
+        if (Trim(cds.FieldByName('COR_FUNDO').AsString) <> '0') and (Trim(cds.FieldByName('COR_FUNDO').AsString) <> '')
+          then arquivo.writeString(slide, 'cor_fundo', ColorToHtml(StringToColor(cds.FieldByName('COR_FUNDO').AsString)));
+
+        if Trim(cds.FieldByName('LETRA_AUX').AsString) <> ''
+          then arquivo.writeString(slide, 'letra_aux', StringReplace(StringReplace(cds.FieldByName('LETRA_AUX').AsString,#13#10,'|',[rfReplaceAll]),#10,'|',[rfReplaceAll]));
+
+        if (Trim(cds.FieldByName('TAMANHO_LETRA_AUX').AsString) <> '0') and (Trim(cds.FieldByName('TAMANHO_LETRA').AsString) <> '')
+          then arquivo.writeString(slide, 'tamanho_letra_aux', cds.FieldByName('TAMANHO_LETRA_AUX').AsString);
+
+        if (Trim(cds.FieldByName('COR_LETRA_AUX').AsString) <> '0') and (Trim(cds.FieldByName('COR_LETRA_AUX').AsString) <> '')
+          then arquivo.writeString(slide, 'cor_letra_aux', ColorToHtml(StringToColor(cds.FieldByName('COR_LETRA_AUX').AsString)));
+
+        if Trim(cds.FieldByName('IMAGEM').AsString) <> '' then
         begin
-          slide := 'Slide:'+inttostr(cds.RecNo);
-          if cds.RecNo = 1 then
-            arquivo.writeString(slide, 'tipo', 'CAPA')
-          else
-            arquivo.writeString(slide, 'tipo', 'LETRA');
-
-          if Trim(cds.FieldByName('LETRA').AsString) <> ''
-            then arquivo.writeString(slide, 'letra', StringReplace(cds.FieldByName('LETRA').AsString,#13#10,'|',[rfIgnoreCase, rfReplaceAll]));
-
-          if cds.FieldByName('FUNDO_LETRA').AsBoolean = True
-            then arquivo.writeString(slide, 'fundo_letra', '1')
-            else arquivo.writeString(slide, 'fundo_letra', '0');
-
-          if (Trim(cds.FieldByName('TAMANHO_LETRA').AsString) <> '0') and (Trim(cds.FieldByName('TAMANHO_LETRA').AsString) <> '')
-            then arquivo.writeString(slide, 'tamanho_letra', cds.FieldByName('TAMANHO_LETRA').AsString);
-
-          if (Trim(cds.FieldByName('COR_LETRA').AsString) <> '0') and (Trim(cds.FieldByName('COR_LETRA').AsString) <> '')
-            then arquivo.writeString(slide, 'cor_letra', ColorToHtml(StringToColor(cds.FieldByName('COR_LETRA').AsString)));
-
-          if (Trim(cds.FieldByName('COR_FUNDO').AsString) <> '0') and (Trim(cds.FieldByName('COR_FUNDO').AsString) <> '')
-            then arquivo.writeString(slide, 'cor_fundo', ColorToHtml(StringToColor(cds.FieldByName('COR_FUNDO').AsString)));
-
-          if Trim(cds.FieldByName('LETRA_AUX').AsString) <> ''
-            then arquivo.writeString(slide, 'letra_aux', StringReplace(cds.FieldByName('LETRA_AUX').AsString,#13#10,'|',[rfIgnoreCase, rfReplaceAll]));
-
-          if (Trim(cds.FieldByName('TAMANHO_LETRA_AUX').AsString) <> '0') and (Trim(cds.FieldByName('TAMANHO_LETRA').AsString) <> '')
-            then arquivo.writeString(slide, 'tamanho_letra_aux', cds.FieldByName('TAMANHO_LETRA_AUX').AsString);
-
-          if (Trim(cds.FieldByName('COR_LETRA_AUX').AsString) <> '0') and (Trim(cds.FieldByName('COR_LETRA_AUX').AsString) <> '')
-            then arquivo.writeString(slide, 'cor_letra_aux', ColorToHtml(StringToColor(cds.FieldByName('COR_LETRA_AUX').AsString)));
-
-          if Trim(cds.FieldByName('IMAGEM').AsString) <> '' then
+          origem := CaminhoOrigem(cds.FieldByName('IMAGEM').AsString);
+          arq_e := ExtractFileName(origem);
+          if imgList.IndexOf(arq_e) < 0 then
           begin
-            arq_e := StringReplace(cds.FieldByName('IMAGEM').AsString,'*', ExtractFilePath(application.ExeName), [rfIgnoreCase, rfReplaceAll]);
-            arq_e := StringReplace(arq_e,'/', '\', [rfIgnoreCase, rfReplaceAll]);
-            arq_e := 'imagens\'+ExtractFileName(arq_e);
-            if imgList.IndexOf(arq_e) < 0 then
-            begin
-              imgList.Add(arq_e);
-              ZipFile.Entries.AddFileEntry(StringReplace(cds.FieldByName('IMAGEM').AsString,'*', ExtractFilePath(application.ExeName), [rfIgnoreCase, rfReplaceAll]),arq_e);
-            end;
-            arquivo.writeString(slide, 'imagem', arq_e);
+            imgList.Add(arq_e);
+            if FileExists(origem) then
+              ZipFile.Entries.AddFileEntry(origem, 'imagens/' + arq_e);
           end;
-
-          if Trim(cds.FieldByName('IMAGEM_POSICAO').AsString) <> ''
-            then arquivo.writeString(slide, 'imagem_posicao', cds.FieldByName('IMAGEM_POSICAO').AsString);
-
-          tempo := cds.FieldByName('TEMPO').AsString;
-          arquivo.writeString(slide, 'tempo', tempo);
-
-          if Trim(cds.FieldByName('URL_MUSICA').AsString) <> '' then
-          begin
-            try
-              arquivo.writeString(slide, 'tempo_hms', SegundosToTime(Trunc(BASS_ChannelBytes2Seconds(bass_channel,strtoint(tempo)))));
-            except
-              //
-            end;
-          end;
-
-          if cds.RecordCount = cds.RecNo then Break;
-
-          cds.Next;
+          arquivo.writeString(slide, 'imagem', 'imagens\' + arq_e);
         end;
-        arquivo.UpdateFile;
-      finally
-        arquivo.Free;
+
+        if Trim(cds.FieldByName('IMAGEM_POSICAO').AsString) <> ''
+          then arquivo.writeString(slide, 'imagem_posicao', cds.FieldByName('IMAGEM_POSICAO').AsString);
+
+        tempo := cds.FieldByName('TEMPO').AsString;
+        arquivo.writeString(slide, 'tempo', tempo);
+
+        if bass_canal <> 0 then
+          arquivo.writeString(slide, 'tempo_hms', SegundosToTime(Trunc(BASS_ChannelBytes2Seconds(bass_canal, StrToInt64Def(tempo, 0)))));
+
+        if cds.RecordCount = cds.RecNo then Break;
+
+        cds.Next;
       end;
 
+      texto := TStringList.Create;
       try
-        BASS_MusicFree(bass_musica);
-        BASS_Free();
-      except
-        //
+        arquivo.GetStrings(texto);
+        conteudo := texto.Text;
+      finally
+        texto.Free;
       end;
-
-      ZipFile.Entries.AddFileEntry(arq,'slides.lja');
-      DeleteFile(arq);
     finally
-      { Port FPC: TZipper finaliza o pacote em ZipAllFiles }
-      ZipFile.ZipAllFiles;
-      ZipFile.Free;
+      arquivo.Free;
     end;
 
+    ansi := UTF8ToCP1252(conteudo);
+    if CP1252ToUTF8(ansi) = conteudo then
+      conteudo := ansi;
+    ms := TMemoryStream.Create;
+    try
+      if conteudo <> '' then
+        ms.WriteBuffer(conteudo[1], Length(conteudo));
+      ms.SaveToFile(arq);
+    finally
+      ms.Free;
+    end;
+
+    ZipFile.Entries.AddFileEntry(arq, 'slides.lja');
+    ZipFile.ZipAllFiles;
+    FreeAndNil(ZipFile);
+
+    if FileExists(url) and not DeleteFile(url) then
+      raise Exception.Create(string('Não foi possível substituir o arquivo "') + url + '".');
+    if not RenameFile(arq_zip, url) then
+      raise Exception.Create(string('Não foi possível gravar o arquivo "') + url + '".');
   finally
+    if bass_canal <> 0 then
+      BASS_StreamFree(bass_canal);
+    ZipFile.Free;
     imgList.Free;
+    if FileExists(arq) then DeleteFile(arq);
+    if FileExists(arq_zip) then DeleteFile(arq_zip);
   end;
 
   if (cds.Active) and (cds.RecordCount > 0) then

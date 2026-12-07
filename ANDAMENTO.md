@@ -12,8 +12,8 @@
   a pasta `port_lazarus/` e o `devtools/push_port.sh` são da fase em que o port
   vivia dentro do repositório do Delphi e valem só como histórico. O mesmo vale
   para as versões antigas citadas (FPC 3.2.2, Lazarus 4.4, "Slackware 16.0").
-- Principais pendências: Editor de Slides (simplificado), editor de Itens
-  Agendados (Salvar/Excluir) e a consulta ao banco de Arquivos em excesso.
+- Principais pendências: editor de Itens Agendados (Salvar/Excluir) e a
+  consulta ao banco de Arquivos em excesso.
 
 ---
 

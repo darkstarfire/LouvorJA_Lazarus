@@ -1169,6 +1169,9 @@ begin
   end
   else if (tipo = 'CDS') then
   begin
+    { Port: com o dataset aberto (limpaSlides) o LoadFromFile do FPC nao
+      carrega nada e a projecao do Editor de Musicas saia vazia }
+    DM.cdsSLIDE_MUSICA.Close;
     DM.cdsSLIDE_MUSICA.LoadFromFile(param);
     DeleteFile(param);
     lbTempos.Items.Clear;

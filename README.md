@@ -7,8 +7,8 @@ código específico de Windows fica separado por `{$IFDEF}`.
 
 **Estágio:** o port já é usado no Linux para as funções do dia a dia de um
 culto (coletâneas, Bíblia, liturgia, projeção, áudio, vídeo e controle
-remoto). Ainda **não é um substituto completo** do original em Delphi: o
-Editor de Slides e alguns diálogos secundários continuam simplificados (veja
+remoto). Ainda **não é um substituto completo** do original em Delphi: alguns
+diálogos secundários continuam simplificados (veja
 [Limitações conhecidas](#limitações-conhecidas)). Só o Linux x86_64 com o
 widgetset Qt6 é testado. O código para Windows existe, mas não é validado.
 
@@ -32,7 +32,7 @@ widgetset Qt6 é testado. O código para Windows existe, mas não é validado.
 | Vídeos On-line e Coletâneas On-line (`mpv` + `yt-dlp`, com pré-carregamento) | funcionando, com outro motor |
 | Transmitir e controle remoto (servidor HTTP/WebSocket via Indy, API v1/v2) | em paridade |
 | Favoritos, Configurações (Opções), Identificar Monitores, vários monitores | em paridade |
-| Editor de Slides (criar/editar slides de músicas) | **simplificado**: abre e projeta, mas sem áudio, sem importar/exportar e sem a maior parte da edição |
+| Editor de Slides (criar/editar slides de músicas) | em paridade: edição dos slides, formatação, áudio com gravação dos tempos, importar texto, abrir/salvar `.slja` compatível com o Delphi e projetar |
 | Editor de Itens Agendados | **simplificado**: a janela abre, mas Salvar e Excluir só fecham |
 | Verificar arquivos em excesso | **simplificado**: lista e apaga, mas não consulta o banco |
 
@@ -60,9 +60,6 @@ repositório).
 
 ## Limitações conhecidas
 
-- **Editor de Slides** (`fmEditorSlides`): 17 das 58 rotinas do Delphi. O
-  áudio, o zip de importação/exportação e os datasets de edição ainda não foram
-  portados. É a principal pendência do port.
 - **Itens Agendados** (`fmItensAgendados`): a lista na tela principal
   funciona, mas o editor de um item ou de uma categoria ainda não salva nem
   exclui.

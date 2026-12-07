@@ -47,7 +47,7 @@ diferença está escrita na linha do módulo.
 | Configurações (Opções) | em paridade | `b15ebf0` | 42 opções gravam e são relidas; os 24 botões de cor abrem o seletor; textos restaurados do `.dfm` |
 | Monitores e Identificar Monitores | em paridade | `29e26de`, `b15ebf0` | lista refeita ao conectar ou desconectar; `mpv` pelo nome da saída (HDMI-1...); XWayland no Wayland |
 | Menu do programa (Sobre, Sincronizar, Ativar Álbuns, Doação) | em paridade | `f5c4368`, `b15ebf0` | — |
-| Editor de Slides (`fmEditorSlides`) | **simplificado** | `e5cf631` | 17 de 58 rotinas: abre, salva e projeta; faltam áudio (BASS), zip de importação/exportação e a edição completa |
+| Editor de Slides (`fmEditorSlides`) | em paridade | — | todas as rotinas do Delphi; áudio pelo BASS (sem `BASS_Free`); `.slja` lido e gravado como o Delphi (cp1252, caminhos `audio\`/`imagens\`); pastas temporárias apagadas ao trocar de arquivo e ao fechar |
 | Verificar arquivos em excesso (`fmArquivosExcesso`) | **simplificado** | `932a45d` | lista e apaga, mas não consulta o banco (`qrVERIFICA`) |
 | Nova versão (`fmNovaVersao`) | em paridade, com ressalva | — | a checagem de conexão dessa janela sempre responde "conectado" (`TODO UNIX`) |
 
@@ -87,20 +87,18 @@ contra essa lista: nenhum aviso novo é aceito. A divisão dos avisos está em
 
 Em ordem de impacto para o usuário:
 
-1. **Editor de Slides** (`fmEditorSlides`): portar áudio (BASS), importar/
-   exportar (zip) e os datasets de edição.
-2. **Editor de Itens Agendados** (`fmItensAgendados`): Salvar, Excluir e a
+1. **Editor de Itens Agendados** (`fmItensAgendados`): Salvar, Excluir e a
    escolha de arquivo.
-3. **Arquivos em excesso**: a consulta `qrVERIFICA` ao banco.
-4. Faixas de botões que passam da altura do grupo no Qt6, encontradas pela
+2. **Arquivos em excesso**: a consulta `qrVERIFICA` ao banco.
+3. Faixas de botões que passam da altura do grupo no Qt6, encontradas pela
    varredura de 2026-12-06: Hinário e Hinário 1996, Busca de Música, Texto
    Interativo, Cronômetro, Sorteio e Crono Culto. Favoritos e Personalizados
    já foram corrigidos.
-5. Calendário da Liturgia sem os dias com eventos em negrito (o `TCalendar`
+4. Calendário da Liturgia sem os dias com eventos em negrito (o `TCalendar`
    do LCL não tem `BoldDays`).
-6. `install.sh`: registrar o tipo `.llja` (MIME e abrir com o LouvorJA).
-7. Revisar as 65 marcações `TODO UNIX` do `fmMenu.pas`. Parte delas está
+5. `install.sh`: registrar o tipo `.llja` (MIME e abrir com o LouvorJA).
+6. Revisar as 65 marcações `TODO UNIX` do `fmMenu.pas`. Parte delas está
    superada, por exemplo as de `SelAttributes`/`Paragraph`, que hoje passam
    pelo `uTextoRico`.
-8. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
+7. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
    testado nessa plataforma.
