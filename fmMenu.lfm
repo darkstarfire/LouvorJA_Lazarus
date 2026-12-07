@@ -1510,6 +1510,12 @@ object fmIndex: TfmIndex
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
+          ChildSizing.EnlargeHorizontal = crsHomogenousChildResize
+          ChildSizing.EnlargeVertical = crsHomogenousChildResize
+          ChildSizing.ShrinkHorizontal = crsHomogenousChildResize
+          ChildSizing.ShrinkVertical = crsHomogenousChildResize
+          ChildSizing.Layout = cclLeftToRightThenTopToBottom
+          ChildSizing.ControlsPerLine = 1
           object btDelFav: TSpeedButton
             Left = 0
             Top = 0
@@ -1867,6 +1873,12 @@ object fmIndex: TfmIndex
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
+          ChildSizing.EnlargeHorizontal = crsHomogenousChildResize
+          ChildSizing.EnlargeVertical = crsHomogenousChildResize
+          ChildSizing.ShrinkHorizontal = crsHomogenousChildResize
+          ChildSizing.ShrinkVertical = crsHomogenousChildResize
+          ChildSizing.Layout = cclLeftToRightThenTopToBottom
+          ChildSizing.ControlsPerLine = 1
           object btVidOnlPExcluir: TSpeedButton
             Left = 0
             Top = 0
@@ -7483,7 +7495,10 @@ object fmIndex: TfmIndex
           Font.Name = 'Tahoma'
           Font.Style = [fsBold]
           Align = alTop
-          Caption = ''
+          Caption = 
+            'Ap'#243's este procedimento, sincronize os arquivos (menu Sincronizar' +
+            ' Arquivos) para verificar e baixar os arquivos do hin'#225'rio antigo' +
+            '.'
           ParentFont = False
           WordWrap = True
         end
@@ -7498,7 +7513,10 @@ object fmIndex: TfmIndex
           Font.Name = 'Tahoma'
           Font.Style = [fsBold]
           Align = alTop
-          Caption = ''
+          Caption = 
+            'Este '#225'lbum foi desativado. Mas n'#227'o se preocupe, voc'#234' pode ativ'#225'-' +
+            'lo atrav'#233's do menu "Ativar/Desativar '#193'lbuns", ou, clicando no bo' +
+            't'#227'o abaixo.'
           ParentFont = False
           WordWrap = True
         end
@@ -8138,6 +8156,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -8230,6 +8249,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -8374,6 +8394,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -9223,6 +9244,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -9315,6 +9337,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -9459,6 +9482,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -9795,6 +9819,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -9920,6 +9945,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
               object Panel52: TPanel
@@ -9955,6 +9981,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -10029,6 +10056,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -10496,6 +10524,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -10618,6 +10647,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -10863,6 +10893,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -10985,6 +11016,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -11215,6 +11247,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -11337,6 +11370,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -11595,7 +11629,9 @@ object fmIndex: TfmIndex
                   Font.Style = [fsBold]
                   Align = alClient
                   AutoSize = False
-                  Caption = ''
+                  Caption = 
+                    'Verifica os arquivos que est'#227'o faltando e baixa os arquivos nece' +
+                    'ss'#225'rios para o bom funcionamento do programa.'
                   ParentFont = False
                   WordWrap = True
                 end
@@ -11674,7 +11710,9 @@ object fmIndex: TfmIndex
                   Font.Style = [fsBold]
                   Align = alClient
                   AutoSize = False
-                  Caption = ''
+                  Caption = 
+                    'Verifica arquivos dentro da pasta do programa que n'#227'o s'#227'o necess' +
+                    #225'rios para seu funcionamento.'
                   ParentFont = False
                   WordWrap = True
                 end
@@ -12532,7 +12570,11 @@ object fmIndex: TfmIndex
                 Font.Name = 'Tahoma'
                 Font.Style = [fsBold]
                 Align = alClient
-                Caption = ''
+                Caption = 
+                  'Este programa '#233' de uso gratu'#237'to, e as doa'#231#245'es s'#227'o totalmente vol' +
+                  'unt'#225'rias. Mas caso voc'#234' queira contribuir para este projeto, que' +
+                  ' cresce a cada vez mais, fa'#231'a sua doa'#231#227'o. Ir'#225' ajudar com os cust' +
+                  'os de desenvolvimento e manuten'#231#227'o do programa.'
                 ParentFont = False
                 WordWrap = True
               end
@@ -12660,6 +12702,7 @@ object fmIndex: TfmIndex
                   OnKeyUp = edtKeyUp
                 end
                 object bsSkinScrollBar22: TScrollBar
+                  Visible = False
                   Left = 869
                   Top = 0
                   Width = 19
@@ -13895,6 +13938,7 @@ object fmIndex: TfmIndex
                   Align = alLeft
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = corCapaProgramaChangeColor
                 end
               end
               object bsSkinPanel19: TPanel
@@ -14528,6 +14572,7 @@ object fmIndex: TfmIndex
                       Spacing = 1
                       ColorValue = clBlack
                       Images = DM.ico_16x16
+                      OnChangeColor = corTextoMusicaChangeColor
                     end
                     object corTextoAuxMusica: TfmColorButton
                       Font.Name = 'Tahoma'
@@ -14550,6 +14595,7 @@ object fmIndex: TfmIndex
                       Spacing = 1
                       ColorValue = clBlack
                       Images = DM.ico_16x16
+                      OnChangeColor = corTextoAuxMusicaChangeColor
                     end
                     object corTituloMusica: TfmColorButton
                       Font.Name = 'Tahoma'
@@ -14572,6 +14618,7 @@ object fmIndex: TfmIndex
                       Spacing = 1
                       ColorValue = clBlack
                       Images = DM.ico_16x16
+                      OnChangeColor = corTituloMusicaChangeColor
                     end
                     object bsSkinStdLabel122: TLabel
                       Font.Color = 2955528
@@ -14609,6 +14656,7 @@ object fmIndex: TfmIndex
                       Spacing = 1
                       ColorValue = clBlack
                       Images = DM.ico_16x16
+                      OnChangeColor = corTextoRepetidoChangeColor
                     end
                     object ckMusicaFundoTransparente: TCheckBox
                       Font.Color = 2955528
@@ -14993,6 +15041,7 @@ object fmIndex: TfmIndex
                         Align = alLeft
                         Spacing = 1
                         ColorValue = clBlack
+                        OnChangeColor = corFundoMusicaChangeColor
                       end
                       object imgFundoMusica: TFileNameEdit
                         Font.Color = clBlack
@@ -15736,7 +15785,9 @@ object fmIndex: TfmIndex
                   State = cbUnchecked
                   TabStop = True
                   Checked = False
-                  Caption = ''
+                  Caption = 
+                    'Formata'#231#227'o de texto personalizada e fundo personalizado, se marc' +
+                    'ados, devem afetar slides externos'
                   OnClick = ckSlideFormatPersoExtClick
                   Align = alClient
                 end
@@ -19041,6 +19092,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -19163,6 +19215,7 @@ object fmIndex: TfmIndex
                   Align = alClient
                   Spacing = 1
                   ColorValue = clBlack
+                  OnChangeColor = csOpcCorChange
                 end
               end
             end
@@ -20325,6 +20378,8 @@ object fmIndex: TfmIndex
       ImageIndex = 83
       OnShow = tsColetaneasOnlinePersoShow
       object DBGrid4: TDBGrid
+        ScrollBars = ssAutoBoth
+        AutoFillColumns = True
         Left = 0
         Top = 0
         Width = 1349
@@ -20344,6 +20399,7 @@ object fmIndex: TfmIndex
           item
             Expanded = False
             FieldName = 'NOME'
+            SizePriority = 0
             Font.Charset = DEFAULT_CHARSET
             Font.Color = clWindowText
             Font.Height = -11

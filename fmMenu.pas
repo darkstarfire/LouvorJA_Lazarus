@@ -3223,6 +3223,10 @@ begin
   { Opcoes: o K-Lite Codec Pack e para o player interno do Windows (MCI);
     aqui os Videos On-line dependem do yt-dlp (painel Suporte ao YouTube) }
   pnlInstalarCodecs.Visible := False;
+  { a linha "E necessario ter o Codec Pack Full instalado..." (bsSkinStdLabel159)
+    e do mesmo player do Windows: no Linux o video vai pelo mpv. Escondida, em
+    vez de ficar uma faixa em branco na secao Player de Audio/Video. }
+  bsSkinPanel164.Visible := False;
   { Botao de nova versao (mostrado por verVersao): sem o glyph ele ficaria
     vazio, ja que DM.ico_janela nao existe no port. }
   DesenhaGlyphJanela(btwsDownload, 'd');
@@ -4304,7 +4308,7 @@ begin
       fAtualiza.ShowModal;
 
       if not (FileExists(musica))
-        then application.MessageBox(PChar('Não foi possível baixar o arquivo "'+musica+'"!'), fmIndex.titulo, mb_ok + mb_iconerror)
+        then application.MessageBox(PChar(string('Não foi possível baixar o arquivo "'+musica+'"!')), fmIndex.titulo, mb_ok + mb_iconerror)
         else fmIndex.abrirArquivo(musica);
     end;
   end
@@ -5061,13 +5065,14 @@ procedure TfmIndex.tsColetaneasOnlinePersoShow(Sender: TObject);
 begin
   PaginaMenuAtiva(bsConfigColetaneasOnlinePerso,tsColetaneasOnlinePerso);
   marcaAbaAberta(tsColetaneasOnlinePerso);
-  dbGrid4.Columns[1].Width := dbGrid4.Width - dbGrid4.Columns[0].Width;
+  { Port: a coluna Link preenche a largura pelo AutoFillColumns (descontando a
+    barra de rolagem nativa); a bsSkinScrollBar24 era uma barra da skin sem
+    funcao, ligada aqui, que aparecia ao lado da barra do Qt. }
   carrega_opc := True;
 
   if (loadCol.Strings.Values['COLETANEAS_PERSO_ONL'] <> 'okf') then
   begin
     loadCol.Strings.Values['COLETANEAS_PERSO_ONL'] := 'okf';
-    bsSkinScrollBar24.Visible := True;
 
     if not DM.cdsVideosOnPerso.Active then
     begin
@@ -5079,12 +5084,6 @@ begin
     if (FileExists(dir_dados + 'videosOnUsuario.xml')) then
       DM.cdsVideosOnPerso.LoadFromFile(dir_dados + 'videosOnUsuario.xml');
     DM.cdsVideosOnPerso.Open;
-
-    if (DM.cdsVideosOnPerso.RecordCount <= 1) then
-    begin
-      bsSkinScrollBar24.Visible := False;
-      dbGrid4.Columns[1].Width := dbGrid4.Width - dbGrid4.Columns[0].Width;
-    end;
 
     btVidOnlPExcluir.Enabled := ((DM.cdsVideosOnPerso.Active = true) and (DM.cdsVideosOnPerso.RecordCount > 0));
     btVidOnlPCopiarLink.Enabled := ((DM.cdsVideosOnPerso.Active = true) and (DM.cdsVideosOnPerso.RecordCount > 0));
@@ -6698,7 +6697,7 @@ begin
 
       carregaFavoritos();
       botoesFavoritos('add');
-      application.messagebox(PChar('Página '''+nome+''' removida com sucesso dos favoritos!'), fmIndex.TITULO, MB_OK + MB_ICONINFORMATION);
+      application.messagebox(PChar(string('Página '''+nome+''' removida com sucesso dos favoritos!')), fmIndex.TITULO, MB_OK + MB_ICONINFORMATION);
       exit;
     end
     else
@@ -6804,7 +6803,7 @@ begin
         if not FileExists(a) then
         begin
           if DM.OpenPictureDialog.Files.Count = 1
-            then application.messagebox(PChar('Imagem '+arq+' não localizada!'), TITULO, MB_ok + mb_iconerror);
+            then application.messagebox(PChar(string('Imagem '+arq+' não localizada!')), TITULO, MB_ok + mb_iconerror);
           a := '';
         end;
 
@@ -6837,7 +6836,7 @@ begin
         if not FileExists(a) then
         begin
           if DM.OpenTextFileDialog.Files.Count = 1
-            then application.messagebox(PChar('Arquivo '+arq+' não localizado!'), TITULO, MB_ok + mb_iconerror);
+            then application.messagebox(PChar(string('Arquivo '+arq+' não localizado!')), TITULO, MB_ok + mb_iconerror);
           a := '';
         end;
 
@@ -6862,7 +6861,7 @@ begin
 
       if not DirectoryExists(a) then
       begin
-        application.messagebox(PChar('Diretório '+arq+' não localizado!'), TITULO, MB_ok + mb_iconerror);
+        application.messagebox(PChar(string('Diretório '+arq+' não localizado!')), TITULO, MB_ok + mb_iconerror);
         a := '';
       end;
 
@@ -6892,7 +6891,7 @@ begin
         if not FileExists(a) then
         begin
           if DM.OpenDialog.Files.Count = 1
-            then application.messagebox(PChar('Arquivo '+arq+' não localizado!'), TITULO, MB_ok + mb_iconerror);
+            then application.messagebox(PChar(string('Arquivo '+arq+' não localizado!')), TITULO, MB_ok + mb_iconerror);
           a := '';
         end;
 
@@ -7778,7 +7777,7 @@ begin
     //
   end
   else
-    application.MessageBox(PChar('Não localizado parâmetro ''' + pagina + ''' para a função ''carregaConfiguracoes''!'), titulo, mb_ok + mb_iconerror);
+    application.MessageBox(PChar(string('Não localizado parâmetro ''' + pagina + ''' para a função ''carregaConfiguracoes''!')), titulo, mb_ok + mb_iconerror);
 
   copiaDadosTelaExtendida;
   carrega_opc := False;
@@ -7828,8 +7827,12 @@ begin
   carrega_opc := False;
 
   ogFavoritos.Items.Clear;
+  { Free (e nao Items.Delete): o Delete so tirava o item do menu; o dono
+    continuava sendo o popup, e cada recarga (adicionar, remover, reordenar)
+    deixava os itens anteriores vivos ate fechar o programa. O Free tambem
+    retira do menu. }
   for i := bsPopupMenuFavoritos.Items.Count-5 downto 0 do
-    bsPopupMenuFavoritos.Items.Delete(i);
+    bsPopupMenuFavoritos.Items[i].Free;
 
 
   i := DM.cdsFavoritos.RecordCount;
@@ -9894,7 +9897,7 @@ begin
       end
       else
       begin
-        application.MessageBox(PChar('Arquivo "'+DM.qrBUSCA.fieldbyname('URL').AsString+' não localizado"!'), fmIndex.titulo, mb_ok + mb_iconerror)
+        application.MessageBox(PChar(string('Arquivo "'+DM.qrBUSCA.fieldbyname('URL').AsString+' não localizado"!')), fmIndex.titulo, mb_ok + mb_iconerror)
       end;
     end;
   end
@@ -10055,8 +10058,8 @@ begin
       DM.cdsCategoriasItensAgendados.Open;
 
       if not (DM.cdsCategoriasItensAgendados.Locate('ID', subitem, []))
-        then application.MessageBox(PChar('Categoria '''+lerParam(item, 'item', '', arq_liturgia)+''' não encontrada. Será necessário corrigir este item!'),TITULO,mb_ok+MB_ICONERROR)
-        else application.MessageBox(PChar('Não foi encontrado '''+lerParam(item, 'item', '', arq_liturgia)+''' agendado para esta data!'),TITULO,mb_ok+MB_ICONEXCLAMATION);
+        then application.MessageBox(PChar(string('Categoria '''+lerParam(item, 'item', '', arq_liturgia)+''' não encontrada. Será necessário corrigir este item!')),TITULO,mb_ok+MB_ICONERROR)
+        else application.MessageBox(PChar(string('Não foi encontrado '''+lerParam(item, 'item', '', arq_liturgia)+''' agendado para esta data!')),TITULO,mb_ok+MB_ICONEXCLAMATION);
     end
     else if (DM.cdsItensAgendados.Locate('CATEGORIA;DATA', VarArrayOf([subitem,dataDoDiaLiturgia(loadCol.Strings.Values['LITURGIA:SEMANA'])]), [])) then
     begin
@@ -10078,7 +10081,7 @@ begin
       end;
 
     end
-    else application.MessageBox(PChar('Não foi encontrado '''+lerParam(item, 'item', '', arq_liturgia)+''' agendado para esta data!'),TITULO,mb_ok+MB_ICONEXCLAMATION);
+    else application.MessageBox(PChar(string('Não foi encontrado '''+lerParam(item, 'item', '', arq_liturgia)+''' agendado para esta data!')),TITULO,mb_ok+MB_ICONEXCLAMATION);
     DM.cdsItensAgendados.Filtered := true;
   end;
 
@@ -13427,7 +13430,7 @@ begin
     if (FileExists(arquivo)) then
       abrirArquivo(arquivo)
     else
-      application.MessageBox(PChar('Arquivo '''+arquivo+''' não encontrado!'),TITULO,mb_ok+mb_iconerror);
+      application.MessageBox(PChar(string('Arquivo '''+arquivo+''' não encontrado!')),TITULO,mb_ok+mb_iconerror);
   end;
 end;
 
@@ -13546,7 +13549,7 @@ begin
       imgImagemCapa.Picture.LoadFromFile(imgCapaPrograma.Text);
       imgCapaPrograma.Text := verificaURL(imgCapaPrograma.Text, txtImgCapaProgramaInfo);
     except
-      application.messagebox(PChar('Arquivo de imagem ''' + imgCapaPrograma.Text + ''' inválido!'), TITULO, MB_OK + mb_iconerror);
+      application.messagebox(PChar(string('Arquivo de imagem ''' + imgCapaPrograma.Text + ''' inválido!')), TITULO, MB_OK + mb_iconerror);
       imgImagemCapa.Picture := imgImagemCapaModel.Picture;
       imgCapaPrograma.Text := '';
       txtImgCapaProgramaInfo.Text := '';
@@ -15914,7 +15917,7 @@ begin
 
   if (DM.cdsFavoritos.Locate('NOME_ABA', nome_aba, [])) then
   begin
-    application.messagebox(PChar('A página '''+nome+''' já está nos favoritos!'), fmIndex.TITULO, MB_OK + MB_ICONEXCLAMATION);
+    application.messagebox(PChar(string('A página '''+nome+''' já está nos favoritos!')), fmIndex.TITULO, MB_OK + MB_ICONEXCLAMATION);
     DM.cdsFavoritos.Locate('NOME_ABA', nome_aba, []);
     DM.cdsFavoritos.Edit;
     DM.cdsFavoritos.FieldByName('NOME').Value := nome;
@@ -15946,7 +15949,7 @@ begin
 
   carregaFavoritos();
   botoesFavoritos('del');
-  application.messagebox(PChar('Página '''+nome+''' adicionada com sucesso aos favoritos!'), fmIndex.TITULO, MB_OK + MB_ICONINFORMATION);
+  application.messagebox(PChar(string('Página '''+nome+''' adicionada com sucesso aos favoritos!')), fmIndex.TITULO, MB_OK + MB_ICONINFORMATION);
 end;
 
 procedure TfmIndex.btDelFavClick(Sender: TObject);
@@ -15964,7 +15967,7 @@ begin
 
   if not (DM.cdsFavoritos.Locate('NOME_ABA', nome_aba, [])) then
   begin
-    application.messagebox(PChar('A página '''+nome+''' não está nos favoritos!'), fmIndex.TITULO, MB_OK + MB_ICONEXCLAMATION);
+    application.messagebox(PChar(string('A página '''+nome+''' não está nos favoritos!')), fmIndex.TITULO, MB_OK + MB_ICONEXCLAMATION);
     exit;
   end;
 
@@ -15973,7 +15976,7 @@ begin
 
   carregaFavoritos();
   botoesFavoritos('add');
-  application.messagebox(PChar('Página '''+nome+''' removida com sucesso dos favoritos!'), fmIndex.TITULO, MB_OK + MB_ICONINFORMATION);
+  application.messagebox(PChar(string('Página '''+nome+''' removida com sucesso dos favoritos!')), fmIndex.TITULO, MB_OK + MB_ICONINFORMATION);
 end;
 
 procedure TfmIndex.btwsCloseClick(Sender: TObject);
@@ -17957,7 +17960,7 @@ begin
   pronto := preparaArquivoSlides(alvo, audio);
   if (pronto = '') then
   begin
-    application.MessageBox(PChar('Arquivo "'+alvo+'" inválido!'), titulo, mb_ok + mb_iconerror);
+    application.MessageBox(PChar(string('Arquivo "'+alvo+'" inválido!')), titulo, mb_ok + mb_iconerror);
     Exit;
   end;
 
@@ -18102,7 +18105,7 @@ begin
     primeiro := preparaArquivoSlides(arquivos[0], audio);
     if (primeiro = '') then
     begin
-      application.MessageBox(PChar('Arquivo "'+arquivos[0]+'" inválido!'), titulo, mb_ok + mb_iconerror);
+      application.MessageBox(PChar(string('Arquivo "'+arquivos[0]+'" inválido!')), titulo, mb_ok + mb_iconerror);
       Exit;
     end;
 
@@ -18139,7 +18142,7 @@ begin
     abreLetraMusica('EXT',pronto,-1,audio)
   else
   begin
-    Application.MessageBox(PChar('Arquivo "'+arq+'" inválido!'),TITULO,mb_ok+mb_iconerror);
+    Application.MessageBox(PChar(string('Arquivo "'+arq+'" inválido!')),TITULO,mb_ok+mb_iconerror);
 
     //Só encerra quando o programa foi acionado de fora para abrir este
     //arquivo; aberto de dentro, um arquivo ruim não pode derrubar a sessão
@@ -19237,7 +19240,7 @@ begin
   txt := DM.cdsVideosOnPerso.FieldByName('URL').AsString;
 
   Clipboard.AsText := txt;
-  application.messagebox(PChar('Link ''' + txt + ''' copiado para a Área de Transferência!'), TITULO, mb_ok + MB_ICONINFORMATION)
+  application.messagebox(PChar(string('Link ''' + txt + ''' copiado para a Área de Transferência!')), TITULO, mb_ok + MB_ICONINFORMATION)
 end;
 
 procedure TfmIndex.copiaSlidesParaArquivo(url: string; cds: TBufDataset);
@@ -21766,8 +21769,8 @@ begin
   try
     if (lit.itens.Count = 0) then
     begin
-      Application.MessageBox(PChar('Não há nada na liturgia de ' +
-        NOMES_DIAS[dia] + ' para exportar!'), TITULO,
+      Application.MessageBox(PChar(string('Não há nada na liturgia de ' +
+        NOMES_DIAS[dia] + ' para exportar!')), TITULO,
         mb_ok + mb_iconexclamation);
       Exit;
     end;
@@ -22169,7 +22172,7 @@ begin
     end
     else
     begin
-      application.MessageBox(PChar('Selecione o diretório onde deverá ser salvo o arquivo '''+arquivo+'''!'),TITULO,mb_ok+mb_iconinformation);
+      application.MessageBox(PChar(string('Selecione o diretório onde deverá ser salvo o arquivo '''+arquivo+'''!')),TITULO,mb_ok+mb_iconinformation);
       arq := openDialog('pasta');
       if arq <> '' then
       begin

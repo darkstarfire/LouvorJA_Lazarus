@@ -28,6 +28,8 @@ type
     Timer1: TTimer;
     detalhes: TLabel;
     procedure Timer1Timer(Sender: TObject);
+  protected
+    procedure DoClose(var CloseAction: TCloseAction); override;
   private
     { Private declarations }
   public
@@ -43,7 +45,18 @@ implementation
 
 procedure TfIdentificaMonitores.Timer1Timer(Sender: TObject);
 begin
+  Timer1.Enabled := False;
   Close;
+end;
+
+{ Cada clique em "Identificar Monitores" cria uma janela por monitor (dona: a
+  tela principal). O Close padrao so escondia: a janela e o timer continuavam
+  vivos ate fechar o programa. Agora ela se libera ao fechar, pelo timer ou
+  pelo usuario. }
+procedure TfIdentificaMonitores.DoClose(var CloseAction: TCloseAction);
+begin
+  inherited DoClose(CloseAction);
+  CloseAction := caFree;
 end;
 
 end.
