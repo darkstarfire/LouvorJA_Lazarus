@@ -17,6 +17,7 @@ widgetset Qt6 é testado. O código para Windows existe, mas não é validado.
 |---|---|
 | [docs/COMPILACAO.md](docs/COMPILACAO.md) | como instalar as dependências, compilar, executar e empacotar |
 | [docs/PARIDADE.md](docs/PARIDADE.md) | situação de cada módulo em relação ao Delphi, métricas de memória e pendências |
+| [docs/REFERENCIA_PORT_QT6.md](docs/REFERENCIA_PORT_QT6.md) | referência técnica: arquitetura do port, motivo de cada adaptação e inventário das rotinas próprias |
 | [ANDAMENTO.md](ANDAMENTO.md) | diário do port: decisões, armadilhas do FPC/LCL e histórico por etapa |
 | [devtools/README.md](devtools/README.md) | ferramentas de conversão `.dfm` → `.lfm` |
 

@@ -4,6 +4,7 @@
 
 - Situação por módulo, métricas de memória e pendências: [docs/PARIDADE.md](docs/PARIDADE.md).
 - Compilação, dependências e avisos conhecidos: [docs/COMPILACAO.md](docs/COMPILACAO.md).
+- Arquitetura e inventário das rotinas do port: [docs/REFERENCIA_PORT_QT6.md](docs/REFERENCIA_PORT_QT6.md).
 - Ambiente: Slackware 15.0+/current, FPC 3.2.3, Lazarus 4.8 (fpcupdeluxe em
   `~/fpcupdeluxe`), Qt 6.11.3, `libQt6Pas` 6.2.10, `mpv` 0.41, `yt-dlp` 2026.11.23.
 - Build: `lazbuild -B --ws=qt6` sem erros, com os 59 avisos conhecidos.
