@@ -3667,6 +3667,8 @@ object fmIndex: TfmIndex
             Sorted = True
             Style = csDropDownList
             OnChange = fcTxtIChange
+            OnCloseUp = TxtIComboCloseUp
+            OnKeyDown = TxtIComboKeyDown
           end
           object btfsBold0: TSpeedButton
             AllowAllUp = True
@@ -3787,6 +3789,8 @@ object fmIndex: TfmIndex
             Sorted = False
             Style = csDropDown
             OnChange = seTxtITamanhoChange
+            OnCloseUp = TxtIComboCloseUp
+            OnKeyDown = TxtIComboKeyDown
           end
           object cbColorTxtI0: TfmColorButton
             OnChangeColor = cbColorTxtIChangeColor
@@ -11466,8 +11470,9 @@ object fmIndex: TfmIndex
         OnChange = RichEditChange
         OnEnter = RichEditEnter
         OnKeyDown = RichEditKeyDown
-        OnKeyUp = edtKeyUp
+        OnKeyUp = RichEdit1KeyUp
         OnMouseDown = RichEditMouseDown
+        OnMouseUp = RichEdit1MouseUp
       end
       object bsSkinScrollBar12: TScrollBar
         Visible = False
@@ -21219,6 +21224,8 @@ object fmIndex: TfmIndex
               Sorted = True
               Style = csDropDownList
               OnChange = fcTxtIChange
+              OnCloseUp = TxtIComboCloseUp
+              OnKeyDown = TxtIComboKeyDown
             end
             object btfsBold1: TSpeedButton
               Tag = 1
@@ -21344,6 +21351,8 @@ object fmIndex: TfmIndex
               Sorted = False
               Style = csDropDown
               OnChange = seTxtITamanhoChange
+              OnCloseUp = TxtIComboCloseUp
+              OnKeyDown = TxtIComboKeyDown
             end
             object cbColorTxtI1: TfmColorButton
               Tag = 1

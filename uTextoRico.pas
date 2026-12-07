@@ -50,6 +50,8 @@ procedure TRAplicaRealce(m: TCustomMemo; cor: TColor);
 procedure TRAlinha(m: TCustomMemo; a: TAlinhamentoTexto);
 procedure TRLimpaFormatacao(m: TCustomMemo);
 procedure TRApagaTudo(m: TCustomMemo);
+//Refazer (Ctrl+Y do RichEdit do Windows; o QTextEdit so tem Ctrl+Shift+Z)
+procedure TRRefaz(m: TCustomMemo);
 function TRLeEstado(m: TCustomMemo; out e: TEstadoTexto): Boolean;
 
 procedure TRCarrega(m: TCustomMemo; const arquivo: string);
@@ -947,6 +949,11 @@ begin
     QFont_family(qf, @w);
     nome := UTF8Encode(w);
     tamanho := QFont_pointSizeF(qf);
+    //Fonte do TMemo com Font.Height negativo (o -19 do .lfm) vira tamanho
+    //em pixels no Qt e o pointSizeF volta -1: converte como o Font.Size da
+    //VCL (19 px -> 14 pt), senao a barra mostrava 12 e o RTF gravava 12
+    if (tamanho <= 0) and (QFont_pixelSize(qf) > 0) then
+      tamanho := Round(QFont_pixelSize(qf) * 72 / Max(1, ScreenInfo.PixelsPerInchY));
     if tamanho <= 0 then
       tamanho := 12;
   finally
@@ -1247,6 +1254,20 @@ end;
 begin
   m.Clear;
   m.Modified := True;
+end;
+{$ENDIF}
+
+procedure TRRefaz(m: TCustomMemo);
+{$IFDEF LCLQt6}
+var
+  te: QTextEditH;
+begin
+  te := Editor(m);
+  if te <> nil then
+    QTextEdit_redo(te);
+end;
+{$ELSE}
+begin
 end;
 {$ENDIF}
 

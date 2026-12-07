@@ -119,6 +119,19 @@ begin
     TWinControl(c).Font.Color := texto;
 end;
 
+{ Conteudo que vai para o telao com as cores que o usuario escolheu: os
+  rotulos lmd* (previa do Painel Dinamico, Relogio, Cronometro, Sorteio,
+  Escola Sabatina e Biblia) e os editores ricos RichEdit* (Texto Interativo e
+  Anotacoes). Trocar essas cores desfazia a escolha (vermelho sobre amarelo
+  virava preto e ia assim para a projecao) e, no Texto Interativo com fundo
+  preto, o editor mostrava texto branco enquanto o telao ficava preto sobre
+  preto. No Delphi essas cores sao sempre as do usuario. }
+function ConteudoDoUsuario(c: TControl): Boolean;
+begin
+  Result := (Pos('lmd', c.Name) = 1) or
+            ((c is TCustomMemo) and (Pos('RichEdit', c.Name) = 1));
+end;
+
 procedure PercorreControles(C: TWinControl);
 var
   i: Integer;
@@ -127,6 +140,8 @@ begin
   for i := 0 to C.ControlCount - 1 do
   begin
     filho := C.Controls[i];
+    if ConteudoDoUsuario(filho) then
+      Continue;
     if (filho is TLabel) or (filho is TCustomCheckBox) or (filho is TRadioButton)
        or (filho is TButton) or (filho is TSpeedButton) or (filho is TGroupBox)
        or (filho is TCustomEdit) or (filho is TCustomMemo) or (filho is TCustomComboBox) then
@@ -139,6 +154,8 @@ end;
 procedure GarantirContrasteForm(F: TCustomForm);
 begin
   if F = nil then Exit;
+  //Telas de projecao (fMonitor*): so mostram conteudo com as cores do usuario
+  if Pos('fMonitor', F.Name) = 1 then Exit;
   PercorreControles(F);
 end;
 

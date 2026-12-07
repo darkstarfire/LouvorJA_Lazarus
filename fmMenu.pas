@@ -2008,6 +2008,7 @@ TfmIndex = class(TForm)
     procedure btMusicaAudioMusicaClick(Sender: TObject);
     procedure btAddItemLiturgiaClick(Sender: TObject);
     function FonteExiste(Fonte:STring):Boolean;
+    procedure defineFonteCombo(cb: TComboBox; const nome: string);
     procedure FormDestroy(Sender: TObject);
     procedure ImpExpClick(Sender: TObject);
     procedure bsSkinSpeedButton16Click(Sender: TObject);
@@ -2093,6 +2094,8 @@ TfmIndex = class(TForm)
     procedure RichEdit1KeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure RichEdit1MouseUp(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
+    procedure TxtIComboCloseUp(Sender: TObject);
+    procedure TxtIComboKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure mmPopMonitorClick(Sender: TObject);
     procedure identifica_monitores(Sender: TObject);
     function lista_monitores(): TMonitorInfoArray;
@@ -2490,6 +2493,9 @@ TfmIndex = class(TForm)
     FMemoRico: TMemo;
     function AnotacaoRica(Sender: TObject): Boolean;
     procedure SincronizaBarraAnotacoes;
+    procedure VoltaFocoEditorRico(Data: PtrInt);
+    function EntraCampoArquivo(Sender: TObject): Boolean;
+    procedure SaiCampoArquivo(Sender: TObject; semFoco: Boolean);
     function arqAnotacoesLiturgia(const dia: string): string;
     function DigitandoTexto: Boolean;
   public
@@ -3844,6 +3850,28 @@ function TfmIndex.FonteExiste(Fonte: STring): Boolean;
 begin
   with Screen.Fonts do
     Result := IndexOf(Trim(Fonte)) > 0;
+end;
+
+//Port: no Delphi os combos de fonte eram TbsSkinFontComboBox, que se enchem
+//sozinhos com as fontes do sistema (FontName). Como TComboBox de lista
+//fechada eles ficavam vazios e nao havia como trocar a fonte do Painel
+//Dinamico, Relogio, Cronometro, Sorteio, Escola Sabatina e Biblia. A fonte
+//salva que nao existe neste sistema (ex.: a padrao Arial Rounded MT Bold)
+//entra na lista para continuar visivel; o Qt usa a mais parecida
+procedure TfmIndex.defineFonteCombo(cb: TComboBox; const nome: string);
+var
+  i: Integer;
+begin
+  if cb.Items.Count = 0 then
+  begin
+    cb.Items.Assign(Screen.Fonts);
+    cb.DropDownCount := 16;
+  end;
+  i := cb.Items.IndexOf(nome);
+  if (i < 0) and (Trim(nome) <> '') then
+    i := cb.Items.Add(nome);
+  if cb.ItemIndex <> i then
+    cb.ItemIndex := i;
 end;
 
 procedure TfmIndex.ForceDirectoriesRecursive(const Path: string);
@@ -6414,6 +6442,11 @@ begin
       VK_B: begin TRAlternaEstilo(TMemo(Sender), fsBold); Key := 0; end;
       VK_I: begin TRAlternaEstilo(TMemo(Sender), fsItalic); Key := 0; end;
       VK_U: begin TRAlternaEstilo(TMemo(Sender), fsUnderline); Key := 0; end;
+      VK_Y: begin TRRefaz(TMemo(Sender)); Key := 0; end;
+      VK_L: begin TRAlinha(TMemo(Sender), atEsquerda); Key := 0; end;
+      VK_E: begin TRAlinha(TMemo(Sender), atCentro); Key := 0; end;
+      VK_R: begin TRAlinha(TMemo(Sender), atDireita); Key := 0; end;
+      VK_J: begin TRAlinha(TMemo(Sender), atJustificado); Key := 0; end;
     end;
   RichEditEnter(Sender);
 end;
@@ -6430,6 +6463,41 @@ procedure TfmIndex.RichEdit1MouseUp(Sender: TObject; Button: TMouseButton;
   Shift: TShiftState; X, Y: Integer);
 begin
   RichEditEnter(Sender);
+end;
+
+//Fonte ou tamanho escolhidos na barra: o foco volta ao texto. Sem isso o
+//foco ficava no combo, o que se digitava a seguir ia para ele (a busca por
+//letra trocava a fonte de novo) e, ao clicar de volta no texto, a fonte
+//escolhida para o ponto de insercao se perdia
+procedure TfmIndex.TxtIComboCloseUp(Sender: TObject);
+begin
+  if Sender is TComponent then
+    Application.QueueAsyncCall(@VoltaFocoEditorRico, TComponent(Sender).Tag);
+end;
+
+procedure TfmIndex.TxtIComboKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if (Key = VK_RETURN) and (Shift = []) and (Sender is TCustomComboBox) and
+     not TCustomComboBox(Sender).DroppedDown then
+  begin
+    //O tamanho digitado ja foi aplicado pelo OnChange a cada tecla
+    Key := 0;
+    Application.QueueAsyncCall(@VoltaFocoEditorRico, TComponent(Sender).Tag);
+  end;
+end;
+
+//Depois que o popup do combo fecha (o Qt devolve o foco ao combo nesse meio
+//tempo); o cursor e o formato pendente do QTextEdit nao mudam com o foco
+procedure TfmIndex.VoltaFocoEditorRico(Data: PtrInt);
+var
+  c: TComponent;
+begin
+  c := FindComponent('RichEdit' + IntToStr(Data));
+  if (c is TMemo) and TMemo(c).CanFocus then
+  begin
+    TMemo(c).SetFocus;
+    RichEditEnter(c);
+  end;
 end;
 
 function TfmIndex.AnotacaoRica(Sender: TObject): Boolean;
@@ -7381,7 +7449,7 @@ begin
   begin
     monitor_bt_label(btExp_Biblia);
     cbBibliaHistorico.Checked := (lerParam('Biblia', 'Historico', '1') = '1');
-    fcBibliaFonte.Text := lerParam('Biblia', 'Fonte', fonte);
+    defineFonteCombo(fcBibliaFonte, lerParam('Biblia', 'Fonte', fonte));
     seBibliaTamanho.Text := lerParam('Biblia', 'Tamanho', '7');
     seBibliaTamanho2.Text := lerParam('Biblia', 'Tamanho Passagem', '7');
     csBibliaCor.ColorValue := StringToColor(lerParam('Biblia', 'Cor', 'clWhite'));
@@ -7424,7 +7492,7 @@ begin
   else if (pagina = 'BIBLIA_BUSCA') then
   begin
     monitor_bt_label(btExp_BibliaBusca);
-    fcBibliabFonte.Text := lerParam('Busca Biblica', 'Fonte', fonte);
+    defineFonteCombo(fcBibliabFonte, lerParam('Busca Biblica', 'Fonte', fonte));
     seBibliabTamanho.Text := lerParam('Busca Biblica', 'Tamanho', '7');
     seBibliabTamanho2.Text := lerParam('Busca Biblica', 'Tamanho Passagem', '7');
     csBibliabCor.ColorValue := StringToColor(lerParam('Busca Biblica', 'Cor', 'clWhite'));
@@ -7467,7 +7535,7 @@ begin
   else if (pagina = 'ES') then
   begin
     monitor_bt_label(btExp_EscolaSabatina);
-    fcEscsbFonte.Text := lerParam('Escola Sabatina', 'Fonte', fonte);
+    defineFonteCombo(fcEscsbFonte, lerParam('Escola Sabatina', 'Fonte', fonte));
     seEscsbTamanho.Value := StrToFloat(lerParam('Escola Sabatina', 'Tamanho', '30'));
     csEscsbCor.ColorValue := StringToColor(lerParam('Escola Sabatina', 'Cor', 'clBlack'));
     seEscsbTamanho2.Value := StrToFloat(lerParam('Escola Sabatina', 'Tamanho 2', '20'));
@@ -7537,7 +7605,7 @@ begin
     monitor_bt_label(btExp_Sorteio);
     seSorteioTempo.Value := StrToFloat(lerParam('Sorteio', 'TempoAnimacao','1.0'));
 
-    fcSorteioFonte.Text := lerParam('Sorteio', 'Fonte', fonte);
+    defineFonteCombo(fcSorteioFonte, lerParam('Sorteio', 'Fonte', fonte));
     seSorteioTamanho.Value := StrToFloat(lerParam('Sorteio', 'Tamanho', '35'));
     csSorteioCor.ColorValue := StringToColor(lerParam('Sorteio', 'Cor', 'clBlack'));
     csSorteioCorFundo.ColorValue := StringToColor(lerParam('Sorteio', 'Cor Fundo', 'clWhite'));
@@ -7595,7 +7663,7 @@ begin
   else if (pagina = 'CRONO') then
   begin
     monitor_bt_label(btExp_Cronometro);
-    fcCronoFonte.Text := lerParam('Cronometro', 'Fonte', fonte);
+    defineFonteCombo(fcCronoFonte, lerParam('Cronometro', 'Fonte', fonte));
     seCronoTamanho.Value := StrToFloat(lerParam('Cronometro', 'Tamanho', '22'));
 
     cbCronometroAlinhamento.ItemIndex := strtoint(lerParam('Cronometro', 'Alinhamento', '1'));
@@ -7656,7 +7724,7 @@ begin
   else if (pagina = 'PAINELD') then
   begin
     monitor_bt_label(btExp_PainelD);
-    fcPainelDFonte.Text := lerParam('Painel Dinamico', 'Fonte', fonte);
+    defineFonteCombo(fcPainelDFonte, lerParam('Painel Dinamico', 'Fonte', fonte));
     sePainelDTamanho.Value := StrToFloat(lerParam('Painel Dinamico', 'Tamanho', '15'));
 
     cbPainelDAlinhamento.ItemIndex := strtoint(lerParam('Painel Dinamico', 'Alinhamento', '1'));
@@ -7715,7 +7783,7 @@ begin
   else if (pagina = 'RELOGIO') then
   begin
     monitor_bt_label(btExp_Relogio);
-    fcRelogioFonte.Text := lerParam('Relogio', 'Fonte', fonte);
+    defineFonteCombo(fcRelogioFonte, lerParam('Relogio', 'Fonte', fonte));
     seRelogioTamanho.Value := StrToFloat(lerParam('Relogio', 'Tamanho', '30'));
 
     cbRelogioAlinhamento.ItemIndex := strtoint(lerParam('Relogio', 'Alinhamento', '1'));
@@ -22520,17 +22588,50 @@ end;
 procedure TfmIndex.inputOpenDialog(Sender: TObject);
 var
   arq: string;
+  semFoco: Boolean;
 begin
+  semFoco := EntraCampoArquivo(Sender);
   arq := openDialog('arquivo', TFileNameEdit(Sender).Filter,'',False,ExtractFileDir(TFileNameEdit(Sender).Text));
   if arq <> '' then TFileNameEdit(Sender).Text := arq;
+  SaiCampoArquivo(Sender, semFoco);
+end;
+
+{ Port: no Delphi o botao fazia parte do TbsSkinFileEdit e o clique dava foco
+  ao campo: OnEnter (caminho completo), seletor e, ao sair do campo, OnExit,
+  que grava e aplica (imagem de fundo do Painel Dinamico, Relogio,
+  Cronometro, Sorteio, Escola Sabatina, Biblia, fundo das musicas, capa...).
+  No LCL o botao do TFileNameEdit e um TSpeedButton que nao recebe foco: o
+  caminho escolhido ficava so no campo, sem OnExit, sem gravar e sem aplicar.
+  Sem foco no campo, os dois eventos sao chamados aqui, na mesma ordem; com
+  foco (o usuario estava digitando) o OnExit continua vindo ao sair. }
+function TfmIndex.EntraCampoArquivo(Sender: TObject): Boolean;
+var
+  ed: TFileNameEdit;
+begin
+  Result := False;
+  if not (Sender is TFileNameEdit) then
+    Exit;
+  ed := TFileNameEdit(Sender);
+  Result := not ed.Focused;
+  if Result and Assigned(ed.OnEnter) then
+    ed.OnEnter(ed);
+end;
+
+procedure TfmIndex.SaiCampoArquivo(Sender: TObject; semFoco: Boolean);
+begin
+  if semFoco and (Sender is TFileNameEdit) and Assigned(TFileNameEdit(Sender).OnExit) then
+    TFileNameEdit(Sender).OnExit(Sender);
 end;
 
 procedure TfmIndex.inputOpenPictureDialog(Sender: TObject);
 var
   arq: string;
+  semFoco: Boolean;
 begin
+  semFoco := EntraCampoArquivo(Sender);
   arq := openDialog('imagem', TFileNameEdit(Sender).Filter,'',False,ExtractFileDir(TFileNameEdit(Sender).Text));
   if arq <> '' then TFileNameEdit(Sender).Text := arq;
+  SaiCampoArquivo(Sender, semFoco);
 end;
 
 { TBotaoJanela }
