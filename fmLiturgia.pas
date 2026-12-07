@@ -102,7 +102,7 @@ implementation
 {$R *.lfm}
 
 uses
-  fmMenu, fmBuscaMusica, fmIniciando, dmComponentes, sqldb;
+  fmMenu, fmBuscaMusica, fmIniciando, dmComponentes, sqldb, uXMLClientDataSet;
 
 const
   AVISO_SEM_PASTA =
@@ -360,7 +360,7 @@ begin
       DM.cdsCategoriasItensAgendados.IndexName := '';
       DM.cdsCategoriasItensAgendados.IndexFieldNames := 'NOME';
       if FileExists(fmMenu.fmIndex.dir_dados + 'itensAgendadosCategorias.xml') then
-        DM.cdsCategoriasItensAgendados.LoadFromFile(fmMenu.fmIndex.dir_dados + 'itensAgendadosCategorias.xml');
+        CarregaXML(DM.cdsCategoriasItensAgendados, fmMenu.fmIndex.dir_dados + 'itensAgendadosCategorias.xml');
       DM.cdsCategoriasItensAgendados.Open;
     end;
 

@@ -21710,90 +21710,24 @@ object fmIndex: TfmIndex
           Height = 410
           Cursor = crHandPoint
           Align = alClient
-          ScrollBars = ssVertical
-          Options = [dgColumnResize, dgColLines, dgRowLines, dgRowSelect, dgAlwaysShowSelection, dgConfirmDelete, dgCancelOnExit]
           Color = 2302755
           DataSource = DM.dsCategoriasItensAgendados
           ParentColor = False
           Font.Color = clWhite
           ParentFont = False
           TabOrder = 0
-          object Panel30: TPanel
-            Left = 0
-            Top = 0
-            Width = 275
-            Height = 81
-            Cursor = crHandPoint
-            Align = alClient
-            BevelOuter = bvNone
-            Color = 3487029
-            TabOrder = 0
-            OnClick = categoriasItensAgendadosClick
-            ParentBackground = False
-            object GridPanel9: TPanel
-              Left = 0
-              Top = 0
-              Width = 275
-              Height = 81
-              Cursor = crHandPoint
-              Align = alClient
-              BevelOuter = bvNone
-              Color = 2302755
-              TabOrder = 0
-              OnClick = categoriasItensAgendadosClick
-              ParentBackground = False
-              object bsSkinDBText5: TDBText
-                Left = 10
-                Top = 0
-                Width = 215
-                Height = 81
-                Cursor = crHandPoint
-                Font.Charset = DEFAULT_CHARSET
-                Font.Color = clWhite
-                Font.Height = 20
-                Font.Name = 'Arial'
-                Font.Style = []
-                Color = clBtnFace
-                ParentColor = False
-                ParentFont = False
-                Layout = tlCenter
-                WordWrap = True
-                OnClick = categoriasItensAgendadosClick
-                DataField = 'NOME'
-                DataSource = DM.dsCategoriasItensAgendados
-                Transparent = True
-              end
-              object bsPngImageView13: TImage
-                Left = 225
-                Top = 0
-                Width = 24
-                Height = 24
-                Cursor = crHandPoint
-                ImageIndex = 5
-                Center = True
-                OnClick = bsPngImageView13Click
-                Images = DM.ico_24x24
-              end
-            end
-          end
-          object Panel31: TPanel
-            Left = 0
-            Top = 81
-            Width = 275
-            Height = 1
-            Cursor = crHandPoint
-            Align = alBottom
-            BevelOuter = bvNone
-            Color = 5395026
-            Font.Charset = DEFAULT_CHARSET
-            Font.Color = clWindowText
-            Font.Height = -11
-            Font.Name = 'Tahoma'
-            Font.Style = []
-            ParentFont = False
-            TabOrder = 1
-            ParentBackground = False
-          end
+          AutoFillColumns = True
+          Columns = <
+            item
+              FieldName = 'NOME'
+            end>
+          DefaultDrawing = False
+          DefaultRowHeight = 82
+          Options = [dgRowSelect, dgAlwaysShowSelection, dgCancelOnExit]
+          ReadOnly = True
+          ScrollBars = ssAutoVertical
+          OnCellClick = dbctrlCategoriasItensAgendadosCellClick
+          OnDrawColumnCell = dbctrlAgendadosDrawColumnCell
         end
       end
       object pnlItensAgendados: TPanel
@@ -21833,103 +21767,18 @@ object fmIndex: TfmIndex
             DataSource = DM.dsItensAgendados
             ParentColor = False
             TabOrder = 1
-            object Panel32: TPanel
-              Left = 0
-              Top = 0
-              Width = 818
-              Height = 73
-              Cursor = crHandPoint
-              Align = alClient
-              BevelOuter = bvNone
-              Color = 3487029
-              TabOrder = 0
-              OnClick = itensAgendadosClick
-              ParentBackground = False
-              object GridPanel11: TPanel
-                Left = 0
-                Top = 0
-                Width = 818
-                Height = 73
-                Cursor = crHandPoint
-                Align = alClient
-                BevelOuter = bvNone
-                Color = 2302755
-                TabOrder = 0
-                OnClick = itensAgendadosClick
-                ParentBackground = False
-                object bsSkinDBText6: TDBText
-                  Left = 145
-                  Top = 0
-                  Width = 623
-                  Height = 73
-                  Cursor = crHandPoint
-                  Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clWhite
-                  Font.Height = 20
-                  Font.Name = 'Arial'
-                  Font.Style = []
-                  Color = clBtnFace
-                  ParentColor = False
-                  ParentFont = False
-                  Layout = tlCenter
-                  WordWrap = True
-                  OnClick = itensAgendadosClick
-                  DataField = 'NOME'
-                  DataSource = DM.dsItensAgendados
-                  Transparent = True
-                end
-                object bsPngImageView11: TImage
-                  Left = 768
-                  Top = 0
-                  Width = 24
-                  Height = 24
-                  Cursor = crHandPoint
-                  ImageIndex = 5
-                  Center = True
-                  OnClick = bsPngImageView11Click
-                  Images = DM.ico_24x24
-                end
-                object bsSkinDBText7: TDBText
-                  Left = 10
-                  Top = 0
-                  Width = 125
-                  Height = 73
-                  Cursor = crHandPoint
-                  Font.Charset = DEFAULT_CHARSET
-                  Font.Color = clWhite
-                  Font.Height = 20
-                  Font.Name = 'Arial'
-                  Font.Style = []
-                  Color = clBtnFace
-                  ParentColor = False
-                  ParentFont = False
-                  Layout = tlCenter
-                  WordWrap = True
-                  OnClick = itensAgendadosClick
-                  DataField = 'DATA'
-                  DataSource = DM.dsItensAgendados
-                  Transparent = True
-                end
-              end
-            end
-            object Panel33: TPanel
-              Left = 0
-              Top = 73
-              Width = 818
-              Height = 1
-              Cursor = crHandPoint
-              Align = alBottom
-              BevelOuter = bvNone
-              Color = 5395026
-              Font.Charset = DEFAULT_CHARSET
-              Font.Color = clWindowText
-              Font.Height = -11
-              Font.Name = 'Tahoma'
-              Font.Style = []
-              ParentFont = False
-              TabOrder = 1
-              ParentBackground = False
-            end
+            AutoFillColumns = True
+            Columns = <
+              item
+                FieldName = 'NOME'
+              end>
+            DefaultDrawing = False
+            DefaultRowHeight = 74
+            Options = [dgRowSelect, dgAlwaysShowSelection, dgCancelOnExit]
+            ReadOnly = True
+            ScrollBars = ssAutoVertical
+            OnCellClick = dbctrlItensAgendadosCellClick
+            OnDrawColumnCell = dbctrlAgendadosDrawColumnCell
           end
           object Panel35: TPanel
             Left = 0

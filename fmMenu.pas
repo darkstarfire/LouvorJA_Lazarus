@@ -900,25 +900,14 @@ TfmIndex = class(TForm)
     bsSkinExPanel4: TPanel;
     pnlItensAgendados: TPanel;
     dbctrlCategoriasItensAgendados: TDBGrid;
-    Panel30: TPanel;
-    Panel31: TPanel;
     bsItensAgendados: TTabSheet;
     bsRibbonGroup72: TGroupBox;
     btAddCategoriaAgendados: TSpeedButton;
     bsRibbonGroup73: TGroupBox;
     bsSkinSpeedButton8: TSpeedButton;
     cbRemoveItensAgendados: TCheckBox;
-    GridPanel9: TPanel;
-    bsSkinDBText5: TDBText;
-    bsPngImageView13: TImage;
     Panel34: TPanel;
     dbctrlItensAgendados: TDBGrid;
-    Panel32: TPanel;
-    GridPanel11: TPanel;
-    bsSkinDBText6: TDBText;
-    bsPngImageView11: TImage;
-    bsSkinDBText7: TDBText;
-    Panel33: TPanel;
     Panel35: TPanel;
     bsSkinDBText8: TDBText;
     Panel36: TPanel;
@@ -2081,6 +2070,10 @@ TfmIndex = class(TForm)
     procedure btAddCategoriaAgendadosClick(Sender: TObject);
     procedure bsPngImageView13Click(Sender: TObject);
     procedure categoriasItensAgendadosClick(Sender: TObject);
+    procedure dbctrlAgendadosDrawColumnCell(Sender: TObject; const Rect: TRect;
+      DataCol: Integer; Column: TColumn; State: TGridDrawState);
+    procedure dbctrlCategoriasItensAgendadosCellClick(Column: TColumn);
+    procedure dbctrlItensAgendadosCellClick(Column: TColumn);
     procedure itensAgendadosClick(Sender: TObject);
     procedure MonthCalendar1DblClick(Sender: TObject);
     procedure CriaCalendariosAgenda;
@@ -2616,7 +2609,7 @@ uses
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando, uTextoRico,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
   fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
-  fmHelp, fmVideoOn, fmPlayer, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmIdentificaMonitores, fmLiturgia, fmItensAgendados, fmArquivosExcesso, fmEditorSlides, fmCopiaLiturgiaDia;
+  fmHelp, fmVideoOn, fmPlayer, uXMLClientDataSet, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmIdentificaMonitores, fmLiturgia, fmItensAgendados, fmArquivosExcesso, fmEditorSlides, fmCopiaLiturgiaDia;
 
 procedure DescartaForm(var f);
 var
@@ -4013,7 +4006,7 @@ begin
     end;
 
     if (FileExists(dir_dados + 'itensAgendadosCategorias.xml')) then
-      DM.cdsCategoriasItensAgendados.LoadFromFile(dir_dados + 'itensAgendadosCategorias.xml');
+      CarregaXML(DM.cdsCategoriasItensAgendados, dir_dados + 'itensAgendadosCategorias.xml');
     DM.cdsCategoriasItensAgendados.Open;
     { o grid mostra so o nome da categoria, como no Delphi }
     if DM.cdsCategoriasItensAgendados.FindField('ID') <> nil then
@@ -4036,15 +4029,15 @@ begin
 
     if (FileExists(dir_dados + 'itensAgendados.xml')) then
     begin
-      DM.cdsItensAgendados.LoadFromFile(dir_dados + 'itensAgendados.xml');
-      DM.cdsItensAgendadosClone.LoadFromFile(dir_dados + 'itensAgendados.xml');
+      CarregaXML(DM.cdsItensAgendados, dir_dados + 'itensAgendados.xml');
+      CarregaXML(DM.cdsItensAgendadosClone, dir_dados + 'itensAgendados.xml');
     end;
     DM.cdsItensAgendados.Open;
     DM.cdsItensAgendadosClone.Open;
 
     if cbRemoveItensAgendados.Checked  then removeItensAgendadosPassados;
   end;
-    { TODO UNIX: RowCount/ColCount do TDBCtrlGrid (TDBGrid nao tem) }
+  { RowCount/ColCount do TDBCtrlGrid: o TDBGrid mostra todas as linhas }
 
   carrega_opc := False;
 end;
@@ -7961,7 +7954,7 @@ begin
       end;
 
       if (FileExists(dir_dados + 'itensAgendados.xml')) then
-        DM.cdsItensAgendados.LoadFromFile(dir_dados + 'itensAgendados.xml');
+        CarregaXML(DM.cdsItensAgendados, dir_dados + 'itensAgendados.xml');
       DM.cdsItensAgendados.Open;
 
       DM.cdsItensAgendados.Filtered := false;
@@ -10040,7 +10033,7 @@ begin
     end;
 
     if (FileExists(dir_dados + 'itensAgendados.xml')) then
-      DM.cdsItensAgendados.LoadFromFile(dir_dados + 'itensAgendados.xml');
+      CarregaXML(DM.cdsItensAgendados, dir_dados + 'itensAgendados.xml');
     DM.cdsItensAgendados.Open;
 
     DM.cdsItensAgendados.Filtered := false;
@@ -10054,7 +10047,7 @@ begin
       end;
 
       if (FileExists(dir_dados + 'itensAgendadosCategorias.xml')) then
-        DM.cdsCategoriasItensAgendados.LoadFromFile(dir_dados + 'itensAgendadosCategorias.xml');
+        CarregaXML(DM.cdsCategoriasItensAgendados, dir_dados + 'itensAgendadosCategorias.xml');
       DM.cdsCategoriasItensAgendados.Open;
 
       if not (DM.cdsCategoriasItensAgendados.Locate('ID', subitem, []))
@@ -13434,6 +13427,93 @@ begin
   end;
 end;
 
+{ Grades de categorias e itens agendados. No Delphi sao TDBCtrlGrid: o
+  painel-modelo (nome, data, lapis) se repete para cada registro. No port um
+  painel fixo sobre o TDBGrid mostrava so o registro atual; agora o proprio
+  grid desenha cada linha como o painel (sem controles por linha) e o clique
+  segue para os mesmos handlers do Delphi. }
+const
+  AGENDADOS_LAPIS = 50;          { coluna do lapis (GridPanel do Delphi) }
+  AGENDADOS_DATA = 125;          { coluna da data na grade de itens }
+  AGENDADOS_COR_SEL = TColor(3487029);   { Panel30/32 do Delphi }
+  AGENDADOS_COR_LINHA = TColor(5395026); { separador Panel31/33 }
+
+procedure TfmIndex.dbctrlAgendadosDrawColumnCell(Sender: TObject;
+  const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
+var
+  g: TDBGrid;
+  c: TCanvas;
+  ds: TDataSet;
+  r: TRect;
+  estilo: TTextStyle;
+  itens: Boolean;
+begin
+  g := TDBGrid(Sender);
+  c := g.Canvas;
+  if gdSelected in State then c.Brush.Color := AGENDADOS_COR_SEL
+  else c.Brush.Color := g.Color;
+  c.Brush.Style := bsSolid;
+  c.FillRect(Rect);
+  c.Pen.Color := AGENDADOS_COR_LINHA;
+  c.Line(Rect.Left, Rect.Bottom - 1, Rect.Right, Rect.Bottom - 1);
+
+  ds := g.DataSource.DataSet;
+  if (ds = nil) or not ds.Active or ds.IsEmpty then Exit;
+  itens := (Sender = dbctrlItensAgendados);
+
+  estilo := c.TextStyle;
+  estilo.Layout := tlCenter;
+  estilo.Wordbreak := True;
+  estilo.SingleLine := False;
+  estilo.Clipping := True;
+  estilo.Opaque := False;
+  c.Font.Name := 'Arial';
+  c.Font.Height := 20;
+  c.Font.Style := [];
+  c.Font.Color := clWhite;
+
+  r := Rect;
+  r.Left := Rect.Left + 10;
+  r.Bottom := Rect.Bottom - 1;
+  if itens then
+  begin
+    r.Right := r.Left + AGENDADOS_DATA - 10;
+    c.TextRect(r, r.Left, r.Top, ds.FieldByName('DATA').DisplayText, estilo);
+    r.Left := Rect.Left + AGENDADOS_DATA + 20;
+  end;
+  r.Right := Rect.Right - AGENDADOS_LAPIS;
+  c.TextRect(r, r.Left, r.Top, ds.FieldByName('NOME').AsString, estilo);
+
+  DM.ico_24x24.Draw(c, Rect.Right - AGENDADOS_LAPIS, Rect.Top, 5);
+end;
+
+{ clique na coluna do lapis edita; no resto da linha, a acao da linha }
+function CliqueNoLapis(g: TDBGrid): Boolean;
+begin
+  Result := g.ScreenToClient(Mouse.CursorPos).X >= g.ClientWidth - AGENDADOS_LAPIS;
+end;
+
+{ lista vazia = painel vazio do TDBCtrlGrid (Delphi: ID = '' -> incluir).
+  Com filtro sem registros o TBufDataset ainda devolve os campos do ultimo
+  registro, entao o teste de ID do Delphi nao basta. }
+procedure TfmIndex.dbctrlCategoriasItensAgendadosCellClick(Column: TColumn);
+begin
+  if DM.cdsCategoriasItensAgendados.IsEmpty then
+    btAddCategoriaAgendadosClick(dbctrlCategoriasItensAgendados)
+  else if CliqueNoLapis(dbctrlCategoriasItensAgendados)
+    then bsPngImageView13Click(dbctrlCategoriasItensAgendados)
+    else categoriasItensAgendadosClick(dbctrlCategoriasItensAgendados);
+end;
+
+procedure TfmIndex.dbctrlItensAgendadosCellClick(Column: TColumn);
+begin
+  if DM.cdsItensAgendados.IsEmpty then
+    MonthCalendar1DblClick(MonthCalendar1)
+  else if CliqueNoLapis(dbctrlItensAgendados)
+    then bsPngImageView11Click(dbctrlItensAgendados)
+    else itensAgendadosClick(dbctrlItensAgendados);
+end;
+
 procedure TfmIndex.categoriasItensAgendadosClick(Sender: TObject);
 begin
   if (DM.cdsCategoriasItensAgendados.FieldByName('ID').AsString = '') then
@@ -13445,8 +13525,11 @@ begin
   txtCategoria.Text := DM.cdsCategoriasItensAgendados.FieldByName('ID').AsString;
   DM.cdsItensAgendados.Filtered := true;
   DM.cdsItensAgendados.Filter := 'CATEGORIA = '''+txtCategoria.Text+'''';
+  { o TClientDataSet volta ao primeiro registro ao trocar o filtro; o
+    TBufDataset ficava no ultimo (lista rolada ate o fim) }
+  DM.cdsItensAgendados.First;
   pnlItensAgendados.Visible := True;
-    { TODO UNIX: RowCount/ColCount do TDBCtrlGrid (TDBGrid nao tem) }
+  { RowCount/ColCount do TDBCtrlGrid: o TDBGrid mostra todas as linhas }
 
   refreshCalendar();
 end;
@@ -21653,7 +21736,7 @@ begin
   end;
 
   if (FileExists(dir_dados + 'itensAgendados.xml')) then
-    DM.cdsItensAgendados.LoadFromFile(dir_dados + 'itensAgendados.xml');
+    CarregaXML(DM.cdsItensAgendados, dir_dados + 'itensAgendados.xml');
   DM.cdsItensAgendados.Open;
   DM.cdsItensAgendados.Filtered := False;
   try

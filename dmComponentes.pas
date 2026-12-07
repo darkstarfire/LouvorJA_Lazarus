@@ -298,6 +298,7 @@ type
     procedure tmrSairTimer(Sender: TObject);
     procedure ClientDataSetSaveToFile(DataSet: TDataSet);
     procedure ItensAgendadosAfterOpen(DataSet: TDataSet);
+    procedure CategoriasAgendadosAfterOpen(DataSet: TDataSet);
     procedure tmrBuscaTimer(Sender: TObject);
     procedure tmrCronoTimer(Sender: TObject);
     procedure tmrMediaPlayerTimer(Sender: TObject);
@@ -326,7 +327,7 @@ implementation
   Com isso os timers do DM acionam o fmIndex REAL (fmMenu.fmIndex), nao o
   TfmIndexStub do fmStubs (este continua para fMonitor*/...). }
 uses
-  fmStubs, fmMenu, fmIniciando, fmTransmitir, xmldatapacketreader,
+  fmStubs, fmMenu, fmIniciando, fmTransmitir, xmldatapacketreader, uXMLClientDataSet,
   fmArquivosFalta, fmAtualiza, fmHelp, fmVideoOn, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmLiturgia, fmItensAgendados, fmArquivosExcesso, fmEditorSlides;
 
 {$R *.lfm}
@@ -584,7 +585,13 @@ begin
   { antes de abrir: o LoadFromFile posterior nao reabre o dataset }
   cdsItensAgendados.AfterOpen := @ItensAgendadosAfterOpen;
   CriaDataSet(cdsItensAgendados);
+  cdsCategoriasItensAgendados.AfterOpen := @CategoriasAgendadosAfterOpen;
   CriaDataSet(cdsCategoriasItensAgendados);
+  { ordem do Delphi (no fmMenu so era aplicada com o dataset fechado, o que
+    nunca acontecia: o DM ja os cria abertos) }
+  cdsCategoriasItensAgendados.IndexFieldNames := 'NOME';
+  cdsItensAgendados.IndexFieldNames := 'DATA';
+  cdsItensAgendadosClone.IndexFieldNames := 'DATA';
   CriaDataSet(cdsCOLETANEAS_PERSO);
   CriaDataSet(cdsBIBLIA_HISTORICO);
   CriaDataSet(cdsArquivos);
@@ -605,6 +612,17 @@ begin
     TDateTimeField(campo).DisplayFormat := 'dd"/"mm"/"yyyy';
 end;
 
+{ a grade mostra so o nome, como no Delphi; a cada reabertura do arquivo os
+  campos sao recriados e o ID voltaria a aparecer }
+procedure TDM.CategoriasAgendadosAfterOpen(DataSet: TDataSet);
+var
+  campo: TField;
+begin
+  campo := DataSet.FindField('ID');
+  if campo <> nil then
+    campo.Visible := False;
+end;
+
 procedure TDM.ClientDataSetSaveToFile(DataSet: TDataSet);
 var
   nome, arquivo: string;
@@ -622,10 +640,17 @@ begin
     then arquivo := fmMenu.fmIndex.dir_dados + 'videosOnUsuario.xml';
 
   TBufDataset(FindComponent(nome)).MergeChangeLog;
-  TBufDataset(FindComponent(nome)).SaveToFile(arquivo, dfXML);
+  { itens agendados: XML no formato do TClientDataSet (data "aaaammdd"),
+    legivel tambem pelo LouvorJA do Windows; os demais seguem como antes }
+  if (nome = 'cdsItensAgendados') or (nome = 'cdsCategoriasItensAgendados') then
+    GravaXML(TBufDataset(FindComponent(nome)), arquivo)
+  else
+    TBufDataset(FindComponent(nome)).SaveToFile(arquivo, dfXML);
 
+  { CarregaXML: o LoadFromFile do TBufDataset aberto nao relia o arquivo e o
+    clone (dias marcados no calendario) ficava vazio }
   if nome = 'cdsItensAgendados'
-    then cdsItensAgendadosClone.LoadFromFile(arquivo, dfXML);
+    then CarregaXML(cdsItensAgendadosClone, arquivo);
 end;
 
 procedure TDM.IdHTTP1Work(ASender: TObject; AWorkMode: TWorkMode;
