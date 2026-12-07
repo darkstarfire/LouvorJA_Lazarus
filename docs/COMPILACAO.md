@@ -2,7 +2,8 @@
 
 Este guia leva de uma máquina sem nada até o executável `LouvorJA` rodando.
 Ele foi conferido no ambiente de desenvolvimento do port (Linux x86_64,
-Slackware). Em outras distribuições os nomes dos pacotes de sistema mudam,
+Slackware 15.0+/current, Qt 6.11, X11 e Wayland via XWayland), por último em
+2026-12-06 (commit `b15ebf0`). Em outras distribuições os nomes dos pacotes de sistema mudam,
 mas os passos são os mesmos.
 
 ## 1. O que é necessário
@@ -13,12 +14,13 @@ mas os passos são os mesmos.
 | Lazarus | 4.8 | 4.4 ou mais novo |
 | Widgetset do LCL | **qt6** | o projeto não é testado com GTK2/GTK3 |
 | Pacote Lazarus `indylaz` | Indy 10 | servidor HTTP/WebSocket da transmissão |
-| `libQt6Pas` | 6.2.x | ponte entre o LCL e o Qt6, precisa ser da mesma versão das units qt6 do Lazarus |
-| Qt 6 (Core, Gui, Widgets, PrintSupport, DBus) | 6.x | biblioteca do sistema |
+| `libQt6Pas` | 6.2.10 | ponte entre o LCL e o Qt6, precisa ser da mesma versão das units qt6 do Lazarus |
+| Qt 6 (Core, Gui, Widgets, PrintSupport, DBus) | 6.11.3 | biblioteca do sistema |
 | `libbass.so` e `libbassopus.so` | já estão no repositório | áudio (BASS); o executável procura na própria pasta (`rpath=$ORIGIN`) |
 | `libsqlite3` | do sistema | banco `config/database.db` (carregada em tempo de execução) |
 | OpenSSL 3 | do sistema | HTTPS (TFPHTTPClient + opensslsockets) |
-| `mpv` + `yt-dlp` (opcional) | qualquer | Vídeos Online (YouTube); sem eles só essa tela não funciona. O `yt-dlp` também pode ser baixado pelo próprio programa (Opções > Vídeos On-line > Baixar/Atualizar suporte ao YouTube), para `~/.local/share/LouvorJA/bin/` |
+| `mpv` | 0.41 (testado) | vídeo: player de arquivos (vídeo local, `.webm`) e Vídeos On-line, em tela cheia no monitor configurado. Sem ele, o áudio funciona, mas nenhum vídeo abre (o programa avisa em português) |
+| `yt-dlp` | 2026.11.23 (testado) | só para os Vídeos On-line (YouTube). Pode vir da distribuição ou ser baixado pelo próprio programa (Opções > Vídeos On-line > Baixar/Atualizar suporte ao YouTube) para `~/.local/share/LouvorJA/bin/`; essa cópia tem preferência |
 
 ### Instalação mais simples: fpcupdeluxe
 
@@ -94,6 +96,31 @@ Saída esperada no fim:
 
 O executável `LouvorJA` fica na raiz do projeto; as units compiladas ficam
 em `lib/x86_64-linux/`.
+
+### Avisos conhecidos
+
+O build completo (`-B`) termina sem erros e com **59 avisos conhecidos**,
+sem mudança em todas as rodadas de 2026-12-06. Toda alteração é conferida
+contra essa lista, e um aviso novo é tratado como defeito.
+
+| Quantidade | Aviso | Onde |
+|---|---|---|
+| 37 | 4104 conversão implícita `AnsiString` → `UnicodeString`/`WideString` | 34 no `fmMenu.pas` (literais com acento numa unit com BOM UTF-8); `fmArquivosFalta`, `fmQRCode`, `uArquivosWeb` |
+| 13 | 4105 conversão implícita com possível perda | 12 no `fmMenu.pas`; `fmArquivosFalta` |
+| 6 | 5036/5089/5093 variável ou resultado sem inicialização aparente | `fmMenu.pas`, `fmTransmitir.pas`, `DelphiZXingQRCode.pas` |
+| 1 | 3057 método herdado oculto (`ScrollBy`) | `dbcardgrid.pas` |
+| 1 | 5044 símbolo não portável (`faSymLink`) | `fmMenu.pas` |
+| 1 | 2005 comentário aninhado | `fmNovaVersao.pas` |
+
+Por arquivo: 49 no `fmMenu.pas` e 10 espalhados (`DelphiZXingQRCode`,
+`fmArquivosFalta` e `fmTransmitir` com 2 cada; `dbcardgrid`,
+`fmNovaVersao`, `fmQRCode` e `uArquivosWeb` com 1 cada).
+
+Para comparar com a lista anterior, sem os números de linha:
+
+```bash
+grep -o "[a-zA-Z]*\.pas.*Warning.*" build.txt | sed 's/([0-9,]*)//' | sort > avisos.txt
+```
 
 ### Quando só um .lfm mudou
 
@@ -171,5 +198,8 @@ e o caminho da `libQt6Pas` no começo do script.
 | Erro ao abrir o banco / telas vazias | falta `config/` (ou `database.db`) | copie `config/` de uma instalação do LouvorJA |
 | Sem som | BASS sem dispositivo de áudio | confira o PulseAudio/PipeWire/ALSA; o log em `~/.local/share/LouvorJA/louvorja.log` mostra o erro do BASS |
 | HTTPS falha (atualizações, coletâneas online) | OpenSSL 3 ausente | instale `openssl`/`libssl3` |
+| Vídeo não abre e o programa avisa que falta o `mpv` | `mpv` não instalado | instale o `mpv` pela distribuição |
+| Vídeos On-line: "yt-dlp instalado mas não funciona" ou erro do YouTube | `yt-dlp` desatualizado | Opções > Vídeos On-line > Baixar/Atualizar suporte ao YouTube |
+| Caixa de mensagem mostrando só a primeira letra ("P", "A") | `PChar(...)` sobre texto acentuado + variável numa unit com BOM | use `PChar(string(...))` |
 | Tela do formulário não muda depois de editar o `.lfm` | lazbuild não recompilou a unit | `touch` no `.pas` do formulário (seção 3) |
 | `Fields cannot appear after a method` | regra do FPC dentro de uma seção da classe | declare campos antes dos métodos, ou abra nova seção `private`/`public` |

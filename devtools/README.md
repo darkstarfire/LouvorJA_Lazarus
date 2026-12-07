@@ -4,6 +4,14 @@ Scripts que sustentam o port em edição in-place (`port_lazarus/`). Eram
 executados de `/tmp/opencode/`; versionados aqui para reprodutibilidade.
 Notas completas da fase: `../ANDAMENTO.md`.
 
+> **Histórico.** Hoje o repositório tem só o port, na raiz, e o envio ao
+> GitHub é feito direto com `git push origin main`. Por isso:
+> - Onde este guia diz `port_lazarus/`, leia "raiz do repositório".
+> - O `push_port.sh` (subtree split + push forçado) é da fase em que o port
+>   vivia dentro do repositório do Delphi. **Não use mais**: ele reescreveria
+>   o histórico remoto.
+> - O build atual está em `../docs/COMPILACAO.md`.
+
 ## Pipeline de um form (forms futuros)
 
 Ordem obrigatória para converter `<form>` (.dfm Delphi -> .lfm Lazarus):

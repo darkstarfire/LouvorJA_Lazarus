@@ -1,3 +1,22 @@
+# Diário do port LouvorJA (Lazarus/LCL Qt6)
+
+## Situação atual (2026-12-06, commit `b15ebf0`)
+
+- Situação por módulo, métricas de memória e pendências: [docs/PARIDADE.md](docs/PARIDADE.md).
+- Compilação, dependências e avisos conhecidos: [docs/COMPILACAO.md](docs/COMPILACAO.md).
+- Ambiente: Slackware 15.0+/current, FPC 3.2.3, Lazarus 4.8 (fpcupdeluxe em
+  `~/fpcupdeluxe`), Qt 6.11.3, `libQt6Pas` 6.2.10, `mpv` 0.41, `yt-dlp` 2026.11.23.
+- Build: `lazbuild -B --ws=qt6` sem erros, com os 59 avisos conhecidos.
+- Repositório: `github.com/darkstarfire/LouvorJA_Lazarus`, ramo `main`, push
+  direto (`git push origin main`). As notas abaixo sobre o ramo `port/lazarus`,
+  a pasta `port_lazarus/` e o `devtools/push_port.sh` são da fase em que o port
+  vivia dentro do repositório do Delphi e valem só como histórico. O mesmo vale
+  para as versões antigas citadas (FPC 3.2.2, Lazarus 4.4, "Slackware 16.0").
+- Principais pendências: Editor de Slides (simplificado), editor de Itens
+  Agendados (Salvar/Excluir) e a consulta ao banco de Arquivos em excesso.
+
+---
+
 Objective
 - Portar o LouvorJA (app Delphi 10.2/VCL Windows-only) para Free Pascal/Lazarus, tornando-o multiplataforma (Linux nativo + Windows no mesmo código), via edição in-place com {$IFDEF}. UI pode mudar (LCL nativo, widgetset qt6). O usuário programa o port.
 Important Details
@@ -1466,3 +1485,44 @@ Validação: build limpo; teste de fumaça em Xvfb (Doxologia, Localizar
 Músicas, funções de intervalo, abrir/fechar música com operador) sem
 exceções; a classe intermediária confirmada em execução
 (fmMenu.TFileNameEdit, pai EditBtn.TFileNameEdit).
+
+## 2026-12-04 a 2026-12-06 — Vídeos, monitores, controle remoto e auditorias de paridade
+
+Rodadas de auditoria comparando cada área com o Delphi. Regra de trabalho: só
+se altera o que for comprovadamente melhor, sem vazamentos nem processos
+residuais, com build limpo e validação no programa antes do commit. Os detalhes
+de cada rodada estão no corpo dos commits (Problema / Causa / Correção /
+Testes). O resumo por módulo está em [docs/PARIDADE.md](docs/PARIDADE.md).
+
+| Commit | Área | Resumo |
+|---|---|---|
+| `fc93264` | Barra de título | realce dos botões como no Delphi (fechar em vermelho) |
+| `9cd6220` | Vídeos On-line (fase 1) | teste de conexão real (`uRede`), verificação do `mpv`/`yt-dlp`, erros em português, leitura do IPC do `mpv` numa thread |
+| `c46426c` | Vídeos On-line (fase 2) | tela "Carregando...", link resolvido em segundo plano com cache, catálogo em thread e gravado no banco |
+| `610d061` | Janela principal | área útil por monitor, abertura garantida, botão "Atualizar Vídeos" centralizado |
+| `b6525a4` | Opções | baixar/atualizar o `yt-dlp` oficial na pasta do LouvorJA, sem sudo (`uAtualizaYtDlp`) |
+| `f5c4368` | Menu do programa | texto centralizado nos itens e coluna na largura do texto |
+| `29e26de` | Monitores | lista refeita ao conectar ou desconectar, `mpv` pelo nome da saída, XWayland no Wayland (`uPlataformaQt`) |
+| `fb75802` | Controle remoto | parar/avançar/voltar; API v1 na thread da interface; fim do vazamento das projeções (120 → 300 MB em 12 ciclos, agora estável); bloqueio de `..` |
+| `095f94a` | Liturgia | Copiar Selecionados; Anotações com RTF compatível com o Windows (`uTextoRico`) |
+| `a50378b` | Player e Vídeos On-line | uma janela por vez (antes ~5,7 MB por abertura); áudio sem `Access violation`; vídeo local e `.webm` no `mpv`; abertura de ~4,5 s para ~2 s; sem processo/socket residual |
+| `06ac12a` | Coletâneas, Bíblia, Utilitários | vazamento da Localizar Músicas; buscas com acento; versão da Busca Bíblica; Texto Interativo formatado; Itens Agendados sem travar |
+| `b15ebf0` | Favoritos, Configurações, Coletâneas On-line | mensagens inteiras (`PChar(string(...))`); 24 botões de cor ligados; vazamentos do menu de favoritos e do Identificar Monitores; layout no Qt6 |
+
+Verificado sem alteração (já em paridade): a Liturgia mantém os itens
+marcados ao reiniciar no mesmo dia e os desmarca no dia seguinte, igual ao
+Delphi (`lit_modItem_checkbClick` grava a data do dia).
+
+Lições registradas:
+- Em unit com BOM UTF-8 (`fmMenu.pas`), `PChar('texto acentuado' + variável)`
+  passa UTF-16 e a caixa mostra só a primeira letra. Use `PChar(string(...))`.
+  Texto cortado numa caixa de mensagem durante um teste é defeito real.
+- Eventos do `.dfm` que não existem como propriedade publicada no port (ex.:
+  `OnChangeColor`) precisam ser conferidos um a um: sem eles, o controle fica
+  mudo e o compilador não avisa.
+- Painéis que eram `TGridPanel` no Delphi precisam de `ChildSizing` homogêneo
+  no LCL; sem ele, os botões empilhados passam da altura do grupo.
+- Medir memória pelo heap do FPC (`GetFPCHeapStatus`), em séries de ciclos,
+  comparando a 2ª metade. O RSS não é confiável numa máquina com swap.
+
+Pendências: ver a lista em [docs/PARIDADE.md](docs/PARIDADE.md#pendências-registradas).
