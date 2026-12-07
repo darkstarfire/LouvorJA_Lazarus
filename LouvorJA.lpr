@@ -264,6 +264,10 @@ begin
   WriteLn(StdErr, 'EXCEPTION: ', E.ClassName, ': ', E.Message);
   Flush(StdErr);
   DumpExceptionBackTrace(StdErr);
+  { Fora do terminal o stderr se perde: o erro tambem vai para o
+    louvorja.log, para o problema poder ser investigado depois. }
+  if (fmIndex <> nil) and (fmIndex.dir_dados <> '') then
+    fmIndex.gravaLog('Erro não tratado: ' + E.ClassName + ': ' + E.Message);
   ExitCode := 1;
 end;
 

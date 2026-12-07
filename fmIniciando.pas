@@ -50,6 +50,7 @@ type
     senha_bd = 'bddbuscacdja';
     function ConectadoInternet: Boolean;
     function CorDe(const Valor, Padrao: string): TColor;
+    procedure Arranca(Sender: TObject);
   public
     LANG: string;
     dir_dados: string;
@@ -155,7 +156,36 @@ begin
   Timer1.Enabled := True;
 end;
 
+{ Abertura do programa (o corpo e o Timer1Timer do Delphi, em Arranca).
+  Uma excecao no meio da abertura deixava o programa parado sem aviso: o
+  tratador global do port so escreve no terminal, entao o splash ficava preso
+  na tela (sem borda, nao da para fechar) ou o fmIndex ficava pela metade,
+  ainda com opacidade 0. Agora o erro e registrado, o usuario e avisado e o
+  programa encerra por inteiro, sem processo sobrando. }
 procedure TfIniciando.Timer1Timer(Sender: TObject);
+begin
+  Timer1.Enabled := False;
+  try
+    Arranca(Sender);
+  except
+    on E: Exception do
+    begin
+      WriteLn(StdErr, 'Erro na abertura: ', E.ClassName, ': ', E.Message);
+      DumpExceptionBackTrace(StdErr);
+      if (fmMenu.fmIndex <> nil) and (fmMenu.fmIndex.dir_dados <> '') then
+        fmMenu.fmIndex.gravaLog('Erro na abertura: ' + E.ClassName + ': ' +
+          E.Message);
+      if GetEnvironmentVariable('LOUVORJA_AUTOEXIT') = '' then
+        Application.MessageBox(PChar(string(Translate(
+          'Não foi possível concluir a abertura do programa.') + #13#10 +
+          E.Message)), 'Louvor JA', MB_OK + MB_ICONERROR);
+      ExitCode := 1;
+      Application.Terminate;
+    end;
+  end;
+end;
+
+procedure TfIniciando.Arranca(Sender: TObject);
 var
   s: string;
   i: integer;
@@ -481,7 +511,18 @@ begin
     //**BORDAS E TAMANHO DO FORM************************************************
     fmMenu.fmIndex.carrega_opc := False;
 
+    {$IFDEF MSWINDOWS}
     fmMenu.fmIndex.BorderStyle := bsSizeable;
+    {$ELSE}
+    { Linux/Qt6: o fmIndex ja esta visivel aqui (Visible no .lfm) e o
+      btwsMaximizedClick logo abaixo volta para bsNone. Cada troca de borda
+      com a janela visivel faz o Qt desmapear e remapear a janela nativa; se o
+      gerenciador de janelas processa o desmapeamento depois do novo
+      mapeamento (corrida que depende da carga da maquina), a janela fica
+      fora da tela para sempre, com o LCL e o Qt achando que esta visivel: o
+      splash some e o processo fica vivo sem janela. A borda ja e bsNone
+      (.lfm), entao a ida e volta e pulada. }
+    {$ENDIF}
     fmMenu.fmIndex.Width := Round(Screen.Width * 0.75);
     fmMenu.fmIndex.Height := Round(Screen.Height * 0.85);
     fmMenu.fmIndex.btwsMaximizedClick(Sender);

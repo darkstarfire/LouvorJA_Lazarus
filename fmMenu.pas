@@ -16179,10 +16179,48 @@ begin
     [BoolToStr(Visible, True), AlphaBlendValue, Ord(WindowState), Left, Top, Width, Height]));
 end;
 
-procedure TfmIndex.TimerJanelaTimer(Sender: TObject);
+{$IFNDEF MSWINDOWS}
+{ A janela nativa esta de fato na tela? O Visible do LCL (e ate o do Qt) pode
+  continuar True com a janela retirada pelo gerenciador de janelas. }
+function JanelaExposta(f: TCustomForm): Boolean;
+var
+  w: QWindowH;
 begin
-  (Sender as TTimer).Enabled := False;
+  Result := True;
+  if not f.HandleAllocated then Exit;
+  w := QWidget_windowHandle(TQtWidget(f.Handle).Widget);
+  if w <> nil then
+    Result := QWindow_isExposed(w);
+end;
+{$ENDIF}
+
+{ ~1 s depois do arranque (e de novo a cada 1 s, no maximo 3 vezes): no
+  Linux confere se a janela principal chegou mesmo a tela. Se o LCL a da como
+  visivel mas o Qt nao a expos, o mapeamento se perdeu (ver Timer1Timer do
+  fIniciando): esconde e mostra de novo so no Qt, sem mexer no estado do LCL
+  nem disparar eventos do form. }
+procedure TfmIndex.TimerJanelaTimer(Sender: TObject);
+var
+  t: TTimer;
+begin
+  t := Sender as TTimer;
+  t.Enabled := False;
   GaranteJanelaVisivel(1);
+  {$IFNDEF MSWINDOWS}
+  if Application.Terminated or (csDestroying in ComponentState) then Exit;
+  if Visible and (WindowState <> wsMinimized) and not JanelaExposta(Self) then
+  begin
+    gravaLog('Janela principal fora da tela: mostrando de novo');
+    QWidget_setVisible(TQtWidget(Handle).Widget, False);
+    QWidget_setVisible(TQtWidget(Handle).Widget, True);
+    if FMaximizado then
+      AplicaGeometria(AreaUtilDoMonitor(Screen.PrimaryMonitor));
+    BringToFront;
+    t.Tag := t.Tag + 1;
+    if t.Tag < 3 then
+      t.Enabled := True;
+  end;
+  {$ENDIF}
 end;
 
 procedure TfmIndex.btwsMaximizedClick(Sender: TObject);
