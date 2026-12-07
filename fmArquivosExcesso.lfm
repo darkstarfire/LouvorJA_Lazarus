@@ -16,6 +16,8 @@ object fArquivosExcesso: TfArquivosExcesso
   KeyPreview = True
   OldCreateOrder = False
   OnActivate = FormActivate
+  OnDestroy = FormDestroy
+  OnShow = FormShow
   OnKeyUp = FormKeyUp
   PixelsPerInch = 96
   TextHeight = 13
@@ -147,7 +149,7 @@ object fArquivosExcesso: TfArquivosExcesso
       end
       item
         Caption = 'Diretório'
-        Width = 300
+        Width = 440
       end>
     Font.Charset = DEFAULT_CHARSET
     Font.Color = clWindowText

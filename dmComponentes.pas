@@ -297,6 +297,7 @@ type
     procedure tmrRelogioTimer(Sender: TObject);
     procedure tmrSairTimer(Sender: TObject);
     procedure ClientDataSetSaveToFile(DataSet: TDataSet);
+    procedure ItensAgendadosAfterOpen(DataSet: TDataSet);
     procedure tmrBuscaTimer(Sender: TObject);
     procedure tmrCronoTimer(Sender: TObject);
     procedure tmrMediaPlayerTimer(Sender: TObject);
@@ -580,6 +581,8 @@ begin
   CriaDataSet(cdsSLIDE_MUSICA2);
   CriaDataSet(cdsItensAgendadosClone);
   CriaDataSet(cdsSLIDE_MUSICA);
+  { antes de abrir: o LoadFromFile posterior nao reabre o dataset }
+  cdsItensAgendados.AfterOpen := @ItensAgendadosAfterOpen;
   CriaDataSet(cdsItensAgendados);
   CriaDataSet(cdsCategoriasItensAgendados);
   CriaDataSet(cdsCOLETANEAS_PERSO);
@@ -587,6 +590,19 @@ begin
   CriaDataSet(cdsArquivos);
   CriaDataSet(cdsCOLETANEAS_PERSO_IMP);
   CriaDataSet(cdsMonitores);
+end;
+
+{ Data dos itens agendados como no Delphi (dd/mm/aaaa). No Linux o FPC nao le
+  o formato de data do sistema (sem a unit clocale) e o padrao dele mostrava
+  "10-1-27" na grade. As barras vao entre aspas para nao virarem o separador
+  do FPC ('-'). So muda o texto exibido: gravacao e comparacoes usam a data. }
+procedure TDM.ItensAgendadosAfterOpen(DataSet: TDataSet);
+var
+  campo: TField;
+begin
+  campo := DataSet.FindField('DATA');
+  if campo is TDateTimeField then
+    TDateTimeField(campo).DisplayFormat := 'dd"/"mm"/"yyyy';
 end;
 
 procedure TDM.ClientDataSetSaveToFile(DataSet: TDataSet);

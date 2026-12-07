@@ -16,6 +16,7 @@ object fItensAgendados: TfItensAgendados
   KeyPreview = True
   OldCreateOrder = False
   OnActivate = FormActivate
+  OnShow = FormShow
   OnKeyUp = FormKeyUp
   PixelsPerInch = 96
   TextHeight = 13
@@ -67,10 +68,24 @@ object fItensAgendados: TfItensAgendados
     object txtArquivo: TEdit
       Left = 61
       Top = 3
-      Width = 447
+      Width = 415
       Height = 22
+      Anchors = [akTop, akLeft, akRight]
       TabOrder = 1
       Text = ''
+      OnEnter = txtArquivoEnter
+      OnExit = txtArquivoExit
+    end
+    object btArquivo: TSpeedButton
+      Left = 480
+      Top = 3
+      Width = 28
+      Height = 22
+      Hint = 'Escolher arquivo'
+      Anchors = [akTop, akRight]
+      Caption = '...'
+      ShowHint = True
+      OnClick = txtArquivoButtonClick
     end
     object txtArquivoInfo: TEdit
       Left = 116
