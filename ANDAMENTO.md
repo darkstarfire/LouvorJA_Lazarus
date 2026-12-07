@@ -1,6 +1,6 @@
 # Diário do port LouvorJA (Lazarus/LCL Qt6)
 
-## Situação atual (2026-12-06, commit `b15ebf0`)
+## Situação atual (2026-12-07, auditoria visual)
 
 - Situação por módulo, métricas de memória e pendências: [docs/PARIDADE.md](docs/PARIDADE.md).
 - Compilação, dependências e avisos conhecidos: [docs/COMPILACAO.md](docs/COMPILACAO.md).
@@ -12,8 +12,10 @@
   a pasta `port_lazarus/` e o `devtools/push_port.sh` são da fase em que o port
   vivia dentro do repositório do Delphi e valem só como histórico. O mesmo vale
   para as versões antigas citadas (FPC 3.2.2, Lazarus 4.4, "Slackware 16.0").
-- Principais pendências: editor de Itens Agendados (Salvar/Excluir) e a
-  consulta ao banco de Arquivos em excesso.
+- Principais pendências: conferência visual da auditoria de interface no KDE
+  real (Fusion e Kvantum). O editor de Itens Agendados e a consulta ao banco
+  de Arquivos em excesso, antes simplificados, foram concluídos em
+  `f48376a`/`bc704dc`.
 
 ---
 
@@ -1521,8 +1523,60 @@ Lições registradas:
   `OnChangeColor`) precisam ser conferidos um a um: sem eles, o controle fica
   mudo e o compilador não avisa.
 - Painéis que eram `TGridPanel` no Delphi precisam de `ChildSizing` homogêneo
-  no LCL; sem ele, os botões empilhados passam da altura do grupo.
+  no LCL; sem ele, os botões empilhados passam da altura do grupo. (Superado
+  em 2026-12-07 pelo `uGradeDelphi`, que aceita colunas fixas e células
+  mescladas; ver abaixo.)
 - Medir memória pelo heap do FPC (`GetFPCHeapStatus`), em séries de ciclos,
   comparando a 2ª metade. O RSS não é confiável numa máquina com swap.
 
 Pendências: ver a lista em [docs/PARIDADE.md](docs/PARIDADE.md#pendências-registradas).
+
+## 2026-12-07 — Itens Agendados, Arquivos em excesso, Editor de Slides e inicialização
+
+| Commit | Área | Resumo |
+|---|---|---|
+| `f48376a` | Arquivos em excesso, Itens Agendados | consulta ao banco (`qrVERIFICA`) com proteções; editor salva/exclui; data dd/mm/aaaa |
+| `bc704dc` | Itens Agendados | XML no formato do Delphi, itens mantidos ao reabrir, grades com todos os registros |
+| `157c064` | Editor de Slides | port completo, `.slja` compatível, áudio sem derrubar o BASS |
+| `caa8ca3` | Inicialização | janela principal não some após o splash; erros no arranque avisados e registrados |
+
+As versões "simplificadas" de `fmItensAgendados` e `fmArquivosExcesso`
+citadas nas seções de 2026-10-29 valem só como histórico.
+
+## 2026-12-07 — Auditoria visual de toda a interface contra os `.dfm`
+
+Comparação dos 31 formulários com o Delphi (comparador estático de
+`.dfm`/`.lfm` mais inspeção no Xvfb medindo, com a fonte real do Qt6,
+controles fora do pai, textos cortados e sobreposições). Mapa completo e
+roteiro de conferência em [docs/PARIDADE.md](docs/PARIDADE.md#auditoria-visual-2026-12-07).
+
+Ajustes:
+- `uGradeDelphi.pas` (novo): emula o `TGridPanel` (faixas absolutas primeiro,
+  o resto dividido entre as porcentagens, sobra de arredondamento na última),
+  com células mescladas e centralização vertical quando o Qt impõe altura
+  mínima (combos/spin). Ligado ao `OnResize` do painel; `FreeNotification`
+  nos controles.
+- `fmMenu.pas`: `AplicaGradesDelphi` aplica as especificações do `.dfm` a 19
+  painéis (Hinário/1996/Busca, Sorteio, Crono Culto, Cronômetro, Relógio,
+  Texto Interativo); `AlargaGrupoPeloTexto` alarga grupos `alLeft` só pelos
+  pixels que faltam ao título ou às legendas; `rbDirecao` do Cronômetro.
+- `.lfm`: títulos acentuados de 7 projeções; `fmMonitorSorteio` com
+  "Últimos Sorteados" corrigido e títulos das listas; fonte Tahoma restaurada
+  em `fmBuscaMusica` e `fmLiturgia`; botões de `fmArquivosExcesso`/`Falta`.
+
+Validação: 0 controles fora do grupo (antes 33); heap do FPC 0 kB na 2ª
+metade de ciclos de troca de páginas, abrir/fechar projeções e Opções;
+heaptrc na saída idêntico ao commit anterior (1990 blocos, 1.216.945 bytes);
+nenhum processo residual; build `-B` com os 59 avisos conhecidos.
+
+Lições:
+- No Qt6 o grupo do ribbon tem 58 px úteis (65 px no Delphi) e a margem
+  depende do estilo (Fusion/Kvantum): posições fixas calculadas para o
+  Delphi não servem, o layout precisa ser recalculado no redimensionamento.
+- O `ChildSizing` do LCL não tem colunas fixas nem células mescladas; não
+  serve para emular os `TGridPanel` do `fmMenu.dfm`.
+- Erro "List index (-1)" no `tmrRelogioTimer` ao abrir o `fMonitorRelogio`
+  direto num teste, sem passar pela página Relógio: artefato do teste, o
+  caminho real é igual ao Delphi.
+
+Pendência: conferência visual no KDE real (Fusion e Kvantum).

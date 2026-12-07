@@ -31,8 +31,10 @@ type
     lmdSorteio: TLabel;
     gSorteio: TProgressBar;
     pnlSorteioE: TPanel;
+    lblpnlSorteioETit: TLabel;
     lbSorteio: TCheckListBox;
     pnlSorteioD: TPanel;
+    lblpnlSorteioDTit: TLabel;
     lbSorteado: TListBox;
     procedure FormActivate(Sender: TObject);
     procedure FormClose(Sender: TObject; var aAction: TCloseAction);

@@ -1,8 +1,8 @@
 # Paridade com o Delphi e confiabilidade
 
 Situação de cada módulo do port em relação ao LouvorJA Delphi (fonte de
-referência: `louvorja/desktop`, versão 27.0.186), conferida até o commit
-`b15ebf0` (2026-12-06).
+referência: `louvorja/desktop`, versão 27.0.186), conferida até a
+auditoria visual de 2026-12-07 (commit seguinte a `caa8ca3`).
 
 Os módulos marcados como **em paridade** foram comparados rotina a rotina com
 o Delphi e testados no programa:
@@ -34,7 +34,7 @@ diferença está escrita na linha do módulo.
 | Liturgia semanal e Avulsa | em paridade | `095f94a`, `b15ebf0` | Copiar Selecionados; Anotações em RTF compatível com o Windows; pacotes `.llja` |
 | Liturgia: itens marcados ao reiniciar | em paridade | `b15ebf0` (auditoria) | a marcação vale só para o dia, como no Delphi: grava a data e volta desmarcada no dia seguinte |
 | Itens Agendados (lista na tela principal) | em paridade | `06ac12a` | o laço que travava o programa foi corrigido |
-| Editor de Itens Agendados (`fmItensAgendados`) | **simplificado** | — | Salvar e Excluir só fecham a janela; a escolha de arquivo não faz nada |
+| Editor de Itens Agendados (`fmItensAgendados`) | em paridade | `f48376a`, `bc704dc` | salvar, excluir e seletor de arquivo; XML gravado no formato do Delphi e relido ao reabrir; excluir categoria apaga todos os itens dela (o Delphi apagava só o primeiro) |
 | Utilitários: Cronômetro, Crono Culto, Relógio, Sorteio, Painel Dinâmico | em paridade | `06ac12a` | memória estável em ciclos de abrir/fechar a projeção |
 | Texto Interativo | em paridade | `06ac12a` | formatação (negrito, fonte, cores, alinhamento) na edição e na projeção; `.rtf` compatível com o Delphi |
 | Player de arquivos: áudio | em paridade | `a50378b` | BASS; sem o `Access violation` ao tocar MP3 sem ter aberto vídeo antes |
@@ -48,7 +48,8 @@ diferença está escrita na linha do módulo.
 | Monitores e Identificar Monitores | em paridade | `29e26de`, `b15ebf0` | lista refeita ao conectar ou desconectar; `mpv` pelo nome da saída (HDMI-1...); XWayland no Wayland |
 | Menu do programa (Sobre, Sincronizar, Ativar Álbuns, Doação) | em paridade | `f5c4368`, `b15ebf0` | — |
 | Editor de Slides (`fmEditorSlides`) | em paridade | — | todas as rotinas do Delphi; áudio pelo BASS (sem `BASS_Free`); `.slja` lido e gravado como o Delphi (cp1252, caminhos `audio\`/`imagens\`); pastas temporárias apagadas ao trocar de arquivo e ao fechar |
-| Verificar arquivos em excesso (`fmArquivosExcesso`) | **simplificado** | `932a45d` | lista e apaga, mas não consulta o banco (`qrVERIFICA`) |
+| Verificar arquivos em excesso (`fmArquivosExcesso`) | em paridade | `f48376a` | consulta o banco (`qrVERIFICA`) como o Delphi; por segurança, nunca lista o banco nem o `file.ja` da transmissão e só apaga dentro da pasta de dados |
+| Interface: layout e textos de todas as telas | em paridade, conferência no KDE pendente | auditoria 2026-12-07 | ver [Auditoria visual](#auditoria-visual-2026-12-07) |
 | Nova versão (`fmNovaVersao`) | em paridade, com ressalva | — | a checagem de conexão dessa janela sempre responde "conectado" (`TODO UNIX`) |
 
 O `fmFormatacao` do Delphi não foi portado: ele está no `.dpr`, mas nenhuma
@@ -71,6 +72,7 @@ referência na máquina de testes, porque ela usa swap.
 | Favoritos: recarregar a lista, 20× | menu 7 → 107 componentes, +27 kB | 4 → 4 componentes | `b15ebf0` |
 | Identificar Monitores, 11 cliques | 4 → 15 formulários, +84 kB | 4 → 4, 0 kB | `b15ebf0` |
 | Menu do programa 20×, Alterar Ordem 16×, troca de abas 30× | — | 0 kB | `b15ebf0` |
+| Faixas `uGradeDelphi`: troca de 8 páginas 20×, abrir/fechar projeções e Busca 20×, Opções 20× | — | 0 kB; heaptrc na saída igual ao commit anterior (1990 blocos) | auditoria 2026-12-07 |
 
 Os Vídeos On-line e o player encerram o `mpv`, o socket IPC e a thread leitora
 ao fechar o vídeo, quando ele termina sozinho e quando o usuário aperta ESC
@@ -87,18 +89,72 @@ contra essa lista: nenhum aviso novo é aceito. A divisão dos avisos está em
 
 Em ordem de impacto para o usuário:
 
-1. **Editor de Itens Agendados** (`fmItensAgendados`): Salvar, Excluir e a
-   escolha de arquivo.
-2. **Arquivos em excesso**: a consulta `qrVERIFICA` ao banco.
-3. Faixas de botões que passam da altura do grupo no Qt6, encontradas pela
-   varredura de 2026-12-06: Hinário e Hinário 1996, Busca de Música, Texto
-   Interativo, Cronômetro, Sorteio e Crono Culto. Favoritos e Personalizados
-   já foram corrigidos.
-4. Calendário da Liturgia sem os dias com eventos em negrito (o `TCalendar`
+1. **Conferência visual no KDE real** da auditoria de 2026-12-07 (Fusion e
+   Kvantum): ver o roteiro abaixo. O Editor de Itens Agendados, Arquivos em
+   excesso e as faixas de botões do ribbon, que estavam nesta lista, foram
+   resolvidos (`f48376a`, `bc704dc` e a auditoria visual).
+2. Calendário da Liturgia sem os dias com eventos em negrito (o `TCalendar`
    do LCL não tem `BoldDays`).
-5. `install.sh`: registrar o tipo `.llja` (MIME e abrir com o LouvorJA).
-6. Revisar as 65 marcações `TODO UNIX` do `fmMenu.pas`. Parte delas está
+3. `install.sh`: registrar o tipo `.llja` (MIME e abrir com o LouvorJA).
+4. Revisar as 65 marcações `TODO UNIX` do `fmMenu.pas`. Parte delas está
    superada, por exemplo as de `SelAttributes`/`Paragraph`, que hoje passam
    pelo `uTextoRico`.
-7. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
+5. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
    testado nessa plataforma.
+
+## Auditoria visual (2026-12-07)
+
+Os 31 formulários foram comparados com os `.dfm` do Delphi de duas formas:
+um comparador de textos, visibilidade, fontes e componentes (incluindo os 77
+`TGridPanel`), e uma inspeção no Xvfb que abriu cada aba, página e janela e
+mediu, com a fonte real do Qt6, controles fora do pai, textos cortados e
+sobreposições. Resultado: 33 controles fora do grupo antes, 0 depois.
+
+| Tela / aba | Situação |
+|---|---|
+| Barra de título, abas do ribbon, atalhos, 20 páginas de conteúdo, Liturgia, Bíblia, Vídeos On-line, menu do programa | já fiel (não alterado) |
+| Editor de Slides (5 abas), Letra, Lista de Músicas, Ajuda, Nova Versão, Itens Agendados, Operador, Retorno, Player, Transmitir, demais projeções | já fiel (não alterado) |
+| Ribbon: Hinário, Hinário 1996, Busca de Música, Texto Interativo, Cronômetro, Crono Culto, Sorteio, Relógio | ajustado: 19 faixas que eram `TGridPanel` passavam da altura do grupo (58 px no Qt6, contra 65 px no Delphi) |
+| Ribbon: Coletâneas, Coletâneas On-line, Favoritos | ajustado: grupos alargados só o necessário para o título/legenda caber |
+| Cronômetro: Direção | ajustado: "Crescente/Decrescente" cortados |
+| Busca de Músicas, Liturgia ("Adicionar Item") | ajustado: fonte do formulário (Tahoma) restaurada do `.dfm` |
+| Arquivos em Excesso / em Falta | ajustado: "Desmarcar Todos" cortado; faixa de 377 para 395 px, mantendo as três colunas iguais |
+| Projeção do Sorteio | ajustado: "Últimos Sorteados" com caractere quebrado; títulos das duas listas, como no Delphi |
+| Títulos das 7 janelas de projeção | ajustado: acentos restaurados (Bíblia, Busca Bíblica, Cronômetro, Cronômetro de Culto, Lista de Músicas, Texto Dinâmico, Relógio) |
+
+Como foi feito: a unit `uGradeDelphi` refaz o cálculo do `TGridPanel` (linhas
+e colunas em pixels ou porcentagem, células mescladas) e reposiciona os
+controles a cada redimensionamento, então se adapta à altura do grupo em
+qualquer estilo. As especificações foram copiadas do `fmMenu.dfm` e só as 19
+faixas com defeito comprovado passaram a usá-la.
+
+Observações, sem alteração:
+- No Editor de Slides, a aba inativa "Áudio/Gravação" aparece sem o acento no
+  Fusion do Xvfb; o texto do `.lfm` está correto.
+- A prévia da Bíblia fica vazia até clicar num versículo, como no Delphi.
+
+### Conferência visual pendente no KDE real
+
+Validado só no Xvfb com o estilo Fusion. Conferir no desktop do usuário, com
+o tema em uso e, se possível, também com o Kvantum:
+
+1. Hinário, Hinário 1996, Localizar Músicas: "Playback"/"Sem Áudio" e
+   "Cantado"/"Playback" inteiros, um embaixo do outro.
+2. Texto Interativo: Recortar/Copiar/Colar; botões de cor e de estilo
+   (N, I, S, abc) sem corte embaixo; alinhamentos em Parágrafo.
+3. Cronômetro: "Crescente" e "Decrescente" inteiros; combo de formato dentro
+   do grupo.
+4. Crono Culto: campo de duração inteiro; +1/+5/+10 e −1/−5/−10 em duas
+   linhas; combo "Abertura" e "Ouvir"; combos Hora e Tempo dentro do grupo.
+5. Sorteio: "Reiniciar Sorteio", "Limpar Tudo" e "Tempo de animação".
+6. Relógio: combo de formato dentro do grupo.
+7. Coletâneas e Coletâneas On-line: "Localizar Músicas", "Coletâneas
+   Diversas" e "Vídeos Personalizados" com folga nas bordas.
+8. Busca de Músicas e Liturgia ("Adicionar Item"): rótulos na mesma fonte do
+   resto.
+9. Arquivos em Excesso e Sincronizar (Arquivos em Falta): "Desmarcar Todos"
+   inteiro.
+10. Projeção do Sorteio: "Itens do Sorteio" e "Últimos Sorteados" acima das
+    listas.
+11. Projeções: títulos com acento na barra de tarefas e no Alt+Tab.
+12. Editor de Slides: aba "Áudio/Gravação" com acento.

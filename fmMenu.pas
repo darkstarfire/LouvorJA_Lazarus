@@ -15,7 +15,7 @@ uses
   Spin, editbtn, groupededit, sqldb, calendar,
   DBCtrls, CheckLst, ClipBrd, Zipper, IdStack, Types, Generics.Collections,
   Generics.Defaults, LCLIntf, base64, BASS, uMediaPlayer, uGradeVideos,
-  uLiturgia, uLiturgiaTroca, uLiturgiaLlja, uBaixaCatalogo, uAreaUtil{$IFNDEF MSWINDOWS}, uRede{$ENDIF};
+  uLiturgia, uLiturgiaTroca, uLiturgiaLlja, uBaixaCatalogo, uAreaUtil, uGradeDelphi{$IFNDEF MSWINDOWS}, uRede{$ENDIF};
   (*"MidasLib" NECESSÁRIA PARA EVITAR ERRO DE ACCESS VIOLATION NO DM.cds*)
 
 type
@@ -2192,6 +2192,8 @@ TfmIndex = class(TForm)
     procedure CriaAbasRibbon;
     procedure AjustaRotulosGrupos(pai: TWinControl);
     procedure AjustaTextosCortados;
+    procedure AplicaGradesDelphi;
+    procedure AlargaGrupoPeloTexto(g: TGroupBox; titulo: TLabel);
     procedure AlinhaAtalhosRibbon;
     procedure CriaAbasConteudo;
     procedure PageControl1MudouAba(Sender: TObject);
@@ -3254,6 +3256,7 @@ begin
   { titulo dos grupos da aba Coletaneas embaixo dos botoes, centralizado }
   AjustaRotulosGrupos(bsRibbon1);
   AjustaTextosCortados;
+  AplicaGradesDelphi;
   CriaAbasConteudo;
   CriaCalendariosAgenda;
   { btAppMenu agora nasce (LFM) DENTRO de pnlTitForm, junto com o painel que
@@ -13968,6 +13971,23 @@ begin
         cg.Parent.Width := cg.Parent.Width + falta;
     end;
 
+    //Cronometro, grupo Direcao: "Crescente"/"Decrescente" saiam cortados.
+    //O grupo de opcoes tem largura fixa (alLeft): ele e o grupo crescem.
+    bmp.Canvas.Font.Assign(rbDirecao.Font);
+    maior := 0;
+    for j := 0 to rbDirecao.Items.Count - 1 do
+    begin
+      w := bmp.Canvas.TextWidth(rbDirecao.Items[j]) + CAIXA;
+      if w > maior then
+        maior := w;
+    end;
+    falta := maior + 12 - rbDirecao.Width;
+    if falta > 0 then
+    begin
+      rbDirecao.Width := rbDirecao.Width + falta;
+      rbDirecao.Parent.Width := rbDirecao.Parent.Width + falta;
+    end;
+
     //Sorteio: "Apagar Selecionados" perdia a primeira letra
     bmp.Canvas.Font.Assign(bsSkinButton5.Font);
     w := bmp.Canvas.TextWidth(bsSkinButton5.Caption) + 20;
@@ -13977,6 +13997,93 @@ begin
       pnlSorteioE.Width := pnlSorteioE.Width + falta;
       bsSkinButton5.Width := w;
     end;
+  finally
+    bmp.Free;
+  end;
+end;
+
+{ Faixas que eram TGridPanel no Delphi e passavam da altura/largura do grupo
+  no Qt6 (segunda linha de botoes cortada embaixo, combos passando da borda):
+  a grade do .dfm e refeita no tamanho real do grupo (ver uGradeDelphi). As
+  especificacoes sao as ColumnCollection/RowCollection/ControlCollection do
+  fmMenu.dfm. As demais faixas ja cabem e ficam como estao. }
+procedure TfmIndex.AplicaGradesDelphi;
+begin
+  //Slide / Arquivo de Audio (Hinario, Hinario 1996, Busca de Musica)
+  AplicaGradeDelphi(GridPanel33, 'C=p100;R=p50,p50;btMusicaSlideMusicaPB:0,0;btMusicaSlideMusicaSA:0,1');
+  AplicaGradeDelphi(GridPanel34, 'C=p100;R=p50,p50;btMusicaAudioMusicaPB:0,1;btMusicaAudioMusica:0,0');
+  AplicaGradeDelphi(GridPanel37, 'C=p100;R=p50,p50;btHinoSlideMusicaPBN:0,0;btHinoSlideMusicaSAN:0,1');
+  AplicaGradeDelphi(GridPanel39, 'C=p100;R=p50,p50;bsSkinSpeedButton13N:0,1;bsSkinSpeedButton3N:0,0');
+  AplicaGradeDelphi(GridPanel69, 'C=p100;R=p50,p50;btHinoSlideMusicaPB:0,0;btHinoSlideMusicaSA:0,1');
+  AplicaGradeDelphi(GridPanel87, 'C=p100;R=p50,p50;bsSkinSpeedButton13:0,1;bsSkinSpeedButton3:0,0');
+  //Sorteio
+  AplicaGradeDelphi(GridPanel25, 'C=p100;R=p50,p50;btLimpaSorteioReinicia:0,0;btLimpaSorteioLimpa:0,1');
+  AplicaGradeDelphi(GridPanel1, 'C=p100;R=p50,a19,a5,a19,p50;bsSkinStdLabel103:0,0,1,3;seSorteioTempo:0,3');
+  //Crono Culto (Escola Sabatina)
+  AplicaGradeDelphi(GridPanel24, 'C=p33.33,p33.33,p33.33;R=p50,p50;bsAddT1:0,0;bsAddT5:1,0;bsAddT10:2,0;bsAddTm1:0,1;bsAddTm5:1,1;bsAddTm10:2,1');
+  AplicaGradeDelphi(GridPanel21, 'C=p100;R=p25,a19,p25,p25,a19,p25;cbMusica:0,1;btOuvir:0,3,1,3');
+  AplicaGradeDelphi(GridPanel35, 'C=p100;R=p25,a19,p25,p25,a19,p25;meESHora:0,1;meESDuracao:0,4');
+  AplicaGradeDelphi(GridPanel59, 'C=a45,p100;R=p50,a19,a5,a19,p50;cbFormatoHoraES:1,1;cbFormatoTempoES:1,3;bsSkinStdLabel131:0,1;bsSkinStdLabel132:0,3');
+  //Cronometro
+  AplicaGradeDelphi(GridPanel57, 'C=p100;R=p25,a19,p25,p25,a19,p25;txtDecr:0,4');
+  AplicaGradeDelphi(GridPanel73, 'C=p100;R=p50,a19,a5,a19,p50;bsSkinStdLabel73:0,1;cbFormatoTempoCrono:0,3');
+  //Relogio
+  AplicaGradeDelphi(GridPanel27, 'C=p100;R=p50,a19,a5,a19,p50;bsSkinStdLabel107:0,1;cbFormatoHora:0,3');
+  //Texto Interativo: Area de Transferencia, Fonte e Paragrafo
+  AplicaGradeDelphi(GridPanel64, 'C=p100;R=p33.34,p33.33,p33.33,u0;bsSkinSpeedButton39:0,0;bsSkinSpeedButton41:0,1;bsSkinSpeedButton42:0,2');
+  AplicaGradeDelphi(GridPanel62, 'C=p25,p25,p25,p25;R=p25,a20,p50,a24,p25;fcTxtI0:0,1,4,1;btfsBold0:0,3;btfsItalic0:1,3;btfsUnderline0:2,3;btfsStrikeOut0:3,3');
+  AplicaGradeDelphi(GridPanel63, 'C=a5,p35.25,p35.25,a5,p29.5;R=p25,a2,a20,a2,p50,a24,p25;seTxtITamanho0:1,2,2,1;cbColorTxtI0:1,5;cbColorFTxtI0:3,5,2,1;cbColorRTxtI0:2,5;bsSkinSpeedButton44:4,1,1,3');
+  AplicaGradeDelphi(GridPanel65, 'C=p50,p50;R=p25,a24,p50,a24,p25;bttaLeftJustify0:0,1;bttaRightJustify0:1,1;bttaCenter0:0,3');
+end;
+
+{ Grupo do ribbon: o Delphi usava Tahoma 8 do skin; com a fonte do Qt alguns
+  textos ficam mais largos que o grupo/botao desenhado para eles ("Localizar
+  Musicas", "Area de Transferencia" encostando ou cortados nas bordas). O
+  grupo ganha so os pixels que faltam para o titulo e para a legenda dos
+  botoes grandes (icone em cima, texto embaixo) caberem com 3 px de folga de
+  cada lado. Botao de largura fixa (alLeft/alRight) cresce junto. }
+procedure TfmIndex.AlargaGrupoPeloTexto(g: TGroupBox; titulo: TLabel);
+const
+  FOLGA = 6;
+var
+  bmp: TBitmap;
+  i, falta, f, fixos, cliente: Integer;
+  b: TSpeedButton;
+begin
+  if g.Align <> alLeft then Exit;
+  bmp := TBitmap.Create;
+  try
+    bmp.SetSize(1, 1);
+    bmp.Canvas.Font.Assign(titulo.Font);
+    falta := bmp.Canvas.TextWidth(titulo.Caption) + FOLGA - titulo.Width;
+    { botoes de largura fixa crescem o que falta a cada um; o alClient
+      recebe o que o grupo crescer alem disso }
+    fixos := 0;
+    cliente := 0;
+    for i := 0 to g.ControlCount - 1 do
+      if (g.Controls[i] is TSpeedButton) and
+         (TSpeedButton(g.Controls[i]).Layout = blGlyphTop) and
+         (TSpeedButton(g.Controls[i]).Caption <> '') then
+      begin
+        b := TSpeedButton(g.Controls[i]);
+        bmp.Canvas.Font.Assign(b.Font);
+        f := bmp.Canvas.TextWidth(b.Caption) + FOLGA - b.Width;
+        if f <= 0 then Continue;
+        if b.Align = alClient then
+        begin
+          if f > cliente then
+            cliente := f;
+        end
+        else
+        begin
+          b.Width := b.Width + f;
+          Inc(fixos, f);
+        end;
+      end;
+    if fixos + cliente > falta then
+      falta := fixos + cliente;
+    if falta > 0 then
+      g.Width := g.Width + falta;
   finally
     bmp.Free;
   end;
@@ -14017,6 +14124,7 @@ begin
         { 20 px a mais embaixo, para o titulo nao ficar cortado }
         g.Height := g.Height + 20;
         g.Caption := '';
+        AlargaGrupoPeloTexto(g, lbl);
       end;
     end;
     if c is TWinControl then

@@ -2,7 +2,7 @@ object fMonitorPainelDinamico: TfMonitorPainelDinamico
   Left = 0
   Top = 0
   BorderStyle = bsNone
-  Caption = 'Texto Dinamico'
+  Caption = 'Texto Din'#226'mico'
   ClientHeight = 400
   ClientWidth = 600
   Color = clBtnFace

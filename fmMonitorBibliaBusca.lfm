@@ -2,7 +2,7 @@ object fMonitorBibliaBusca: TfMonitorBibliaBusca
   Left = 0
   Top = 0
   BorderStyle = bsNone
-  Caption = 'Busca Biblica'
+  Caption = 'Busca B'#237'blica'
   ClientHeight = 400
   ClientWidth = 600
   Color = clBtnFace

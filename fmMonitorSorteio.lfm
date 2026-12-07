@@ -78,6 +78,21 @@ object fMonitorSorteio: TfMonitorSorteio
     Color = clBtnFace
     ParentBackground = False
     TabOrder = 1
+    object lblpnlSorteioETit: TLabel
+      Left = 0
+      Height = 20
+      Top = 0
+      Width = 129
+      Align = alTop
+      Alignment = taCenter
+      AutoSize = False
+      Caption = 'Itens do Sorteio'
+      Font.Height = -11
+      Font.Name = 'Tahoma'
+      Font.Style = [fsBold]
+      Layout = tlCenter
+      ParentFont = False
+    end
     object lbSorteio: TCheckListBox
       Left = 1
       Top = 21
@@ -96,10 +111,25 @@ object fMonitorSorteio: TfMonitorSorteio
     Height = 400
     Align = alRight
     BevelOuter = bvNone
-    Caption = '�ltimos Sorteados'
+    Caption = #218'ltimos Sorteados'
     Color = clBtnFace
     ParentBackground = False
     TabOrder = 2
+    object lblpnlSorteioDTit: TLabel
+      Left = 0
+      Height = 20
+      Top = 0
+      Width = 129
+      Align = alTop
+      Alignment = taCenter
+      AutoSize = False
+      Caption = #218'ltimos Sorteados'
+      Font.Height = -11
+      Font.Name = 'Tahoma'
+      Font.Style = [fsBold]
+      Layout = tlCenter
+      ParentFont = False
+    end
     object lbSorteado: TListBox
       Left = 1
       Top = 21

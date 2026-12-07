@@ -7,9 +7,10 @@ código específico de Windows fica separado por `{$IFDEF}`.
 
 **Estágio:** o port já é usado no Linux para as funções do dia a dia de um
 culto (coletâneas, Bíblia, liturgia, projeção, áudio, vídeo e controle
-remoto). Ainda **não é um substituto completo** do original em Delphi: alguns
-diálogos secundários continuam simplificados (veja
-[Limitações conhecidas](#limitações-conhecidas)). Só o Linux x86_64 com o
+remoto). Todos os formulários do Delphi foram portados e a interface foi
+auditada tela a tela contra os `.dfm` (2026-12-07). O que ainda difere ou
+precisa de conferência no ambiente real está em
+[Limitações conhecidas](#limitações-conhecidas). Só o Linux x86_64 com o
 widgetset Qt6 é testado. O código para Windows existe, mas não é validado.
 
 | Documento | Conteúdo |
@@ -33,8 +34,9 @@ widgetset Qt6 é testado. O código para Windows existe, mas não é validado.
 | Transmitir e controle remoto (servidor HTTP/WebSocket via Indy, API v1/v2) | em paridade |
 | Favoritos, Configurações (Opções), Identificar Monitores, vários monitores | em paridade |
 | Editor de Slides (criar/editar slides de músicas) | em paridade: edição dos slides, formatação, áudio com gravação dos tempos, importar texto, abrir/salvar `.slja` compatível com o Delphi e projetar |
-| Editor de Itens Agendados | **simplificado**: a janela abre, mas Salvar e Excluir só fecham |
-| Verificar arquivos em excesso | **simplificado**: lista e apaga, mas não consulta o banco |
+| Itens Agendados (lista e editor) | em paridade: salvar, excluir, seletor de arquivo e XML compatível com o Delphi |
+| Verificar arquivos em excesso / em falta | em paridade: consulta o banco (`qrVERIFICA`), com proteções extras para não apagar o banco |
+| Interface (layout e textos) | auditada contra os `.dfm`: faixas de botões como os `TGridPanel` do Delphi, textos e acentos restaurados |
 
 "Em paridade" quer dizer que o módulo foi comparado rotina a rotina com o
 Delphi e testado no programa. O detalhamento, com a data e o commit de cada
@@ -60,14 +62,13 @@ repositório).
 
 ## Limitações conhecidas
 
-- **Itens Agendados** (`fmItensAgendados`): a lista na tela principal
-  funciona, mas o editor de um item ou de uma categoria ainda não salva nem
-  exclui.
-- **Arquivos em excesso** (`fmArquivosExcesso`): não consulta o banco antes de
-  listar os arquivos.
-- Algumas faixas de botões de outras abas (Hinário, Busca de Música, Texto
-  Interativo, Cronômetro, Sorteio, Crono Culto) ainda passam um pouco da
-  altura do grupo no Qt6.
+- **Conferência visual no KDE real pendente:** a auditoria de interface de
+  2026-12-07 foi validada no Xvfb com o estilo Fusion. Falta conferir no
+  desktop KDE do usuário, inclusive com o tema Kvantum, as faixas de botões
+  do ribbon (Hinário, Busca de Música, Texto Interativo, Cronômetro, Crono
+  Culto, Sorteio, Relógio), os títulos das projeções na barra de tarefas e a
+  aba "Áudio/Gravação" do Editor de Slides. O roteiro está em
+  [docs/PARIDADE.md](docs/PARIDADE.md#conferência-visual-pendente-no-kde-real).
 - O calendário da Liturgia não mostra em negrito os dias com eventos (o
   `TCalendar` do LCL não tem `BoldDays`).
 - O `install.sh` não registra o tipo de arquivo `.llja` no sistema.
@@ -98,6 +99,7 @@ unit do original.
 | `uMediaPlayer`, `bass.pas` | substituto do `TMediaPlayer` (MCI) sobre o BASS |
 | `uMensagens`, `uTraducaoLCL` | perguntas Sim/Não e textos do LCL/Qt em português |
 | `uTema`, `uContraste` | tema fixo ou Kvantum, e contraste dos textos |
+| `uGradeDelphi` | refaz o layout dos `TGridPanel` do Delphi (linhas e colunas em pixels ou porcentagem) |
 | `uInstanciaUnica` | impede duas instâncias abertas |
 | `fmStubs` | esboço do `fmIndex` usado pelo data module e pela transmissão |
 | `fontes/` | fontes D-DIN usadas nos slides |
