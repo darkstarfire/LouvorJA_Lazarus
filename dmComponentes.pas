@@ -782,14 +782,24 @@ begin
       atribuicao, mesmo recebendo o valor que ja tinham, e este timer roda
       quatro vezes por segundo - era isso que fazia os botoes piscarem.
     }
-    if (fVideoOn.duracao > 0) then
+    fmMenu.fmIndex.AtualizaTempoPlayer(fVideoOn.tempoAtual, fVideoOn.duracao);
+    //Transmissao ao vivo: a "duracao" e a janela de DVR, que cresce, e a
+    //posicao fica em 0 - a barra pareceria travada no inicio. Fica cheia
+    //(na borda ao vivo), sem busca (ver pbPlayerMouseUp)
+    if fmMenu.fmIndex.PlayerAoVivo then
+    begin
+      if (fmMenu.fmIndex.pbPlayer.Max <> 1) then
+        fmMenu.fmIndex.pbPlayer.Max := 1;
+      if (fmMenu.fmIndex.pbPlayer.Position <> 1) then
+        fmMenu.fmIndex.pbPlayer.Position := 1;
+    end
+    else if (fVideoOn.duracao > 0) then
     begin
       if (fmMenu.fmIndex.pbPlayer.Max <> Round(fVideoOn.duracao * 1000)) then
         fmMenu.fmIndex.pbPlayer.Max := Round(fVideoOn.duracao * 1000);
       if (fmMenu.fmIndex.pbPlayer.Position <> Round(fVideoOn.tempoAtual * 1000)) then
         fmMenu.fmIndex.pbPlayer.Position := Round(fVideoOn.tempoAtual * 1000);
     end;
-    fmMenu.fmIndex.AtualizaTempoPlayer(fVideoOn.tempoAtual, fVideoOn.duracao);
 
     //Os botoes acompanham o que o operador fizer pelo proprio video, mas so
     //depois de o navegador informar algum estado: antes disso o estado e -1 e

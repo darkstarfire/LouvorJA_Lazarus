@@ -1900,6 +1900,7 @@ TfmIndex = class(TForm)
     procedure abreVideoOn(videoID: string; videoTITULO: string = '');
     procedure AtualizaTempoPlayer(posicao, total: Double);
     procedure LimpaTempoPlayer;
+    function PlayerAoVivo: Boolean;
     procedure abreVideoLocal(url: string);
     procedure abreLetraMusica(tipo: string;ppar: string;musicaID: Integer;audio: boolean = True);
     procedure abreLetraMusicaInterno(tipo: string;ppar: string;musicaID: Integer;audio: boolean);
@@ -11025,6 +11026,8 @@ begin
     begin
       lblPlayerTempo.Caption := 'Ao vivo';
       pnlPlayerResize(nil);
+      //Sem busca ao vivo: a barra deixa de parecer clicável
+      pbPlayer.Cursor := crDefault;
     end;
     Exit;
   end;
@@ -11077,8 +11080,17 @@ begin
   end;
 end;
 
+{ Transmissão ao vivo detectada pelo AtualizaTempoPlayer (duração que
+  cresce sozinha): barra cheia e sem busca }
+function TfmIndex.PlayerAoVivo: Boolean;
+begin
+  Result := FTempoPlayerMudancas >= 2;
+end;
+
 procedure TfmIndex.LimpaTempoPlayer;
 begin
+  if pbPlayer.Cursor <> crHandPoint then
+    pbPlayer.Cursor := crHandPoint;
   FTempoPlayerPos := -1;
   FTempoPlayerTot := -1;
   FTempoPlayerDur := 0;
@@ -11229,6 +11241,14 @@ begin
 
   if (origemPlayer = 'YOUTUBE') then
   begin
+    //Ao vivo a barra só indica a borda ao vivo: a posição do mpv fica em 0
+    //e a "duração" é a janela de DVR, então um clique buscaria um ponto
+    //sem relação com o que se vê
+    if PlayerAoVivo then
+    begin
+      DM.tmrPlayer.Enabled := True;
+      Exit;
+    end;
     //A barra trabalha em milissegundos nos dois casos; o YouTube recebe
     //segundos
     if (fVideoOn <> nil) then
