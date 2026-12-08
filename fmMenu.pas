@@ -2088,6 +2088,10 @@ TfmIndex = class(TForm)
     procedure itensAgendadosClick(Sender: TObject);
     procedure MonthCalendar1DblClick(Sender: TObject);
     procedure CriaCalendariosAgenda;
+    procedure CompactaCabecalhoCalendario(cal: TCalendar);
+    procedure Panel36Resize(Sender: TObject);
+    procedure HojeAgendaClick(Sender: TObject);
+    procedure CompactaAgendaAsync(Data: PtrInt);
     procedure bsPngImageView11Click(Sender: TObject);
     procedure bsSkinSpeedButton8Click(Sender: TObject);
     procedure removeItensAgendadosPassados();
@@ -2517,8 +2521,13 @@ TfmIndex = class(TForm)
     //Paineis de duas linhas ajustados à altura dos campos (OrganizaLinhas)
     FLinhas: array of TLinhasPainel;
     FLinhasNaFila: Boolean;
+    FCalAgenda: array of TCalendar;
+    FHojeAgenda: TLabel;
+    FCabAgendaCompacto: Boolean;
+    FCalAgendaMin: Integer;
     procedure RegistraLinhas(p: TWinControl; const l1, l2: array of TControl);
     procedure RegistraLinhasRibbon;
+    procedure MargemGruposKvantum;
     procedure OrganizaLinhas(const e: TLinhasPainel);
     function AnotacaoRica(Sender: TObject): Boolean;
     procedure SincronizaBarraAnotacoes;
@@ -3238,6 +3247,7 @@ begin
   Application.OnActivate := @ApplicationActivate;
   InstalaGanchoRoda;
   RegistraLinhasRibbon;
+  MargemGruposKvantum;
   SysUtils.FormatSettings.DecimalSeparator := '.';
 
   SetWindowLong(fmIndex.Handle,
@@ -11175,6 +11185,26 @@ begin
   OrganizaLinhas(FLinhas[n]);
 end;
 
+{ No Kvantum o TGroupBox do ribbon nao tem margem lateral interna: a area
+  cliente ocupa a largura toda do grupo e os campos alinhados (alClient,
+  grade) encostavam na divisoria do grupo vizinho (ex.: "Tempo de animacao"
+  do Sorteio colado em "Formatar"). Fusion e Breeze ja deixam 2 a 3 px de
+  cada lado; aplica 3 px so no Kvantum, sem mudar a largura dos grupos. }
+procedure TfmIndex.MargemGruposKvantum;
+var
+  i, j: Integer;
+  pg: TWinControl;
+begin
+  if TemaAtivo <> TEMA_KVANTUM then Exit;
+  for i := 0 to bsRibbon1.PageCount - 1 do
+  begin
+    pg := bsRibbon1.Pages[i];
+    for j := 0 to pg.ControlCount - 1 do
+      if pg.Controls[j] is TGroupBox then
+        TGroupBox(pg.Controls[j]).ChildSizing.LeftRightSpacing := 3;
+  end;
+end;
+
 procedure TfmIndex.RegistraLinhasRibbon;
 begin
   //Sorteio
@@ -13956,6 +13986,8 @@ begin
     TBufDataset ficava no ultimo (lista rolada ate o fim) }
   DM.cdsItensAgendados.First;
   pnlItensAgendados.Visible := True;
+  if not FCabAgendaCompacto then
+    Application.QueueAsyncCall(@CompactaAgendaAsync, 0);
   { RowCount/ColCount do TDBCtrlGrid: o TDBGrid mostra todas as linhas }
 
   refreshCalendar();
@@ -20357,43 +20389,169 @@ begin
   Result := tp;
 end;
 
+const
+  CAL_AGENDA_MAX = 4;    { meses exibidos por padrao }
+  CAL_AGENDA_ALT = 160;  { altura maxima de cada mes }
+  CAL_AGENDA_MIN = 114;  { altura minima; o estilo pode pedir mais }
+  HOJE_AGENDA_ALT = 22;  { linha "Hoje: data" }
+  CAL_AGENDA_VAO = 3;    { espaco entre os meses }
+  CAL_AGENDA_CAB = 20;   { altura do cabecalho (mes/ano e setas) }
+
+{ O cabecalho do QCalendarWidget (barra azul com setas, mes e ano) usa os
+  icones e margens do estilo e ficava alto demais (~28 px). Reduz a barra,
+  as margens do layout e os icones das setas; nada mais muda no calendario. }
+procedure TfmIndex.CompactaCabecalhoCalendario(cal: TCalendar);
+{$IFNDEF MSWINDOWS}
+var
+  filhos, netos: TPtrIntArray;
+  i, j: Integer;
+  barra: QWidgetH;
+  nome: WideString;
+  tam: TSize;
+begin
+  barra := nil;
+  filhos := nil;
+  QObject_children(QObjectH(TQtWidget(cal.Handle).Widget), @filhos);
+  for i := 0 to High(filhos) do
+  begin
+    nome := '';
+    QObject_objectName(QObjectH(filhos[i]), @nome);
+    if nome = 'qt_calendar_navigationbar' then
+      barra := QWidgetH(filhos[i]);
+  end;
+  if barra = nil then Exit;
+  QWidget_setFixedHeight(barra, CAL_AGENDA_CAB);
+  if QWidget_layout(barra) <> nil then
+    QLayout_setContentsMargins(QWidget_layout(barra), 2, 0, 2, 0);
+  tam := Size(12, 12);
+  netos := nil;
+  QObject_children(QObjectH(barra), @netos);
+  for j := 0 to High(netos) do
+  begin
+    nome := '';
+    QObject_objectName(QObjectH(netos[j]), @nome);
+    if (nome = 'qt_calendar_prevmonth') or (nome = 'qt_calendar_nextmonth') then
+      QAbstractButton_setIconSize(QAbstractButtonH(netos[j]), @tam);
+    if (nome = 'qt_calendar_prevmonth') or (nome = 'qt_calendar_nextmonth') or
+       (nome = 'qt_calendar_monthbutton') or (nome = 'qt_calendar_yearbutton') then
+      QWidget_setMaximumHeight(QWidgetH(netos[j]), CAL_AGENDA_CAB);
+  end;
+end;
+{$ELSE}
+begin
+end;
+{$ENDIF}
+
 procedure TfmIndex.CriaCalendariosAgenda;
 var
-  i, y: Integer;
+  i: Integer;
   cal: TCalendar;
 begin
-  { Medidas do Delphi: coluna escura, meses com 196 px de largura e 134 px de
-    altura, empilhados; texto de instrucao no topo. Posicoes fixas (Top). }
+  { Como no Delphi: coluna escura; texto de instrucao com margem de 6 px
+    (AlignWithMargins); abaixo, o TMonthCalendar nativo ocupava o resto da
+    coluna (alClient), mostrava quantos meses coubessem, em fonte Tahoma 8
+    (-11), e trazia "Hoje: data" no rodape. Aqui cada mes e um TCalendar;
+    os que cabem na altura ficam visiveis (ver Panel36Resize). Fonte -9
+    (a do port) para os 4 meses caberem com folga. }
   MonthCalendar1.Parent.Color := RGB(33, 33, 33);
   MonthCalendar1.DateTime := Now;
   bsSkinStdLabel52.Align := alNone;
-  bsSkinStdLabel52.Left := 0;
-  bsSkinStdLabel52.Top := 0;
-  bsSkinStdLabel52.Width := 196;
-  bsSkinStdLabel52.Height := 30;
-  y := bsSkinStdLabel52.Top + bsSkinStdLabel52.Height;
   MonthCalendar1.Align := alNone;
-  MonthCalendar1.Font.Height := -9;
-  MonthCalendar1.Left := 0;
-  MonthCalendar1.Top := y;
-  MonthCalendar1.Width := 196;
-  MonthCalendar1.Height := 134;
-  y := y + MonthCalendar1.Height;
-  for i := 1 to 3 do
+  SetLength(FCalAgenda, CAL_AGENDA_MAX);
+  FCalAgenda[0] := MonthCalendar1;
+  for i := 1 to CAL_AGENDA_MAX - 1 do
   begin
     cal := TCalendar.Create(Self);
     cal.Parent := MonthCalendar1.Parent;
     cal.Align := alNone;
-    cal.Font.Height := -9;
-    cal.Left := 0;
-    cal.Top := y;
-    cal.Width := 196;
-    cal.Height := 134;
     cal.DateTime := IncMonth(Now, i);
     cal.OnDblClick := @MonthCalendar1DblClick;
     cal.TabStop := False;
-    y := y + cal.Height;
+    FCalAgenda[i] := cal;
   end;
+  for i := 0 to CAL_AGENDA_MAX - 1 do
+    FCalAgenda[i].Font.Height := -9;
+  FHojeAgenda := TLabel.Create(Self);
+  FHojeAgenda.Parent := MonthCalendar1.Parent;
+  FHojeAgenda.AutoSize := False;
+  FHojeAgenda.Alignment := taCenter;
+  FHojeAgenda.Layout := tlCenter;
+  FHojeAgenda.Font.Color := clWhite;
+  FHojeAgenda.Font.Height := -11;
+  FHojeAgenda.Font.Style := [fsBold];
+  FHojeAgenda.Cursor := crHandPoint;
+  FHojeAgenda.Hint := 'Voltar os calendários para o mês atual';
+  FHojeAgenda.ShowHint := True;
+  FHojeAgenda.OnClick := @HojeAgendaClick;
+  if not Assigned(Panel36.OnResize) then
+    Panel36.OnResize := @Panel36Resize;
+  Panel36Resize(Panel36);
+end;
+
+{ Distribui texto, meses e "Hoje:" na coluna: margem de 6 px e meses na
+  largura da coluna. Mostra os 4 meses do padrao, com a altura repartida
+  pelo espaco livre (ate 160 px); so em janela baixa demais para 4 meses
+  legiveis mostra menos (ao menos um). }
+procedure TfmIndex.Panel36Resize(Sender: TObject);
+var
+  i, w, y, n, h, hMin, livre: Integer;
+begin
+  if Length(FCalAgenda) = 0 then Exit;
+  CompactaAgendaAsync(0);
+  w := Max(150, Panel36.ClientWidth - 12);
+  bsSkinStdLabel52.SetBounds(6, 6, w, 30);
+  y := bsSkinStdLabel52.Top + bsSkinStdLabel52.Height + 6;
+  livre := Panel36.ClientHeight - y - HOJE_AGENDA_ALT - 6;
+  hMin := Max(CAL_AGENDA_MIN, FCalAgendaMin);
+  n := Length(FCalAgenda);
+  while (n > 1) and ((livre - (n - 1) * CAL_AGENDA_VAO) div n < hMin) do
+    Dec(n);
+  h := EnsureRange((livre - (n - 1) * CAL_AGENDA_VAO) div n, hMin, Max(hMin, CAL_AGENDA_ALT));
+  for i := 0 to High(FCalAgenda) do
+  begin
+    FCalAgenda[i].Visible := i < n;
+    if i < n then
+    begin
+      FCalAgenda[i].SetBounds(6, y, w, h);
+      Inc(y, h + CAL_AGENDA_VAO);
+    end;
+  end;
+  FHojeAgenda.Caption := 'Hoje: ' + FormatDateTime('dd"/"mm"/"yyyy', Date);
+  FHojeAgenda.SetBounds(6, y - CAL_AGENDA_VAO + 4, w, HOJE_AGENDA_ALT);
+end;
+
+{ O widget Qt dos meses so existe depois que a aba e exibida (forcar a
+  criacao no FormCreate dispara o OnShow das paginas antes da hora): compacta
+  os cabecalhos na primeira vez em que todos ja existem. Chamado no resize da
+  coluna e, enfileirado, ao abrir uma categoria (quando os meses aparecem). }
+procedure TfmIndex.CompactaAgendaAsync(Data: PtrInt);
+var
+  i: Integer;
+  tam: TSize;
+begin
+  if FCabAgendaCompacto or (Length(FCalAgenda) = 0) then Exit;
+  for i := 0 to High(FCalAgenda) do
+    if not FCalAgenda[i].HandleAllocated then Exit;
+  FCabAgendaCompacto := True;
+  for i := 0 to High(FCalAgenda) do
+    CompactaCabecalhoCalendario(FCalAgenda[i]);
+  {$IFNDEF MSWINDOWS}
+  { altura que o estilo pede para o mes inteiro (Fusion/Kvantum 118, Breeze
+    174, ja com o cabecalho compacto): abaixo disso a ultima semana e cortada }
+  QWidget_minimumSizeHint(TQtWidget(FCalAgenda[0].Handle).Widget, @tam);
+  FCalAgendaMin := tam.cy;
+  {$ENDIF}
+  Panel36Resize(Panel36);
+end;
+
+{ Como o "Hoje:" do TMonthCalendar: volta os meses para o mes atual. }
+procedure TfmIndex.HojeAgendaClick(Sender: TObject);
+var
+  i: Integer;
+begin
+  for i := 0 to High(FCalAgenda) do
+    FCalAgenda[i].DateTime := IncMonth(Date, i);
+  Panel36Resize(Panel36);
 end;
 
 
