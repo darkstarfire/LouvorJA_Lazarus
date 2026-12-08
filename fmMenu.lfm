@@ -1154,10 +1154,14 @@ object fmIndex: TfmIndex
             WordWrap = True
           end
           object txtUrlVideoOn2: TEdit
+            AnchorSideBottom.Control = GridPanel83
+            AnchorSideBottom.Side = asrBottom
             Left = 30
             Top = 32
             Width = 210
             Height = 19
+            Anchors = [akLeft, akBottom]
+            BorderSpacing.Bottom = 3
             Text = ''
             Font.Charset = DEFAULT_CHARSET
             Font.Color = clBlack
@@ -1768,7 +1772,10 @@ object fmIndex: TfmIndex
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
+          OnResize = GridPanel84Resize
           object bsSkinStdLabel100: TLabel
+            AnchorSideTop.Control = txtNomeVideoOn3
+            AnchorSideTop.Side = asrCenter
             Left = 0
             Top = 8
             Width = 31
@@ -1792,6 +1799,7 @@ object fmIndex: TfmIndex
             ParentFont = False
             TabOrder = 1
             OnKeyUp = txtUrlVideoOn3KeyUp
+            OnResize = GridPanel84Resize
           end
           object txtNomeVideoOn3: TEdit
             Left = 40
@@ -1808,8 +1816,11 @@ object fmIndex: TfmIndex
             ParentFont = False
             TabOrder = 0
             OnKeyUp = edtKeyUp
+            OnResize = GridPanel84Resize
           end
           object bsSkinStdLabel101: TLabel
+            AnchorSideTop.Control = txtUrlVideoOn3
+            AnchorSideTop.Side = asrCenter
             Left = 0
             Top = 32
             Width = 22
@@ -1819,6 +1830,8 @@ object fmIndex: TfmIndex
             WordWrap = True
           end
           object bsSkinSpeedButton68: TSpeedButton
+            AnchorSideTop.Control = txtUrlVideoOn3
+            AnchorSideTop.Side = asrCenter
             Left = 270
             Top = 32
             Width = 72
@@ -3436,10 +3449,14 @@ object fmIndex: TfmIndex
             WordWrap = True
           end
           object txtUrlVideoOn: TEdit
+            AnchorSideBottom.Control = GridPanel82
+            AnchorSideBottom.Side = asrBottom
             Left = 30
             Top = 32
             Width = 280
             Height = 19
+            Anchors = [akLeft, akBottom]
+            BorderSpacing.Bottom = 3
             Text = ''
             Font.Charset = DEFAULT_CHARSET
             Font.Color = clBlack

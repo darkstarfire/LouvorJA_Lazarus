@@ -95,6 +95,12 @@ type
     property OnChangeColor: TNotifyEvent read FOnChangeColor write FOnChangeColor;
   end;
 
+  { Painel do ribbon com duas linhas de controles (ver OrganizaLinhas) }
+  TLinhasPainel = record
+    Painel: TWinControl;
+    Linha1, Linha2: array of TControl;
+  end;
+
 {$IFNDEF MSWINDOWS}
 type
   { Aresta de redimensionamento da janela frameless (Qt6).
@@ -2228,6 +2234,10 @@ TfmIndex = class(TForm)
     procedure btplPauseClick(Sender: TObject);
     procedure btplFecharClick(Sender: TObject);
     procedure pnlPlayerResize(Sender: TObject);
+    procedure GridPanel84Resize(Sender: TObject);
+    procedure LinhasResize(Sender: TObject);
+    procedure OrganizaLinhasAsync(Data: PtrInt);
+    procedure AbaLinhasShow(Sender: TObject);
     procedure sbPlayerAreaExtendidaChange(Sender: TObject);
     procedure ckPlayerTelaCheiaClick(Sender: TObject);
     procedure ckPlayerVideoClick(Sender: TObject);
@@ -2503,6 +2513,12 @@ TfmIndex = class(TForm)
     FTempoPlayerDur: Double;
     FTempoPlayerDurDesde: QWord;
     FTempoPlayerMudancas: Integer;
+    //Paineis de duas linhas ajustados à altura dos campos (OrganizaLinhas)
+    FLinhas: array of TLinhasPainel;
+    FLinhasNaFila: Boolean;
+    procedure RegistraLinhas(p: TWinControl; const l1, l2: array of TControl);
+    procedure RegistraLinhasRibbon;
+    procedure OrganizaLinhas(const e: TLinhasPainel);
     function AnotacaoRica(Sender: TObject): Boolean;
     procedure SincronizaBarraAnotacoes;
     procedure VoltaFocoEditorRico(Data: PtrInt);
@@ -3220,6 +3236,7 @@ begin
   Application.OnDeactivate := @ApplicationDeactivate;
   Application.OnActivate := @ApplicationActivate;
   InstalaGanchoRoda;
+  RegistraLinhasRibbon;
   SysUtils.FormatSettings.DecimalSeparator := '.';
 
   SetWindowLong(fmIndex.Handle,
@@ -11085,6 +11102,187 @@ end;
 function TfmIndex.PlayerAoVivo: Boolean;
 begin
   Result := FTempoPlayerMudancas >= 2;
+end;
+
+{ Vídeos Personalizados: campos Nome e Link um sobre o outro num painel de
+  altura fixa do ribbon. No Delphi (TbsSkinEdit) tinham 19 px; no Qt o
+  AutoSize os leva à altura pedida pelo estilo (Fusion 23, Kvantum 28,
+  Breeze 29), e com o Top fixo do .dfm (8 e 32) o Nome cobria a borda de
+  cima do Link e o Link passava da base do painel. Aqui o par fica
+  centrado na altura do painel, com 2 px entre eles. Chamado quando o
+  painel ou um dos campos muda de tamanho (mudar só o Top não dispara
+  OnResize). Rótulos e o botão Executar seguem o centro do seu campo pela
+  âncora do .lfm. }
+procedure TfmIndex.GridPanel84Resize(Sender: TObject);
+var
+  vao, y: Integer;
+begin
+  if (txtNomeVideoOn3 = nil) or (txtUrlVideoOn3 = nil) then
+    Exit;
+  vao := GridPanel84.ClientHeight - txtNomeVideoOn3.Height - txtUrlVideoOn3.Height;
+  vao := Max(0, Min(2, vao));
+  y := Max(0, (GridPanel84.ClientHeight - txtNomeVideoOn3.Height - vao - txtUrlVideoOn3.Height) div 2);
+  if txtNomeVideoOn3.Top <> y then
+    txtNomeVideoOn3.Top := y;
+  y := y + txtNomeVideoOn3.Height + vao;
+  if txtUrlVideoOn3.Top <> y then
+    txtUrlVideoOn3.Top := y;
+end;
+
+{ Painéis do ribbon com duas linhas de controles em posições fixas do
+  .dfm (rótulo e campo, ou campo e botões). No Delphi os campos tinham
+  19-20 px; no Qt o AutoSize os leva à altura do estilo (combos: Fusion 23,
+  Kvantum 28, Breeze 32) e a segunda linha passava da base do painel ou
+  era coberta pela primeira. OrganizaLinhas só mexe quando o layout
+  original não cabe: aí centra as duas linhas na altura do painel, até
+  4 px entre elas, cada controle no meio da sua linha; se nem assim
+  couber, encolhe os botões da segunda linha. Roda quando o painel ou um
+  dos campos muda de tamanho (só mudar o Top não dispara o OnResize). }
+type
+  TControlAcesso = class(TControl);
+
+procedure TfmIndex.RegistraLinhas(p: TWinControl; const l1, l2: array of TControl);
+var
+  n, i: Integer;
+  pai: TWinControl;
+
+  procedure Liga(c: TControl);
+  begin
+    if (c is TWinControl) and (TControlAcesso(c).OnResize = nil) then
+      TControlAcesso(c).OnResize := @LinhasResize;
+  end;
+
+begin
+  n := Length(FLinhas);
+  SetLength(FLinhas, n + 1);
+  FLinhas[n].Painel := p;
+  SetLength(FLinhas[n].Linha1, Length(l1));
+  for i := 0 to High(l1) do begin FLinhas[n].Linha1[i] := l1[i]; Liga(l1[i]); end;
+  SetLength(FLinhas[n].Linha2, Length(l2));
+  for i := 0 to High(l2) do begin FLinhas[n].Linha2[i] := l2[i]; Liga(l2[i]); end;
+  if TControlAcesso(TControl(p)).OnResize = nil then
+    TControlAcesso(TControl(p)).OnResize := @LinhasResize;
+  //Campos de aba oculta ganham a altura do estilo quando a aba aparece, sem
+  //disparar o OnResize: a aba reorganiza depois de exibida
+  pai := p.Parent;
+  while (pai <> nil) and not (pai is TTabSheet) do
+    pai := pai.Parent;
+  if (pai <> nil) and not Assigned(TTabSheet(pai).OnShow) then
+    TTabSheet(pai).OnShow := @AbaLinhasShow;
+  //Campos que já ganharam a altura do estilo (handle criado antes daqui)
+  //não disparam mais o OnResize
+  OrganizaLinhas(FLinhas[n]);
+end;
+
+procedure TfmIndex.RegistraLinhasRibbon;
+begin
+  //Sorteio
+  RegistraLinhas(GridPanel26, [bsSkinStdLabel41, opSort_Ini], [bsSkinStdLabel42, opSort_Fin]);
+  RegistraLinhas(GridPanel51, [bsSkinStdLabel48], [opSort_Nm, btAddSorteioNM]);
+  //Relógio e Cronômetro
+  RegistraLinhas(GridPanel27, [bsSkinStdLabel107], [cbFormatoHora]);
+  RegistraLinhas(GridPanel73, [bsSkinStdLabel73], [cbFormatoTempoCrono]);
+  //Cronômetro do Culto
+  RegistraLinhas(GridPanel59, [bsSkinStdLabel131, cbFormatoHoraES], [bsSkinStdLabel132, cbFormatoTempoES]);
+  RegistraLinhas(GridPanel35, [meESHora], [meESDuracao]);
+  RegistraLinhas(GridPanel21, [cbMusica], [btOuvir]);
+  //Texto Interativo e Anotações da Liturgia
+  RegistraLinhas(GridPanel62, [fcTxtI0], [btfsBold0, btfsItalic0, btfsUnderline0, btfsStrikeOut0]);
+  RegistraLinhas(GridPanel63, [seTxtITamanho0, bsSkinSpeedButton44], [cbColorTxtI0, cbColorRTxtI0, cbColorFTxtI0]);
+  RegistraLinhas(GridPanel60, [fcTxtI1], [btfsBold1, btfsItalic1, btfsUnderline1, btfsStrikeOut1]);
+  RegistraLinhas(GridPanel61, [seTxtITamanho1, bsSkinSpeedButton34], [cbColorTxtI1, cbColorRTxtI1, bsSkinSpeedButton47]);
+end;
+
+procedure TfmIndex.AbaLinhasShow(Sender: TObject);
+begin
+  if not FLinhasNaFila then
+  begin
+    FLinhasNaFila := True;
+    Application.QueueAsyncCall(@OrganizaLinhasAsync, 0);
+  end;
+end;
+
+procedure TfmIndex.OrganizaLinhasAsync(Data: PtrInt);
+var
+  i: Integer;
+begin
+  FLinhasNaFila := False;
+  for i := 0 to High(FLinhas) do
+    OrganizaLinhas(FLinhas[i]);
+end;
+
+procedure TfmIndex.LinhasResize(Sender: TObject);
+var
+  i: Integer;
+  p: TWinControl;
+begin
+  if not (Sender is TControl) then
+    Exit;
+  for i := 0 to High(FLinhas) do
+  begin
+    p := FLinhas[i].Painel;
+    if (Sender = p) or (TControl(Sender).Parent = p) then
+      OrganizaLinhas(FLinhas[i]);
+  end;
+end;
+
+procedure TfmIndex.OrganizaLinhas(const e: TLinhasPainel);
+var
+  h1, h2, alt, vao, y1, y2, i: Integer;
+  cabe: Boolean;
+
+  function Maior(const l: array of TControl): Integer;
+  var k: Integer;
+  begin
+    Result := 0;
+    for k := 0 to High(l) do
+      Result := Max(Result, l[k].Height);
+  end;
+
+  procedure Posiciona(const l: array of TControl; y, h: Integer);
+  var k, t: Integer;
+  begin
+    for k := 0 to High(l) do
+    begin
+      t := y + (h - l[k].Height) div 2;
+      if l[k].Top <> t then
+        l[k].Top := t;
+    end;
+  end;
+
+begin
+  alt := e.Painel.ClientHeight;
+  if alt <= 0 then
+    Exit;
+
+  //Cabe como está: nada se move (no Fusion, em geral, o layout do .dfm)
+  cabe := True;
+  y2 := MaxInt;
+  for i := 0 to High(e.Linha2) do
+  begin
+    y2 := Min(y2, e.Linha2[i].Top);
+    if e.Linha2[i].Top + e.Linha2[i].Height > alt then cabe := False;
+  end;
+  for i := 0 to High(e.Linha1) do
+    if (e.Linha1[i].Top < 0) or (e.Linha1[i].Top + e.Linha1[i].Height > y2) then
+      cabe := False;
+  if cabe then
+    Exit;
+
+  h1 := Maior(e.Linha1);
+  h2 := Maior(e.Linha2);
+  //Nem com as linhas coladas: os botões da segunda linha encolhem
+  if h1 + h2 > alt then
+  begin
+    for i := 0 to High(e.Linha2) do
+      if (e.Linha2[i] is TSpeedButton) and (e.Linha2[i].Height > alt - h1) then
+        e.Linha2[i].Height := Max(16, alt - h1);
+    h2 := Maior(e.Linha2);
+  end;
+  vao := Max(0, Min(4, alt - h1 - h2));
+  y1 := Max(0, (alt - h1 - vao - h2) div 2);
+  Posiciona(e.Linha1, y1, h1);
+  Posiciona(e.Linha2, y1 + h1 + vao, h2);
 end;
 
 procedure TfmIndex.LimpaTempoPlayer;
