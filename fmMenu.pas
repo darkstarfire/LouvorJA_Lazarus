@@ -2235,6 +2235,7 @@ TfmIndex = class(TForm)
     procedure btplFecharClick(Sender: TObject);
     procedure pnlPlayerResize(Sender: TObject);
     procedure GridPanel84Resize(Sender: TObject);
+    procedure txtBibLocalizaResize(Sender: TObject);
     procedure LinhasResize(Sender: TObject);
     procedure OrganizaLinhasAsync(Data: PtrInt);
     procedure AbaLinhasShow(Sender: TObject);
@@ -11283,6 +11284,20 @@ begin
   y1 := Max(0, (alt - h1 - vao - h2) div 2);
   Posiciona(e.Linha1, y1, h1);
   Posiciona(e.Linha2, y1 + h1 + vao, h2);
+end;
+
+{ Busca Bíblica: o campo abaixo de "Localizar Palavra:" fica num painel
+  alTop de 38 px (o do .dfm), com o campo em Top 16. Com a altura do
+  estilo (Fusion 22, Kvantum 24, Breeze 28) a base passava da borda do
+  painel fora do Fusion. O painel cresce só o que falta (nunca abaixo dos
+  38 px); a lupa acompanha o campo pela âncora do .lfm. }
+procedure TfmIndex.txtBibLocalizaResize(Sender: TObject);
+var
+  h: Integer;
+begin
+  h := Max(38, txtBibLocaliza.Top + txtBibLocaliza.Height);
+  if GridPanel12.Height <> h then
+    GridPanel12.Height := h;
 end;
 
 procedure TfmIndex.LimpaTempoPlayer;
