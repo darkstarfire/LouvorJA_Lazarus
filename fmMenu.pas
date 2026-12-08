@@ -2213,6 +2213,9 @@ TfmIndex = class(TForm)
     procedure AjustaRotulosGrupos(pai: TWinControl);
     procedure AjustaTextosCortados;
     procedure AplicaGradesDelphi;
+    procedure AjustaPaineisFormatar;
+    procedure SpinsNaLarguraDoLayout(pai: TWinControl);
+    procedure GradesFormatarNaAltura;
     procedure AlargaGrupoPeloTexto(g: TGroupBox; titulo: TLabel);
     procedure AlinhaAtalhosRibbon;
     procedure CriaAbasConteudo;
@@ -2529,6 +2532,7 @@ TfmIndex = class(TForm)
     FCabAgendaCompacto: Boolean;
     FCalAgendaMin: Integer;
     FTituloBarra: string;
+    FGradesFormatar: array of TCustomPanel;
     procedure RegistraLinhas(p: TWinControl; const l1, l2: array of TControl);
     procedure RegistraLinhasRibbon;
     procedure MargemGruposKvantum;
@@ -3307,6 +3311,7 @@ begin
   AjustaRotulosGrupos(bsRibbon1);
   AjustaTextosCortados;
   AplicaGradesDelphi;
+  AjustaPaineisFormatar;
   CriaAbasConteudo;
   CriaCalendariosAgenda;
   { btAppMenu agora nasce (LFM) DENTRO de pnlTitForm, junto com o painel que
@@ -9755,8 +9760,11 @@ begin
 
   // BASS ja deve estar inicializado pelo player principal. Re-inicializar
   // apenas se ainda nao estiver; se falhar por outro motivo, loga e sai.
+  // Ja inicializado, o BASS_Init responde BASS_ERROR_ALREADY (14), nao
+  // BASS_ERROR_INIT (8): com o codigo errado, da segunda vez em diante
+  // (Ligar de novo, Ouvir) o audio ia para o player externo.
   if not BASS_Init(-1, 44100, 0, Handle, nil) then
-    if BASS_ErrorGetCode <> BASS_ERROR_INIT then
+    if BASS_ErrorGetCode <> BASS_ERROR_ALREADY then
     begin
       gravaLog('BASS_Init falhou (erro ' + IntToStr(BASS_ErrorGetCode) + ')');
       Exit;
@@ -11294,6 +11302,9 @@ begin
   FLinhasNaFila := False;
   for i := 0 to High(FLinhas) do
     OrganizaLinhas(FLinhas[i]);
+  { Tempo de animacao (Sorteio) e Duracao (Crono Culto): a aba ja apareceu }
+  if bsRibbon1.ActivePage <> nil then
+    SpinsNaLarguraDoLayout(bsRibbon1.ActivePage);
 end;
 
 procedure TfmIndex.LinhasResize(Sender: TObject);
@@ -11456,6 +11467,12 @@ begin
   begin
     paraAudioES;
 
+    { Port: no Delphi o registro ficava sem iniciar e o FormatDateTime usava
+      o separador do Windows ("/"). O FPC nao le o formato do sistema (o
+      separador padrao e "-"): a data saia "08-12-2026" e o StrToDateTime
+      com "/" dava EConvertError, e o Ligar nao fazia nada. Parte dos
+      padroes do FPC e formata e le com o mesmo fmt. }
+    fmt := DefaultFormatSettings;
     fmt.ShortDateFormat:='dd/mm/yyyy';
     fmt.DateSeparator  :='/';
     fmt.LongTimeFormat :='hh:nn:ss';
@@ -11471,11 +11488,11 @@ begin
         meESHora.SetFocus;
         Exit;
       end;
-      tEscSBCrono := StrToDateTime(FormatDateTime('dd/mm/yyyy',Now())+' '+meESHora.Text + ':00',fmt);
+      tEscSBCrono := StrToDateTime(FormatDateTime('dd/mm/yyyy',Now(),fmt)+' '+meESHora.Text + ':00',fmt);
     end
     else
     begin
-      tEscSBCrono := StrToDateTime(FormatDateTime('dd/mm/yyyy hh:nn:ss',Now()),fmt);
+      tEscSBCrono := StrToDateTime(FormatDateTime('dd/mm/yyyy hh:nn:ss',Now(),fmt),fmt);
       tEscSBCrono := IncSecond(IncMinute(tEscSBCrono,StrToInt(meESDuracao.Text)),1);
     end;
 
@@ -14512,6 +14529,131 @@ begin
   end;
 end;
 
+{ Paineis "Formatar..." (Biblia, Busca Biblica, Escola Sabatina/Crono Culto,
+  Sorteio, Cronometro, Painel Dinamico e Relogio): no Delphi a rolagem
+  (TbsSkinScrollPanel, ScrollType = stVertical) nao tinha moldura nem rolagem
+  horizontal, e as linhas "Tamanho | Cor" eram TGridPanel de 60%/40%. No
+  port viraram TScrollBox com moldura do estilo (Kvantum: 225 px uteis dos
+  231 do .dfm) e TPanel com as duas celulas em posicoes fixas (138 + 93 px):
+  os grupos ficavam com 231 px, apareciam rolagem horizontal e o lado
+  direito cortado (botoes de cor, setas dos combos, botao do campo de
+  imagem). Aqui a rolagem fica so vertical e as celulas voltam a ser
+  porcentagens da largura real (uGradeDelphi). Na linha "Tempo" do Crono
+  Culto, 33/32/35% em vez de 34/33/33% para "Cor negativa:" caber com a
+  fonte do Qt (77 px de texto). }
+procedure TfmIndex.AjustaPaineisFormatar;
+
+  procedure Duas(g: TCustomPanel; a, b: TControl);
+  begin
+    AplicaGradeDelphi(g, 'C=p60,p40;R=p100;' + a.Name + ':0,0;' + b.Name + ':1,0');
+    SetLength(FGradesFormatar, Length(FGradesFormatar) + 1);
+    FGradesFormatar[High(FGradesFormatar)] := g;
+  end;
+
+begin
+  bsSkinScrollPanel1.HorzScrollBar.Visible := False;
+  bsSkinScrollPanel2.HorzScrollBar.Visible := False;
+  bsSkinScrollPanel3.HorzScrollBar.Visible := False;
+  bsSkinScrollPanel4.HorzScrollBar.Visible := False;
+  bsSkinScrollPanel6.HorzScrollBar.Visible := False;
+  bsSkinScrollPanel7.HorzScrollBar.Visible := False;
+  bsSkinScrollPanel8.HorzScrollBar.Visible := False;
+  //Sorteio
+  Duas(GridPanel28, Panel2, Panel3);
+  Duas(GridPanel38, Panel4, Panel5);
+  //Cronometro
+  Duas(GridPanel45, Panel24, Panel25);
+  Duas(GridPanel30, Panel13, Panel14);
+  //Crono Culto (Escola Sabatina)
+  Duas(GridPanel53, Panel28, Panel29);
+  AplicaGradeDelphi(GridPanel52, 'C=p33,p32,p35;R=p100;Panel26:0,0;Panel27:1,0;Panel52:2,0');
+  Duas(GridPanel16, Panel11, Panel12);
+  //Painel Dinamico
+  Duas(GridPanel43, Panel22, Panel23);
+  Duas(GridPanel40, Panel16, Panel17);
+  //Relogio
+  Duas(GridPanel42, Panel20, Panel21);
+  Duas(GridPanel41, Panel18, Panel19);
+  //Biblia e Busca Biblica
+  Duas(GridPanel76, Panel56, Panel57);
+  Duas(GridPanel77, Panel58, Panel59);
+  Duas(GridPanel5, Panel53, Panel54);
+  Duas(GridPanel31, Panel55, Panel60);
+  Duas(GridPanel32, Panel61, Panel62);
+  Duas(GridPanel8, Panel63, Panel64);
+end;
+
+{ Campo numerico (TSpinEdit) mais largo do que o layout pede: o Kvantum fixa
+  no QSpinBox uma largura minima (155 px nos "Tamanho" dos paineis Formatar,
+  153/144 px no Tempo de animacao do Sorteio e na Duracao do Crono Culto) ao
+  preparar o widget na primeira exibicao. O LCL continua achando que o campo
+  tem a largura do .lfm, o Qt desenha os 155 px e a celula corta o resto: o
+  botao "+" (ou os dois botoes) ficava fora da vista e sem clique. Tira o
+  minimo e devolve ao widget a largura do layout; o estilo encaixa os botoes
+  nela. Roda depois da exibicao (o minimo so aparece ai) e uma vez por
+  campo, porque o estilo nao volta a impor o minimo. }
+{ Linhas do painel Formatar com 45 px (as do .dfm): o combo "Posicao da
+  Imagem" fica em Top 20 com a altura do estilo (Delphi 20 px; Kvantum 28,
+  Breeze 32) e passava da base da linha, cortado embaixo junto com o botao
+  de cor ao lado. A linha cresce so o que falta para o controle mais baixo
+  caber com 3 px de folga; o grupo (AutoSize) acompanha. Nunca diminui. Roda
+  quando o painel aparece, com as alturas do estilo ja aplicadas. }
+procedure TfmIndex.GradesFormatarNaAltura;
+var
+  i, j, k, falta: Integer;
+  g: TCustomPanel;
+  cel: TWinControl;
+  c: TControl;
+begin
+  for i := 0 to High(FGradesFormatar) do
+  begin
+    g := FGradesFormatar[i];
+    if not g.IsVisible then
+      Continue;
+    falta := 0;
+    for j := 0 to g.ControlCount - 1 do
+      if g.Controls[j] is TWinControl then
+      begin
+        cel := TWinControl(g.Controls[j]);
+        for k := 0 to cel.ControlCount - 1 do
+        begin
+          c := cel.Controls[k];
+          if c.Visible and (c.Align = alNone) then
+            falta := Max(falta, c.Top + c.Height + 3 - cel.ClientHeight);
+        end;
+      end;
+    if falta > 0 then
+      g.Height := g.Height + falta;
+  end;
+end;
+
+procedure TfmIndex.SpinsNaLarguraDoLayout(pai: TWinControl);
+{$IFNDEF MSWINDOWS}
+var
+  i: Integer;
+  c: TControl;
+  w: QWidgetH;
+{$ENDIF}
+begin
+{$IFNDEF MSWINDOWS}
+  for i := 0 to pai.ControlCount - 1 do
+  begin
+    c := pai.Controls[i];
+    if (c is TCustomFloatSpinEdit) and TWinControl(c).HandleAllocated then
+    begin
+      w := TQtWidget(TWinControl(c).Handle).Widget;
+      if QWidget_minimumWidth(w) > c.Width then
+      begin
+        QWidget_setMinimumWidth(w, 0);
+        TQtWidget(TWinControl(c).Handle).setGeometry(c.BoundsRect);
+      end;
+    end
+    else if c is TWinControl then
+      SpinsNaLarguraDoLayout(TWinControl(c));
+  end;
+{$ENDIF}
+end;
+
 { Faixas que eram TGridPanel no Delphi e passavam da altura/largura do grupo
   no Qt6 (segunda linha de botoes cortada embaixo, combos passando da borda):
   a grade do .dfm e refeita no tamanho real do grupo (ver uGradeDelphi). As
@@ -15782,6 +15924,13 @@ begin
     pnlFormatPainelD.Visible := btFormatPainelD.Down
   else if (ntag = 9) then
     pnlFormatRelogio.Visible := btFormatRelogio.Down;
+  { campos "Tamanho" do painel que acabou de aparecer, na pagina de conteudo
+    ativa (ver SpinsNaLarguraDoLayout) }
+  if TSpeedButton(Sender).Down and (PageControl1.ActivePage <> nil) then
+  begin
+    SpinsNaLarguraDoLayout(PageControl1.ActivePage);
+    GradesFormatarNaAltura;
+  end;
 end;
 
 procedure TfmIndex.btLimpaSorteioClick(Sender: TObject);
