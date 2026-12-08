@@ -789,6 +789,7 @@ begin
       if (fmMenu.fmIndex.pbPlayer.Position <> Round(fVideoOn.tempoAtual * 1000)) then
         fmMenu.fmIndex.pbPlayer.Position := Round(fVideoOn.tempoAtual * 1000);
     end;
+    fmMenu.fmIndex.AtualizaTempoPlayer(fVideoOn.tempoAtual, fVideoOn.duracao);
 
     //Os botoes acompanham o que o operador fizer pelo proprio video, mas so
     //depois de o navegador informar algum estado: antes disso o estado e -1 e

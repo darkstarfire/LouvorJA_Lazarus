@@ -1375,6 +1375,7 @@ TfmIndex = class(TForm)
     pnlPlayer: TPanel;
     MediaPlayer1: TMediaPlayer;
     lblPlayer: TLabel;
+    lblPlayerTempo: TLabel;
     btplPlay: TSpeedButton;
     btplPause: TSpeedButton;
     btplFechar: TSpeedButton;
@@ -1897,6 +1898,8 @@ TfmIndex = class(TForm)
     procedure bsSkinButton26Click(Sender: TObject);
     procedure bgOnlVideosButtonClicked(Sender: TObject; Index: Integer);
     procedure abreVideoOn(videoID: string; videoTITULO: string = '');
+    procedure AtualizaTempoPlayer(posicao, total: Double);
+    procedure LimpaTempoPlayer;
     procedure abreVideoLocal(url: string);
     procedure abreLetraMusica(tipo: string;ppar: string;musicaID: Integer;audio: boolean = True);
     procedure abreLetraMusicaInterno(tipo: string;ppar: string;musicaID: Integer;audio: boolean);
@@ -2223,6 +2226,7 @@ TfmIndex = class(TForm)
     procedure btplPlayClick(Sender: TObject);
     procedure btplPauseClick(Sender: TObject);
     procedure btplFecharClick(Sender: TObject);
+    procedure pnlPlayerResize(Sender: TObject);
     procedure sbPlayerAreaExtendidaChange(Sender: TObject);
     procedure ckPlayerTelaCheiaClick(Sender: TObject);
     procedure ckPlayerVideoClick(Sender: TObject);
@@ -2491,6 +2495,13 @@ TfmIndex = class(TForm)
     //Editor rico do botao/campo da barra (pela Tag): RichEdit0 (Texto
     //Interativo) ou RichEdit1 (Anotacoes da Liturgia)
     FMemoRico: TMemo;
+    //Último tempo exibido no painel do player (AtualizaTempoPlayer)
+    FTempoPlayerPos, FTempoPlayerTot: Integer;
+    //Duração vista por último, desde quando, e quantas vezes mudou (a que
+    //cresce sozinha é de transmissão ao vivo)
+    FTempoPlayerDur: Double;
+    FTempoPlayerDurDesde: QWord;
+    FTempoPlayerMudancas: Integer;
     function AnotacaoRica(Sender: TObject): Boolean;
     procedure SincronizaBarraAnotacoes;
     procedure VoltaFocoEditorRico(Data: PtrInt);
@@ -4874,6 +4885,7 @@ begin
   origemPlayer := 'YOUTUBE';
   pbPlayer.Position := 0;
   pbPlayer.Max := 1;
+  LimpaTempoPlayer;
   lblPlayer.Caption := 'Reproduzindo: ' + videoTITULO;
   pnlPlayer.Visible := True;
   btplPlay.Down := True;
@@ -4908,6 +4920,7 @@ begin
   origemPlayer := 'YOUTUBE';
   pbPlayer.Position := 0;
   pbPlayer.Max := 1;
+  LimpaTempoPlayer;
   lblPlayer.Caption := 'Reproduzindo: ' + ExtractFileName(url);
   pnlPlayer.Visible := True;
   btplPlay.Down := True;
@@ -10966,6 +10979,115 @@ begin
   gravaParam('Videos Online', 'Monitor', sbVideoOnAreaExtendida.Items[sbVideoOnAreaExtendida.ItemIndex]);
 end;
 
+{ Tempo transcorrido / total do vídeo no mpv (Vídeos On-line e vídeo local),
+  no painel do player. Recurso do port: o Delphi não mostrava o tempo.
+  Chamado pelo DM.tmrPlayer (4x/s, só com vídeo ativo); o texto só é
+  trocado quando o que se exibe muda (uma vez por segundo tocando, nenhuma
+  parado), sem repintar à toa.
+  - "mm:ss / mm:ss", ou "hh:mm:ss / hh:mm:ss" a partir de 1 hora;
+  - transmissão ao vivo: o mpv informa como duração a janela de DVR do
+    YouTube (~1 h), que cresce a cada atualização da lista HLS (5 s), e o
+    time-pos fica em 0 (medido). Um total assim engana: a duração só é
+    exibida depois de ficar 7 s sem mudar, e a que mudou duas vezes marca o
+    vídeo como ao vivo ("Ao vivo"). Enquanto isso, só o transcorrido. }
+procedure TfmIndex.AtualizaTempoPlayer(posicao, total: Double);
+const
+  ESTAVEL_MS = 7000;
+var
+  p, t: Integer;
+  agora: QWord;
+  comHora: Boolean;
+
+  function Fmt(seg: Integer): string;
+  begin
+    if comHora then
+      Result := Format('%.2d:%.2d:%.2d', [seg div 3600, (seg mod 3600) div 60, seg mod 60])
+    else
+      Result := Format('%.2d:%.2d', [seg div 60, seg mod 60]);
+  end;
+
+begin
+  if IsNan(posicao) or IsInfinite(posicao) or (posicao < 0) then posicao := 0;
+  if IsNan(total) or IsInfinite(total) or (total < 0) then total := 0;
+  agora := GetTickCount64;
+
+  if (total > 0) and (Abs(total - FTempoPlayerDur) > 0.5) then
+  begin
+    if FTempoPlayerDur > 0 then
+      Inc(FTempoPlayerMudancas);
+    FTempoPlayerDur := total;
+    FTempoPlayerDurDesde := agora;
+  end;
+
+  if FTempoPlayerMudancas >= 2 then
+  begin
+    if lblPlayerTempo.Caption <> 'Ao vivo' then
+    begin
+      lblPlayerTempo.Caption := 'Ao vivo';
+      pnlPlayerResize(nil);
+    end;
+    Exit;
+  end;
+
+  p := Trunc(Min(posicao, 359999));
+  t := 0;
+  if (FTempoPlayerDur > 0) and (agora - FTempoPlayerDurDesde >= ESTAVEL_MS) then
+    t := Trunc(Min(FTempoPlayerDur, 359999));
+  if (t > 0) and (p > t) then p := t;
+  if (p = FTempoPlayerPos) and (t = FTempoPlayerTot) then
+    Exit;
+  FTempoPlayerPos := p;
+  FTempoPlayerTot := t;
+  comHora := (p >= 3600) or (t >= 3600);
+  if t > 0 then
+    lblPlayerTempo.Caption := Fmt(p) + ' / ' + Fmt(t)
+  else if p > 0 then
+    lblPlayerTempo.Caption := Fmt(p)
+  else
+    lblPlayerTempo.Caption := '';
+  pnlPlayerResize(nil);
+end;
+
+{ O tempo fica centrado no painel (âncora no .lfm). Com a janela estreita
+  demais o centro cairia sobre os botões: aí ele passa a ficar 12 px à
+  direita do Fechar, e volta ao centro quando couber. Só reancora quando o
+  modo muda. }
+procedure TfmIndex.pnlPlayerResize(Sender: TObject);
+var
+  limite: Integer;
+  centrado: Boolean;
+begin
+  if lblPlayerTempo = nil then
+    Exit;
+  limite := btplFechar.Left + btplFechar.Width + 12;
+  centrado := (pnlPlayer.ClientWidth - lblPlayerTempo.Width) div 2 >= limite;
+  if centrado = (lblPlayerTempo.AnchorSideLeft.Control = pnlPlayer) then
+    Exit;
+  if centrado then
+  begin
+    lblPlayerTempo.BorderSpacing.Left := 0;
+    lblPlayerTempo.AnchorSideLeft.Control := pnlPlayer;
+    lblPlayerTempo.AnchorSideLeft.Side := asrCenter;
+  end
+  else
+  begin
+    lblPlayerTempo.BorderSpacing.Left := 12;
+    lblPlayerTempo.AnchorSideLeft.Control := btplFechar;
+    lblPlayerTempo.AnchorSideLeft.Side := asrBottom;
+  end;
+end;
+
+procedure TfmIndex.LimpaTempoPlayer;
+begin
+  FTempoPlayerPos := -1;
+  FTempoPlayerTot := -1;
+  FTempoPlayerDur := 0;
+  FTempoPlayerDurDesde := 0;
+  FTempoPlayerMudancas := 0;
+  if lblPlayerTempo.Caption <> '' then
+    lblPlayerTempo.Caption := '';
+end;
+
 function TfmIndex.SegundosToTime(Segundos: Cardinal): String;
 var
   Seg, Min, Hora: Cardinal;
@@ -11633,6 +11755,7 @@ begin
   pnlPlayer.Visible := False;
   lblPlayer.Caption := '';
   DM.tmrPlayer.Enabled := False;
+  LimpaTempoPlayer;
   pbPlayer.Position := 0;
 
   if eraYoutube then
