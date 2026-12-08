@@ -1,8 +1,8 @@
 # Paridade com o Delphi e confiabilidade
 
 Situação de cada módulo do port em relação ao LouvorJA Delphi (fonte de
-referência: `louvorja/desktop`, versão 27.0.186), conferida até a
-auditoria visual de 2026-12-07 (commit seguinte a `caa8ca3`).
+referência: `louvorja/desktop`, versão 27.0.186), conferida até
+2026-12-08 (commit `3217f37`).
 
 Os módulos marcados como **em paridade** foram comparados rotina a rotina com
 o Delphi e testados no programa:
@@ -30,16 +30,17 @@ diferença está escrita na linha do módulo.
 | Localizar Músicas e Busca Rápida | em paridade | `06ac12a` | buscas com acento ("ção", "CORAÇÃO"); vazamento do ícone PB corrigido |
 | Coletâneas Personalizadas | em paridade | `06ac12a` | filtros do `TBufDataset` refeitos com `OnFilterRecord` (o FPC não aceita `LIKE`) |
 | Projeção de música, Tela do Operador, tela de Retorno | em paridade | `fb75802` | memória estável em 12 ciclos de abrir/fechar (antes, 120 → 300 MB) |
-| Bíblia e Busca Bíblica | em paridade | `06ac12a` | busca com acento e apóstrofo ("d'água"); a troca de versão vale para a busca (ACF/NTLH/ARIB conferidas) |
+| Bíblia e Busca Bíblica | em paridade | `06ac12a`, `8444e85` | busca com acento e apóstrofo ("d'água"); a troca de versão vale para a busca (ACF/NTLH/ARIB conferidas); campo "Localizar Palavra" sem corte no Kvantum e no Breeze. Pendência de memória: ver [Pendências](#pendências-registradas) |
 | Liturgia semanal e Avulsa | em paridade | `095f94a`, `b15ebf0` | Copiar Selecionados; Anotações em RTF compatível com o Windows; pacotes `.llja` |
 | Liturgia: itens marcados ao reiniciar | em paridade | `b15ebf0` (auditoria) | a marcação vale só para o dia, como no Delphi: grava a data e volta desmarcada no dia seguinte |
-| Itens Agendados (lista na tela principal) | em paridade | `06ac12a` | o laço que travava o programa foi corrigido |
+| Itens Agendados (lista na tela principal) | em paridade | `06ac12a`, `857359c` | o laço que travava o programa foi corrigido; calendários como no Delphi: 4 meses na largura da coluna, 3 px entre eles, cabeçalho compacto e "Hoje: dd/mm/aaaa" |
 | Editor de Itens Agendados (`fmItensAgendados`) | em paridade | `f48376a`, `bc704dc` | salvar, excluir e seletor de arquivo; XML gravado no formato do Delphi e relido ao reabrir; excluir categoria apaga todos os itens dela (o Delphi apagava só o primeiro) |
 | Utilitários: Cronômetro, Crono Culto, Relógio, Sorteio, Painel Dinâmico | em paridade | `06ac12a` | memória estável em ciclos de abrir/fechar a projeção |
-| Texto Interativo | em paridade | `06ac12a` | formatação (negrito, fonte, cores, alinhamento) na edição e na projeção; `.rtf` compatível com o Delphi |
+| Texto Interativo | em paridade | `06ac12a`, `57cca94` | formatação (negrito, fonte, cores, alinhamento) na edição e na projeção; `.rtf` compatível com o Delphi; troca de fonte e tamanho sem perder o foco, Ctrl+Y e Ctrl+L/E/R/J; validado pelo usuário no KDE |
+| Escolha de fonte e imagem de fundo (Painel Dinâmico, Relógio, Cronômetro, Sorteio, Escola Sabatina, Bíblia, Busca Bíblica) | em paridade | `57cca94` | lista de fontes do sistema; cores do usuário mantidas na prévia e na projeção; caminho de arquivo escolhido é gravado e aplicado |
 | Player de arquivos: áudio | em paridade | `a50378b` | BASS; sem o `Access violation` ao tocar MP3 sem ter aberto vídeo antes |
 | Player de arquivos: vídeo local | outro motor | `a50378b` | `mpv` em tela cheia no monitor configurado (inclui `.webm`); o Delphi usa o MCI e o K-Lite Codec Pack |
-| Vídeos On-line | outro motor | `9cd6220`, `c46426c`, `a50378b` | `mpv` + `yt-dlp`, até 1080p por https (prefere H.264, depois VP9), pré-carregamento e cache do link; ao fechar não sobra processo, socket nem thread |
+| Vídeos On-line | outro motor | `9cd6220`, `c46426c`, `a50378b`, `2de25ff`, `6be79d5` | `mpv` + `yt-dlp`, até 1080p por https (prefere H.264, depois VP9), pré-carregamento e cache do link; ao fechar não sobra processo, socket nem thread. Exclusivo do port: tempo "transcorrido / total" no painel; em transmissão ao vivo mostra "Ao vivo", barra cheia e clique sem efeito |
 | Coletâneas On-line (canais, listas, Personalizados) | em paridade | `b15ebf0` | grade sem barra duplicada; Copiar Link validado pelo usuário |
 | Suporte ao YouTube (`yt-dlp`) | exclusivo do port | `b6525a4` | Opções baixa o `yt-dlp` oficial para `~/.local/share/LouvorJA/bin`, sem sudo |
 | Transmitir e controle remoto | em paridade | `fb75802` | parar/avançar/voltar; API v1 na thread da interface; bloqueio de `..` nos caminhos; UTF-8 correto |
@@ -47,9 +48,10 @@ diferença está escrita na linha do módulo.
 | Configurações (Opções) | em paridade | `b15ebf0` | 42 opções gravam e são relidas; os 24 botões de cor abrem o seletor; textos restaurados do `.dfm` |
 | Monitores e Identificar Monitores | em paridade | `29e26de`, `b15ebf0` | lista refeita ao conectar ou desconectar; `mpv` pelo nome da saída (HDMI-1...); XWayland no Wayland |
 | Menu do programa (Sobre, Sincronizar, Ativar Álbuns, Doação) | em paridade | `f5c4368`, `b15ebf0` | — |
-| Editor de Slides (`fmEditorSlides`) | em paridade | — | todas as rotinas do Delphi; áudio pelo BASS (sem `BASS_Free`); `.slja` lido e gravado como o Delphi (cp1252, caminhos `audio\`/`imagens\`); pastas temporárias apagadas ao trocar de arquivo e ao fechar |
+| Editor de Slides (`fmEditorSlides`) | em paridade no código, teste prático pendente | `157c064` | todas as rotinas do Delphi; áudio pelo BASS (sem `BASS_Free`); `.slja` lido e gravado como o Delphi (cp1252, caminhos `audio\`/`imagens\`); pastas temporárias apagadas ao trocar de arquivo e ao fechar |
 | Verificar arquivos em excesso (`fmArquivosExcesso`) | em paridade | `f48376a` | consulta o banco (`qrVERIFICA`) como o Delphi; por segurança, nunca lista o banco nem o `file.ja` da transmissão e só apaga dentro da pasta de dados |
-| Interface: layout e textos de todas as telas | em paridade, conferência no KDE pendente | auditoria 2026-12-07 | ver [Auditoria visual](#auditoria-visual-2026-12-07) |
+| Interface: layout e textos de todas as telas | em paridade | auditoria 2026-12-07, `13b8c26`, `857359c` | ver [Auditoria visual](#auditoria-visual-2026-12-07) e [Estilos Fusion, Kvantum e Breeze](#estilos-fusion-kvantum-e-breeze-2026-12-07-e-08) |
+| Barra de título | em paridade, com diferença deliberada | `fc93264`, `3217f37` | título sempre centralizado no meio da janela, no mesmo ponto em todas as abas (o Delphi mudava a posição com aba de ferramentas aberta); o rótulo de aba contextual não é exibido, por decisão do usuário, porque repetia o nome que já está no título |
 | Nova versão (`fmNovaVersao`) | em paridade, com ressalva | — | a checagem de conexão dessa janela sempre responde "conectado" (`TODO UNIX`) |
 
 O `fmFormatacao` do Delphi não foi portado: ele está no `.dpr`, mas nenhuma
@@ -73,6 +75,21 @@ referência na máquina de testes, porque ela usa swap.
 | Identificar Monitores, 11 cliques | 4 → 15 formulários, +84 kB | 4 → 4, 0 kB | `b15ebf0` |
 | Menu do programa 20×, Alterar Ordem 16×, troca de abas 30× | — | 0 kB | `b15ebf0` |
 | Faixas `uGradeDelphi`: troca de 8 páginas 20×, abrir/fechar projeções e Busca 20×, Opções 20× | — | 0 kB; heaptrc na saída igual ao commit anterior (1990 blocos) | auditoria 2026-12-07 |
+| Texto Interativo: 120 ciclos de formatação; Painel Dinâmico: 60 ciclos | — | estável; heaptrc 1983 blocos | `57cca94` |
+| Ribbon: 8 voltas pelas 21 abas com redimensionamento (Kvantum e Breeze) | — | estável (25.329 kB) | `13b8c26` |
+| Calendários de Itens Agendados: 40 redimensionamentos | — | estável | `857359c` |
+| Barra de título: 5 e 25 voltas pelas abas | — | 38.920 kB nas duas séries | `3217f37` |
+| Vídeo no `mpv`: abrir, tocar e fechar | ~4 kB por ciclo no heap em uso | não acumula (ver abaixo); heaptrc igual | `6be79d5` |
+| Alternar Bíblia ↔ Busca Bíblica, 30 trocas | ~340 kB | **em aberto**: o código anterior a `8444e85` cresce igual; ainda não investigado | `8444e85` |
+
+Desde `57cca94` o `heaptrc` na saída do programa fecha com **1983 blocos**
+(1.216.464 bytes) em todas as medições; é a referência para comparar.
+
+Os ~4 kB por vídeo são blocos liberados pela thread que encerra o `mpv`
+(`TEncerraMpv`): no heap do FPC, memória liberada por outra thread espera
+numa fila até a thread dona voltar a alocar. Esvaziando as listas livres, o
+crescimento fica em +1 kB fixo em 20 ciclos. Liberar na thread principal
+traria de volta a tela travada ao fechar o vídeo.
 
 Os Vídeos On-line e o player encerram o `mpv`, o socket IPC e a thread leitora
 ao fechar o vídeo, quando ele termina sozinho e quando o usuário aperta ESC
@@ -81,7 +98,8 @@ dentro do `mpv` (`a50378b`).
 ## Compilação
 
 O build completo (`lazbuild -B --ws=qt6`) termina sem erros e com **59 avisos
-conhecidos**, que não mudaram nas últimas rodadas. Toda mudança é conferida
+conhecidos**, que não mudaram nas últimas rodadas (conferido de novo em
+2026-12-08). Toda mudança é conferida
 contra essa lista: nenhum aviso novo é aceito. A divisão dos avisos está em
 [COMPILACAO.md](COMPILACAO.md#avisos-conhecidos).
 
@@ -89,18 +107,46 @@ contra essa lista: nenhum aviso novo é aceito. A divisão dos avisos está em
 
 Em ordem de impacto para o usuário:
 
-1. **Conferência visual no KDE real** da auditoria de 2026-12-07 (Fusion e
-   Kvantum): ver o roteiro abaixo. O Editor de Itens Agendados, Arquivos em
-   excesso e as faixas de botões do ribbon, que estavam nesta lista, foram
-   resolvidos (`f48376a`, `bc704dc` e a auditoria visual).
-2. Calendário da Liturgia sem os dias com eventos em negrito (o `TCalendar`
+1. **Editor de Slides:** o port está completo no código (`157c064`), mas os
+   testes manuais (mouse e teclado, gravação dos tempos do áudio) e a ida e
+   volta de um `.slja` com o Delphi no Windows ainda não foram feitos.
+2. **Memória ao alternar Bíblia ↔ Busca Bíblica:** ~340 kB em 30 trocas.
+   Já existia antes de `8444e85`; falta descobrir a origem.
+3. **Conferência no KDE real do restante do roteiro** abaixo. Já foram
+   conferidos pelo usuário no KDE, com o Kvantum: Texto Interativo, Sorteio
+   (Opções), calendários de Itens Agendados e barra de título. Os demais
+   ajustes de 2026-12-07 e 08 foram validados no Xvfb nos três estilos.
+4. Barra de título em janela muito estreita: o texto é cortado sem "…"
+   (`EndEllipsis` não funciona no Qt6). Só acontece quando o título não cabe
+   entre a borda e os botões da janela.
+5. Calendário da Liturgia sem os dias com eventos em negrito (o `TCalendar`
    do LCL não tem `BoldDays`).
-3. `install.sh`: registrar o tipo `.llja` (MIME e abrir com o LouvorJA).
-4. Revisar as 65 marcações `TODO UNIX` do `fmMenu.pas`. Parte delas está
+6. `install.sh`: registrar o tipo `.llja` (MIME e abrir com o LouvorJA).
+7. Revisar as 63 marcações `TODO UNIX` do `fmMenu.pas`. Parte delas está
    superada, por exemplo as de `SelAttributes`/`Paragraph`, que hoje passam
    pelo `uTextoRico`.
-5. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
+8. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
    testado nessa plataforma.
+
+## Estilos Fusion, Kvantum e Breeze (2026-12-07 e 08)
+
+O LouvorJA usa o Fusion com paleta própria (padrão) ou o Kvantum (Opções >
+"Tema da interface"). O Breeze entra nos testes porque é o estilo do KDE e
+mede maior. A diferença de altura dos campos é a principal causa de corte e
+sobreposição:
+
+| Controle | Delphi | Fusion | Kvantum | Breeze |
+|---|---|---|---|---|
+| `TComboBox` | 19–20 px | 23 px | 28 px | 32 px |
+| `TEdit` (Busca Bíblica) | 19 px | 22 px | 24 px | 28 px |
+| Painel do ribbon | 65 px | 58 px | 58 px | 67 px |
+
+| Commit | Ajuste |
+|---|---|
+| `13b8c26` | `OrganizaLinhas` nos painéis de duas linhas (Sorteio, Relógio, Cronômetro, Crono Culto, Texto Interativo, Anotações); URL do YouTube e Vídeos Personalizados; varredura das 21 abas sem campo passando da borda |
+| `8444e85` | Busca Bíblica: painel do campo cresce só o que falta; lupa na altura do campo |
+| `857359c` | Kvantum: 3 px de margem lateral nos grupos do ribbon (o `TGroupBox` do Kvantum não tem margem interna); calendários de Itens Agendados com altura mínima do estilo (118 px no Fusion/Kvantum, 174 px no Breeze) |
+| `3217f37` | barra de título centralizada no meio da janela nos três estilos e em qualquer largura |
 
 ## Auditoria visual (2026-12-07)
 
@@ -135,8 +181,9 @@ Observações, sem alteração:
 
 ### Conferência visual pendente no KDE real
 
-Validado só no Xvfb com o estilo Fusion. Conferir no desktop do usuário, com
-o tema em uso e, se possível, também com o Kvantum:
+Roteiro da auditoria de 2026-12-07, validado no Xvfb (Fusion; depois de
+`13b8c26` também Kvantum e Breeze). Os itens 2 e 5 já foram conferidos pelo
+usuário no KDE com o Kvantum. Conferir os demais no desktop do usuário:
 
 1. Hinário, Hinário 1996, Localizar Músicas: "Playback"/"Sem Áudio" e
    "Cantado"/"Playback" inteiros, um embaixo do outro.

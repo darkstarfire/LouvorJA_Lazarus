@@ -13,7 +13,7 @@ Os outros documentos tratam de outros assuntos:
 | [COMPILACAO.md](COMPILACAO.md) | dependências, compilação, avisos conhecidos e empacotamento |
 | [../ANDAMENTO.md](../ANDAMENTO.md) | diário do port, decisões e armadilhas, em ordem cronológica |
 
-Situação conferida em 2026-12-07 (depois do commit `774554d`).
+Situação conferida em 2026-12-08 (depois do commit `3217f37`).
 
 ## Sumário
 
@@ -198,6 +198,46 @@ pelos scripts de `devtools/` e depois corrigidos à mão.
 - As abas do ribbon e as abas de conteúdo são desenhadas num `TPaintBox`
   (`CriaAbasRibbon`, `CriaAbasConteudo`), porque o `TPageControl` do Qt não
   reproduz o visual do skin.
+- **Altura dos campos por estilo.** No Delphi, campos e combos tinham 19–20 px
+  em posições fixas do `.dfm`. No Qt o `AutoSize` leva cada um à altura
+  pedida pelo estilo, e os painéis do ribbon têm 58 px (67 px no Breeze):
+
+  | Controle | Delphi | Fusion (padrão) | Kvantum | Breeze |
+  |---|---|---|---|---|
+  | `TComboBox` | 19–20 | 23 | 28 | 32 |
+  | `TEdit` (Busca Bíblica) | 19 | 22 | 24 | 28 |
+  | mês do `TCalendar` (altura mínima) | — | 118 | 118 | 174 |
+
+  Por isso o layout desses painéis é recalculado no redimensionamento em vez
+  de usar as posições do `.dfm`:
+  - `OrganizaLinhas` (registrada por `RegistraLinhas`/`RegistraLinhasRibbon`
+    para Sorteio, Relógio, Cronômetro, Cronômetro do Culto, Texto Interativo
+    e Anotações da Liturgia) só age quando o layout do `.dfm` não cabe:
+    centra as duas linhas na altura do painel, com até 4 px entre elas; se
+    nem assim couber, encolhe os botões da segunda linha. Roda no `OnResize`
+    do painel e dos campos e, adiada (`QueueAsyncCall`), no `OnShow` da aba,
+    porque os campos de uma aba oculta só ganham a altura do estilo quando
+    ela aparece, sem disparar `OnResize`.
+  - Campos isolados têm ajuste próprio: URL do YouTube ancorada na base do
+    painel, `GridPanel84Resize` (Vídeos Personalizados) e
+    `txtBibLocalizaResize` (Busca Bíblica, que cresce o painel só o que falta).
+  - No Kvantum o `TGroupBox` não tem margem lateral interna;
+    `MargemGruposKvantum` põe 3 px (`ChildSizing.LeftRightSpacing`) nos grupos
+    do ribbon só nesse tema.
+- **Barra de título.** A janela não tem borda do sistema; a barra é o
+  `pnlfmBarraTituloForm`. O texto é desenhado por `pnlTitFormPaint`,
+  centralizado no meio da janela (o mesmo centro em todas as abas) e, em
+  janela estreita, o mais perto do meio sem passar da folga de 12 px da borda
+  e dos botões. O `Caption` do painel fica `' '` de propósito: o
+  `TCustomPanel.Paint` desenha o `Caption` mesmo com `ShowCaption = False`, e
+  com `Caption` vazio o Qt devolve o título da janela. O rótulo de aba
+  contextual do Delphi (`pnlfmTituloRib`) não é exibido: o nome da aba já
+  está no título ("Aba - Louvor JA").
+- **Calendários de Itens Agendados.** O `TMonthCalendar` do Delphi mostra
+  vários meses num controle só; o port empilha quatro `TCalendar`
+  (`QCalendarWidget`) na largura da coluna, com o cabeçalho compactado para
+  20 px (`CompactaCabecalhoCalendario`, depois que os widgets Qt existem) e
+  o rodapé "Hoje: dd/mm/aaaa" (`HojeAgendaClick`).
 
 ### 3.7 Exceções e mapeamento da janela
 
@@ -226,6 +266,18 @@ pelos scripts de `devtools/` e depois corrigidos à mão.
   (`TResolvedorYt`). O estado é lido pelo socket IPC do `mpv` noutra thread
   (`TLeitorMpv`), e o encerramento é feito em segundo plano (`TEncerraMpv`),
   sem deixar processo, socket ou thread para trás.
+- **Tempo e transmissão ao vivo:** o painel do player mostra
+  "transcorrido / total" (`AtualizaTempoPlayer`, chamado pelo
+  `DM.tmrPlayer`). No YouTube ao vivo o `mpv` informa como duração a janela
+  de DVR (~1 h, crescendo de 5 em 5 s) e a posição fica em 0. Uma duração
+  que muda sozinha duas vezes marca o vídeo como ao vivo (`PlayerAoVivo`):
+  o painel mostra "Ao vivo", a barra fica cheia e o clique nela é ignorado.
+- **Heap do FPC e liberação em outra thread:** os blocos liberados pela
+  `TEncerraMpv` vão para a fila de espera do heap da thread principal. O
+  heap em uso parece crescer ~4 kB por vídeo aberto e fechado, mas não
+  acumula (volta a +1 kB fixo em 20 ciclos quando as listas são esvaziadas)
+  e o `heaptrc` na saída não muda. Liberar na thread principal traria de
+  volta a tela travada ao fechar o vídeo, por isso fica assim.
 - **Transmissão:** os procedimentos anônimos do Delphi (que o FPC 3.2 não tem)
   viraram classes `TJob_<rotina>_<n>` com o método `Executar`. Os campos
   dessas classes têm os mesmos nomes das variáveis capturadas. A ponte com a
@@ -706,6 +758,11 @@ assinatura, para o corpo das rotinas do Delphi não mudar):
 | `GridPanel7Resize`, `GridPanel23Resize` | eventos | Paridade | layout dos álbuns e dos 8 dias da liturgia (com Avulsa) como os `TGridPanel` | `.lfm` |
 | `dbctrlAgendadosDrawColumnCell`, `dbctrlCategoriasItensAgendadosCellClick`, `dbctrlItensAgendadosCellClick` | eventos | Paridade | as grades de Itens Agendados desenham cada linha como o painel do `TDBCtrlGrid` | `.lfm` |
 | `CriaCalendariosAgenda` | método | Paridade | coluna escura com os meses empilhados (medidas do Delphi) | `FormCreate` |
+| `Panel36Resize`, `CompactaCabecalhoCalendario`, `CompactaAgendaAsync`, `HojeAgendaClick` | métodos | Paridade, Linux/Qt6 | 4 meses na altura livre (nunca abaixo da altura mínima do estilo), cabeçalho de 20 px, rodapé "Hoje:" que volta ao mês atual | `.lfm`, `categoriasItensAgendadosClick` |
+| `RegistraLinhas`, `RegistraLinhasRibbon`, `OrganizaLinhas`, `OrganizaLinhasAsync`, `LinhasResize`, `AbaLinhasShow` | métodos | Linux/Qt6 | painéis de duas linhas do ribbon com a altura de campo do estilo (ver 3.6) | `FormCreate`, `OnResize`, `OnShow` das abas |
+| `GridPanel84Resize`, `txtBibLocalizaResize` | eventos | Linux/Qt6 | Vídeos Personalizados (Nome e Link) e campo da Busca Bíblica sem corte | `.lfm` |
+| `MargemGruposKvantum` | método | Linux/Qt6 | 3 px de margem lateral nos grupos do ribbon, só no Kvantum | `FormCreate` (o tema só muda ao reiniciar) |
+| `pnlTitFormPaint`, `DefineTituloBarra`, `pnlTitFormResize` | métodos | Paridade, Linux/Qt6 | título da barra centralizado no meio da janela, igual em todas as abas; só repinta quando o texto muda | `marcaAbaAberta`, `fmIniciando`, `.lfm` |
 
 **Tema e Opções:**
 
@@ -715,6 +772,17 @@ assinatura, para o corpo das rotinas do Delphi não mudar):
 | `AplicaTemaJanela`, `AplicaTemaPagina`, `ReaplicaCoresFixas(W)` | métodos | Linux/Qt6 | cores do ribbon, da barra de status e das páginas; reaplica as cores fixas que o Qt sobrescreve com a paleta do sistema | `AplicaTema`, `bsAppMenu1ChangePage` |
 | `CriaOpcaoTema`, `CbTemaChange` | métodos | Linux/Qt6 | Opções > "Tema da interface" (padrão ou Kvantum) | `FormCreate` |
 | `btSuporteYouTubeClick` | evento | Linux/Qt6 | Opções > baixar/atualizar o suporte ao YouTube | `.lfm` |
+| `defineFonteCombo(cb, nome)` | método | Paridade | enche o combo com `Screen.Fonts` e seleciona a fonte salva (o `TbsSkinFontComboBox` fazia isso sozinho) | `carregaConfiguracoes` (7 telas com escolha de fonte) |
+| `TxtIComboCloseUp`, `TxtIComboKeyDown`, `VoltaFocoEditorRico` | métodos | Correção | devolvem o foco ao editor depois de escolher fonte ou tamanho (Texto Interativo e Anotações) | `.lfm` |
+| `EntraCampoArquivo`, `SaiCampoArquivo` | métodos | Paridade | o botão do `TFileNameEdit` não recebe foco; chamam `OnEnter`/`OnExit` em volta do seletor, como o `TbsSkinFileEdit` | `inputOpenDialog`, `inputOpenPictureDialog` |
+
+**Player (painel de vídeo):**
+
+| Rotina | Tipo | Motivo | O que faz | Onde é usada |
+|---|---|---|---|---|
+| `AtualizaTempoPlayer(posicao, total)` | método | Exclusivo do port | "mm:ss / mm:ss" (ou com horas); só troca o texto quando o exibido muda; a duração aparece depois de 7 s estável | `DM.tmrPlayerTimer` |
+| `PlayerAoVivo`, `LimpaTempoPlayer` | métodos | Correção | detecção de transmissão ao vivo (barra cheia, clique ignorado) e limpeza ao abrir/fechar | `tmrPlayerTimer`, `pbPlayerMouseUp`, abertura de vídeo |
+| `pnlPlayerResize` | evento | Linux/Qt6 | em janela estreita o tempo vai para depois do Fechar, sem cobrir os botões | `.lfm` |
 
 **Liturgia, Avulsa, sincronização e outros:**
 
@@ -1047,8 +1115,17 @@ com cópia dos dados) e não fazem nada se não estiverem definidas.
   Use `PChar(string(...))`.
 - **Eventos do `.dfm` sem propriedade no LCL** (ex.: `OnChangeColor`) somem
   sem aviso do compilador. Confira cada evento ao portar um controle.
-- **Altura mínima do Qt:** combos e *spin edits* têm no mínimo 23 px (o skin
-  usava 19 px). Layouts fixos calculados para o Delphi passam da borda.
+- **Altura mínima do Qt:** combos e *spin edits* têm no mínimo 23 px no
+  Fusion, 28 px no Kvantum e 32 px no Breeze (o skin usava 19 px). Layouts
+  fixos calculados para o Delphi passam da borda: teste sempre nos três
+  estilos (seção 3.6).
+- **Widgets Qt criados tarde:** ajustes que dependem do widget nativo (ex.:
+  cabeçalho do `QCalendarWidget`) só podem rodar depois que o handle existe.
+  Forçar a criação no `FormCreate` dispara o `OnShow` das páginas antes da
+  hora ("Impossível focar uma janela inativa ou invisível").
+- **`TCustomPanel.Paint`** desenha o `Caption` mesmo com `ShowCaption = False`,
+  e um `Caption` vazio faz o Qt devolver o título da janela.
+- **`EndEllipsis`** do `TextRect` não desenha "…" no Qt6: o texto só é cortado.
 - **Grupo do ribbon:** 58 px úteis no Qt6 contra 65 px no Delphi, e a margem
   depende do estilo. Use `uGradeDelphi` (com o `Spec` copiado do `.dfm`) em
   vez de posições fixas.

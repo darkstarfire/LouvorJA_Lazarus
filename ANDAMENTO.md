@@ -1,6 +1,6 @@
 # Diário do port LouvorJA (Lazarus/LCL Qt6)
 
-## Situação atual (2026-12-07, auditoria visual)
+## Situação atual (2026-12-08)
 
 - Situação por módulo, métricas de memória e pendências: [docs/PARIDADE.md](docs/PARIDADE.md).
 - Compilação, dependências e avisos conhecidos: [docs/COMPILACAO.md](docs/COMPILACAO.md).
@@ -13,10 +13,15 @@
   a pasta `port_lazarus/` e o `devtools/push_port.sh` são da fase em que o port
   vivia dentro do repositório do Delphi e valem só como histórico. O mesmo vale
   para as versões antigas citadas (FPC 3.2.2, Lazarus 4.4, "Slackware 16.0").
-- Principais pendências: conferência visual da auditoria de interface no KDE
-  real (Fusion e Kvantum). O editor de Itens Agendados e a consulta ao banco
-  de Arquivos em excesso, antes simplificados, foram concluídos em
-  `f48376a`/`bc704dc`.
+- Principais pendências (lista completa em
+  [docs/PARIDADE.md](docs/PARIDADE.md#pendências-registradas)): testes
+  manuais do Editor de Slides e troca de `.slja` com o Delphi no Windows;
+  ~340 kB de heap em 30 trocas entre Bíblia e Busca Bíblica (já existia);
+  restante do roteiro de conferência visual no KDE real. O editor de Itens
+  Agendados e a consulta ao banco de Arquivos em excesso, antes
+  simplificados, foram concluídos em `f48376a`/`bc704dc`.
+- Referência de memória: `heaptrc` na saída com 1983 blocos (1.216.464
+  bytes) desde `57cca94`.
 
 ---
 
@@ -1581,3 +1586,36 @@ Lições:
   caminho real é igual ao Delphi.
 
 Pendência: conferência visual no KDE real (Fusion e Kvantum).
+
+## 2026-12-07 e 08 — Fontes, player, estilos do Qt e barra de título
+
+| Commit | Área | Resumo |
+|---|---|---|
+| `57cca94` | Texto Interativo, Painel Dinâmico e telas com fonte | lista de fontes do sistema, foco volta ao editor, cores do usuário respeitadas pelo `uContraste`, campos de arquivo gravam o caminho |
+| `2de25ff` | Vídeos On-line | tempo "transcorrido / total" no painel do player; detecção de transmissão ao vivo |
+| `6be79d5` | Vídeos On-line | ao vivo: barra cheia e clique sem busca |
+| `13b8c26` | Interface | campos do ribbon sem corte nem sobreposição no Fusion, Kvantum e Breeze (`OrganizaLinhas`) |
+| `8444e85` | Busca Bíblica | campo "Localizar Palavra" sem corte no Kvantum e no Breeze |
+| `857359c` | Ribbon e Itens Agendados | margem dos grupos no Kvantum; calendários como no Delphi |
+| `3217f37` | Barra de título | título no meio da janela em todas as abas; rótulo de aba contextual oculto |
+
+Lições:
+- A altura dos campos muda com o estilo (combo: Fusion 23, Kvantum 28,
+  Breeze 32 px). Mudança de interface só é aceita depois de testada nos três.
+- Campos de uma aba oculta só ganham a altura do estilo quando a aba
+  aparece, sem `OnResize`: o ajuste precisa rodar também no `OnShow`, adiado.
+- O `TGroupBox` do Kvantum não tem margem interna lateral.
+- Ajustes no widget nativo do Qt (cabeçalho do `QCalendarWidget`) só depois
+  que o handle existe; forçar a criação no `FormCreate` dispara o `OnShow`
+  das páginas cedo demais.
+- `TCustomPanel.Paint` desenha o `Caption` mesmo com `ShowCaption = False`;
+  `Caption` vazio faz o Qt devolver o título da janela.
+- No YouTube ao vivo o `mpv` informa a janela de DVR como duração e posição
+  0; a duração que muda sozinha identifica a transmissão.
+- Memória liberada pela thread de encerramento do `mpv` fica na fila do heap
+  do FPC (~4 kB por vídeo no heap em uso, sem acumular nem aparecer no
+  `heaptrc`); liberar na thread principal travaria a tela.
+
+Pendências registradas nesta etapa: crescimento de ~340 kB em 30 trocas
+Bíblia ↔ Busca Bíblica (anterior a estes commits); reticência "…" não
+desenhada pelo Qt6 quando o título não cabe.

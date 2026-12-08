@@ -3,7 +3,7 @@
 Este guia leva de uma máquina sem nada até o executável `LouvorJA` rodando.
 Ele foi conferido no ambiente de desenvolvimento do port (Linux x86_64,
 Slackware 15.0+/current, Qt 6.11, X11 e Wayland via XWayland), por último em
-2026-12-06 (commit `b15ebf0`). Em outras distribuições os nomes dos pacotes de sistema mudam,
+2026-12-08 (commit `3217f37`). Em outras distribuições os nomes dos pacotes de sistema mudam,
 mas os passos são os mesmos.
 
 ## 1. O que é necessário
@@ -100,7 +100,7 @@ em `lib/x86_64-linux/`.
 ### Avisos conhecidos
 
 O build completo (`-B`) termina sem erros e com **59 avisos conhecidos**,
-sem mudança em todas as rodadas de 2026-12-06. Toda alteração é conferida
+sem mudança de 2026-12-06 a 2026-12-08. Toda alteração é conferida
 contra essa lista, e um aviso novo é tratado como defeito.
 
 | Quantidade | Aviso | Onde |
