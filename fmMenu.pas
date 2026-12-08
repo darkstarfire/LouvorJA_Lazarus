@@ -1987,6 +1987,9 @@ TfmIndex = class(TForm)
     procedure pnlfmBarraTituloFormMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
     procedure pnlfmBarraTituloFormDblClick(Sender: TObject);
+    procedure pnlTitFormPaint(Sender: TObject);
+    procedure DefineTituloBarra(const s: string);
+    procedure pnlTitFormResize(Sender: TObject);
     procedure focoAplicacao(acao: Boolean);
     procedure btwsDownloadClick(Sender: TObject);
     procedure bsRibbon1ChangePage(Sender: TObject);
@@ -2525,6 +2528,7 @@ TfmIndex = class(TForm)
     FHojeAgenda: TLabel;
     FCabAgendaCompacto: Boolean;
     FCalAgendaMin: Integer;
+    FTituloBarra: string;
     procedure RegistraLinhas(p: TWinControl; const l1, l2: array of TControl);
     procedure RegistraLinhasRibbon;
     procedure MargemGruposKvantum;
@@ -7251,24 +7255,18 @@ begin
   pnlfmSubTituloRib.Visible := false;
   if idx >= 0 then
   begin
-    pnlTitForm.Align := alLeft;
-    pnlTitForm.Alignment := taLeftJustify;
-    { O Delphi soma AppButtonWidth (botao do app menu do ribbon) aqui; no
-      port o botao (btAppMenu, filho de pnlTitForm) fica na barra de titulo,
-      fora do calculo das abas, e as tabs do TPageControl nao sao deslocadas
-      - por isso tl-2 em vez de tl+AppButtonWidth-2. }
-    { o botao do menu saiu da barra de titulo: soma os 40px do botao, como o Delphi (AppButtonWidth) }
-    pnlTitForm.Width := tl+38;
-
+    { O rotulo da aba contextual (pnlfmTituloRib) nao aparece na barra de
+      titulo: o nome da aba ja esta no titulo ("Aba - Louvor JA") e, sem as
+      medidas reais das abas do ribbon, ele nao ficava sobre a aba e parecia
+      um botao solto. O painel do titulo ocupa a barra inteira.
+      O atalho de volta a aba (pnlfmSubTituloRib) continua sobre a aba
+      contextual, a direita das abas fixas (tl + 38: os 40 px do botao de
+      menu, como o AppButtonWidth do Delphi). }
     if tabvinc <> nil then lblfmTituloRib.Caption := tabvinc.Caption
     else lblfmTituloRib.Caption := '';
 
-    pnlfmTituloRib.width := LarguraAba(bsRibbon1, idx);
-    pnlfmTituloRib.Left := pnlTitForm.Width;
-    pnlfmTituloRib.Visible := true;
-
-    pnlfmSubTituloRib.width := pnlfmTituloRib.width;
-    pnlfmSubTituloRib.Left := pnlfmTituloRib.Left;
+    pnlfmSubTituloRib.width := LarguraAba(bsRibbon1, idx);
+    pnlfmSubTituloRib.Left := tl + 38;
     pnlfmSubTituloRib.Top := pnlfmTituloRib.Top+pnlfmTituloRib.height;
     pnlfmSubTituloRib.Height := 31;
     pnlfmSubTituloRib.Caption := bsRibbon1.ActivePage.Caption;
@@ -7276,9 +7274,6 @@ begin
   end
   else
   begin
-    pnlTitForm.Align := alClient;
-    { titulo centralizado na barra (como no Delphi); com titulo de aba, fica a esquerda }
-    pnlTitForm.Alignment := taCenter;
     pnlfmTituloRib.Visible := false;
     pnlfmSubTituloRib.Caption := '';
     pnlfmSubTituloRib.Tag := 0;
@@ -7286,6 +7281,65 @@ begin
 
   { btAppMenu e filho de pnlTitForm (ver FormCreate): acompanha o painel e nao
     depende de z-order contra os paineis alinhados da barra de titulo. }
+end;
+
+{ Titulo da barra superior: centralizado no meio da janela, que nao depende
+  da aba, para o texto nao "dancar" ao trocar de aba. Titulo que nao cabe
+  ali (janela estreita) fica o mais perto do meio sem passar da folga de
+  12 px da borda esquerda nem dos botoes da janela; se nem assim couber,
+  comeca na folga e e cortado antes dos botoes.
+  Antes o painel trocava de alinhamento: na tela inicial centralizava so na
+  area a esquerda dos botoes e, com aba aberta, encolhia sobre as abas fixas
+  e alinhava o texto colado na borda esquerda. }
+procedure TfmIndex.pnlTitFormPaint(Sender: TObject);
+const
+  FOLGA = 12;
+var
+  ini, fim, tw, x: Integer;
+  r: TRect;
+  ts: TTextStyle;
+begin
+  if FTituloBarra = '' then Exit;
+  pnlTitForm.Canvas.Font.Assign(pnlTitForm.Font);
+  tw := pnlTitForm.Canvas.TextWidth(FTituloBarra);
+  { coordenadas do proprio pnlTitForm (as do Canvas); o meio da janela vem
+    em coordenadas da barra, por isso o - Left }
+  ini := FOLGA;
+  if btAppMenu.Visible and (btAppMenu.Parent = pnlTitForm) then
+    ini := Max(ini, btAppMenu.Left + btAppMenu.Width + FOLGA);
+  fim := pnlTitForm.ClientWidth - FOLGA;
+  x := pnlfmBarraTituloForm.ClientWidth div 2 - pnlTitForm.Left - tw div 2;
+  if tw <= fim - ini then
+    x := EnsureRange(x, ini, fim - tw)
+  else
+    x := ini;
+  r := Rect(x, 0, Max(x, fim), pnlTitForm.ClientHeight);
+  ts := pnlTitForm.Canvas.TextStyle;
+  ts.Layout := tlCenter;
+  ts.Alignment := taLeftJustify;
+  ts.SingleLine := True;
+  ts.Clipping := True;
+  ts.EndEllipsis := True;
+  ts.Opaque := False;
+  pnlTitForm.Canvas.Brush.Style := bsClear;
+  pnlTitForm.Canvas.TextRect(r, r.Left, r.Top, FTituloBarra, ts);
+end;
+
+{ Texto da barra de titulo. Fica fora do Caption do painel porque o
+  TCustomPanel.Paint desenha o Caption sempre (ShowCaption nao o esconde
+  nesta LCL): o Caption fica ' ' (o do .lfm; vazio, o Qt devolve o titulo
+  da janela) e quem desenha e pnlTitFormPaint. So repinta se mudou. }
+procedure TfmIndex.DefineTituloBarra(const s: string);
+begin
+  if s = FTituloBarra then Exit;
+  FTituloBarra := s;
+  pnlTitForm.Invalidate;
+end;
+
+{ o ponto de centro depende da largura: redesenha o texto inteiro }
+procedure TfmIndex.pnlTitFormResize(Sender: TObject);
+begin
+  pnlTitForm.Invalidate;
 end;
 
 procedure TfmIndex.PanelColorClick(Sender: TObject);
@@ -9789,7 +9843,7 @@ end;
 
 procedure TfmIndex.marcaAbaAberta(TabSheet: TTabSheet);
 begin
-  pnlTitForm.Caption := TITULO;
+  DefineTituloBarra(TITULO);
   if (TabSheet.Tag > -1) then
   begin
     bsPopupMenuRibon.Items[TabSheet.Tag].Checked := True;
@@ -9824,7 +9878,7 @@ begin
 
     carrega_opc := False;
 
-    pnlTitForm.Caption := TabSheet.Caption + ' - ' + TITULO;
+    DefineTituloBarra(TabSheet.Caption + ' - ' + TITULO);
   end;
 end;
 
@@ -19531,7 +19585,7 @@ begin
 
   if mnFechaAba.Enabled = False then
   begin
-    pnlTitForm.Caption := TITULO;
+    DefineTituloBarra(TITULO);
     PageControl1.Visible := false;
     if FAbaConteudo <> nil then FAbaConteudo.Visible := False;
     botoesFavoritos('-');

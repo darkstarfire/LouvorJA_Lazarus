@@ -584,7 +584,7 @@ begin
     //**CARREGA TÍTULOS DO PROGRAMA
     Application.Title := TITULO;
     fmMenu.fmIndex.Caption := TITULO;
-    fmMenu.fmIndex.pnlTitForm.Caption := TITULO;
+    fmMenu.fmIndex.DefineTituloBarra(TITULO);
 
     //**CARGA INICIAL DAS VARIÁVEIS
     fmMenu.fmIndex.tCronoT := 0;

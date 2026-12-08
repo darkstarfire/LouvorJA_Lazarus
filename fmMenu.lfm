@@ -22438,6 +22438,8 @@ object fmIndex: TfmIndex
       TabOrder = 1
       OnDblClick = pnlfmBarraTituloFormDblClick
       OnMouseDown = pnlfmBarraTituloFormMouseDown
+      OnPaint = pnlTitFormPaint
+      OnResize = pnlTitFormResize
       ParentBackground = False
     object btAppMenu: TSpeedButton
       Left = 0
