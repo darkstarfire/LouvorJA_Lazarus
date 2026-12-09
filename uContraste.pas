@@ -119,6 +119,16 @@ begin
     TWinControl(c).Font.Color := texto;
 end;
 
+{ Campo de busca com texto vermelho: e o aviso "nada encontrado" do
+  corCampoBusca (Hinario, Hinario 1996, Coletaneas...), como no Delphi.
+  Vermelho sobre branco tem razao 4,0 (abaixo de 4,5): sem esta excecao o
+  temporizador de contraste o trocava por preto em ate 1 s e o aviso sumia. }
+function SinalBuscaVazia(c: TControl): Boolean;
+begin
+  Result := (c is TCustomEdit) and not (c is TCustomMemo) and
+            (TCustomEdit(c).Font.Color = clRed);
+end;
+
 { Conteudo que vai para o telao com as cores que o usuario escolheu: os
   rotulos lmd* (previa do Painel Dinamico, Relogio, Cronometro, Sorteio,
   Escola Sabatina e Biblia) e os editores ricos RichEdit* (Texto Interativo e
@@ -129,7 +139,8 @@ end;
 function ConteudoDoUsuario(c: TControl): Boolean;
 begin
   Result := (Pos('lmd', c.Name) = 1) or
-            ((c is TCustomMemo) and (Pos('RichEdit', c.Name) = 1));
+            ((c is TCustomMemo) and (Pos('RichEdit', c.Name) = 1)) or
+            SinalBuscaVazia(c);
 end;
 
 procedure PercorreControles(C: TWinControl);

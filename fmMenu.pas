@@ -2246,6 +2246,7 @@ TfmIndex = class(TForm)
     procedure pnlPlayerResize(Sender: TObject);
     procedure GridPanel84Resize(Sender: TObject);
     procedure txtBibLocalizaResize(Sender: TObject);
+    procedure txtHinoResize(Sender: TObject);
     procedure LinhasResize(Sender: TObject);
     procedure OrganizaLinhasAsync(Data: PtrInt);
     procedure AbaLinhasShow(Sender: TObject);
@@ -11393,6 +11394,27 @@ begin
   h := Max(38, txtBibLocaliza.Top + txtBibLocaliza.Height);
   if GridPanel12.Height <> h then
     GridPanel12.Height := h;
+end;
+
+{ Hinario e Hinario 1996: no Delphi o campo de busca era alClient numa
+  celula do TGridPanel (colunas 30 | 100% | 30; linhas 20 | 19 | resto):
+  acompanhava a largura da janela, com 19 px de altura e a caixa "Slide
+  Cantado/Playback/sem Audio" 3 px abaixo. No port a largura ficou fixa em
+  1308 px (passava da borda com a janela restaurada) e, com a altura do
+  estilo (Fusion 23, Kvantum 22, Breeze 29), a base do campo ficava por
+  baixo da caixa de opcoes. O .lfm ancora o campo nas laterais e a caixa na
+  base do campo; aqui o painel cresce so o que falta (nunca abaixo dos 81 px
+  do Delphi). }
+procedure TfmIndex.txtHinoResize(Sender: TObject);
+var
+  e, rb: TControl;
+  h: Integer;
+begin
+  e := TControl(Sender);
+  if e = txtHino then rb := rbHinoTipo else rb := rbHinoTipoN;
+  h := Max(81, e.Top + e.Height + 3 + rb.Height + 3);
+  if e.Parent.Height <> h then
+    e.Parent.Height := h;
 end;
 
 procedure TfmIndex.LimpaTempoPlayer;

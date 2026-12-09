@@ -7225,6 +7225,8 @@ object fmIndex: TfmIndex
           Top = 20
           Width = 1308
           Height = 19
+          Anchors = [akTop, akLeft, akRight]
+          OnResize = txtHinoResize
           Text = ''
           Font.Charset = DEFAULT_CHARSET
           Font.Color = clBlack
@@ -7248,6 +7250,9 @@ object fmIndex: TfmIndex
         object rbHinoTipo: TRadioGroup
           Left = 33
           Top = 42
+          AnchorSideTop.Control = txtHino
+          AnchorSideTop.Side = asrBottom
+          BorderSpacing.Top = 3
           Width = 411
           Height = 36
           TabOrder = 1
@@ -7375,6 +7380,8 @@ object fmIndex: TfmIndex
             Top = 20
             Width = 1308
             Height = 19
+            Anchors = [akTop, akLeft, akRight]
+            OnResize = txtHinoResize
             Text = ''
             Font.Charset = DEFAULT_CHARSET
             Font.Color = clBlack
@@ -7398,6 +7405,9 @@ object fmIndex: TfmIndex
           object rbHinoTipoN: TRadioGroup
             Left = 33
             Top = 42
+            AnchorSideTop.Control = txtHinoN
+            AnchorSideTop.Side = asrBottom
+            BorderSpacing.Top = 3
             Width = 411
             Height = 36
             TabOrder = 1
