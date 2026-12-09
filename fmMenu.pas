@@ -2226,6 +2226,7 @@ TfmIndex = class(TForm)
     function AbaConteudoLargura(pg: TTabSheet): Integer;
     procedure FechaAbaConteudo(pg: TTabSheet);
     procedure AbaBarraPaint(Sender: TObject);
+    procedure EmendaAbaAsync(Data: PtrInt);
     procedure AbaBarraMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
     procedure AbaRibbonChange(Sender: TObject);
     procedure AjustaPaginaSobre;
@@ -2711,6 +2712,9 @@ var
   { aba de conteudo que deve estar na frente (ver PageControl1MudouAba) }
   FAbaFrente: TTabSheet;
   FAbaFundo, FAbaTxt, FAbaAtivaFundo, FAbaTxtAtiva: TColor;
+  FAbaEmenda: TPanel;
+  FAbaAtivaX, FAbaAtivaW: Integer;
+  FEmendaNaFila: Boolean;
   FRibbonChangeAnt: TNotifyEvent;
 
 {$IFNDEF MSWINDOWS}
@@ -14820,6 +14824,16 @@ begin
   bsRibbon1.Top := FAbaBarra.Top + FAbaBarra.Height;
   bsRibbon1.Parent.Realign;
   bsRibbon1.Height := 86;
+  {$IFNDEF MSWINDOWS}
+  { No Delphi (TbsRibbon, skin 'officetab') a aba ativa sai da faixa azul e
+    continua no corpo do ribbon, sem linha entre os dois. No Qt o
+    TPageControl desenha o quadro do estilo (PE_FrameTabWidget) em volta das
+    paginas; a linha de cima desse quadro passava por baixo da aba ativa e a
+    deixava solta, como um botao com borda. Em modo documento o QTabWidget
+    nao desenha esse quadro (as abas dele ja estao ocultas: quem as desenha e
+    o FAbaBarra). As folhas mantem o tamanho; so a moldura sai. }
+  QTabWidget_setDocumentMode(QTabWidgetH(TQtWidget(bsRibbon1.Handle).Widget), True);
+  {$ENDIF}
   FRibbonChangeAnt := bsRibbon1.OnChange;
   bsRibbon1.OnChange := @AbaRibbonChange;
   FAbaFundo := clNavy;
@@ -15132,6 +15146,8 @@ begin
     begin
       c.Brush.Color := FAbaAtivaFundo;
       c.Font.Color := FAbaTxtAtiva;
+      FAbaAtivaX := x;
+      FAbaAtivaW := w;
     end
     else
     begin
@@ -15144,6 +15160,55 @@ begin
     c.Brush.Style := bsSolid;
     x := x + w;
   end;
+  { a emenda e um controle: ajusta fora da pintura }
+  if not FEmendaNaFila then
+  begin
+    FEmendaNaFila := True;
+    Application.QueueAsyncCall(@EmendaAbaAsync, 0);
+  end;
+end;
+
+{ Emenda da aba ativa com o corpo do ribbon. No Delphi o grupo do ribbon
+  (TbsRibbonGroup) nao tem borda em cima, so a divisoria lateral, e a aba
+  ativa continua direto no corpo. No Qt cada grupo e um TGroupBox com o
+  quadro do estilo: a borda de cima passava logo abaixo do nome da aba
+  (nitida em Coletaneas, Utilitarios...; a Biblia, sem grupo embaixo da aba,
+  ja ficava emendada). Uma faixa da cor da aba cobre so essa borda e so na
+  largura da aba ativa. A altura e o deslocamento da area cliente do grupo
+  (Kvantum 1, Breeze 2, Fusion 6 px): o conteudo dos grupos fica abaixo e
+  nao e coberto. Os outros grupos e as abas inativas nao mudam. }
+procedure TfmIndex.EmendaAbaAsync(Data: PtrInt);
+var
+  pg: TTabSheet;
+  j, h: Integer;
+  p: TPoint;
+begin
+  FEmendaNaFila := False;
+  pg := bsRibbon1.ActivePage;
+  if (pg = nil) or (FAbaBarra = nil) then Exit;
+  h := 0;
+  for j := 0 to pg.ControlCount - 1 do
+    if (pg.Controls[j] is TGroupBox) and pg.Controls[j].Visible then
+      h := Max(h, pg.Controls[j].ClientOrigin.Y - pg.ClientOrigin.Y);
+  if FAbaEmenda = nil then
+  begin
+    FAbaEmenda := TPanel.Create(Self);
+    FAbaEmenda.BevelOuter := bvNone;
+    FAbaEmenda.Caption := '';
+    FAbaEmenda.ParentBackground := False;
+  end;
+  if h <= 0 then
+  begin
+    FAbaEmenda.Visible := False;
+    Exit;
+  end;
+  if FAbaEmenda.Parent <> pg then
+    FAbaEmenda.Parent := pg;
+  p := pg.ScreenToClient(FAbaBarra.ClientToScreen(Point(FAbaAtivaX, 0)));
+  FAbaEmenda.Color := FAbaAtivaFundo;
+  FAbaEmenda.SetBounds(p.X, 0, FAbaAtivaW, h);
+  FAbaEmenda.Visible := True;
+  FAbaEmenda.BringToFront;
 end;
 
 procedure TfmIndex.AbaBarraMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
