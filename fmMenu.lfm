@@ -22090,6 +22090,7 @@ object fmIndex: TfmIndex
           Top = 19
           Width = 1308
           Height = 19
+          Anchors = [akTop, akLeft, akRight]
           Text = ''
           Font.Charset = DEFAULT_CHARSET
           Font.Color = clBlack

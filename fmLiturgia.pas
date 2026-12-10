@@ -102,7 +102,8 @@ implementation
 {$R *.lfm}
 
 uses
-  fmMenu, fmBuscaMusica, fmIniciando, dmComponentes, sqldb, uXMLClientDataSet;
+  fmMenu, fmBuscaMusica, fmIniciando, dmComponentes, sqldb, uXMLClientDataSet,
+  uCamposEstilo;
 
 const
   AVISO_SEM_PASTA =
@@ -152,6 +153,8 @@ begin
   FIdsAgendados := TStringList.Create;
   FIdsHinos := TStringList.Create;
   FSubHinos := TStringList.Create;
+  { no Breeze o combo e o campo do topo passam dos 29 px do .dfm }
+  PainelCresceComFilhos(pnlTopo);
 
   cbItens.Items.Clear;
   cbItens.Items.Add('Anotação');

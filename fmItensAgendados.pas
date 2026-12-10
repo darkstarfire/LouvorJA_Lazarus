@@ -84,7 +84,7 @@ implementation
 {$R *.lfm}
 
 uses
-  fmMenu, fmIniciando, dmComponentes, uMensagens;
+  fmMenu, fmIniciando, dmComponentes, uMensagens, uCamposEstilo;
 
 const
   FILTRO_ARQUIVOS = 'Todos os Arquivos (*.*)|*.*';
@@ -118,6 +118,8 @@ end;
 procedure TfItensAgendados.FormShow(Sender: TObject);
 begin
   FCaminhoCompleto := False;
+  { no Breeze o campo do arquivo passa dos 29 px do .dfm (uCamposEstilo) }
+  PainelCresceComFilhos(pnlItem);
   { tambem aqui (nao so no OnActivate): reexibida, a janela nem sempre e
     ativada de novo e ficava com o painel do modo anterior }
   pnlCategoria.Visible := (tipo = 'CATEGORIA');

@@ -1920,6 +1920,7 @@ TfmIndex = class(TForm)
     procedure TimerFocoListaTick(Sender: TObject);
     //Opcoes > Tema da interface (padrao do LouvorJA ou Kvantum)
     procedure CriaOpcaoTema;
+    procedure posicaoFundoResize(Sender: TObject);
     procedure CbTemaChange(Sender: TObject);
     //Coletanea On-line > Videos: grade de cartoes com miniatura (uGradeVideos)
     procedure CriaGradeVideos;
@@ -2214,7 +2215,6 @@ TfmIndex = class(TForm)
     procedure AjustaTextosCortados;
     procedure AplicaGradesDelphi;
     procedure AjustaPaineisFormatar;
-    procedure SpinsNaLarguraDoLayout(pai: TWinControl);
     procedure GradesFormatarNaAltura;
     procedure AlargaGrupoPeloTexto(g: TGroupBox; titulo: TLabel);
     procedure AlinhaAtalhosRibbon;
@@ -2223,6 +2223,22 @@ TfmIndex = class(TForm)
     procedure RestauraAbaFrente(Data: PtrInt);
     procedure AbaConteudoPaint(Sender: TObject);
     procedure AbaConteudoMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
+    procedure AbaConteudoMouseMove(Sender: TObject; Shift: TShiftState; MX, MY: Integer);
+    procedure AbaConteudoMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
+    procedure AbaConteudoMouseLeave(Sender: TObject);
+    function AbaConteudoNoPonto(MX: Integer; out noX: Boolean): TTabSheet;
+    procedure RealcaAbaConteudo(pg: TTabSheet; noX: Boolean);
+    procedure AbaBarraMouseMove(Sender: TObject; Shift: TShiftState; MX, MY: Integer);
+    procedure AbaBarraMouseLeave(Sender: TObject);
+    function AbaBarraNoPonto(MX: Integer): TTabSheet;
+    procedure CriaBarraLetras;
+    procedure LetrasPaint(Sender: TObject);
+    procedure LetrasMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
+    procedure LetrasMouseMove(Sender: TObject; Shift: TShiftState; MX, MY: Integer);
+    procedure LetrasMouseLeave(Sender: TObject);
+    function LetraNoPonto(MX: Integer): Integer;
+    procedure LetraRetangulo(i: Integer; out r: TRect);
+    procedure EstilizaBotoesOnline;
     function AbaConteudoLargura(pg: TTabSheet): Integer;
     procedure FechaAbaConteudo(pg: TTabSheet);
     procedure AbaBarraPaint(Sender: TObject);
@@ -2661,7 +2677,7 @@ implementation
 
 
 uses
-  StrUtils, Math, LCLType, LazUTF8, LConvEncoding, uApagaPasta, WSComCtrls, RegExpr, Process, uTema, uHttpClient, uMensagens, uArquivosWeb, uContraste,
+  StrUtils, Math, LCLType, LazUTF8, LConvEncoding, uApagaPasta, WSComCtrls, RegExpr, Process, uTema, uHttpClient, uMensagens, uArquivosWeb, uContraste, uCamposEstilo,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando, uTextoRico,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
   fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
@@ -2709,12 +2725,21 @@ var
   FTimerContraste: TTimer;
   FPnlIconeMenu, FPnlSetaVoltar: TPanel;
   FAbaConteudo: TPaintBox;
+  { realce do mouse nas faixas desenhadas: so repinta quando o item muda }
+  FHoverRibbon: TTabSheet;
+  FHoverAba: TTabSheet;      { aba de conteudo sob o mouse }
+  FHoverFechar: Boolean;     { mouse sobre o "x" dessa aba }
+  FFecharApertado: TTabSheet; { "x" apertado: fecha ao soltar sobre ele }
+  FBarraLetras: TPaintBox;
+  FHoverLetra: Integer = -1;
+  FBotoesOnlineEstilizados: Boolean;
   { aba de conteudo que deve estar na frente (ver PageControl1MudouAba) }
   FAbaFrente: TTabSheet;
   FAbaFundo, FAbaTxt, FAbaAtivaFundo, FAbaTxtAtiva: TColor;
   FAbaEmenda: TPanel;
   FAbaAtivaX, FAbaAtivaW: Integer;
   FEmendaNaFila: Boolean;
+  FConteudoSemQuadro: Boolean;
   FRibbonChangeAnt: TNotifyEvent;
 
 {$IFNDEF MSWINDOWS}
@@ -3079,6 +3104,18 @@ begin
   end;
 end;
 
+{ cor "a" com p% da cor "b" (realces do mouse) }
+function MisturaCor(a, b: TColor; p: Integer): TColor;
+var
+  x, y: LongInt;
+begin
+  x := ColorToRGB(a);
+  y := ColorToRGB(b);
+  Result := RGB(Red(x) + (Red(y) - Red(x)) * p div 100,
+    Green(x) + (Green(y) - Green(x)) * p div 100,
+    Blue(x) + (Blue(y) - Blue(x)) * p div 100);
+end;
+
 procedure TfmIndex.FormClose(Sender: TObject; var aAction: TCloseAction);
 begin
   RichEdit1Exit(RichEdit1);
@@ -3241,7 +3278,11 @@ end;
 procedure TfmIndex.TelaAtivaMudou(Sender: TObject);
 begin
   if Screen.ActiveForm <> nil then
+  begin
     GarantirContrasteForm(Screen.ActiveForm);
+    { campos numericos das demais janelas na largura do layout (Kvantum) }
+    SpinsNaLarguraDoLayout(Screen.ActiveForm);
+  end;
 end;
 
 procedure TfmIndex.FormCreate(Sender: TObject);
@@ -3318,6 +3359,7 @@ begin
   AplicaGradesDelphi;
   AjustaPaineisFormatar;
   CriaAbasConteudo;
+  CriaBarraLetras;
   CriaCalendariosAgenda;
   { btAppMenu agora nasce (LFM) DENTRO de pnlTitForm, junto com o painel que
     ocupa a esquerda da barra de titulo - reparent em runtime nao fazia o
@@ -3325,6 +3367,9 @@ begin
     painel, no design-time, ele pinta junto com o fundo azul. }
   CriaOpcaoTema;
   CriaGradeVideos;
+  { temas que pedem combos bem mais altos que um campo (ver uCamposEstilo) }
+  CombosNaAlturaDoEstilo(Self);
+  posicaoFundo.OnResize := @posicaoFundoResize;
   DumpAppButtonInfo('create');
 end;
 
@@ -4884,6 +4929,8 @@ begin
 
   confereAbasAbertas();
   marcaAbaAberta(TabSheet);
+  if TabSheet = tsColetaneasOnline then
+    EstilizaBotoesOnline;
   if FAbaConteudo <> nil then
   begin
     FAbaConteudo.Visible := True;
@@ -6738,6 +6785,165 @@ procedure TfmIndex.SorteioContador;
 begin
   lblNumSortDisp.Caption := 'Disponíveis: ' + IntToStr(vlSorteio.Strings.Count);
   lblNumSortSort.Caption := 'Sorteados: ' + IntToStr(vlSorteados.Strings.Count);
+end;
+
+{ Barra "Todas, A ... Z" do Localizar Musica. As abas nativas do TTabControl
+  mudam de forma a cada estilo (caixas no Fusion, "pilula" alta no Kvantum,
+  cortadas depois do "S" com setas no Breeze). Como no ribbon e nas abas de
+  conteudo, a barra e desenhada aqui; o tabLetras fica invisivel e continua
+  guardando a lista e a letra escolhida. }
+procedure TfmIndex.CriaBarraLetras;
+begin
+  FBarraLetras := TPaintBox.Create(Self);
+  FBarraLetras.Parent := tsBuscaMusica;
+  FBarraLetras.Top := tabLetras.Top;
+  FBarraLetras.Height := 24;
+  FBarraLetras.Align := alTop;
+  FBarraLetras.OnPaint := @LetrasPaint;
+  FBarraLetras.OnMouseDown := @LetrasMouseDown;
+  FBarraLetras.OnMouseMove := @LetrasMouseMove;
+  FBarraLetras.OnMouseLeave := @LetrasMouseLeave;
+  { o conteudo que estava dentro do TTabControl passa para a pagina }
+  pnlreBusca.Parent := tsBuscaMusica;
+  bsSkinScrollBar8.Parent := tsBuscaMusica;
+  DBGrid2.Parent := tsBuscaMusica;
+  tabLetras.Visible := False;
+end;
+
+{ "Todas" tem 52 px; as letras, ate 42 px, encolhendo na janela estreita }
+procedure TfmIndex.LetraRetangulo(i: Integer; out r: TRect);
+const
+  MARGEM = 2;
+  TODAS = 52;
+var
+  larg: Integer;
+begin
+  larg := Min(42, (FBarraLetras.Width - 2 * MARGEM - TODAS) div Max(1, tabLetras.Tabs.Count - 1));
+  if i = 0 then
+    r := Rect(MARGEM, 0, MARGEM + TODAS, FBarraLetras.Height)
+  else
+    r := Rect(MARGEM + TODAS + (i - 1) * larg, 0, MARGEM + TODAS + i * larg, FBarraLetras.Height);
+end;
+
+function TfmIndex.LetraNoPonto(MX: Integer): Integer;
+var
+  i: Integer;
+  r: TRect;
+begin
+  for i := 0 to tabLetras.Tabs.Count - 1 do
+  begin
+    LetraRetangulo(i, r);
+    if (MX >= r.Left) and (MX < r.Right) then Exit(i);
+  end;
+  Result := -1;
+end;
+
+procedure TfmIndex.LetrasPaint(Sender: TObject);
+var
+  c: TCanvas;
+  i, d, hB: Integer;
+  r, ativa: TRect;
+  txt: string;
+  cPag, cLinha: TColor;
+begin
+  cPag := ColorToRGB(Color);
+  if Lumi(cPag) > 128 then d := -20 else d := 20;
+  cLinha := MisturaCor(cPag, IfThen(d < 0, clBlack, clWhite), 30);
+  c := FBarraLetras.Canvas;
+  c.Brush.Style := bsSolid;
+  c.Brush.Color := cPag;
+  c.FillRect(0, 0, FBarraLetras.Width, FBarraLetras.Height);
+  c.Font.Name := 'Tahoma';
+  c.Font.Size := 9;
+  if Lumi(cPag) > 160 then c.Font.Color := RGB($1F, $1F, $1F) else c.Font.Color := clWhite;
+  hB := FBarraLetras.Height - 1;
+  ativa := Rect(0, 0, 0, 0);
+  for i := 0 to tabLetras.Tabs.Count - 1 do
+  begin
+    LetraRetangulo(i, r);
+    if i = tabLetras.TabIndex then
+      ativa := r
+    else if i = FHoverLetra then
+    begin
+      c.Brush.Style := bsSolid;
+      c.Brush.Color := MisturaCor(cPag, IfThen(d < 0, clBlack, clWhite), 10);
+      c.FillRect(r.Left, 2, r.Right, hB);
+    end;
+    txt := tabLetras.Tabs[i];
+    c.Brush.Style := bsClear;
+    c.TextOut(r.Left + (r.Right - r.Left - c.TextWidth(txt)) div 2, (FBarraLetras.Height - c.TextHeight(txt)) div 2 + 1, txt);
+  end;
+  { contorno da letra ativa e linha de base, como nas abas de conteudo }
+  c.Pen.Color := cLinha;
+  c.Pen.Width := 1;
+  if ativa.Right > 0 then
+  begin
+    c.Line(ativa.Left, hB, ativa.Left, 1);
+    c.Line(ativa.Left, 1, ativa.Right - 1, 1);
+    c.Line(ativa.Right - 1, 1, ativa.Right - 1, hB + 1);
+    c.Line(0, hB, ativa.Left, hB);
+    c.Line(ativa.Right - 1, hB, FBarraLetras.Width, hB);
+  end;
+  c.Brush.Style := bsSolid;
+end;
+
+procedure TfmIndex.LetrasMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
+var
+  i: Integer;
+begin
+  if Button <> mbLeft then Exit;
+  i := LetraNoPonto(MX);
+  if (i < 0) or (i = tabLetras.TabIndex) then Exit;
+  tabLetras.TabIndex := i;
+  FBarraLetras.Invalidate;
+  tabLetrasChange(tabLetras);
+end;
+
+procedure TfmIndex.LetrasMouseMove(Sender: TObject; Shift: TShiftState; MX, MY: Integer);
+var
+  i: Integer;
+begin
+  i := LetraNoPonto(MX);
+  if i = FHoverLetra then Exit;
+  FHoverLetra := i;
+  FBarraLetras.Invalidate;
+end;
+
+procedure TfmIndex.LetrasMouseLeave(Sender: TObject);
+begin
+  if FHoverLetra < 0 then Exit;
+  FHoverLetra := -1;
+  FBarraLetras.Invalidate;
+end;
+
+{ "Atualizar Canais / Listas de Reproducao / Videos": a pagina de Videos
+  On-line e sempre clara (como no Delphi), mas os botoes seguiam o estilo e no
+  tema escuro viravam barras quase pretas. Cores fixas, iguais nos dois temas,
+  com realce ao passar o mouse. Aplicado na primeira vez que a pagina abre
+  (pedir o Handle no FormCreate mostra a janela cedo demais). }
+procedure TfmIndex.EstilizaBotoesOnline;
+{$IFNDEF MSWINDOWS}
+const
+  ESTILO = 'QPushButton { background-color: #e2e2e2; color: #1f1f1f; border: 1px solid #ababab; }' +
+    'QPushButton:hover { background-color: #d6e4f5; border-color: #2a579a; }' +
+    'QPushButton:pressed { background-color: #c0d5ef; }' +
+    'QPushButton:disabled { color: #6a6a6a; }';
+var
+  botoes: array[0..2] of TButton;
+  i: Integer;
+  css: WideString;
+{$ENDIF}
+begin
+  if FBotoesOnlineEstilizados then Exit;
+  FBotoesOnlineEstilizados := True;
+  {$IFNDEF MSWINDOWS}
+  botoes[0] := bsSkinButton25;
+  botoes[1] := bsSkinButton24;
+  botoes[2] := bsSkinButton26;
+  css := ESTILO;
+  for i := 0 to 2 do
+    QWidget_setStyleSheet(TQtWidget(botoes[i].Handle).Widget, @css);
+  {$ENDIF}
 end;
 
 procedure TfmIndex.tabLetrasChange(Sender: TObject);
@@ -12573,6 +12779,8 @@ begin
     a cada item, como o Delphi. }
   if FAppMenuPaginas[idx] <> nil then
     bsAppMenu1ChangePage(bsAppMenu1);
+  { campos numericos das Opcoes na largura do layout (Kvantum) }
+  SpinsNaLarguraDoLayout(pnlAppMenu);
 end;
 
 function TfmIndex.ItemIndexDaPaginaAtiva: Integer;
@@ -14653,33 +14861,6 @@ begin
   end;
 end;
 
-procedure TfmIndex.SpinsNaLarguraDoLayout(pai: TWinControl);
-{$IFNDEF MSWINDOWS}
-var
-  i: Integer;
-  c: TControl;
-  w: QWidgetH;
-{$ENDIF}
-begin
-{$IFNDEF MSWINDOWS}
-  for i := 0 to pai.ControlCount - 1 do
-  begin
-    c := pai.Controls[i];
-    if (c is TCustomFloatSpinEdit) and TWinControl(c).HandleAllocated then
-    begin
-      w := TQtWidget(TWinControl(c).Handle).Widget;
-      if QWidget_minimumWidth(w) > c.Width then
-      begin
-        QWidget_setMinimumWidth(w, 0);
-        TQtWidget(TWinControl(c).Handle).setGeometry(c.BoundsRect);
-      end;
-    end
-    else if c is TWinControl then
-      SpinsNaLarguraDoLayout(TWinControl(c));
-  end;
-{$ENDIF}
-end;
-
 { Faixas que eram TGridPanel no Delphi e passavam da altura/largura do grupo
   no Qt6 (segunda linha de botoes cortada embaixo, combos passando da borda):
   a grade do .dfm e refeita no tamanho real do grupo (ver uGradeDelphi). As
@@ -14819,6 +15000,8 @@ begin
   FAbaBarra.Height := 29;
   FAbaBarra.OnPaint := @AbaBarraPaint;
   FAbaBarra.OnMouseDown := @AbaBarraMouseDown;
+  FAbaBarra.OnMouseMove := @AbaBarraMouseMove;
+  FAbaBarra.OnMouseLeave := @AbaBarraMouseLeave;
   { ordem do fluxo alTop: titulo, faixa de abas, ribbon (o conteudo vem depois) }
   FAbaBarra.Top := pnlfmBarraTituloForm.Top + pnlfmBarraTituloForm.Height;
   bsRibbon1.Top := FAbaBarra.Top + FAbaBarra.Height;
@@ -14908,6 +15091,9 @@ begin
   FAbaConteudo.Height := 28;
   FAbaConteudo.OnPaint := @AbaConteudoPaint;
   FAbaConteudo.OnMouseDown := @AbaConteudoMouseDown;
+  FAbaConteudo.OnMouseMove := @AbaConteudoMouseMove;
+  FAbaConteudo.OnMouseUp := @AbaConteudoMouseUp;
+  FAbaConteudo.OnMouseLeave := @AbaConteudoMouseLeave;
   PageControl1.Parent.SetControlIndex(FAbaConteudo, PageControl1.Parent.GetControlIndex(PageControl1));
   { logo abaixo da ribbon (que termina em y=146): o conteudo desce 28 px }
   FAbaConteudo.Top := 146;
@@ -15027,17 +15213,48 @@ begin
   FAbaConteudo.Invalidate;
 end;
 
+{ Faixa das abas do conteudo, harmonizada com as abas do ribbon: a aba ativa
+  tem a cor da pagina e continua nela (o PageControl1 nao desenha mais o
+  quadro do estilo, ver CriaAbasConteudo); a faixa e as abas inativas tambem
+  ficam na cor da pagina, e a ativa e marcada por um contorno em cima e nas
+  laterais, aberto embaixo, com a linha de base seguindo ate a borda direita
+  (print do Delphi). Antes a ativa era branca sobre uma pagina F0F0F0, com a
+  linha do quadro entre as duas. }
 procedure TfmIndex.AbaConteudoPaint(Sender: TObject);
 var
   c: TCanvas;
-  i, x, w, ic: Integer;
+  i, x, w, ic, d, d2, aEsq, aDir, hB: Integer;
   pg: TTabSheet;
   r: TRect;
   txt: string;
+  cPag, cFaixa, cTxt, cLinha: TColor;
 begin
+  cPag := ColorToRGB(Color);
+  if Lumi(cPag) > 128 then d := -20 else d := 20;
+  { a faixa e as abas inativas ficam na cor da pagina, como no Delphi: quem
+    separa a aba ativa e o contorno desenhado no fim }
+  cFaixa := cPag;
+  { contorno da aba ativa, como no Delphi (ABABAB sobre a pagina F1F1F1) }
+  cLinha := RGB(EnsureRange(Red(cPag) + 3 * d + d div 2, 0, 255),
+    EnsureRange(Green(cPag) + 3 * d + d div 2, 0, 255), EnsureRange(Blue(cPag) + 3 * d + d div 2, 0, 255));
+  aEsq := -1;
+  aDir := -1;
+  if Lumi(cPag) > 160 then cTxt := RGB($1F, $1F, $1F) else cTxt := clWhite;
+  {$IFNDEF MSWINDOWS}
+  { sem o quadro do estilo em volta das paginas (como no ribbon, ver
+    CriaAbasRibbon): a linha de cima dele separava a aba ativa da pagina.
+    Aplicado aqui, com a faixa ja na tela: pedir o Handle no FormCreate
+    mostrava a pagina atual cedo demais e o SetFocus do OnShow dela falhava
+    na abertura. }
+  if (not FConteudoSemQuadro) and PageControl1.HandleAllocated then
+  begin
+    FConteudoSemQuadro := True;
+    QTabWidget_setDocumentMode(QTabWidgetH(TQtWidget(PageControl1.Handle).Widget), True);
+  end;
+  {$ENDIF}
   c := FAbaConteudo.Canvas;
   c.Brush.Style := bsSolid;
-  c.Brush.Color := ColorToRGB(Color);
+  c.Brush.Color := cFaixa;
   c.FillRect(0, 0, FAbaConteudo.Width, FAbaConteudo.Height);
   c.Font.Name := 'Tahoma';
   c.Font.Size := 9;
@@ -15051,14 +15268,18 @@ begin
     r := Rect(x, 0, x + w, FAbaConteudo.Height);
     if pg = PageControl1.ActivePage then
     begin
-      c.Brush.Color := RGB($FF, $FF, $FF);
-      c.Font.Color := RGB($1F, $1F, $1F);
+      { a aba ativa comeca 2 px abaixo, como no Delphi, com a linha de cima }
+      r.Top := 2;
+      aEsq := r.Left;
+      aDir := r.Right - 1;
+      c.Brush.Color := cPag;
     end
+    else if pg = FHoverAba then
+      c.Brush.Color := RGB(EnsureRange(Red(cPag) + d * 3 div 5, 0, 255),
+        EnsureRange(Green(cPag) + d * 3 div 5, 0, 255), EnsureRange(Blue(cPag) + d * 3 div 5, 0, 255))
     else
-    begin
-      c.Brush.Color := ColorToRGB(Color);
-      c.Font.Color := RGB($1F, $1F, $1F);
-    end;
+      c.Brush.Color := cFaixa;
+    c.Font.Color := cTxt;
     c.FillRect(r);
     c.Brush.Style := bsClear;
     ic := x + 10;
@@ -15068,30 +15289,57 @@ begin
       ic := ic + PageControl1.Images.Width + 4;
     end;
     c.TextOut(ic, (FAbaConteudo.Height - c.TextHeight(txt)) div 2, txt);
-    { "x" de fechar em todas as abas, para fechar sem trocar de aba }
-    c.Pen.Color := RGB($55, $55, $55);
-    c.Pen.Width := 2;
-    c.MoveTo(r.Right - 16, FAbaConteudo.Height div 2 - 5);
-    c.LineTo(r.Right - 6, FAbaConteudo.Height div 2 + 5);
-    c.MoveTo(r.Right - 6, FAbaConteudo.Height div 2 - 5);
-    c.LineTo(r.Right - 16, FAbaConteudo.Height div 2 + 5);
+    { "x" de fechar em todas as abas, para fechar sem trocar de aba; sob o
+      mouse ganha um fundo vermelho (mais escuro enquanto apertado) }
+    ic := r.Right - 11;
+    d2 := FAbaConteudo.Height div 2;
+    if (pg = FHoverAba) and FHoverFechar then
+    begin
+      c.Brush.Style := bsSolid;
+      if pg = FFecharApertado then c.Brush.Color := RGB($A8, $0F, $1C)
+      else c.Brush.Color := RGB($E8, $11, $23);
+      c.FillRect(ic - 7, d2 - 7, ic + 8, d2 + 8);
+      c.Pen.Color := clWhite;
+    end
+    else
+      c.Pen.Color := cTxt;
     c.Pen.Width := 1;
+    c.Line(ic - 3, d2 - 3, ic + 4, d2 + 4);
+    c.Line(ic + 3, d2 - 3, ic - 4, d2 + 4);
     c.Brush.Style := bsSolid;
     x := x + w;
   end;
-  { o restante da faixa, depois da ultima aba ate a borda direita, usa a cor de
-    fundo da janela (como no Delphi); a faixa so aparece com alguma aba aberta }
+  { o restante da faixa, depois da ultima aba ate a borda direita, fica no tom
+    da faixa; a faixa so aparece com alguma aba aberta }
   c.Brush.Style := bsSolid;
-  c.Brush.Color := ColorToRGB(Color);
+  c.Brush.Color := cFaixa;
   c.FillRect(x, 0, FAbaConteudo.Width, FAbaConteudo.Height);
+  { contorno da aba ativa (em cima e nas laterais, aberto embaixo para emendar
+    na pagina) e a linha de base da faixa, fora dela, ate a borda direita }
+  hB := FAbaConteudo.Height - 1;
+  c.Pen.Color := cLinha;
+  c.Pen.Width := 1;
+  if aEsq >= 0 then
+  begin
+    c.Line(aEsq, hB, aEsq, 2);
+    c.Line(aEsq, 2, aDir, 2);
+    c.Line(aDir, 2, aDir, hB + 1);
+    if aEsq > 0 then
+      c.Line(0, hB, aEsq, hB);
+    c.Line(aDir, hB, FAbaConteudo.Width, hB);
+  end
+  else
+    c.Line(0, hB, FAbaConteudo.Width, hB);
 end;
 
-procedure TfmIndex.AbaConteudoMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
+{ aba sob a coluna MX (nil depois da ultima); noX = nos 20 px do "x" }
+function TfmIndex.AbaConteudoNoPonto(MX: Integer; out noX: Boolean): TTabSheet;
 var
   i, x, w: Integer;
   pg: TTabSheet;
 begin
-  if Button <> mbLeft then Exit;
+  Result := nil;
+  noX := False;
   x := 0;
   for i := 0 to PageControl1.PageCount - 1 do
   begin
@@ -15100,23 +15348,119 @@ begin
     w := AbaConteudoLargura(pg);
     if (MX >= x) and (MX < x + w) then
     begin
-      if MX >= x + w - 20 then
-        FechaAbaConteudo(pg)
-      else
-      begin
-        abrePagina(pg);
-        FAbaConteudo.Invalidate;
-      end;
-      Exit;
+      noX := MX >= x + w - 20;
+      Exit(pg);
     end;
     x := x + w;
   end;
+end;
+
+procedure TfmIndex.RealcaAbaConteudo(pg: TTabSheet; noX: Boolean);
+begin
+  if (pg = FHoverAba) and (noX = FHoverFechar) then Exit;
+  FHoverAba := pg;
+  FHoverFechar := noX;
+  FAbaConteudo.Invalidate;
+end;
+
+procedure TfmIndex.AbaConteudoMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
+var
+  pg: TTabSheet;
+  noX: Boolean;
+begin
+  if Button <> mbLeft then Exit;
+  pg := AbaConteudoNoPonto(MX, noX);
+  if pg = nil then Exit;
+  if noX then
+  begin
+    FFecharApertado := pg;
+    RealcaAbaConteudo(pg, True);
+    FAbaConteudo.Invalidate;
+  end
+  else
+  begin
+    abrePagina(pg);
+    FAbaConteudo.Invalidate;
+  end;
+end;
+
+procedure TfmIndex.AbaConteudoMouseMove(Sender: TObject; Shift: TShiftState; MX, MY: Integer);
+var
+  pg: TTabSheet;
+  noX: Boolean;
+begin
+  if (MY < 0) or (MY >= FAbaConteudo.Height) then pg := nil
+  else pg := AbaConteudoNoPonto(MX, noX);
+  RealcaAbaConteudo(pg, (pg <> nil) and noX);
+end;
+
+{ o "x" fecha ao soltar sobre ele (da para desistir arrastando para fora) }
+procedure TfmIndex.AbaConteudoMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
+var
+  pg: TTabSheet;
+  noX: Boolean;
+begin
+  if (Button <> mbLeft) or (FFecharApertado = nil) then Exit;
+  pg := AbaConteudoNoPonto(MX, noX);
+  if (pg = FFecharApertado) and noX and (MY >= 0) and (MY < FAbaConteudo.Height) then
+  begin
+    FFecharApertado := nil;
+    FHoverAba := nil;
+    FechaAbaConteudo(pg);
+  end
+  else
+  begin
+    FFecharApertado := nil;
+    FAbaConteudo.Invalidate;
+  end;
+end;
+
+procedure TfmIndex.AbaConteudoMouseLeave(Sender: TObject);
+begin
+  RealcaAbaConteudo(nil, False);
 end;
 
 procedure TfmIndex.AbaRibbonChange(Sender: TObject);
 begin
   if Assigned(FRibbonChangeAnt) then FRibbonChangeAnt(Sender);
   if FAbaBarra <> nil then FAbaBarra.Invalidate;
+end;
+
+{ aba do ribbon sob a coluna MX (mesmas larguras da pintura) }
+function TfmIndex.AbaBarraNoPonto(MX: Integer): TTabSheet;
+var
+  i, x, w: Integer;
+  pg: TTabSheet;
+begin
+  Result := nil;
+  FAbaBarra.Canvas.Font.Name := 'Tahoma';
+  FAbaBarra.Canvas.Font.Size := 9;
+  x := 40;
+  for i := 0 to bsRibbon1.PageCount - 1 do
+  begin
+    pg := bsRibbon1.Pages[i];
+    if (not pg.TabVisible) and (pg <> bsRibbon1.ActivePage) then Continue;
+    w := FAbaBarra.Canvas.TextWidth(pg.Caption) + 30;
+    if (MX >= x) and (MX < x + w) then Exit(pg);
+    x := x + w;
+  end;
+end;
+
+procedure TfmIndex.AbaBarraMouseMove(Sender: TObject; Shift: TShiftState; MX, MY: Integer);
+var
+  pg: TTabSheet;
+begin
+  pg := AbaBarraNoPonto(MX);
+  if pg = FHoverRibbon then Exit;
+  FHoverRibbon := pg;
+  FAbaBarra.Invalidate;
+end;
+
+procedure TfmIndex.AbaBarraMouseLeave(Sender: TObject);
+begin
+  if FHoverRibbon = nil then Exit;
+  FHoverRibbon := nil;
+  FAbaBarra.Invalidate;
 end;
 
 procedure TfmIndex.AbaBarraPaint(Sender: TObject);
@@ -15151,7 +15495,10 @@ begin
     end
     else
     begin
-      c.Brush.Color := FAbaFundo;
+      if pg = FHoverRibbon then
+        c.Brush.Color := MisturaCor(FAbaFundo, clWhite, 18)
+      else
+        c.Brush.Color := FAbaFundo;
       c.Font.Color := FAbaTxt;
     end;
     c.FillRect(r);
@@ -15337,6 +15684,7 @@ begin
     then bsFormatSlImgPerso.Height := 48
     else bsFormatSlImgPerso.Height := 24;
   bsFormatSlideImgPerso.Visible := ckSlideImgFormatPerso.Checked;
+  posicaoFundoResize(posicaoFundo);
   if ckSlideImgFormatPerso.Checked then
     gravaParam('Musicas', 'FundoPersonalizado', '1')
   else
@@ -21958,6 +22306,23 @@ begin
     FCarregandoTema := False;
   end;
   FCbTema.OnChange := @CbTemaChange;
+  { no Breeze o combo tem 32 px: o painel cresce so o que falta }
+  PainelCresceComFilhos(pnl);
+end;
+
+{ Opcoes > "Fundo personalizado": a linha de baixo (Cor Fundo, Imagem,
+  Posicao) tem os 24 px do .dfm; no Breeze o combo "Posicao" tem 32 px e a
+  base ficava cortada. A linha cresce so o que falta (nada no Fusion). }
+procedure TfmIndex.posicaoFundoResize(Sender: TObject);
+var
+  falta: Integer;
+begin
+  if not ckSlideImgFormatPerso.Checked then Exit;
+  { parte dos 48 px do .dfm (o alinhamento das linhas e refeito na hora) }
+  bsFormatSlImgPerso.Height := 48;
+  falta := posicaoFundo.Top + posicaoFundo.Height + 2 - bsFormatSlideImgPerso2.ClientHeight;
+  if falta > 0 then
+    bsFormatSlImgPerso.Height := 48 + falta;
 end;
 
 procedure TfmIndex.CbTemaChange(Sender: TObject);
@@ -22264,6 +22629,7 @@ begin
       then Continue;
 
     form := TfIdentificaMonitores.Create(Self);
+    CombosNaAlturaDoEstilo(form);
     form.Show;
     form.Top := monitorInfo(i).Top;
     form.Left := monitorInfo(i).Left;
