@@ -1663,6 +1663,8 @@ TfmIndex = class(TForm)
     procedure PintaSetaVoltar(Sender: TObject);
     procedure CliqueIconeMenu(Sender: TObject);
     procedure CliqueSetaVoltar(Sender: TObject);
+    procedure RealceBotaoMenuEntra(Sender: TObject);
+    procedure RealceBotaoMenuSai(Sender: TObject);
     procedure GarantePaineisMenu;
     procedure TimerContrasteTick(Sender: TObject);
     procedure fExibeColetaneas(Tipo: string; ScrollBox: TScrollBox);
@@ -1972,6 +1974,7 @@ TfmIndex = class(TForm)
     procedure txtUrlVideoOnKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure sbVideoOnAbreLiturgiaChange(Sender: TObject);
     procedure DBGrid2DrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
+    procedure DBGrid2PrepareCanvas(Sender: TObject; DataCol: Integer; Column: TColumn; AState: TGridDrawState);
     procedure bsSkinSpeedButton59Click(Sender: TObject);
     procedure btUrlVideoOn2Click(Sender: TObject);
     procedure bsSkinSpeedButton66Click(Sender: TObject);
@@ -2237,6 +2240,8 @@ TfmIndex = class(TForm)
     procedure LetrasMouseLeave(Sender: TObject);
     function LetraNoPonto(MX: Integer): Integer;
     procedure LetraRetangulo(i: Integer; out r: TRect);
+    procedure MolduraLetrasPaint(Sender: TObject);
+    function CorContornoAba(cPag: TColor): TColor;
     procedure EstilizaBotoesOnline;
     function AbaConteudoLargura(pg: TTabSheet): Integer;
     procedure FechaAbaConteudo(pg: TTabSheet);
@@ -2725,6 +2730,7 @@ var
   FHoverFechar: Boolean;     { mouse sobre o "x" dessa aba }
   FFecharApertado: TTabSheet; { "x" apertado: fecha ao soltar sobre ele }
   FBarraLetras: TPaintBox;
+  FMolduraLetras: TPanel;    { quadro da lista, onde a letra ativa se abre }
   FHoverLetra: Integer = -1;
   FBotoesOnlineEstilizados: Boolean;
   { aba de conteudo que deve estar na frente (ver PageControl1MudouAba) }
@@ -6215,6 +6221,26 @@ begin
   end;
 end;
 
+{ realce da linha atual como no Delphi (CDCDCD sobre a pagina F1F1F1, texto
+  normal): 36 niveis a partir da pagina, clareando no tema escuro. So muda o
+  pincel e a fonte ja preparados para a celula; nada e invalidado. }
+procedure TfmIndex.DBGrid2PrepareCanvas(Sender: TObject; DataCol: Integer;
+  Column: TColumn; AState: TGridDrawState);
+var
+  cPag: TColor;
+  d: Integer;
+begin
+  if (gdFixed in AState) or not (gdSelected in AState) then Exit;
+  cPag := ColorToRGB(Color);
+  if Lumi(cPag) > 128 then d := -36 else d := 36;
+  DBGrid2.Canvas.Brush.Color := RGB(EnsureRange(Red(cPag) + d, 0, 255),
+    EnsureRange(Green(cPag) + d, 0, 255), EnsureRange(Blue(cPag) + d, 0, 255));
+  if Column <> nil then
+    DBGrid2.Canvas.Font.Color := Column.Font.Color
+  else
+    DBGrid2.Canvas.Font.Color := DBGrid2.Font.Color;
+end;
+
 procedure TfmIndex.DBGrid2KeyDown(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
@@ -6847,7 +6873,15 @@ end;
   mudam de forma a cada estilo (caixas no Fusion, "pilula" alta no Kvantum,
   cortadas depois do "S" com setas no Breeze). Como no ribbon e nas abas de
   conteudo, a barra e desenhada aqui; o tabLetras fica invisivel e continua
-  guardando a lista e a letra escolhida. }
+  guardando a lista e a letra escolhida.
+  Como no Delphi, a lista fica num quadro (FMolduraLetras) e a letra ativa e
+  uma aba aberta nele: lateral esquerda, topo e lateral direita, sem linha
+  embaixo. A barra desenha so as abas; o quadro, a linha de cima com a
+  abertura da aba ativa. }
+type
+  { acesso a FixedGridLineColor (protegida no TDBGrid) }
+  TGradeTitulo = class(TDBGrid);
+
 procedure TfmIndex.CriaBarraLetras;
 begin
   FBarraLetras := TPaintBox.Create(Self);
@@ -6859,17 +6893,60 @@ begin
   FBarraLetras.OnMouseDown := @LetrasMouseDown;
   FBarraLetras.OnMouseMove := @LetrasMouseMove;
   FBarraLetras.OnMouseLeave := @LetrasMouseLeave;
-  { o conteudo que estava dentro do TTabControl passa para a pagina }
-  pnlreBusca.Parent := tsBuscaMusica;
-  bsSkinScrollBar8.Parent := tsBuscaMusica;
-  DBGrid2.Parent := tsBuscaMusica;
+  { o conteudo que estava dentro do TTabControl passa para o quadro: linha de
+    1 px e 1 px de folga ate a lista, como no Delphi }
+  FMolduraLetras := TPanel.Create(Self);
+  FMolduraLetras.Parent := tsBuscaMusica;
+  FMolduraLetras.Align := alClient;
+  FMolduraLetras.BevelOuter := bvNone;
+  FMolduraLetras.BorderWidth := 2;
+  FMolduraLetras.ParentColor := True;
+  { ' ' e nao '': o TCustomPanel.Paint desenha o Caption, e vazio o Qt
+    devolve o titulo da janela }
+  FMolduraLetras.Caption := ' ';
+  FMolduraLetras.OnPaint := @MolduraLetrasPaint;
+  pnlreBusca.Parent := FMolduraLetras;
+  bsSkinScrollBar8.Parent := FMolduraLetras;
+  DBGrid2.Parent := FMolduraLetras;
+  { a borda agora e o quadro; a da grade dobraria a linha. Flat: sem o relevo
+    branco no topo e na esquerda do titulo, que ficava a 2 px da linha de
+    base e a fazia parecer mais clara (no Delphi, o TbsSkinDBGrid nao tem
+    borda propria e o titulo e liso) }
+  DBGrid2.BorderStyle := bsNone;
+  DBGrid2.Flat := True;
+  { linhas do titulo na cor do proprio titulo: como no Delphi, o conteudo
+    continua a aba sem divisoria (pretas, separavam a aba da lista) }
+  TGradeTitulo(DBGrid2).FixedGridLineColor := DBGrid2.FixedColor;
+  { titulo na fonte das letras, sem negrito (no Delphi, UseSkinFont) }
+  DBGrid2.TitleFont.Name := 'Tahoma';
+  DBGrid2.TitleFont.Size := 9;
+  DBGrid2.TitleFont.Style := [];
+  { linha atual sempre realcada em cinza, com ou sem foco, como no Delphi;
+    a cor vem de DBGrid2PrepareCanvas }
+  DBGrid2.Options := DBGrid2.Options + [dgAlwaysShowSelection];
+  DBGrid2.FocusRectVisible := False;
+  DBGrid2.OnPrepareCanvas := @DBGrid2PrepareCanvas;
   tabLetras.Visible := False;
 end;
 
-{ "Todas" tem 52 px; as letras, ate 42 px, encolhendo na janela estreita }
+{ contorno das abas desenhadas, como no Delphi (ABABAB sobre a pagina F1F1F1);
+  o mesmo tom no tema escuro, clareando em vez de escurecer }
+function TfmIndex.CorContornoAba(cPag: TColor): TColor;
+var
+  d: Integer;
+begin
+  if Lumi(cPag) > 128 then d := -20 else d := 20;
+  Result := RGB(EnsureRange(Red(cPag) + 3 * d + d div 2, 0, 255),
+    EnsureRange(Green(cPag) + 3 * d + d div 2, 0, 255),
+    EnsureRange(Blue(cPag) + 3 * d + d div 2, 0, 255));
+end;
+
+{ "Todas" tem 52 px; as letras, ate 42 px, encolhendo na janela estreita.
+  Sem margem: a aba "Todas" comeca na lateral esquerda do quadro, como no
+  Delphi. }
 procedure TfmIndex.LetraRetangulo(i: Integer; out r: TRect);
 const
-  MARGEM = 2;
+  MARGEM = 0;
   TODAS = 52;
 var
   larg: Integer;
@@ -6900,11 +6977,10 @@ var
   i, d, hB: Integer;
   r, ativa: TRect;
   txt: string;
-  cPag, cLinha: TColor;
+  cPag: TColor;
 begin
   cPag := ColorToRGB(Color);
   if Lumi(cPag) > 128 then d := -20 else d := 20;
-  cLinha := MisturaCor(cPag, IfThen(d < 0, clBlack, clWhite), 30);
   c := FBarraLetras.Canvas;
   c.Brush.Style := bsSolid;
   c.Brush.Color := cPag;
@@ -6912,7 +6988,7 @@ begin
   c.Font.Name := 'Tahoma';
   c.Font.Size := 9;
   if Lumi(cPag) > 160 then c.Font.Color := RGB($1F, $1F, $1F) else c.Font.Color := clWhite;
-  hB := FBarraLetras.Height - 1;
+  hB := FBarraLetras.Height;
   ativa := Rect(0, 0, 0, 0);
   for i := 0 to tabLetras.Tabs.Count - 1 do
   begin
@@ -6921,26 +6997,56 @@ begin
       ativa := r
     else if i = FHoverLetra then
     begin
+      { realce leve, no mesmo tom das abas de conteudo; sem contorno, para
+        nao virar botao }
       c.Brush.Style := bsSolid;
-      c.Brush.Color := MisturaCor(cPag, IfThen(d < 0, clBlack, clWhite), 10);
+      c.Brush.Color := RGB(EnsureRange(Red(cPag) + d * 3 div 5, 0, 255),
+        EnsureRange(Green(cPag) + d * 3 div 5, 0, 255), EnsureRange(Blue(cPag) + d * 3 div 5, 0, 255));
       c.FillRect(r.Left, 2, r.Right, hB);
     end;
     txt := tabLetras.Tabs[i];
     c.Brush.Style := bsClear;
     c.TextOut(r.Left + (r.Right - r.Left - c.TextWidth(txt)) div 2, (FBarraLetras.Height - c.TextHeight(txt)) div 2 + 1, txt);
   end;
-  { contorno da letra ativa e linha de base, como nas abas de conteudo }
-  c.Pen.Color := cLinha;
-  c.Pen.Width := 1;
+  { aba ativa: lateral esquerda, topo e lateral direita ate o pe da barra; a
+    linha de baixo e do quadro (MolduraLetrasPaint), aberta sob esta aba }
   if ativa.Right > 0 then
   begin
-    c.Line(ativa.Left, hB, ativa.Left, 1);
-    c.Line(ativa.Left, 1, ativa.Right - 1, 1);
-    c.Line(ativa.Right - 1, 1, ativa.Right - 1, hB + 1);
-    c.Line(0, hB, ativa.Left, hB);
-    c.Line(ativa.Right - 1, hB, FBarraLetras.Width, hB);
+    c.Pen.Color := CorContornoAba(cPag);
+    c.Pen.Width := 1;
+    c.Line(ativa.Left, hB, ativa.Left, 2);
+    c.Line(ativa.Left, 2, ativa.Right - 1, 2);
+    c.Line(ativa.Right - 1, 2, ativa.Right - 1, hB);
   end;
   c.Brush.Style := bsSolid;
+end;
+
+{ quadro da lista: laterais e base, e em cima a linha de base das abas, com
+  a abertura sob a aba ativa (o FBarraLetras fica logo acima, na mesma
+  coluna 0) }
+procedure TfmIndex.MolduraLetrasPaint(Sender: TObject);
+var
+  c: TCanvas;
+  w, h: Integer;
+  ativa: TRect;
+begin
+  c := FMolduraLetras.Canvas;
+  w := FMolduraLetras.Width;
+  h := FMolduraLetras.Height;
+  c.Pen.Color := CorContornoAba(ColorToRGB(Color));
+  c.Pen.Width := 1;
+  c.Line(0, 0, 0, h);
+  c.Line(w - 1, 0, w - 1, h);
+  c.Line(0, h - 1, w, h - 1);
+  if (tabLetras.TabIndex >= 0) and (tabLetras.TabIndex < tabLetras.Tabs.Count) then
+  begin
+    LetraRetangulo(tabLetras.TabIndex, ativa);
+    if ativa.Left > 0 then
+      c.Line(0, 0, ativa.Left + 1, 0);
+    c.Line(ativa.Right - 1, 0, w, 0);
+  end
+  else
+    c.Line(0, 0, w, 0);
 end;
 
 procedure TfmIndex.LetrasMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
@@ -6952,6 +7058,7 @@ begin
   if (i < 0) or (i = tabLetras.TabIndex) then Exit;
   tabLetras.TabIndex := i;
   FBarraLetras.Invalidate;
+  FMolduraLetras.Invalidate;
   tabLetrasChange(tabLetras);
 end;
 
@@ -12886,7 +12993,11 @@ begin
   pnlAppMenu.Visible := True;
   pnlAppMenu.BringToFront;
   if FPnlIconeMenu <> nil then
+  begin
+    { escondido sob o mouse, nao recebe o "saiu": apaga o realce aqui }
+    FPnlIconeMenu.Tag := 0;
     FPnlIconeMenu.Visible := False;
+  end;
   { atalhos do ribbon (Busca Rapida, Abas...) ficam na faixa das abas, fora do
     overlay; com o menu aberto eles somem, como no Delphi (cobertos pelo menu) }
   pnlQuickBtns.Visible := False;
@@ -12905,6 +13016,8 @@ begin
   { equivalente a TbsAppMenu.HideAppMenu (sem Items.OnClick - quem abre por
     item e o proprio btAppMenuItemClick, que ja trata o clique) }
   pnlAppMenu.Visible := False;
+  if FPnlSetaVoltar <> nil then
+    FPnlSetaVoltar.Tag := 0;  { idem: a seta some sob o mouse }
   pnlQuickBtns.Visible := True;
   if FPnlIconeMenu <> nil then
     FPnlIconeMenu.Visible := True;
@@ -12967,15 +13080,26 @@ begin
   WriteLn;
 end;
 
+{ fundo do botao do menu/voltar: com o mouse em cima (Tag = 1), o mesmo
+  realce das abas do ribbon (TfmFaixaAbas: 18% de branco sobre a faixa) }
+function CorBotaoMenu(pnl: TPanel): TColor;
+begin
+  if pnl.Tag = 1 then
+    Result := MisturaCor(pnl.Color, clWhite, 18)
+  else
+    Result := pnl.Color;
+end;
+
 { Icones do menu desenhados em um painel (sem estados de mouse do TSpeedButton,
-  que pintavam um quadrado claro ao ser pressionado ou sobrevoado). }
+  que pintavam um quadrado claro ao ser pressionado ou sobrevoado). O realce
+  do mouse e o das abas do ribbon (CorBotaoMenu). }
 procedure TfmIndex.PintaIconeMenu(Sender: TObject);
 var
   x, y: Integer;
   pnl: TPanel;
 begin
   pnl := TPanel(Sender);
-  pnl.Canvas.Brush.Color := pnl.Color;
+  pnl.Canvas.Brush.Color := CorBotaoMenu(pnl);
   pnl.Canvas.FillRect(pnl.ClientRect);
   pnl.Canvas.Brush.Style := bsSolid;
   pnl.Canvas.Brush.Color := clWhite;
@@ -12992,6 +13116,15 @@ begin
   pnl := TPanel(Sender);
   pnl.Canvas.Brush.Color := pnl.Color;
   pnl.Canvas.FillRect(pnl.ClientRect);
+  { realce so dentro do circulo da seta (o glifo 35x35 e o proprio anel):
+    o quadrado inteiro clareado ficava sobrando em volta e embaixo dele }
+  if pnl.Tag = 1 then
+  begin
+    pnl.Canvas.Brush.Color := CorBotaoMenu(pnl);
+    pnl.Canvas.Pen.Style := psClear;
+    pnl.Canvas.Ellipse(1, 1, 35, 35);
+    pnl.Canvas.Pen.Style := psSolid;
+  end;
   { usa o mesmo glifo (imagem) que o botao original tinha: fica igual ao icone
     original, sem o serrilhado de desenhar linhas por codigo }
   if (btAppMenuVoltar <> nil) and (btAppMenuVoltar.Glyph <> nil) and
@@ -13009,6 +13142,20 @@ begin
   btAppMenuVoltarClick(btAppMenuVoltar);
 end;
 
+procedure TfmIndex.RealceBotaoMenuEntra(Sender: TObject);
+begin
+  if TPanel(Sender).Tag = 1 then Exit;
+  TPanel(Sender).Tag := 1;
+  TPanel(Sender).Invalidate;
+end;
+
+procedure TfmIndex.RealceBotaoMenuSai(Sender: TObject);
+begin
+  if TPanel(Sender).Tag = 0 then Exit;
+  TPanel(Sender).Tag := 0;
+  TPanel(Sender).Invalidate;
+end;
+
 { Cria (uma vez) os paineis que substituem visualmente os dois botoes e os
   posiciona sobre eles. Os botoes originais ficam invisiveis. }
 procedure TfmIndex.GarantePaineisMenu;
@@ -13021,6 +13168,8 @@ begin
     FPnlIconeMenu.Caption := '';
     FPnlIconeMenu.OnPaint := @PintaIconeMenu;
     FPnlIconeMenu.OnClick := @CliqueIconeMenu;
+    FPnlIconeMenu.OnMouseEnter := @RealceBotaoMenuEntra;
+    FPnlIconeMenu.OnMouseLeave := @RealceBotaoMenuSai;
     FPnlIconeMenu.Cursor := crHandPoint;
   end;
   if FPnlIconeMenu <> nil then
@@ -13041,7 +13190,16 @@ begin
     FPnlSetaVoltar.Caption := '';
     FPnlSetaVoltar.OnPaint := @PintaSetaVoltar;
     FPnlSetaVoltar.OnClick := @CliqueSetaVoltar;
+    FPnlSetaVoltar.OnMouseEnter := @RealceBotaoMenuEntra;
+    FPnlSetaVoltar.OnMouseLeave := @RealceBotaoMenuSai;
     FPnlSetaVoltar.Cursor := crHandPoint;
+    { o glifo traz o azul do Delphi (29569B) como fundo: transparente (cor do
+      canto), o realce e a cor do tema aparecem em volta da seta }
+    if (btAppMenuVoltar.Glyph <> nil) and not btAppMenuVoltar.Glyph.Empty then
+    begin
+      btAppMenuVoltar.Glyph.TransparentMode := tmAuto;
+      btAppMenuVoltar.Glyph.Transparent := True;
+    end;
   end;
   if FPnlSetaVoltar <> nil then
   begin
@@ -15220,8 +15378,7 @@ begin
     separa a aba ativa e o contorno desenhado no fim }
   cFaixa := cPag;
   { contorno da aba ativa, como no Delphi (ABABAB sobre a pagina F1F1F1) }
-  cLinha := RGB(EnsureRange(Red(cPag) + 3 * d + d div 2, 0, 255),
-    EnsureRange(Green(cPag) + 3 * d + d div 2, 0, 255), EnsureRange(Blue(cPag) + 3 * d + d div 2, 0, 255));
+  cLinha := CorContornoAba(cPag);
   aEsq := -1;
   aDir := -1;
   if Lumi(cPag) > 160 then cTxt := RGB($1F, $1F, $1F) else cTxt := clWhite;

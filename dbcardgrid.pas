@@ -92,6 +92,7 @@ type
     procedure Resize; override;
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    function RodaParaOPai(WheelDelta: Integer): Boolean;
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer;
       MousePos: TPoint): Boolean; override;
     procedure DataChanged;
@@ -140,7 +141,7 @@ type
 implementation
 
 uses
-  Math;
+  Math{$IFDEF LCLQt6}, qt6, qtwidgets{$ENDIF};
 
 type
   { acesso ao OnClick (protegido em TControl) dos filhos do modelo }
@@ -831,12 +832,54 @@ begin
   Key := 0;
 end;
 
+{ Sem nada a rolar (todos os cartoes a vista, como os monitores em Opcoes)
+  ou ja no limite, a roda vai para a area rolavel em volta. Nao basta devolver
+  False: no Qt6 o viewport do TCustomControl aceita a roda de qualquer jeito e
+  ela nunca chega ao pai, e a pagina parava com o mouse sobre a grade. }
 function TDBCardGrid.DoMouseWheel(Shift: TShiftState; WheelDelta: Integer;
   MousePos: TPoint): Boolean;
+var
+  antes: Integer;
 begin
   Result := inherited DoMouseWheel(Shift, WheelDelta, MousePos);
   if Result then Exit;
+  antes := FTopRow;
   if WheelDelta > 0 then ScrollBy(-1) else ScrollBy(1);
+  Result := (FTopRow <> antes) or RodaParaOPai(WheelDelta);
+end;
+
+{ rola a primeira area rolavel acima como a roda nativa faria. No Qt6 move a
+  barra do proprio Qt (passo simples x linhas da roda, como o QScrollBar): o
+  valueChanged avisa o LCL, que rola a area. Mudar VertScrollBar.Position
+  pelo LCL deixava o Qt com a posicao antiga e a roda seguinte, fora da
+  grade, voltava a partir dela. }
+function TDBCardGrid.RodaParaOPai(WheelDelta: Integer): Boolean;
+var
+  p: TWinControl;
+  {$IFDEF LCLQt6}
+  barra: TQtScrollBar;
+  {$ELSE}
+  barra: TControlScrollBar;
+  linhas: Integer;
+  {$ENDIF}
+begin
+  Result := False;
+  p := Parent;
+  while (p <> nil) and not ((p is TScrollingWinControl) and
+    TScrollingWinControl(p).VertScrollBar.IsScrollBarVisible) do
+    p := p.Parent;
+  if p = nil then Exit;
+  {$IFDEF LCLQt6}
+  if not p.HandleAllocated then Exit;
+  barra := TQtAbstractScrollArea(p.Handle).verticalScrollBar;
+  barra.setValue(barra.getValue - WheelDelta *
+    QAbstractSlider_singleStep(QAbstractSliderH(barra.Widget)) *
+    QApplication_wheelScrollLines() div 120);
+  {$ELSE}
+  barra := TScrollingWinControl(p).VertScrollBar;
+  linhas := Max(1, Mouse.WheelScrollLines);
+  barra.Position := barra.Position - WheelDelta * Max(1, barra.Page div linhas div 6) * linhas div 120;
+  {$ENDIF}
   Result := True;
 end;
 

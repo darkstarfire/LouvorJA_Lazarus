@@ -1678,3 +1678,53 @@ AV no HEAD (o `fmStubs` libera um form na finalização depois do
 `Application.Free`). Agora essa cadeia às vezes termina em abort do Qt
 (`QPixmap` criado depois de o `QApplication` ser destruído): 2 em 8
 execuções. A saída normal não é afetada.
+
+## 2026-12-14 11:05 — Localizar Músicas com abas de letras como no Delphi; realce no menu e voltar; roda em Opções
+
+Barra de letras do Localizar Músicas (`fmMenu.pas`, `CriaBarraLetras`,
+`LetrasPaint`, `MolduraLetrasPaint`):
+- Antes: as letras (Todas, A, B…) pareciam botões. Agora são abas encaixadas
+  no topo: a ativa tem topo e laterais, sem linha embaixo; as outras são lisas
+  sobre uma linha de base contínua, com o realce claro do mouse.
+- A lista fica num quadro (`FMolduraLetras`), cuja linha de cima se abre
+  debaixo da aba ativa. A cor do contorno vem de `CorContornoAba`, a mesma
+  das abas de conteúdo, e vale para o tema claro e o escuro.
+- Grade (`DBGrid2`), como no Delphi:
+  - Sem borda própria (dobraria a linha do quadro).
+  - `Flat`: sem o relevo branco do título, que ficava a 2 px da linha de
+    base e a fazia parecer mais clara.
+  - Linhas do título na cor do próprio título: pretas, separavam a aba da
+    lista.
+  - Título em Tahoma 9, sem negrito.
+  - Linha atual sempre realçada em cinza, com ou sem foco, e texto normal
+    (`DBGrid2PrepareCanvas`, CDCDCD sobre F1F1F1, clareando no tema escuro).
+
+Botões de menu (hambúrguer) e de voltar do menu do programa:
+- Realce com o mouse igual ao das abas do ribbon (18% de branco sobre a
+  faixa): `CorBotaoMenu`, `RealceBotaoMenuEntra`/`Sai`.
+- O ícone de voltar traz o azul do Delphi gravado como fundo: agora é
+  desenhado transparente, e o realce preenche só o círculo.
+- Ao abrir ou fechar o menu, o botão some sob o mouse sem receber o "saiu";
+  o realce é apagado nesse momento.
+
+Roda do mouse em Opções (`dbcardgrid.pas`, `DoMouseWheel`, `RodaParaOPai`):
+- Sintoma: com o mouse na linha dos monitores, a roda não rolava a página.
+- Causas:
+  1. A grade de cartões dizia ter tratado a roda mesmo sem ter o que rolar.
+  2. No Qt6, o viewport de um `TCustomControl` aceita a roda de qualquer
+     jeito (`ViewPortEventFilter`), e ela não chega ao pai.
+- Correção: sem nada a rolar, ou já no limite, a grade move a barra
+  vertical do Qt da área rolável em volta, com o passo da roda nativa (passo
+  simples × linhas da roda, 147 px aqui). Mexer em `VertScrollBar.Position`
+  pelo LCL foi descartado: o Qt seguia com a posição antiga, e o clique
+  seguinte fora da grade fazia a página voltar.
+
+Validação:
+- `lazbuild -B --ws=qt6` sem erros, com os mesmos 63 avisos.
+- heaptrc igual (1990 blocos), com o Localizar aberto, com realce e com a
+  roda sobre a grade.
+- Capturas em Xvfb comparadas com prints do Delphi: Fusion claro e escuro,
+  Kvantum Glove-light e Breeze, maximizado e restaurado.
+- Roda real (xdotool): sobre a grade a página vai a 147, 294 e 361 (fim) e
+  volta a 0; em todas as alturas da área rolável a página rola.
+- Testado pelo usuário.
