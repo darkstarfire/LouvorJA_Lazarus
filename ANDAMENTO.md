@@ -1772,3 +1772,49 @@ Validação:
 
 Pendente (dezembro no oficial): correções de perda de dados do pacote da
 liturgia avulsa, `uProgressoLongo` e o desempenho da liturgia (`a4e5e52`).
+
+## 2026-12-14 15:29 — Liturgia Avulsa: correções de perda de dados do pacote (oficial, dezembro)
+
+Etapa 1 das mudanças de dezembro do `louvorja/desktop`: as correções de perda
+de dados do pacote `.llja` da Avulsa, adaptadas ao `TUnZipper`.
+
+`uLiturgiaLlja.pas`:
+- `repoeDoPacote` (`bd117fb`): repõe do pacote só os arquivos que os itens
+  citam e faltam na pasta de extração, sem passar por cima do que existe.
+- `pastaDifereDoPacote` (`4a4a7f1`): compara tamanhos pelo diretório central.
+- `TProgressoLlja` e o parâmetro `progresso` do `repoeDoPacote`, ligado ao
+  `OnStartFile`/`OnProgressEx` do `TUnZipper`: gancho para o `uProgressoLongo`.
+
+`fmMenu.pas`:
+- `carregaPacoteAvulsa` (`148debf`): item com caminho absoluto para dentro da
+  extração (pacote de versão antiga) não é apagado pela faxina.
+- `sincronizaAvulsaNoPacote`: repõe antes de remontar e mantém o item do pacote
+  com o arquivo ausente como `L` (`bd117fb`); cria o `.llja` quando ele não
+  existe e a Avulsa tem itens (`a67390e`); avisa uma vez por sessão quando não
+  consegue gravar (`53d9fd9`, `0151548`); apaga o `.tmp` na falha.
+- `pedeSincronizaAvulsa` e `garanteArquivosAvulsa` (`a67390e`): Avulsa com
+  itens e sem pacote é recuperada, não apagada.
+- `encerraSincronizaAvulsa` (`4a4a7f1`): ao fechar, regrava o pacote se um
+  arquivo da pasta foi editado.
+
+Diferenças em relação ao oficial:
+- `e773db8` (bloquear Copiar Selecionados na Avulsa) não entrou: o port já
+  copia o arquivo para `liturgias/arquivos` desde `095f94a`, que é a solução
+  que o oficial diz faltar.
+- `3a7ea06` (extração em fluxo) não se aplica: o `TUnZipper` já grava direto no
+  arquivo, e o executável é 64 bits.
+- Pacote que existe mas ainda não foi aberto na sessão nunca é regravado a
+  partir de pasta vazia; só se cria do zero quando não há pacote.
+- A caixa de aviso sai depois de soltar a trava de reentrância e não sai no
+  `FormDestroy` (lá fica no log). As mensagens de arquivo da RTL do FPC
+  (`EFCreateError`, `EFOpenError`) saem em português.
+
+Validação:
+- `lazbuild -B --ws=qt6` sem erros, com os mesmos 63 avisos.
+- heaptrc igual (1990 blocos); nos cenários, heap igual ao do controle.
+- Cenários no Xvfb (gancho temporário, removido): Avulsa sem `.llja`, Avulsa
+  vazia, caminho absoluto de pacote antigo, arquivo sumido da pasta, `.pptx`
+  editado, pasta sem permissão. O código anterior perdia dados em quatro deles.
+- Conferido pelo usuário no KDE, inclusive Copiar Selecionados da Avulsa.
+
+Pendente: `uProgressoLongo` (`b14284f`) e o desempenho da liturgia (`a4e5e52`).

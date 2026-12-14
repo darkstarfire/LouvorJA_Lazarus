@@ -31,7 +31,7 @@ diferença está escrita na linha do módulo.
 | Coletâneas Personalizadas | em paridade | `06ac12a` | filtros do `TBufDataset` refeitos com `OnFilterRecord` (o FPC não aceita `LIKE`) |
 | Projeção de música, Tela do Operador, tela de Retorno | em paridade | `fb75802` | memória estável em 12 ciclos de abrir/fechar (antes, 120 → 300 MB) |
 | Bíblia e Busca Bíblica | em paridade | `06ac12a`, `8444e85` | busca com acento e apóstrofo ("d'água"); a troca de versão vale para a busca (ACF/NTLH/ARIB conferidas); campo "Localizar Palavra" sem corte no Kvantum e no Breeze. Pendência de memória: ver [Pendências](#pendências-registradas) |
-| Liturgia semanal e Avulsa | em paridade | `095f94a`, `b15ebf0` | Copiar Selecionados; Anotações em RTF compatível com o Windows; pacotes `.llja` |
+| Liturgia semanal e Avulsa | em paridade | `095f94a`, `b15ebf0`; correções do pacote avulso do oficial de 2026-12 | Copiar Selecionados; Anotações em RTF compatível com o Windows; pacotes `.llja` sem perda de arquivo (repor, edição ao fechar, criação, aviso de falha) |
 | Liturgia: itens marcados ao reiniciar | em paridade | `b15ebf0` (auditoria) | a marcação vale só para o dia, como no Delphi: grava a data e volta desmarcada no dia seguinte |
 | Itens Agendados (lista na tela principal) | em paridade | `06ac12a`, `857359c` | o laço que travava o programa foi corrigido; calendários como no Delphi: 4 meses na largura da coluna, 3 px entre eles, cabeçalho compacto e "Hoje: dd/mm/aaaa" |
 | Editor de Itens Agendados (`fmItensAgendados`) | em paridade | `f48376a`, `bc704dc` | salvar, excluir e seletor de arquivo; XML gravado no formato do Delphi e relido ao reabrir; excluir categoria apaga todos os itens dela (o Delphi apagava só o primeiro) |
