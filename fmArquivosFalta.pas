@@ -31,6 +31,7 @@ type
     btFechar: TButton;
     tmrFecha: TTimer;
     procedure FormActivate(Sender: TObject);
+    procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     procedure pnlTopoMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
     procedure verificaArquivos();
@@ -45,6 +46,7 @@ type
   private
     alerta: Boolean;
     verificado: Boolean;
+    procedure limpaLista;
   public
   end;
 
@@ -88,6 +90,25 @@ begin
     if qw <> nil then
       QWindow_startSystemMove(qw);
     {$ENDIF}
+  end;
+end;
+
+{ A LCL apaga os itens um a um e, com a árvore visível, o Qt6 refaz o layout
+  a cada remoção (BeginUpdate não evita): com milhares de arquivos em falta a
+  reabertura congelava antes de a janela aparecer. Com o controle escondido o
+  Clear é imediato. }
+procedure TfArquivosFalta.limpaLista;
+var
+  mostrava: Boolean;
+begin
+  if lvArquivos.Items.Count = 0 then
+    Exit;
+  mostrava := lvArquivos.Visible;
+  lvArquivos.Visible := False;
+  try
+    lvArquivos.Items.Clear;
+  finally
+    lvArquivos.Visible := mostrava;
   end;
 end;
 
@@ -146,6 +167,7 @@ begin
   begin
     application.MessageBox(PChar('Nenhum arquivo selecionado!'), fmMenu.fmIndex.titulo,
       mb_ok + MB_ICONEXCLAMATION);
+    lista.Free;
     Exit;
   end;
 
@@ -154,15 +176,23 @@ begin
     application.messagebox(
       PChar('Não foi possível conectar à internet! Verifique sua conexão e ' +
       'tente novamente.'), fmMenu.fmIndex.TITULO, MB_OK + mb_iconerror);
+    lista.Free;
     Exit;
   end;
 
   fIniciando.AppCreateForm(TfAtualiza, fAtualiza);
   fAtualiza.cancela := False;
   fAtualiza.arquivos := lista;
-  fAtualiza.ShowModal;
+  try
+    fAtualiza.ShowModal;
+  finally
+    { A lista é nossa: libera e não deixa o fAtualiza (reaproveitado)
+      apontando para ela. Cada chamador atribui a sua antes do ShowModal. }
+    fAtualiza.arquivos := nil;
+    lista.Free;
+  end;
 
-  lvArquivos.Items.Clear;
+  limpaLista;
   if (fAtualiza.cancela = True) then
   begin
     application.MessageBox(PChar('Operação cancelada!'), fmMenu.fmIndex.titulo,
@@ -249,8 +279,23 @@ end;
 
 procedure TfArquivosFalta.tmrFechaTimer(Sender: TObject);
 begin
+  { Disparo único: ligado continuaria chamando Close a cada 10 ms com a
+    janela escondida e fecharia a próxima abertura antes de ela aparecer. }
+  tmrFecha.Enabled := False;
   lblStatus.Caption := '';
   Close;
+end;
+
+procedure TfArquivosFalta.FormClose(Sender: TObject;
+  var CloseAction: TCloseAction);
+begin
+  { O form é reaproveitado (AppCreateForm não recria): zera o estado da
+    sessão para a próxima abertura verificar de novo, como no Delphi. }
+  tmrFecha.Enabled := False;
+  verificado := False;
+  { Esvazia já aqui: com milhares de itens o ShowModal seguinte levava tempo
+    só para exibir a árvore ainda cheia, antes mesmo do OnShow. }
+  limpaLista;
 end;
 
 { Existência e tamanho numa chamada só ao sistema de arquivos. Pasta não conta
@@ -318,7 +363,7 @@ begin
 
   alerta := True;
   gProgresso.Position := 0;
-  lvArquivos.Items.Clear;
+  limpaLista;
   lblStatus.Caption := '';
   a_sim := 0;
   a_nao := 0;

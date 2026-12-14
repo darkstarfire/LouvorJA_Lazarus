@@ -99,9 +99,10 @@ em `lib/x86_64-linux/`.
 
 ### Avisos conhecidos
 
-O build completo (`-B`) termina sem erros e com **59 avisos conhecidos**,
-sem mudança de 2026-12-06 a 2026-12-08. Toda alteração é conferida
-contra essa lista, e um aviso novo é tratado como defeito.
+O build completo (`-B`) termina sem erros e com **63 avisos conhecidos**
+(eram 59 até 2026-12-08; os 4 do `TDictionary` vieram em `473e610`, conferido
+de novo em 2026-12-14). Toda alteração é conferida contra essa lista, e um
+aviso novo é tratado como defeito.
 
 | Quantidade | Aviso | Onde |
 |---|---|---|
@@ -111,8 +112,9 @@ contra essa lista, e um aviso novo é tratado como defeito.
 | 1 | 3057 método herdado oculto (`ScrollBy`) | `dbcardgrid.pas` |
 | 1 | 5044 símbolo não portável (`faSymLink`) | `fmMenu.pas` |
 | 1 | 2005 comentário aninhado | `fmNovaVersao.pas` |
+| 4 | 4046 classe com método abstrato (`TCustomDictionaryEnumerator`) | especialização de `TDictionary<Pointer, TCoresOrig>` no `fmMenu.pas`; o compilador atribui à `generics.collections` (o nome com `$crc…` muda quando muda a lista de units) |
 
-Por arquivo: 49 no `fmMenu.pas` e 10 espalhados (`DelphiZXingQRCode`,
+Por arquivo: 49 no `fmMenu.pas`, 4 atribuídos à `generics.collections` e 10 espalhados (`DelphiZXingQRCode`,
 `fmArquivosFalta` e `fmTransmitir` com 2 cada; `dbcardgrid`,
 `fmNovaVersao`, `fmQRCode` e `uArquivosWeb` com 1 cada).
 

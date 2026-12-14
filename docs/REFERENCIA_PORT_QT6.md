@@ -1187,7 +1187,7 @@ O `fmMenu.pas` tem 63 marcações `TODO UNIX`, o `dmComponentes` tem 2, e o
   `GravaArquivo`, `SubstituiArquivo`). Nunca apague fora do `dir_temp` ou da
   pasta de dados.
 - **Antes do commit:**
-  - `lazbuild -B --ws=qt6` com os mesmos 59 avisos
+  - `lazbuild -B --ws=qt6` com os mesmos 63 avisos
     ([COMPILACAO.md](COMPILACAO.md#avisos-conhecidos));
   - ciclos de heap e `heaptrc` sem crescimento;
   - nenhum processo `mpv`/`LouvorJA` sobrando.

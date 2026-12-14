@@ -13,6 +13,7 @@ object fArquivosFalta: TfArquivosFalta
   KeyPreview = True
   Position = poScreenCenter
   OnActivate = FormActivate
+  OnClose = FormClose
   OnKeyUp = FormKeyUp
   TextHeight = 13
   object pnlTopo: TPanel

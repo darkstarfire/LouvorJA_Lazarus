@@ -7,7 +7,7 @@
 - Arquitetura e inventário das rotinas do port: [docs/REFERENCIA_PORT_QT6.md](docs/REFERENCIA_PORT_QT6.md).
 - Ambiente: Slackware 15.0+/current, FPC 3.2.3, Lazarus 4.8 (fpcupdeluxe em
   `~/fpcupdeluxe`), Qt 6.11.3, `libQt6Pas` 6.2.10, `mpv` 0.41, `yt-dlp` 2026.11.23.
-- Build: `lazbuild -B --ws=qt6` sem erros, com os 59 avisos conhecidos.
+- Build: `lazbuild -B --ws=qt6` sem erros, com os 63 avisos conhecidos.
 - Repositório: `github.com/darkstarfire/LouvorJA_Lazarus`, ramo `main`, push
   direto (`git push origin main`). As notas abaixo sobre o ramo `port/lazarus`,
   a pasta `port_lazarus/` e o `devtools/push_port.sh` são da fase em que o port
@@ -1619,3 +1619,62 @@ Lições:
 Pendências registradas nesta etapa: crescimento de ~340 kB em 30 trocas
 Bíblia ↔ Busca Bíblica (anterior a estes commits); reticência "…" não
 desenhada pelo Qt6 quando o título não cabe.
+
+## 2026-12-14 09:25 — Verificar Arquivos em Falta reabre; abas sem janela-fantasma no X11
+
+Verificar Arquivos em Falta (`fmArquivosFalta`):
+- Sintoma: a 1ª abertura funcionava; a 2ª não aparecia, ou congelava até
+  cerca de 1 minuto (XFCE) antes de mostrar a janela.
+- Causas: o form é reaproveitado (`AppCreateForm` não recria e o `Close` de
+  um modal só esconde).
+  1. O `tmrFecha` (10 ms) nunca era desligado: seguia chamando `Close` com a
+     janela escondida e fechava a reabertura antes de ela aparecer.
+  2. A trava `verificado` não voltava a `False`, então a verificação não rodava.
+  3. A lista ficava com os itens da vez anterior (5372 na coletânea de
+     teste). O `ShowModal` com a árvore cheia levava ~1 s, e o `Clear` com
+     a janela visível outros ~1,2 s, porque a LCL apaga item a item e o Qt
+     refaz o layout a cada remoção; `BeginUpdate` não ajuda.
+- Correção: `tmrFecha` de disparo único; `FormClose` desliga o timer, zera
+  `verificado` e esvazia a lista; `limpaLista` esconde o controle durante o
+  `Clear` (5372 itens em ~15 ms). No `btBaixaClick`, a `lista` passada ao
+  `fAtualiza` agora é liberada (inclusive nos `Exit` antecipados) e o
+  ponteiro `fAtualiza.arquivos` é zerado. Um `Assign` na lista do `fAtualiza`
+  foi descartado: o `fmMusica` libera a lista dele sem zerar o ponteiro.
+- Medido em Xvfb: a 2ª e a 3ª abertura passaram de ~2270 ms para 7–28 ms
+  até a janela aparecer; o heaptrc não muda entre 1 e 3 aberturas completas.
+
+Desenho "em pedaços" no XFCE (arranque e menu do programa):
+- Causa, no widgetset Qt6 da LCL (`qtpagecontrol.inc`,
+  `MeasureClientRectInternal`): para medir a área útil de um
+  `TPageControl`/`TTabControl` ainda não mapeado, a LCL cria um `QTabWidget`
+  sem pai e chama `show()`. No X11 isso vira janela de topo real: o xfwm4 põe
+  moldura e o compositor a mostra por um quadro antes de ela ser destruída.
+  Foram 15 mapeamentos por arranque: 11 no início e 4 ao abrir o menu, com
+  1711×885, a área à direita da faixa azul.
+- Correção: unit nova `uAbasSemJanela` (só dependências do LCL, logo após
+  `Interfaces` no `.lpr`) registra um `TQtWSCustomTabControl` derivado, que faz
+  a mesma medição com `WA_DontShowOnScreen`. Os mapeamentos caíram de 15 para
+  3 (medição da moldura pela LCL, splash e janela principal).
+- O registro precisa seguir a ordem do LCL (classe-pai antes da filha):
+  registrar o `TCustomTabControl` direto na inicialização corrompe a tabela de
+  classes e derruba o programa. `TPageControl.NewInstance`/`FreeInstance`
+  dispara a cadeia normal antes da troca.
+- Em `uControlesDelphi` o código mudava a ordem das units do projeto e o modo
+  de diagnóstico `FREEAPP` passava a abortar às vezes; por isso a unit à parte.
+
+Validação:
+- `lazbuild -B --ws=qt6` sem erros, com 63 avisos, iguais aos do HEAD
+  anterior. A documentação ainda dizia 59; os 4 do `TDictionary` vieram em
+  `473e610`.
+- Capturas 1920×1080 antes e depois: 0 pixel diferente nas páginas Sobre,
+  Opções e Sincronizar do menu; na tela principal, só o relógio.
+- Saída normal: rc=0 e heaptrc com 1990 blocos (1.212.433 bytes) em 5 de 5,
+  igual ao HEAD.
+- Testado pelo usuário no XFCE: reabertura do Verificar Arquivos em Falta,
+  menu aberto várias vezes e reinício do programa.
+
+Pendência: o modo `LOUVORJA_FREEAPP` + `LOUVORJA_DESTROYQAPP` já terminava com
+AV no HEAD (o `fmStubs` libera um form na finalização depois do
+`Application.Free`). Agora essa cadeia às vezes termina em abort do Qt
+(`QPixmap` criado depois de o `QApplication` ser destruído): 2 em 8
+execuções. A saída normal não é afetada.

@@ -97,9 +97,9 @@ dentro do `mpv` (`a50378b`).
 
 ## Compilação
 
-O build completo (`lazbuild -B --ws=qt6`) termina sem erros e com **59 avisos
-conhecidos**, que não mudaram nas últimas rodadas (conferido de novo em
-2026-12-08). Toda mudança é conferida
+O build completo (`lazbuild -B --ws=qt6`) termina sem erros e com **63 avisos
+conhecidos** (59 até `473e610`, que trouxe os 4 do `TDictionary`; conferido de
+novo em 2026-12-14). Toda mudança é conferida
 contra essa lista: nenhum aviso novo é aceito. A divisão dos avisos está em
 [COMPILACAO.md](COMPILACAO.md#avisos-conhecidos).
 

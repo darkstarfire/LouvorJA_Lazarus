@@ -5,6 +5,7 @@ uses
   cthreads,
   uPlataformaQt, { antes de Interfaces: escolhe X11/XWayland antes do Qt }
   Interfaces,
+  uAbasSemJanela, { logo após Interfaces: abas sem janela-fantasma no X11 }
   Forms,
   ExtCtrls,
   Controls,
