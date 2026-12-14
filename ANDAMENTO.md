@@ -1818,3 +1818,37 @@ Validação:
 - Conferido pelo usuário no KDE, inclusive Copiar Selecionados da Avulsa.
 
 Pendente: `uProgressoLongo` (`b14284f`) e o desempenho da liturgia (`a4e5e52`).
+
+## 2026-12-14 15:55 — Liturgia Avulsa: janela de progresso dos pacotes grandes (uProgressoLongo)
+
+Etapa 2 das mudanças de dezembro do `louvorja/desktop` (`b14284f`).
+
+- `uProgressoLongo.pas` (novo): janela com título, arquivo da vez e barra,
+  só quando o total passa de 50 MB; sem Cancelar; repinte a cada 60 ms no
+  máximo; barra no verde do port; `fsStayOnTop`; centrada na janela
+  principal (`poMainFormCenter`), para não abrir no telão.
+- `uLiturgiaLlja.pas`: `gravaLlja`, `abreLlja` e `repoeDoPacote` com
+  progresso por `TFluxoProgresso`, que conta os bytes copiados. Os eventos de
+  progresso da zipper não servem: o pacote é gravado sem compressão, e aí o
+  `TUnZipper` só faz um `CopyFrom`. Na gravação, duas passadas por arquivo
+  (`PASSADAS_GRAVACAO`), como no Delphi: conferido no `TZipper.ZipOneFile`.
+- `fmMenu.pas`: Abrindo, Repondo, Guardando e Exportando, como no oficial.
+
+Qt6: `Update` vira `QWidget_update`, que só agenda a pintura, e só `Repaint`
+também não pinta, porque o Qt espera o evento de exposição, que fica na fila
+(conferido com capturas: janela em branco). Ao criar a janela, a fila é
+atendida sem entrada do usuário (`ExcludeUserInputEvents`) até ela estar
+exposta, no máximo meio segundo; depois, só `Repaint`. Cliques ficam para
+depois, e a fila do `QueueAsyncCall` não roda ali.
+
+Validação:
+- `lazbuild -B --ws=qt6` sem erros, com os mesmos 63 avisos.
+- heaptrc padrão igual (1990 blocos); com o mesmo número de itens, heap igual
+  com e sem a janela.
+- Pacote de 71 MB no Xvfb: as três janelas pintadas e com a barra andando
+  (capturas), `_NET_WM_STATE_ABOVE`; pacote final com CRC certo e arquivos
+  idênticos; sem `.tmp`. Pacote de 9 MB: nenhuma janela.
+- Conferido pelo usuário no KDE (inclusive o Repondo, apagando o vídeo da
+  pasta e mudando a ordem dos itens).
+
+Pendente: desempenho da liturgia (`a4e5e52`).

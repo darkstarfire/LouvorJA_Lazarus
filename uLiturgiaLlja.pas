@@ -29,6 +29,11 @@ unit uLiturgiaLlja;
 //repoeDoPacote e pastaDifereDoPacote, tambem sobre o TUnZipper. O 3a7ea06
 //(extracao em fluxo) nao se aplica: o TUnZipper ja grava direto no arquivo,
 //sem carregar a entrada inteira na memoria.
+//
+//Progresso (b14284f): como no Delphi, um stream intermediario conta os bytes
+//(TFluxoProgresso). Os eventos de progresso da zipper nao servem: o pacote e
+//gravado SEM compressao, e para entrada sem compressao o TUnZipper so faz um
+//CopyFrom, sem OnProgressEx nenhum.
 
 {$mode objfpc}{$H+}
 
@@ -51,10 +56,21 @@ const
   DIR_INFO_LOCAL = 'L';
 
 type
-  //Aviso de andamento de uma operacao no pacote: bytes feitos, total e o
-  //arquivo da vez. Mesma assinatura do oficial (b14284f), para a janela de
-  //progresso (uProgressoLongo) poder ser ligada direto quando entrar.
+  //Aviso de andamento das operacoes que mexem em muitos bytes. feito e total
+  //contam BYTES; nome e o arquivo da vez, para a tela ter o que mostrar.
+  //
+  //E retorno de chamada, e nao uma tela aqui dentro, porque esta unit nao tem
+  //LCL. Quem passa decide se mostra algo e a partir de que tamanho -- ver
+  //uProgressoLongo.
   TProgressoLlja = procedure(const feito, total: Int64; const nome: string) of object;
+
+const
+  //Quantas vezes a gravacao le cada arquivo de origem. Conferido no fonte da
+  //zipper do FPC (TZipper.ZipOneFile), igual ao TZipFile do Delphi: a primeira
+  //passada comprime para um temporario, e como sem compressao o resultado
+  //nunca fica menor que o original, a segunda copia o original para o pacote.
+  //Sem contar as duas, a barra chegaria ao fim na metade do tempo.
+  PASSADAS_GRAVACAO = 2;
 
 //Nome livre dentro de arquivos\. Na colisao entra um numero sequencial antes
 //da extensao: "video.mp4", "video (2).mp4". O nome escolhido e ACRESCENTADO a
@@ -63,12 +79,14 @@ function nomeLivreNoPacote(usados: TStrings; const nomeArquivo: string): string;
 
 //Grava o pacote. nomes e origens sao listas PARALELAS: nomes[i] e o nome
 //dentro de arquivos\ e origens[i] o caminho absoluto de onde copiar.
-procedure gravaLlja(const destino, jsonDoDia: string; nomes, origens: TStrings);
+procedure gravaLlja(const destino, jsonDoDia: string; nomes, origens: TStrings;
+  progresso: TProgressoLlja = nil);
 
 //Abre o pacote: extrai o conteudo para pastaDestino (criada se preciso) e
 //devolve o texto do manifesto, que NAO vai para o disco. Levanta excecao com
 //mensagem pronta quando o pacote deve ser recusado.
-function abreLlja(const origem, pastaDestino: string): string;
+function abreLlja(const origem, pastaDestino: string;
+  progresso: TProgressoLlja = nil): string;
 
 //Repoe na pasta de extracao os arquivos que o pacote tem e a pasta nao.
 //Devolve quantos repos.
@@ -131,25 +149,94 @@ type
     procedure FimStream(Sender: TObject; var AStream: TStream; AItem: TFullZipFileEntry);
   end;
 
-  //Liga os eventos do TUnZipper ao TProgressoLlja: o OnStartFile da o nome
-  //da vez, o OnProgressEx os bytes do lote inteiro.
-  TPonteProgresso = class
+  //Stream que repassa tudo a outro e conta os bytes lidos e escritos,
+  //avisando o progresso. Na gravacao embrulha a ORIGEM (o TZipper le dela);
+  //na extracao embrulha o DESTINO (o TUnZipper escreve nele).
+  TFluxoProgresso = class(TStream)
+  private
+    FInterno: TStream;
+    FDono: Boolean;
     FProgresso: TProgressoLlja;
+    FFeito: PInt64;
+    FTotal: Int64;
     FNome: string;
-    procedure Comeca(Sender: TObject; const AFileName: string);
-    procedure Anda(Sender: TObject; const ATotPos, ATotSize: Int64);
+    procedure avisa(bytes: Longint);
+  protected
+    function GetSize: Int64; override;
+  public
+    constructor Create(interno: TStream; dono: Boolean;
+      progresso: TProgressoLlja; feito: PInt64; const total: Int64;
+      const nome: string);
+    destructor Destroy; override;
+    function Read(var Buffer; Count: Longint): Longint; override;
+    function Write(const Buffer; Count: Longint): Longint; override;
+    function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
   end;
 
-procedure TPonteProgresso.Comeca(Sender: TObject; const AFileName: string);
+  //Extracao com progresso: no lugar do arquivo que o TUnZipper criaria, da a
+  //ele um TFluxoProgresso sobre esse mesmo arquivo.
+  TExtratorProgresso = class
+    FBase: string;
+    FUtf8: Boolean;
+    FProgresso: TProgressoLlja;
+    FFeito: Int64;
+    FTotal: Int64;
+    procedure CriaStream(Sender: TObject; var AStream: TStream; AItem: TFullZipFileEntry);
+    procedure FimStream(Sender: TObject; var AStream: TStream; AItem: TFullZipFileEntry);
+  end;
+
+constructor TFluxoProgresso.Create(interno: TStream; dono: Boolean;
+  progresso: TProgressoLlja; feito: PInt64; const total: Int64;
+  const nome: string);
 begin
-  FNome := ExtractFileName(AFileName);
+  inherited Create;
+  FInterno := interno;
+  FDono := dono;
+  FProgresso := progresso;
+  FFeito := feito;
+  FTotal := total;
+  FNome := nome;
 end;
 
-procedure TPonteProgresso.Anda(Sender: TObject; const ATotPos, ATotSize: Int64);
+destructor TFluxoProgresso.Destroy;
 begin
-  FProgresso(ATotPos, ATotSize, FNome);
+  if FDono then
+    FInterno.Free;
+  inherited Destroy;
 end;
 
+procedure TFluxoProgresso.avisa(bytes: Longint);
+begin
+  if (bytes <= 0) then
+    Exit;
+
+  FFeito^ := FFeito^ + bytes;
+
+  if Assigned(FProgresso) then
+    FProgresso(FFeito^, FTotal, FNome);
+end;
+
+function TFluxoProgresso.GetSize: Int64;
+begin
+  Result := FInterno.Size;
+end;
+
+function TFluxoProgresso.Read(var Buffer; Count: Longint): Longint;
+begin
+  Result := FInterno.Read(Buffer, Count);
+  avisa(Result);
+end;
+
+function TFluxoProgresso.Write(const Buffer; Count: Longint): Longint;
+begin
+  Result := FInterno.Write(Buffer, Count);
+  avisa(Result);
+end;
+
+function TFluxoProgresso.Seek(const Offset: Int64; Origin: TSeekOrigin): Int64;
+begin
+  Result := FInterno.Seek(Offset, Origin);
+end;
 
 //Separador do zip e a barra normal, mas pacote feito no Windows pode trazer a
 //invertida. Tudo e comparado na forma normalizada.
@@ -286,13 +373,79 @@ begin
   FreeAndNil(AStream);
 end;
 
-procedure gravaLlja(const destino, jsonDoDia: string; nomes, origens: TStrings);
+procedure TExtratorProgresso.CriaStream(Sender: TObject; var AStream: TStream;
+  AItem: TFullZipFileEntry);
+var
+  nome, alvo: string;
+begin
+  //O mesmo nome que o TUnZipper usaria (UseUTF8), com a mesma conferencia
+  //de caminho que o abreLlja ja fez antes de pedir a extracao.
+  if FUtf8
+    then nome := AItem.UTF8ArchiveFileName
+    else nome := AItem.ArchiveFileName;
+
+  if not nomeSeguroNoPacote(nome) then
+    raise Exception.Create('Liturgia: entrada com caminho inválido no pacote: ' + nome);
+
+  alvo := FBase + caminhoLocal(nome);
+  ForceDirectories(ExtractFilePath(alvo));
+  AStream := TFluxoProgresso.Create(TFileStream.Create(alvo, fmCreate), True,
+                                    FProgresso, @FFeito, FTotal,
+                                    ExtractFileName(alvo));
+end;
+
+procedure TExtratorProgresso.FimStream(Sender: TObject; var AStream: TStream;
+  AItem: TFullZipFileEntry);
+begin
+  FreeAndNil(AStream);
+end;
+
+//Liga o extrator ao TUnZipper para as entradas de lista, com o total em
+//bytes delas (tamanho do diretorio central).
+function preparaExtrator(unz: TUnZipper; lista: TStrings; const base: string;
+  progresso: TProgressoLlja): TExtratorProgresso;
+var
+  i: Integer;
+begin
+  Result := TExtratorProgresso.Create;
+  Result.FBase := IncludeTrailingPathDelimiter(base);
+  Result.FUtf8 := unz.UseUTF8;
+  Result.FProgresso := progresso;
+  Result.FFeito := 0;
+  Result.FTotal := 0;
+
+  for i := 0 to unz.Entries.Count - 1 do
+    if (lista.IndexOf(unz.Entries[i].ArchiveFileName) >= 0) then
+      Result.FTotal := Result.FTotal + unz.Entries[i].Size;
+
+  unz.OnCreateStream := @Result.CriaStream;
+  unz.OnDoneStream := @Result.FimStream;
+end;
+
+function tamanhoDoArquivo(const caminho: string): Int64;
+var
+  f: TSearchRec;
+begin
+  Result := 0;
+
+  if (FindFirst(caminho, faAnyFile, f) = 0) then
+  try
+    Result := f.Size;
+  finally
+    FindClose(f);
+  end;
+end;
+
+procedure gravaLlja(const destino, jsonDoDia: string; nomes, origens: TStrings;
+  progresso: TProgressoLlja);
 var
   zip: TZipper;
   manifesto: TStringStream;
   ent: TZipFileEntry;
+  fluxos: TList;
   i: Integer;
   nome, origem: string;
+  total, feito: Int64;
 begin
   if (nomes = nil) <> (origens = nil) then
     raise Exception.Create('Liturgia: listas de arquivos do pacote inconsistentes.');
@@ -300,6 +453,16 @@ begin
   if (nomes <> nil) and (nomes.Count <> origens.Count) then
     raise Exception.Create('Liturgia: listas de arquivos do pacote com tamanhos diferentes.');
 
+  total := 0;
+  feito := 0;
+
+  if Assigned(progresso) and (origens <> nil) then
+    for i := 0 to origens.Count - 1 do
+      total := total + tamanhoDoArquivo(Trim(origens[i])) * PASSADAS_GRAVACAO;
+
+  //Os fluxos de origem ficam abertos ate o ZipAllFiles: o TZipper so le as
+  //entradas no fim, e nao libera stream que nao criou.
+  fluxos := TList.Create;
   manifesto := TStringStream.Create(jsonDoDia);
   zip := TZipper.Create;
   try
@@ -320,7 +483,18 @@ begin
         //Sem compressao: mp3, opus e jpg ja sao comprimidos, e o pacote e
         //regravado a cada mexida na guia Avulsa. Recomprimir custaria
         //tempo sem tirar um byte.
-        ent := zip.Entries.AddFileEntry(origem, PASTA_ARQUIVOS_LLJA + '/' + nome);
+        if not Assigned(progresso) then
+          ent := zip.Entries.AddFileEntry(origem, PASTA_ARQUIVOS_LLJA + '/' + nome)
+        else
+        begin
+          //Com progresso a origem vai por fluxo, para o aviso sair durante a
+          //copia de cada arquivo, e nao so entre um e outro.
+          fluxos.Add(TFluxoProgresso.Create(
+            TFileStream.Create(origem, fmOpenRead or fmShareDenyWrite), True,
+            progresso, @feito, total, nome));
+          ent := zip.Entries.AddFileEntry(TStream(fluxos[fluxos.Count - 1]),
+                                          PASTA_ARQUIVOS_LLJA + '/' + nome);
+        end;
         ent.CompressionLevel := clnone;
       end;
 
@@ -328,13 +502,18 @@ begin
   finally
     zip.Free;
     manifesto.Free;
+    for i := 0 to fluxos.Count - 1 do
+      TObject(fluxos[i]).Free;
+    fluxos.Free;
   end;
 end;
 
-function abreLlja(const origem, pastaDestino: string): string;
+function abreLlja(const origem, pastaDestino: string;
+  progresso: TProgressoLlja): string;
 var
   unz: TUnZipper;
   leitor: TLeitorManifesto;
+  extrator: TExtratorProgresso;
   arquivos: TStringList;
   i: Integer;
   nome, base, nomeManifesto: string;
@@ -346,6 +525,7 @@ begin
   if not FileExists(origem) then
     raise Exception.Create('Liturgia: arquivo não encontrado: ' + origem);
 
+  extrator := nil;
   arquivos := TStringList.Create;
   leitor := TLeitorManifesto.Create;
   unz := TUnZipper.Create;
@@ -397,6 +577,10 @@ begin
     if (arquivos.Count > 0) then
     begin
       unz.OutputPath := base;
+
+      if Assigned(progresso) then
+        extrator := preparaExtrator(unz, arquivos, base, progresso);
+
       unz.UnZipFiles(arquivos);
     end;
 
@@ -407,6 +591,7 @@ begin
     Result := leitor.Texto;
   finally
     unz.Free;
+    extrator.Free;
     leitor.Free;
     arquivos.Free;
   end;
@@ -421,7 +606,7 @@ function repoeDoPacote(const origem, pastaDestino: string; nomes: TStrings;
   progresso: TProgressoLlja): Integer;
 var
   unz: TUnZipper;
-  ponte: TPonteProgresso;
+  extrator: TExtratorProgresso;
   pedidos: TStringList;
   i, j: Integer;
   nome, curto, base: string;
@@ -433,7 +618,7 @@ begin
     Exit;
 
   base := IncludeTrailingPathDelimiter(pastaDestino);
-  ponte := nil;
+  extrator := nil;
   pedidos := TStringList.Create;
   unz := TUnZipper.Create;
   try
@@ -467,20 +652,16 @@ begin
     if (pedidos.Count = 0) then
       Exit;
 
-    if Assigned(progresso) then
-    begin
-      ponte := TPonteProgresso.Create;
-      ponte.FProgresso := progresso;
-      unz.OnStartFile := @ponte.Comeca;
-      unz.OnProgressEx := @ponte.Anda;
-    end;
-
     unz.OutputPath := base;
+
+    if Assigned(progresso) then
+      extrator := preparaExtrator(unz, pedidos, base, progresso);
+
     unz.UnZipFiles(pedidos);
     Result := pedidos.Count;
   finally
     unz.Free;
-    ponte.Free;
+    extrator.Free;
     pedidos.Free;
   end;
 end;

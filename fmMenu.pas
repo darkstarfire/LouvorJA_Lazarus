@@ -15,7 +15,7 @@ uses
   Spin, editbtn, groupededit, sqldb, calendar,
   DBCtrls, CheckLst, ClipBrd, Zipper, IdStack, Types, Generics.Collections,
   Generics.Defaults, LCLIntf, base64, BASS, uMediaPlayer, uGradeVideos,
-  uLiturgia, uLiturgiaTroca, uLiturgiaLlja, uBaixaCatalogo, uAreaUtil, uGradeDelphi, uPainelFormatar{$IFNDEF MSWINDOWS}, uRede{$ENDIF},
+  uLiturgia, uLiturgiaTroca, uLiturgiaLlja, uProgressoLongo, uBaixaCatalogo, uAreaUtil, uGradeDelphi, uPainelFormatar{$IFNDEF MSWINDOWS}, uRede{$ENDIF},
   uControlesDelphi; { por ultimo: classes de mesmo nome das da LCL }
   (*"MidasLib" NECESSÁRIA PARA EVITAR ERRO DE ACCESS VIOLATION NO DM.cds*)
 
@@ -22811,6 +22811,7 @@ var
   usados, extraidos: TStringList;
   i: Integer;
   sobrou: Boolean;
+  prog: TProgressoLongo;
 begin
   if sessao
     then alvo := IncludeTrailingPathDelimiter(dir_temp + 'liturgia') + 'sessao.llja'
@@ -22829,7 +22830,16 @@ begin
     else lljaSessao := '';
 
   limpaExtracaoAvulsa;
-  texto := abreLlja(alvo, pastaExtracaoAvulsa);
+
+  //A janela de progresso so aparece se o pacote for grande -- quem decide e o
+  //proprio TProgressoLongo, pelo total em bytes. Para pacote pequeno isto e
+  //criar e liberar um objeto sem tela nenhuma.
+  prog := TProgressoLongo.Create('Abrindo a liturgia avulsa...');
+  try
+    texto := abreLlja(alvo, pastaExtracaoAvulsa, @prog.anda);
+  finally
+    prog.Free;
+  end;
   col := leJsonTroca(texto);
   try
     if (col.liturgias.Count = 0) then
@@ -23009,6 +23019,7 @@ var
   nomes, origens, jaUsados, redesenha, extraidos, faltando: TStringList;
   i: Integer;
   absoluto, nome, destino, temp, subitemNovo, aviso, detalhe: string;
+  prog: TProgressoLongo;
 begin
   if sincronizandoAvulsa then
     Exit;
@@ -23090,7 +23101,15 @@ begin
       //A pasta de destino e a RAIZ da extracao: o repoeDoPacote monta
       //pastaDestino + arquivos/nome, como o abreLlja.
       if (faltando.Count > 0) then
-        repoeDoPacote(pacoteAvulsaAtivo, pastaExtracaoAvulsa, faltando);
+      begin
+        prog := TProgressoLongo.Create('Repondo os arquivos da liturgia avulsa...');
+        try
+          repoeDoPacote(pacoteAvulsaAtivo, pastaExtracaoAvulsa, faltando,
+                        @prog.anda);
+        finally
+          prog.Free;
+        end;
+      end;
 
       extraidos := arquivosDaPasta(pastaArquivosAvulsa);
       try
@@ -23178,7 +23197,13 @@ begin
       //Grava num temporario e troca: pacote pela metade seria pior que
       //nao ter gravado.
       temp := pacoteAvulsaAtivo + '.tmp';
-      gravaLlja(temp, lit.comoJson(True), nomes, origens);
+
+      prog := TProgressoLongo.Create('Guardando a liturgia avulsa...');
+      try
+        gravaLlja(temp, lit.comoJson(True), nomes, origens, @prog.anda);
+      finally
+        prog.Free;
+      end;
 
       //Falhando a troca, o pacote antigo continua valendo e o temporario e
       //descartado (no except): perder a ultima alteracao e muito melhor que
@@ -23440,6 +23465,7 @@ var
   nomes, origens, avisos, pastas, semArquivo: TStringList;
   i, k: Integer;
   dirOrig, absoluto, nomePacote, destino, sugestao: string;
+  prog: TProgressoLongo;
 begin
   Result := False;
 
@@ -23553,7 +23579,12 @@ begin
       destino := destino + '.llja';
 
     try
-      gravaLlja(destino, lit.comoJson(True), nomes, origens);
+      prog := TProgressoLongo.Create('Exportando a liturgia...');
+      try
+        gravaLlja(destino, lit.comoJson(True), nomes, origens, @prog.anda);
+      finally
+        prog.Free;
+      end;
     except
       on E: Exception do
       begin
