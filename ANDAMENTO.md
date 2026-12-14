@@ -1,10 +1,16 @@
 # Diário do port LouvorJA (Lazarus/LCL Qt6)
 
-## Situação atual (2026-12-08)
+## Situação atual (2026-12-14)
 
 - Situação por módulo, métricas de memória e pendências: [docs/PARIDADE.md](docs/PARIDADE.md).
 - Compilação, dependências e avisos conhecidos: [docs/COMPILACAO.md](docs/COMPILACAO.md).
-- Arquitetura e inventário das rotinas do port: [docs/REFERENCIA_PORT_QT6.md](docs/REFERENCIA_PORT_QT6.md).
+- Versão 27.2.0.0; acompanha o oficial até `39213cc`, com duas melhorias de
+  outubro por portar (`9335e55`, `acfca25`).
+- Arquitetura, units e todas as rotinas:
+  [docs/ARQUITETURA_E_ROTINAS.md](docs/ARQUITETURA_E_ROTINAS.md) e
+  [docs/ROTINAS_FMMENU.md](docs/ROTINAS_FMMENU.md).
+- Motivo de cada adaptação e armadilhas do Qt6/Linux:
+  [docs/REFERENCIA_PORT_QT6.md](docs/REFERENCIA_PORT_QT6.md).
 - Ambiente: Slackware 15.0+/current, FPC 3.2.3, Lazarus 4.8 (fpcupdeluxe em
   `~/fpcupdeluxe`), Qt 6.11.3, `libQt6Pas` 6.2.10, `mpv` 0.41, `yt-dlp` 2026.11.23.
 - Build: `lazbuild -B --ws=qt6` sem erros, com os 63 avisos conhecidos.
@@ -20,8 +26,8 @@
   restante do roteiro de conferência visual no KDE real. O editor de Itens
   Agendados e a consulta ao banco de Arquivos em excesso, antes
   simplificados, foram concluídos em `f48376a`/`bc704dc`.
-- Referência de memória: `heaptrc` na saída com 1983 blocos (1.216.464
-  bytes) desde `57cca94`.
+- Referência de memória: `heaptrc` na saída com 1990 blocos (1.212.433
+  bytes).
 
 ---
 
@@ -1926,3 +1932,31 @@ da instância única):
   igual (1990 blocos / 1.212.433 bytes, rc=0, duas execuções).
 
 Paridade com o oficial completa até `39213cc` (ver docs/PARIDADE.md).
+(Corrigido na etapa seguinte: faltam dois itens de outubro.)
+
+## 2026-12-14 17:17 — Documentação: arquitetura e inventário de todas as rotinas
+
+Só documentação; nenhum arquivo compilado mudou.
+
+- `docs/ARQUITETURA_E_ROTINAS.md` (novo): camadas, mapa das units, fluxos,
+  threads, o que é exclusivo do port, rotas da API v2 e as rotinas de todas as
+  units menos o `fmMenu`.
+- `docs/ROTINAS_FMMENU.md` (novo): as 794 rotinas do `fmMenu`, por assunto.
+- As 1856 rotinas com corpo têm propósito, origem (Delphi ou port) e quem as
+  usa. Ficou de fora só a `DelphiZXingQRCode`, de terceiros.
+- README, REFERENCIA, PARIDADE, COMPILACAO e devtools/README atualizados e
+  ligados aos novos documentos. A COMPILACAO agora explica a cópia de
+  `server/` para `config/server`.
+
+Achados da análise, sem mudança no código (ver docs/PARIDADE.md):
+- Dois commits do oficial não foram portados: `9335e55` (pergunta única para
+  arquivos em falta ao abrir uma música) e `acfca25` (setas em Localizar
+  Músicas).
+- Há rotinas sem uso atual, quase todas vindas do Delphi; a lista está na
+  seção 7 da ARQUITETURA.
+- "Atualizar Coletânea" não mostra andamento, porque o diálogo de progresso do
+  skin é vazio no port.
+
+Validação: um script comparou os documentos com o código (1856 de 1856
+rotinas presentes e descritas) e conferiu links e âncoras. Não houve
+compilação nem teste do programa.

@@ -11,6 +11,8 @@ Notas completas da fase: `../ANDAMENTO.md`.
 >   vivia dentro do repositório do Delphi. **Não use mais**: ele reescreveria
 >   o histórico remoto.
 > - O build atual está em `../docs/COMPILACAO.md`.
+> - A arquitetura e as rotinas do programa estão em
+>   `../docs/ARQUITETURA_E_ROTINAS.md`.
 
 ## Pipeline de um form (forms futuros)
 

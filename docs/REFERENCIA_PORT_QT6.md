@@ -1,19 +1,28 @@
 # Referência técnica do port Lazarus/LCL (Qt6)
 
 Este documento descreve **o que o port acrescentou ou mudou** em relação ao
-LouvorJA original em Delphi/VCL: a arquitetura, o motivo de cada adaptação e o
-inventário das funções, rotinas e procedimentos próprios do port, com o lugar
-onde cada um é usado.
+LouvorJA original em Delphi/VCL e **por quê**: as diferenças estruturais, o
+motivo de cada adaptação, os fluxos críticos e as armadilhas do Qt6/Linux.
+
+A lista completa das rotinas do programa, com o propósito e quem usa cada uma,
+está em [ARQUITETURA_E_ROTINAS.md](ARQUITETURA_E_ROTINAS.md) e
+[ROTINAS_FMMENU.md](ROTINAS_FMMENU.md). Os inventários das seções 4 e 5 daqui
+acrescentam parâmetros e o motivo da adaptação. Se os dois divergirem sobre
+quem usa uma rotina, vale a ARQUITETURA, gerada a partir do código.
 
 Os outros documentos tratam de outros assuntos:
 
 | Documento | Assunto |
 |---|---|
+| [ARQUITETURA_E_ROTINAS.md](ARQUITETURA_E_ROTINAS.md) | mapa das units, threads, fluxos e todas as rotinas |
+| [ROTINAS_FMMENU.md](ROTINAS_FMMENU.md) | rotinas da janela principal, por assunto |
 | [PARIDADE.md](PARIDADE.md) | situação de cada módulo frente ao Delphi, métricas e pendências |
 | [COMPILACAO.md](COMPILACAO.md) | dependências, compilação, avisos conhecidos e empacotamento |
 | [../ANDAMENTO.md](../ANDAMENTO.md) | diário do port, decisões e armadilhas, em ordem cronológica |
 
-Situação conferida em 2026-12-08 (depois do commit `3217f37`).
+Situação conferida em 2026-12-14 (depois do commit `07afd83`). As tabelas das
+seções 4 e 5 são de 2026-12-08; as rotinas e units posteriores estão na
+ARQUITETURA, e as decisões delas, na seção 3.11.
 
 ## Sumário
 
@@ -31,8 +40,8 @@ Situação conferida em 2026-12-08 (depois do commit `3217f37`).
 
 ## 1. Como ler o inventário
 
-**O que entra.** Entram todas as rotinas das units criadas para o port e, nas
-units que vieram do Delphi, as rotinas que **não existem** no `.pas`
+**O que entra.** Entram as rotinas das units criadas para o port até
+2026-12-08 e, nas units que vieram do Delphi, as rotinas que **não existem** no `.pas`
 original. A comparação foi feita nome a nome contra o fonte do Delphi
 (`louvorja/desktop`, cp1252). Rotinas do Delphi que só receberam ajustes
 internos não são listadas uma a uma. Os pontos onde o código diverge do
@@ -94,6 +103,11 @@ LouvorJA.lpr ─ ordem de arranque, tradução, fontes, tema, instância única
 | `uAtualizaYtDlp` | baixa e atualiza o `yt-dlp` na pasta do LouvorJA | — (exclusivo do port) |
 | `uApagaPasta` | apaga pasta sem seguir links simbólicos | `TDirectory.Delete` |
 | `uMensagens` | perguntas Sim/Não(/Cancelar) em português | `MessageDlg` do VCL |
+| `uControlesDelphi` | ribbon: faixa de abas, grupos sem moldura, botões lisos e separadores | componentes do skin |
+| `uRibbonRolagem` | setas de rolagem do ribbon | `TbsRibbonPage` com `CanScroll` |
+| `uPainelFormatar` | painéis "Formatar..." | `TbsSkinExPanel`, `TbsSkinGroupBox` |
+| `uCamposEstilo` | campos e barras de progresso na medida do layout | skin bsSkin |
+| `uAbasSemJanela` | mede as abas sem abrir janela provisória | — |
 | `fmStubs` | `TDiasArray` e o `TfmIndexStub`, esboço do `fmIndex` da fase de stubs (hoje sem chamada ativa; ver 4.17) | — |
 | `fmCommon` | tipos comuns (`TMonitorInfo`, `TParamItem`, `TSlideAction`...) | tipos espalhados pelo Delphi |
 | `bass.pas` | cabeçalho do BASS com `cdecl` no Linux | o mesmo cabeçalho com `stdcall` |
@@ -102,7 +116,7 @@ LouvorJA.lpr ─ ordem de arranque, tradução, fontes, tema, instância única
 ### 2.3 Units vindas do Delphi
 
 Todas as outras units (`fm*.pas`, `dmComponentes`, `uLiturgia*`,
-`uInstanciaUnica`, `uArquivosWeb`) mantêm o nome, os eventos e a lógica do
+`uInstanciaUnica`, `uArquivosWeb`, `uProgressoLongo`) mantêm o nome, os eventos e a lógica do
 original. As mudanças estão em `{$IFDEF}`, em comentários `Port:` e nas
 rotinas novas listadas na seção 5. Os `.lfm` foram convertidos dos `.dfm`
 pelos scripts de `devtools/` e depois corrigidos à mão.
@@ -316,6 +330,30 @@ O `fmMenu` declara, só fora do Windows, substitutos com o mesmo nome das
 chamadas da WinAPI usadas pelo Delphi (`ShellExecute`, `CopyFile`,
 `GetCommandLine`, `SetWindowLong`...). Assim o corpo das rotinas do Delphi
 ficou igual. A tabela da seção 5.1 diz o que cada um faz no Linux.
+
+### 3.11 Decisões de dezembro de 2026
+
+- **Barra de letras A–Z** (`CriaBarraLetras`): um único controle desenhado no
+  lugar do `TTabControl`, que muda de forma em cada estilo do Qt. Só repinta
+  quando o mouse passa para outra letra.
+- **Botão do menu do programa** (`CorBotaoMenu`, `RealceBotaoMenuEntra`/`Sai`):
+  a cor do realce sai da cor da barra, para valer em todos os temas.
+- **Roda do mouse** (`TDBCardGrid.RodaParaOPai`): a grade que não tem o que
+  rolar passa a roda para a página, que antes travava sob o mouse.
+- **Pacote da Avulsa** (`repoeDoPacote`, `pastaDifereDoPacote`): os arquivos
+  que sumiram da pasta voltam do pacote antes de ele ser regravado, e a saída
+  só regrava se nomes ou tamanhos mudaram. Evita perda de dados.
+- **Andamento dos pacotes grandes** (`uProgressoLongo`, `TFluxoProgresso`):
+  um fluxo intermediário conta os bytes, porque a unit `zipper` não avisa o
+  andamento de entradas sem compressão. A janela usa `Repaint` e não processa
+  mensagens: um clique no meio da gravação seria perdido.
+- **Liturgia** (`liturgiaParaLeitura`, `seloDoArquivo`,
+  `pintaMarcacaoItemLiturgia`): o documento fica em cache enquanto tamanho,
+  inode e data do arquivo não mudam. Montar a lista não grava nada, porque no
+  LCL marcar uma caixa por código dispara o `OnClick`.
+- **API** (`v2Param`, `itemSorteioValido`): no FPC o `URLDecode` precisa da
+  codificação de destino, senão os acentos somem; a validação dos itens do
+  sorteio é por ponto de código UTF-8.
 
 ---
 

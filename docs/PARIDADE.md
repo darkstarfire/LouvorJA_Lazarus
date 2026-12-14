@@ -2,10 +2,11 @@
 
 Situação de cada módulo do port em relação ao LouvorJA Delphi (fonte de
 referência: `louvorja/desktop`, versão 27.2.0.0), conferida até
-2026-12-08 (commit `3217f37`).
+2026-12-14 (commit `07afd83`).
 
-Sincronia com o oficial: todos os commits até `39213cc` (2026-12-13,
-versão 27.2.0.0) estão portados ou descartados com motivo. Dezembro: pacote
+Sincronia com o oficial: acompanha até `39213cc` (2026-12-13, versão
+27.2.0.0), **com duas melhorias de outubro ainda por portar** (itens 1 e 2
+das [pendências](#pendências-registradas)). Dezembro está completo: pacote
 da Avulsa (`cb50323`), janela de progresso (`cbc3bab`), desempenho da
 liturgia (`43856d0`), API v2 até `37022fa` (`711a25b`) e a versão do
 executável. `3a7ea06` foi descartado (o `TUnZipper` já extrai direto para
@@ -90,8 +91,9 @@ referência na máquina de testes, porque ela usa swap.
 | Vídeo no `mpv`: abrir, tocar e fechar | ~4 kB por ciclo no heap em uso | não acumula (ver abaixo); heaptrc igual | `6be79d5` |
 | Alternar Bíblia ↔ Busca Bíblica, 30 trocas | ~340 kB | **em aberto**: o código anterior a `8444e85` cresce igual; ainda não investigado | `8444e85` |
 
-Desde `57cca94` o `heaptrc` na saída do programa fecha com **1983 blocos**
-(1.216.464 bytes) em todas as medições; é a referência para comparar.
+A referência do `heaptrc` na saída do programa é **1990 blocos**
+(1.212.433 bytes), igual em todas as medições de 2026-12-14. Até a fase de
+`57cca94` eram 1983 blocos (1.216.464 bytes).
 
 Os ~4 kB por vídeo são blocos liberados pela thread que encerra o `mpv`
 (`TEncerraMpv`): no heap do FPC, memória liberada por outra thread espera
@@ -115,26 +117,39 @@ contra essa lista: nenhum aviso novo é aceito. A divisão dos avisos está em
 
 Em ordem de impacto para o usuário:
 
-1. **Editor de Slides:** o port está completo no código (`157c064`), mas os
+1. **Arquivos em falta ao abrir uma música** (oficial `9335e55`, 2026-10-17):
+   o oficial pergunta uma vez só, com "Verificar tudo", "Baixar esta" e "Não
+   baixar". O port ainda pergunta arquivo por arquivo (`abreArquivoMusica` e
+   `fmMusica`).
+2. **Setas em Localizar Músicas** (oficial `acfca25`, 2026-10-20): no oficial
+   as setas para cima e para baixo percorrem os resultados sem sair do campo.
+   O port não trata essas teclas em `txtBusca`. Na Busca Rápida, a seta para
+   baixo leva o foco à lista.
+3. **Editor de Slides:** o port está completo no código (`157c064`), mas os
    testes manuais (mouse e teclado, gravação dos tempos do áudio) e a ida e
    volta de um `.slja` com o Delphi no Windows ainda não foram feitos.
-2. **Memória ao alternar Bíblia ↔ Busca Bíblica:** ~340 kB em 30 trocas.
+4. **Memória ao alternar Bíblia ↔ Busca Bíblica:** ~340 kB em 30 trocas.
    Já existia antes de `8444e85`; falta descobrir a origem.
-3. **Conferência no KDE real do restante do roteiro** abaixo. Já foram
+5. **Conferência no KDE real do restante do roteiro** abaixo. Já foram
    conferidos pelo usuário no KDE, com o Kvantum: Texto Interativo, Sorteio
    (Opções), calendários de Itens Agendados e barra de título. Os demais
    ajustes de 2026-12-07 e 08 foram validados no Xvfb nos três estilos.
-4. Barra de título em janela muito estreita: o texto é cortado sem "…"
+6. Barra de título em janela muito estreita: o texto é cortado sem "…"
    (`EndEllipsis` não funciona no Qt6). Só acontece quando o título não cabe
    entre a borda e os botões da janela.
-5. Calendário da Liturgia sem os dias com eventos em negrito (o `TCalendar`
+7. Calendário da Liturgia sem os dias com eventos em negrito (o `TCalendar`
    do LCL não tem `BoldDays`).
-6. `install.sh`: registrar o tipo `.llja` (MIME e abrir com o LouvorJA).
-7. Revisar as 63 marcações `TODO UNIX` do `fmMenu.pas`. Parte delas está
+8. `install.sh`: registrar o tipo `.llja` (MIME e abrir com o LouvorJA).
+9. Revisar as 63 marcações `TODO UNIX` do `fmMenu.pas`. Parte delas está
    superada, por exemplo as de `SelAttributes`/`Paragraph`, que hoje passam
    pelo `uTextoRico`.
-8. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
-   testado nessa plataforma.
+10. Progresso e senha do skin: os diálogos `progressDialog` e `PasswordDialog`
+    do `dmComponentes` são vazios. "Atualizar Coletânea" procura sem mostrar
+    andamento.
+11. `fmNovaVersao` monta o caminho do instalador com `\` e baixa o
+    instalador do Windows. No Linux, atualize pelo pacote do `install.sh`.
+12. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
+    testado nessa plataforma.
 
 ## Estilos Fusion, Kvantum e Breeze (2026-12-07 e 08)
 

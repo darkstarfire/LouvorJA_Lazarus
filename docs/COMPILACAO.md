@@ -3,7 +3,7 @@
 Este guia leva de uma máquina sem nada até o executável `LouvorJA` rodando.
 Ele foi conferido no ambiente de desenvolvimento do port (Linux x86_64,
 Slackware 15.0+/current, Qt 6.11, X11 e Wayland via XWayland), por último em
-2026-12-08 (commit `3217f37`). Em outras distribuições os nomes dos pacotes de sistema mudam,
+2026-12-14 (commit `07afd83`). Em outras distribuições os nomes dos pacotes de sistema mudam,
 mas os passos são os mesmos.
 
 ## 1. O que é necessário
@@ -60,6 +60,17 @@ O repositório **não** traz a pasta `config/` (banco de dados, músicas,
 imagens, capas, fontes). Ela é dados do LouvorJA, não código. Copie a pasta
 `config/` de uma instalação existente do LouvorJA (a pasta de instalação do
 programa no Windows) para dentro da pasta do projeto, ao lado do executável.
+
+As páginas do controle remoto e da API ficam em `server/` e são servidas a
+partir de `config/server`. Copie-as depois de ter a pasta `config/`:
+
+```bash
+mkdir -p config/server/file
+cp server/*.html config/server/
+```
+
+Repita a cópia quando as páginas mudarem. O pacote do `install.sh` já faz isso.
+O `config/server/file/file.ja` é criado pelo programa ao ligar o servidor.
 
 ## 3. Compilar pela linha de comando (lazbuild)
 
@@ -153,6 +164,7 @@ O programa procura:
 
 - `config/` ao lado do executável (banco, músicas, imagens);
 - `libbass.so` e `libbassopus.so` ao lado do executável;
+- `fontes/` e `fundo_letra.png`, que já vêm no repositório, na mesma pasta;
 - dados do usuário (configurações `.ja`, liturgia, log) em
   `$XDG_DATA_HOME/LouvorJA/` ou, sem essa variável, `~/.local/share/LouvorJA/`.
 
@@ -178,7 +190,7 @@ manualmente: `QT_QPA_PLATFORM=xcb ./LouvorJA` (X11/XWayland) ou
 `install.sh` monta um `.tar.gz` com o executável, BASS, `libQt6Pas`, os
 plugins do Qt6 e as bibliotecas dependentes, ajustando o `rpath` com
 `patchelf`. Rode na raiz do projeto depois de compilar (de preferência com
-`--bm=Release`), com `config/` e `fontes/` presentes:
+`--bm=Release`), com `config/`, `fontes/` e `server/` presentes:
 
 ```bash
 ./install.sh
@@ -197,6 +209,7 @@ e o caminho da `libQt6Pas` no começo do script.
 | Linker: `cannot find -lQt6Pas` | `libQt6Pas` ausente | instale a `libQt6Pas` (seção 1) |
 | Abre e fecha com `undefined symbol` | `libQt6Pas` de versão diferente das units qt6 | recompile a `libQt6Pas` a partir do Lazarus instalado |
 | `error while loading shared libraries: libbass.so` | executável fora da pasta do projeto | mantenha `libbass.so`/`libbassopus.so` ao lado do executável |
+| Controle remoto abre "página não encontrada" | faltam as páginas em `config/server` | copie `server/*.html` (seção 2) |
 | Erro ao abrir o banco / telas vazias | falta `config/` (ou `database.db`) | copie `config/` de uma instalação do LouvorJA |
 | Sem som | BASS sem dispositivo de áudio | confira o PulseAudio/PipeWire/ALSA; o log em `~/.local/share/LouvorJA/louvorja.log` mostra o erro do BASS |
 | HTTPS falha (atualizações, coletâneas online) | OpenSSL 3 ausente | instale `openssl`/`libssl3` |

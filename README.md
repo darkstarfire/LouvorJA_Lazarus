@@ -9,7 +9,8 @@ código específico de Windows fica separado por `{$IFDEF}`.
 culto (coletâneas, Bíblia, liturgia, projeção, áudio, vídeo e controle
 remoto). Todos os formulários do Delphi foram portados, a interface foi
 auditada tela a tela contra os `.dfm` (2026-12-07) e ajustada para os
-estilos Fusion, Kvantum e Breeze (2026-12-08). O que ainda difere ou
+estilos Fusion, Kvantum e Breeze (2026-12-08). A versão acompanhada do
+oficial é a 27.2.0.0 (`39213cc`, dezembro de 2026). O que ainda difere ou
 precisa de conferência no ambiente real está em
 [Limitações conhecidas](#limitações-conhecidas). Só o Linux x86_64 com o
 widgetset Qt6 é testado. O código para Windows existe, mas não é validado.
@@ -18,7 +19,9 @@ widgetset Qt6 é testado. O código para Windows existe, mas não é validado.
 |---|---|
 | [docs/COMPILACAO.md](docs/COMPILACAO.md) | como instalar as dependências, compilar, executar e empacotar |
 | [docs/PARIDADE.md](docs/PARIDADE.md) | situação de cada módulo em relação ao Delphi, métricas de memória e pendências |
-| [docs/REFERENCIA_PORT_QT6.md](docs/REFERENCIA_PORT_QT6.md) | referência técnica: arquitetura do port, motivo de cada adaptação e inventário das rotinas próprias |
+| [docs/ARQUITETURA_E_ROTINAS.md](docs/ARQUITETURA_E_ROTINAS.md) | **comece por aqui para mexer no código:** camadas, mapa das units, fluxos, threads e o propósito e o uso de cada rotina |
+| [docs/ROTINAS_FMMENU.md](docs/ROTINAS_FMMENU.md) | o mesmo inventário para a janela principal (`fmMenu`), por assunto |
+| [docs/REFERENCIA_PORT_QT6.md](docs/REFERENCIA_PORT_QT6.md) | por que o port difere do Delphi: motivo de cada adaptação, fluxos críticos e armadilhas do Qt6/Linux |
 | [ANDAMENTO.md](ANDAMENTO.md) | diário do port: decisões, armadilhas do FPC/LCL e histórico por etapa |
 | [devtools/README.md](devtools/README.md) | ferramentas de conversão `.dfm` → `.lfm` |
 
@@ -80,6 +83,9 @@ A lista completa, em ordem de impacto, está em
   desenha a reticência do `TextRect`).
 - O calendário da Liturgia não mostra em negrito os dias com eventos (o
   `TCalendar` do LCL não tem `BoldDays`).
+- Duas melhorias de outubro do oficial ainda não foram portadas: a pergunta
+  única para arquivos em falta ao abrir uma música e as setas do teclado no
+  campo de Localizar Músicas.
 - O `install.sh` não registra o tipo de arquivo `.llja` no sistema.
 - O `fmMenu.pas` ainda tem 63 marcações `TODO UNIX`. Algumas já estão
   superadas, como a formatação rica, que hoje é feita pelo `uTextoRico`, e
@@ -140,10 +146,14 @@ unit do original.
 | `dbcardgrid` | `TDBCardGrid`, substituto do `TDBCtrlGrid` (grade de cartões) |
 | `uMediaPlayer`, `bass.pas` | substituto do `TMediaPlayer` (MCI) sobre o BASS |
 | `uMensagens`, `uTraducaoLCL` | perguntas Sim/Não e textos do LCL/Qt em português |
-| `uTema`, `uContraste` | tema fixo ou Kvantum, e contraste dos textos |
+| `uTema`, `uContraste`, `uCamposEstilo` | tema fixo ou Kvantum, contraste dos textos e campos na medida do layout em qualquer estilo |
+| `uControlesDelphi`, `uRibbonRolagem`, `uPainelFormatar` | ribbon, setas de rolagem e painéis "Formatar..." com o desenho do Delphi |
+| `uAbasSemJanela` | evita a janela provisória que o LCL abria ao medir as abas |
+| `uProgressoLongo` | janela de andamento dos pacotes `.llja` grandes |
 | `uGradeDelphi` | refaz o layout dos `TGridPanel` do Delphi (linhas e colunas em pixels ou porcentagem) |
 | `uInstanciaUnica` | impede duas instâncias abertas |
-| `fmStubs` | esboço do `fmIndex` usado pelo data module e pela transmissão |
+| `fmStubs` | tipo `TDiasArray` e um esboço antigo do `fmIndex`, hoje sem uso |
+| `server/` | páginas do controle remoto, do espelho e da API, servidas a partir de `config/server` |
 | `fontes/` | fontes D-DIN usadas nos slides |
 | `install.sh` | gera o pacote `.tar.gz` para distribuir |
 | `devtools/` | scripts da conversão Delphi → Lazarus |
