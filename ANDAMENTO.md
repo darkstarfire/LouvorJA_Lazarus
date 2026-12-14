@@ -1728,3 +1728,47 @@ Validação:
 - Roda real (xdotool): sobre a grade a página vai a 147, 294 e 361 (fim) e
   volta a 0; em todas as alturas da área rolável a página rola.
 - Testado pelo usuário.
+
+## 2026-12-14 11:54 — API v2 do oficial até 37022fa; acentos nos parâmetros; pasta server versionada
+
+API do servidor (`fmTransmitir.pas`), conferida contra `louvorja/desktop`
+(`39213cc`). Download, sincronização, verificação de arquivos, token e URLs não
+mudaram no oficial desde o que o port já tinha. Entraram as 7 mudanças de API
+de 2026-11-14 e 2026-11-21, adaptadas ao padrão de jobs do port:
+- `332a8e2`: `/api/drawing-name` (v1, removida) responde 410 `ROUTE_REMOVED`.
+- `7ddea2e`: o `draw` (v1 e v2) olha o bolo (`vlSorteio`), não a lista; novo
+  `ALL_DRAWN`. Antes, com tudo sorteado, a API abria a caixa modal do
+  `btSortearClick` e a interface travava até o prazo da requisição.
+- `11a2784`: `add` valida o item (`INVALID_ITEM`, `ITEM_TOO_LONG`).
+  `itemSorteioValido` percorre pontos de código UTF-8 (no Delphi o teste é
+  por caractere UTF-16).
+- `d334bfd`: rota `/api/v2/drawing`; a `/drawing-number` continua.
+- `a28683b`: `open-song` com `mode=no-audio`; `modo=sem-audio` segue aceito e a
+  resposta traz os dois campos.
+- `0e8013a`: liturgia na v2 com `week=8` (Avulsa), também na busca do item.
+- `37022fa`: `has_next`/`is_last` pelo índice do slide, não pelo texto.
+
+Correções do port encontradas nos testes:
+- `v2Param`: o `TIdURI.URLDecode` do Indy no FPC (`STRING_IS_ANSI`) converte o
+  resultado para o encoding do sistema quando não recebe o de destino; os
+  acentos sumiam ("Maria José" → "Maria Jos"; "coração" buscava "corao").
+- `btAddSorteioNMClick` (`fmMenu.pas`): corte do nome em `MaxLength` por
+  `UTF8Copy`; o `Copy` cortava bytes e partia letras acentuadas.
+
+Pasta `server/` (raiz do repositório, como no oficial): `404.html`,
+`index.html`, `mirror.html`, `api-v2.html` (de `59f5052`) e o modelo
+`file/file.ja`. O programa continua servindo de `dir_config/server`; o
+`install.sh` copia as páginas para `config/server/` do pacote e só põe o
+`file.ja` quando falta, porque ele é o estado gravado a cada slide.
+
+Validação:
+- `lazbuild -B --ws=qt6` sem erros, com os mesmos 63 avisos.
+- heaptrc igual (1990 blocos), com e sem as chamadas de API.
+- curl numa cópia dos dados: sorteio (add, validação, draw até `ALL_DRAWN`,
+  restart, clear), liturgia `week=8`/`9`, `open-song` com `mode`/`modo`,
+  `song-slides`; páginas estáticas e `/api/v2/docs` idênticas a `server/`;
+  `/../../etc/passwd` cai no 404.
+- API testada pelo usuário (`open-song` com `id=119`).
+
+Pendente (dezembro no oficial): correções de perda de dados do pacote da
+liturgia avulsa, `uProgressoLongo` e o desempenho da liturgia (`a4e5e52`).

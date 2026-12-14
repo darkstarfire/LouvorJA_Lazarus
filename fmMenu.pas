@@ -16582,7 +16582,9 @@ begin
     Exit;
   end;
 
-  nome := Copy(opSort_Nm.Text, 0, opSort_Nm.MaxLength);
+  { Port: o Copy do Delphi conta caracteres (UTF-16); aqui o texto e UTF-8,
+    e o corte por bytes partia um nome acentuado no meio de uma letra }
+  nome := UTF8Copy(opSort_Nm.Text, 1, opSort_Nm.MaxLength);
   if Trim(vlSorteio.Strings.Values[nome]) <> '' then
   begin
     lbSorteio.Checked[StrToInt(vlSorteio.Strings.Values[nome])] := False;

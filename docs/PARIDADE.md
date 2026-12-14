@@ -43,7 +43,7 @@ diferença está escrita na linha do módulo.
 | Vídeos On-line | outro motor | `9cd6220`, `c46426c`, `a50378b`, `2de25ff`, `6be79d5` | `mpv` + `yt-dlp`, até 1080p por https (prefere H.264, depois VP9), pré-carregamento e cache do link; ao fechar não sobra processo, socket nem thread. Exclusivo do port: tempo "transcorrido / total" no painel; em transmissão ao vivo mostra "Ao vivo", barra cheia e clique sem efeito |
 | Coletâneas On-line (canais, listas, Personalizados) | em paridade | `b15ebf0` | grade sem barra duplicada; Copiar Link validado pelo usuário |
 | Suporte ao YouTube (`yt-dlp`) | exclusivo do port | `b6525a4` | Opções baixa o `yt-dlp` oficial para `~/.local/share/LouvorJA/bin`, sem sudo |
-| Transmitir e controle remoto | em paridade | `fb75802` | parar/avançar/voltar; API v1 na thread da interface; bloqueio de `..` nos caminhos; UTF-8 correto |
+| Transmitir e controle remoto | em paridade | `fb75802`; API do oficial até `37022fa` | parar/avançar/voltar; API v1 na thread da interface; bloqueio de `..` nos caminhos; UTF-8 correto, inclusive nos parâmetros da URL; páginas do servidor versionadas em `server/` |
 | Favoritos | em paridade | `b15ebf0` | adicionar/remover habilitados conforme a página, como no Delphi; mensagens com o texto inteiro |
 | Configurações (Opções) | em paridade | `b15ebf0` | 42 opções gravam e são relidas; os 24 botões de cor abrem o seletor; textos restaurados do `.dfm` |
 | Monitores e Identificar Monitores | em paridade | `29e26de`, `b15ebf0` | lista refeita ao conectar ou desconectar; `mpv` pelo nome da saída (HDMI-1...); XWayland no Wayland |

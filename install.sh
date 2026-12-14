@@ -7,6 +7,10 @@ EXEC_NAME="LouvorJA"
 VERSION="27.0.186"
 DATA_DIR="config" # <-- MANTENHA O NOME DA PASTA COM AS SUBPASTAS QUE VOCÊ JÁ TINHA CONFIGURADO
 FONTS_DIR="fontes"
+# Páginas do servidor embutido (controle remoto, espelho, documentação da API
+# em /api/v2/docs). Versionadas no repositório, como na pasta server/ do
+# oficial; o programa as serve a partir de config/server.
+SERVER_DIR="server"
 BG_IMAGE="fundo_letra.png"
 DIST_DIR="${APP_TITLE}-${VERSION}-linux-x86_64"
 QT6_PLUGINS="/usr/lib64/qt6/plugins"
@@ -26,7 +30,7 @@ for req in "$EXEC_NAME" "libbass.so" "libbassopus.so" "$BG_IMAGE"; do
     fi
 done
 
-for dir in "$DATA_DIR" "$FONTS_DIR"; do
+for dir in "$DATA_DIR" "$FONTS_DIR" "$SERVER_DIR"; do
     if [ ! -d "$dir" ]; then
         echo "ERRO: Pasta '$dir' não encontrada na pasta atual."
         exit 1
@@ -56,6 +60,15 @@ chmod +x "$DIST_DIR/"*.so
 cp -a "$BG_IMAGE" "$DIST_DIR/"
 cp -a "$DATA_DIR" "$DIST_DIR/"
 cp -a "$FONTS_DIR" "$DIST_DIR/"
+
+# Páginas do servidor: as versionadas substituem as da pasta de dados (são
+# estáticas e acompanham a versão). O file/file.ja não: é o estado que o
+# programa grava a cada slide, e só entra o modelo vazio quando faltar.
+mkdir -p "$DIST_DIR/$DATA_DIR/server/file"
+cp "$SERVER_DIR/"*.html "$DIST_DIR/$DATA_DIR/server/"
+if [ ! -f "$DIST_DIR/$DATA_DIR/server/file/file.ja" ]; then
+    cp "$SERVER_DIR/file/file.ja" "$DIST_DIR/$DATA_DIR/server/file/"
+fi
 
 # Copia a libQt6Pas do Slackware para a subpasta lib/
 cp -L /usr/lib64/libQt6Pas.so.6 "$DIST_DIR/lib/"

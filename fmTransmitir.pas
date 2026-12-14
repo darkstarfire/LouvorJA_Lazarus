@@ -246,7 +246,8 @@ implementation
 
 uses
   fmMenu, fmStubs, fmQRCode, dmComponentes, SyncObjs, StrUtils, IdURI, IdGlobal, IdStack,
-  IdHTTP, md5, Process, Types, IdSSLOpenSSL, fmMusica, fmVideoOn, fmMonitorSorteio;
+  IdHTTP, md5, Process, Types, IdSSLOpenSSL, fmMusica, fmVideoOn, fmMonitorSorteio,
+  LazUTF8, uLiturgiaTroca;
 
 // ---------------------------------------------------------------------------
 // Auxiliares de plataforma: substituem as APIs de Windows que nao existem em
@@ -357,6 +358,7 @@ type
     slideAtual: string;
     totalSlides: Integer;
     slideProximo: string;
+    temProximo: Boolean;
     //Queue: o job se libera ao terminar; executaNaInterface: quem chama libera.
     LiberarAoTerminar: Boolean;
     procedure Executar;
@@ -511,6 +513,7 @@ type
   TJob_v2DrawAdd_1 = class
   public
     antes: Integer;
+    limite: Integer;
     item: string;
     de: Integer;
     ate: Integer;
@@ -543,6 +546,7 @@ type
   public
     jaSorteando: Boolean;
     semParticipantes: Boolean;
+    todosSorteados: Boolean;
     habilitado: Boolean;
     //Queue: o job se libera ao terminar; executaNaInterface: quem chama libera.
     LiberarAoTerminar: Boolean;
@@ -1266,6 +1270,23 @@ begin
     begin
       AResponseInfo.ContentText :=
         '{"status":"ok","hour":"' + formatdatetime('hh:mm:ss', now()) + '"}';
+      Exit;
+    end;
+
+    // API: Control Drawing name - rota removida (oficial 332a8e2)
+    //
+    // Os sorteios de nome e de número foram unificados: há uma lista só, e a
+    // /api/drawing-number opera sobre ela. Responder aqui é o que torna a
+    // remoção visível: rota desconhecida na v1 escapa para o servidor de
+    // arquivos e devolve o 404.html com status 200, e um cliente antigo
+    // aceitaria a resposta sem ver erro nenhum.
+    if arq = '/api/drawing-name' then
+    begin
+      AResponseInfo.ResponseNo := 410;
+      AResponseInfo.ContentText :=
+        '{"status":"error","message":"Rota removida: os sorteios de nome e de ' +
+        'número foram unificados. Use /api/drawing-number, que sorteia nomes e ' +
+        'números da mesma lista.","code":"ROUTE_REMOVED"}';
       Exit;
     end;
 
@@ -1998,7 +2019,12 @@ begin
           item := Copy(item, p + 1, MaxInt);
           //Formulário codifica espaço como '+' (RFC 1866)
           item := StringReplace(item, '+', ' ', [rfReplaceAll]);
-          Exit(TIdURI.URLDecode(item, IndyTextEncoding_UTF8));
+          //Port: no FPC o string é de 8 bits (STRING_IS_ANSI), e o URLDecode
+          //tem um segundo encoding, o de destino. Sem ele o resultado ia para
+          //o padrão do sistema e os acentos sumiam ("Maria José" virava
+          //"Maria Jos"); o programa trabalha em UTF-8
+          Exit(TIdURI.URLDecode(item, IndyTextEncoding_UTF8,
+            IndyTextEncoding_UTF8));
         end;
       end;
 
@@ -2084,6 +2110,7 @@ var
   tocando: Boolean;
   slideAtual, slideProximo: string;
   totalSlides: Integer;
+  temProximo: Boolean;
   job1: TJob_v2SongSlides_1;
   _v2exec: Boolean;
   job2: TJob_v2SongSlides_2;
@@ -2161,12 +2188,14 @@ begin
   slideAtual := '';
   slideProximo := '';
   totalSlides := 0;
+  temProximo := False;
 
     job2 := TJob_v2SongSlides_2.Create;
   job2.tocando := tocando;
   job2.slideAtual := slideAtual;
   job2.totalSlides := totalSlides;
   job2.slideProximo := slideProximo;
+  job2.temProximo := temProximo;
   _v2exec := executaNaInterface(@job2.Executar, TIMEOUT_INTERFACE);
   if _v2exec then
   begin
@@ -2174,6 +2203,7 @@ begin
     slideAtual := job2.slideAtual;
     totalSlides := job2.totalSlides;
     slideProximo := job2.slideProximo;
+    temProximo := job2.temProximo;
     job2.Free;
   end;
   if not _v2exec then
@@ -2194,7 +2224,7 @@ begin
     respondeV2Ok(AResponseInfo, acao, 'SONG_PLAYING', '',
       '"playing":true' +
       ',"slide_count":' + IntToStr(totalSlides) +
-      ',"has_next":' + IfThen(slideProximo <> '', 'true', 'false'));
+      ',"has_next":' + IfThen(temProximo, 'true', 'false'));
     Exit;
   end;
 
@@ -2203,7 +2233,7 @@ begin
   if (qualSlide = 'next') then
     respondeV2Ok(AResponseInfo, acao, 'SONG_PLAYING', '',
       '"playing":true,"slide":"' + escapaJson(slideProximo) + '"' +
-      ',"which":"next","is_last":' + IfThen(slideProximo = '', 'true', 'false'))
+      ',"which":"next","is_last":' + IfThen(temProximo, 'false', 'true'))
   else
     respondeV2Ok(AResponseInfo, acao, 'SONG_PLAYING', '',
       '"playing":true,"slide":"' + escapaJson(slideAtual) + '","which":"current"');
@@ -3140,17 +3170,22 @@ begin
   if not v2ExigeMetodo(ARequestInfo, AResponseInfo, acao, 'GET') then
     Exit;
 
-  //Dia da semana no formato do programa: 1 = domingo ... 7 = sábado
+  //Dia no formato do programa: 1 = domingo ... 7 = sábado, 8 = Avulsa.
+  //
+  //A Avulsa é a guia que recebe uma liturgia vinda de fora (um .llja) e não
+  //pertence à semana. Os limites vêm do uLiturgiaTroca para não ficarem
+  //escritos aqui (oficial 0e8013a).
   semanaTxt := Trim(v2Param(ARequestInfo, 'week'));
   if (semanaTxt = '') then
     semana := 0
   else
   begin
     semana := StrToIntDef(semanaTxt, -1);
-    if (semana < 1) or (semana > 7) then
+    if (semana < PRIMEIRO_DIA) or (semana > ULTIMO_DIA) then
     begin
       respondeV2Erro(AResponseInfo, 400, acao, 'INVALID_WEEK',
-        'Parâmetro week deve ser de 1 (domingo) a 7 (sábado)');
+        'Parâmetro week deve ser de ' + IntToStr(PRIMEIRO_DIA) +
+        ' (domingo) a 7 (sábado), ou ' + IntToStr(DIA_AVULSA) + ' (avulsa)');
       Exit;
     end;
   end;
@@ -3182,7 +3217,11 @@ begin
     ',"items":[' + itens + ']');
 end;
 
-//Em que dia da semana o item está. Zero quando não aparece em nenhum.
+//Em que dia o item está. Zero quando não aparece em nenhum.
+//
+//A varredura inclui a Avulsa (ULTIMO_DIA): sem ela, abrir um item que só
+//existe lá falharia com ITEM_NOT_LOADED sempre que a guia não estivesse
+//aberta - e funcionaria quando estivesse (oficial 0e8013a).
 function TfTransmitir.v2LiturgyDiaDoItem(const chave: string): Integer;
 var
   lista: TStringList;
@@ -3192,7 +3231,8 @@ begin
   lista := TStringList.Create;
   try
     lista.Delimiter := ';';
-    for dia := 1 to 7 do
+    lista.StrictDelimiter := True;
+    for dia := PRIMEIRO_DIA to ULTIMO_DIA do
     begin
       lista.DelimitedText :=
         fmMenu.fmIndex.lerParam('Geral', IntToStr(dia), '', fmMenu.fmIndex.arq_liturgia);
@@ -3344,6 +3384,52 @@ begin
 end;
 
 {
+  Diz se o texto serve como item do sorteio (oficial 11a2784).
+
+  vlSorteio e vlSorteados guardam uma linha "nome=valor" por item, com o
+  próprio texto como nome: '=' ou quebra de linha corrompem o mapa e levam a
+  um EConvertError no tmrSortear, com a animação no ar. A regra é lista
+  branca: número, letra (inclusive acentuada, Latin-1 e Latin Extended-A,
+  menos × e ÷) e espaço.
+
+  Port: no Delphi o string é UTF-16 e o teste é por caractere; aqui o texto
+  é UTF-8, então o teste é por ponto de código, e UTF-8 inválido é recusado.
+}
+function itemSorteioValido(const item: string): Boolean;
+var
+  p, fim: PChar;
+  tam: Integer;
+  c: Cardinal;
+begin
+  Result := False;
+  if (item = '') then
+    Exit;
+  if FindInvalidUTF8Codepoint(PChar(item), Length(item)) >= 0 then
+    Exit;
+
+  p := PChar(item);
+  fim := p + Length(item);
+  while p < fim do
+  begin
+    c := UTF8CodepointToUnicode(p, tam);
+    if tam <= 0 then
+      Exit;
+
+    if not (((c >= Ord('0')) and (c <= Ord('9'))) or
+            ((c >= Ord('A')) and (c <= Ord('Z'))) or
+            ((c >= Ord('a')) and (c <= Ord('z'))) or
+            (c = Ord(' ')) or
+            ((c >= $C0) and (c <= $FF) and (c <> $D7) and (c <> $F7)) or
+            ((c >= $100) and (c <= $17F))) then
+      Exit;
+
+    Inc(p, tam);
+  end;
+
+  Result := True;
+end;
+
+{
   Acrescenta itens ao sorteio.
 
   Aceita uma faixa numérica em from/to, ou um item avulso em item - que pode
@@ -3352,12 +3438,18 @@ end;
   Reaproveita os handlers do programa em vez de repetir a regra: eles já
   tratam item repetido, item que já foi sorteado voltando para o bolo, e a
   formatação do número em quatro dígitos.
+
+  Duas coisas o handler NÃO trata, e por isso são conferidas aqui (oficial
+  11a2784): caractere que corrompe o mapa do bolo (itemSorteioValido) e
+  comprimento. O btAddSorteioNMClick corta o texto no MaxLength, calado; pela
+  API a resposta diria "added":1 com o item gravado cortado. O limite é lido
+  do próprio controle, em caracteres, como o corte.
 }
 procedure TfTransmitir.v2DrawAdd(ARequestInfo: TIdHTTPRequestInfo;
   AResponseInfo: TIdHTTPResponseInfo; const acao: string);
 var
   txtDe, txtAte, item: string;
-  de, ate, antes, depois: Integer;
+  de, ate, antes, depois, limite: Integer;
   job1: TJob_v2DrawAdd_1;
   _v2exec: Boolean;
 begin
@@ -3369,6 +3461,13 @@ begin
   begin
     respondeV2Erro(AResponseInfo, 400, acao, 'MISSING_ITEM',
       'Informe item, ou uma faixa em from e to');
+    Exit;
+  end;
+
+  if (item <> '') and not itemSorteioValido(item) then
+  begin
+    respondeV2Erro(AResponseInfo, 400, acao, 'INVALID_ITEM',
+      'item aceita apenas letras, números e espaço');
     Exit;
   end;
 
@@ -3413,9 +3512,11 @@ begin
 
   antes := 0;
   depois := 0;
+  limite := 0;
 
     job1 := TJob_v2DrawAdd_1.Create;
   job1.antes := antes;
+  job1.limite := limite;
   job1.item := item;
   job1.de := de;
   job1.ate := ate;
@@ -3424,6 +3525,7 @@ begin
   if _v2exec then
   begin
     antes := job1.antes;
+    limite := job1.limite;
     item := job1.item;
     de := job1.de;
     ate := job1.ate;
@@ -3433,6 +3535,13 @@ begin
   if not _v2exec then
   begin
     respondeV2Ocupado(AResponseInfo, acao);
+    Exit;
+  end;
+
+  if (item <> '') and (limite > 0) and (UTF8Length(item) > limite) then
+  begin
+    respondeV2Erro(AResponseInfo, 400, acao, 'ITEM_TOO_LONG',
+      'item passa do limite de ' + IntToStr(limite) + ' caracteres');
     Exit;
   end;
 
@@ -3537,31 +3646,39 @@ end;
 {
   Dispara um sorteio.
 
-  Os dois impedimentos são checados antes de clicar no botão porque o
+  Os impedimentos são checados antes de clicar no botão porque o
   btSortearClick, sem itens para sortear, abre uma caixa de mensagem modal.
   Ela travaria a interface esperando o operador, e a requisição só sairia
   daqui por prazo esgotado.
+
+  O critério tem de ser o MESMO do programa, e ele olha vlSorteio - o mapa do
+  que ainda está disponível -, não a lbSorteio, que guarda todos os itens com
+  o sorteado apenas marcado. Com o bolo esgotado a lista continua cheia, e era
+  por aí que a caixa modal escapava (oficial 7ddea2e).
 }
 procedure TfTransmitir.v2Draw(AResponseInfo: TIdHTTPResponseInfo;
   const acao: string);
 var
-  jaSorteando, semParticipantes, habilitado: Boolean;
+  jaSorteando, semParticipantes, todosSorteados, habilitado: Boolean;
   job1: TJob_v2Draw_1;
   _v2exec: Boolean;
 begin
   jaSorteando := False;
   semParticipantes := False;
+  todosSorteados := False;
   habilitado := True;
 
     job1 := TJob_v2Draw_1.Create;
   job1.jaSorteando := jaSorteando;
   job1.semParticipantes := semParticipantes;
+  job1.todosSorteados := todosSorteados;
   job1.habilitado := habilitado;
   _v2exec := executaNaInterface(@job1.Executar, TIMEOUT_COMANDO);
   if _v2exec then
   begin
     jaSorteando := job1.jaSorteando;
     semParticipantes := job1.semParticipantes;
+    todosSorteados := job1.todosSorteados;
     habilitado := job1.habilitado;
     job1.Free;
   end;
@@ -3581,7 +3698,15 @@ begin
   if semParticipantes then
   begin
     respondeV2Erro(AResponseInfo, 409, acao, 'EMPTY_PARTICIPANTS',
-      'Nenhum participante adicionado ao sorteio');
+      'Nenhum participante adicionado ao sorteio. Use action=add');
+    Exit;
+  end;
+
+  if todosSorteados then
+  begin
+    respondeV2Erro(AResponseInfo, 409, acao, 'ALL_DRAWN',
+      'Todos os itens já foram sorteados. Use action=restart para devolvê-los ' +
+      'ao bolo, ou action=add para acrescentar outros');
     Exit;
   end;
 
@@ -3647,8 +3772,13 @@ end;
 {
   Abre uma música pelo ID.
 
-  O parâmetro "modo" substitui o "tag" numérico da v1, que era 1, 2 ou 3 sem
+  O parâmetro de modo substitui o "tag" numérico da v1, que era 1, 2 ou 3 sem
   nada no código nem na resposta explicando o que cada número fazia.
+
+  O nome canônico é "mode", com valor "no-audio", igual ao que a /liturgy já
+  usa (oficial a28683b). O "modo" com "sem-audio" veio antes, em português, e
+  continua aceito - há clientes usando. Mandando os dois, vale o "mode". A
+  resposta leva os DOIS campos: um cliente antigo lê "modo", um novo "mode".
 }
 procedure TfTransmitir.v2OpenSong(ARequestInfo: TIdHTTPRequestInfo;
   AResponseInfo: TIdHTTPResponseInfo; const acao: string);
@@ -3670,7 +3800,9 @@ begin
     Exit;
   end;
 
-  modo := LowerCase(Trim(v2Param(ARequestInfo, 'modo')));
+  modo := LowerCase(Trim(v2Param(ARequestInfo, 'mode')));
+  if (modo = '') then
+    modo := LowerCase(Trim(v2Param(ARequestInfo, 'modo')));
   if (modo = '') then
     modo := 'normal';
 
@@ -3679,12 +3811,12 @@ begin
 
   if (modo = 'pb') then
     txtModo := 'PB'
-  else if (modo = 'sem-audio') then
+  else if (modo = 'no-audio') or (modo = 'sem-audio') then
     tocarAudio := False
   else if (modo <> 'normal') then
   begin
     respondeV2Erro(AResponseInfo, 400, acao, 'INVALID_MODE',
-      'Parâmetro modo deve ser normal, pb ou sem-audio');
+      'Parâmetro mode deve ser normal, pb ou no-audio');
     Exit;
   end;
 
@@ -3707,7 +3839,9 @@ begin
   end;
 
   respondeV2Ok(AResponseInfo, acao, 'SONG_OPENED', '',
-    '"id":' + IntToStr(idMusica) + ',"modo":"' + modo + '"');
+    '"id":' + IntToStr(idMusica) +
+    ',"mode":"' + modo + '"' +
+    ',"modo":"' + modo + '"');
 end;
 
 {
@@ -3906,7 +4040,11 @@ begin
     Exit;
   end;
 
-  if SameText(rota, ROTA_V2 + '/drawing-number') then
+  //O sorteio é um só desde a unificação de nomes e números, então o nome da
+  //rota é /drawing. A /drawing-number continua atendendo, sem prazo para
+  //sair: há gente usando (oficial d334bfd).
+  if SameText(rota, ROTA_V2 + '/drawing') or
+     SameText(rota, ROTA_V2 + '/drawing-number') then
   begin
     v2DrawingNumber(ARequestInfo, AResponseInfo, acao);
     Exit;
@@ -4040,10 +4178,19 @@ begin
     end
     else if Comando = 'draw' then
     begin
-      if fmMenu.fmIndex.lbSorteio.Items.Count = 0 then
+      // O critério é o bolo disponível (vlSorteio), igual ao do programa, e
+      // não a lbSorteio, que mantém o item sorteado apenas marcado. Pela
+      // lista, com tudo já sorteado a guarda passava e o btSortearClick
+      // abria uma caixa modal, travando a interface (oficial 7ddea2e).
+      if (fmMenu.fmIndex.vlSorteio.Strings.Count = 0) and
+         (Trim(fmMenu.fmIndex.opSort_Ini.Text) = '') and
+         (Trim(fmMenu.fmIndex.opSort_Fin.Text) = '') then
       begin
         Status := 400;
-        Conteudo := '{"status":"error","message":"Nenhum participante adicionado ao sorteio","code":"EMPTY_PARTICIPANTS"}';
+        if fmMenu.fmIndex.lbSorteio.Items.Count = 0 then
+          Conteudo := '{"status":"error","message":"Nenhum participante adicionado ao sorteio","code":"EMPTY_PARTICIPANTS"}'
+        else
+          Conteudo := '{"status":"error","message":"Todos os itens já foram sorteados","code":"ALL_DRAWN"}';
       end
       else
       begin
@@ -4200,8 +4347,11 @@ begin
       slideAtual := fMusica.lblLetra.Caption;
       totalSlides := fMusica.lbLetras.Items.Count;
 
-      //nslide aponta para o próximo da lista
-      if (fMusica.lbLetras.Items.Count > fMusica.nslide) then
+      //nslide aponta para o próximo da lista. "Existe próximo" é uma questão
+      //de índice, não de texto: um slide de pausa/imagem pode estar vazio e
+      //ainda assim ser um slide válido (oficial 37022fa).
+      temProximo := fMusica.lbLetras.Items.Count > fMusica.nslide;
+      if temProximo then
         slideProximo := fMusica.lbLetras.Items[fMusica.nslide]
       else
         slideProximo := '';
@@ -4731,12 +4881,14 @@ var
 begin
   try
 
-      //Sem week explícito usa o dia que a tela está mostrando, ou hoje
+      //Sem week explícito usa o dia que a tela está mostrando, ou hoje.
+      //A Avulsa conta como dia mostrado: descartá-la faria a API responder
+      //por outro dia, calada, enquanto o operador olha para ela.
       if (semana = 0) then
       begin
         semana := StrToIntDef(
           fmMenu.fmIndex.loadCol.Strings.Values['LITURGIA:SEMANA'], 0);
-        if (semana < 1) or (semana > 7) then
+        if (semana < PRIMEIRO_DIA) or (semana > ULTIMO_DIA) then
           semana := DayOfWeek(Now);
       end;
 
@@ -4880,6 +5032,11 @@ procedure TJob_v2DrawAdd_1.Executar;
 begin
   try
 
+      //O limite vem do próprio controle, para não divergir do .lfm
+      limite := fmMenu.fmIndex.opSort_Nm.MaxLength;
+      if (item <> '') and (limite > 0) and (UTF8Length(item) > limite) then
+        Exit;
+
       antes := fmMenu.fmIndex.lbSorteio.Items.Count;
 
       if (item <> '') then
@@ -4961,6 +5118,8 @@ begin
 end;
 
 procedure TJob_v2Draw_1.Executar;
+var
+  boloVazio: Boolean;
 begin
   try
 
@@ -4969,13 +5128,21 @@ begin
       if jaSorteando then
         Exit;
 
-      //A faixa inicial/final também alimenta a lista, então lista vazia só
-      //impede de fato quando os dois campos de faixa estão vazios
-      semParticipantes := (fmMenu.fmIndex.lbSorteio.Items.Count = 0) and
-                          (Trim(fmMenu.fmIndex.opSort_Ini.Text) = '') and
-                          (Trim(fmMenu.fmIndex.opSort_Fin.Text) = '');
-      if semParticipantes then
+      //O critério é o bolo (vlSorteio), o mesmo do btSortearClick; a faixa
+      //inicial/final conta porque ele a devolve ao bolo antes de olhar
+      boloVazio := (fmMenu.fmIndex.vlSorteio.Strings.Count = 0) and
+                   (Trim(fmMenu.fmIndex.opSort_Ini.Text) = '') and
+                   (Trim(fmMenu.fmIndex.opSort_Fin.Text) = '');
+
+      //Bolo vazio com a lista cheia quer dizer que tudo já saiu. São dois
+      //estados diferentes para quem chama: um pede itens, o outro pede
+      //restart.
+      if boloVazio then
+      begin
+        semParticipantes := (fmMenu.fmIndex.lbSorteio.Items.Count = 0);
+        todosSorteados := not semParticipantes;
         Exit;
+      end;
 
       habilitado := fmMenu.fmIndex.btSortear.Enabled;
       if not habilitado then
