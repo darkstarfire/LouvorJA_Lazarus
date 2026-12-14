@@ -4,7 +4,7 @@ unit fmEditorSlides;
 
   Mesma estrutura e rotinas do Delphi. Diferenças de plataforma:
   - TbsRibbon -> TPageControl com TGroupBox (mesmo padrão do fmMenu);
-    TbsSkinGauge -> TProgressBar; TbsSkinColorButton -> TColorButton;
+    TbsSkinGauge -> TProgressBar; TbsSkinColorButton -> TfmColorButton;
     TbsSkinSpinEdit -> TSpinEdit; TbsSkinComboBoxEx -> TComboBox.
   - Áudio: BASS para Linux (libbass.so), como no fmMusica. O sample é
     liberado ao trocar de arquivo e ao fechar; nunca BASS_Free (derrubaria o
@@ -25,9 +25,10 @@ unit fmEditorSlides;
 interface
 
 uses
+  fmMenu, { primeiro: as classes de mesmo nome das units da LCL prevalecem }
   Classes, SysUtils, Graphics, Controls, Forms, StdCtrls, ExtCtrls, Grids,
   DBGrids, ComCtrls, Buttons, ValEdit, Spin, Dialogs, LCLType, DB, BufDataset,
-  bass;
+  bass, uControlesDelphi; { por ultimo: classes de mesmo nome das da LCL }
 
 type
 
@@ -68,6 +69,7 @@ type
     btGravaA: TSpeedButton;
     btGravaR: TSpeedButton;
     bsRibbonDivider6: TBevel;
+    bsRibbonDivider7: TBevel;
     btRemoveGr: TSpeedButton;
     bsRibbonGroup2: TGroupBox;
     btAudio: TSpeedButton;
@@ -77,12 +79,12 @@ type
     bsSkinStdLabel1: TLabel;
     tamanhoLetra: TSpinEdit;
     bsSkinStdLabel2: TLabel;
-    corLetra: TColorButton;
+    corLetra: TfmColorButton;
     bsRibbonGroup12: TGroupBox;
     bsSkinStdLabel3: TLabel;
     tamanhoLetra_aux: TSpinEdit;
     bsSkinStdLabel4: TLabel;
-    corLetra_aux: TColorButton;
+    corLetra_aux: TfmColorButton;
     bsRibbonGroup9: TGroupBox;
     bsSkinSpeedButton6: TSpeedButton;
     btRemoveImagem: TSpeedButton;
@@ -90,7 +92,7 @@ type
     bsSkinStdLabel8: TLabel;
     posicaoFundo: TComboBox;
     bsSkinStdLabel9: TLabel;
-    corFundo: TColorButton;
+    corFundo: TfmColorButton;
     bsRibbonGroup13: TGroupBox;
     bsSkinSpeedButton8: TSpeedButton;
     bsSkinSpeedButton10: TSpeedButton;
@@ -142,6 +144,7 @@ type
     lblLetra: TLabel;
     tmrSlideCarregado: TTimer;
     tmrTempo: TTimer;
+    procedure FormCreate(Sender: TObject);
     procedure FormActivate(Sender: TObject);
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     procedure FormDestroy(Sender: TObject);
@@ -168,6 +171,7 @@ type
     procedure corLetraChangeColor(Sender: TObject);
     procedure corLetra_auxChangeColor(Sender: TObject);
     procedure corFundoChangeColor(Sender: TObject);
+    procedure bsRibbonPage4Show(Sender: TObject);
     procedure posicaoFundoClick(Sender: TObject);
     procedure fundoTransparenteClick(Sender: TObject);
     procedure replicaFormatacaoFundo(Sender: TObject);
@@ -192,6 +196,7 @@ type
     procedure btAudioClick(Sender: TObject);
     procedure btRemoveAudioClick(Sender: TObject);
   private
+    FFaixa: TfmFaixaAbas;
     carregando_slide: Boolean;
     pause: Boolean;
     bass_musica: HSAMPLE;
@@ -243,7 +248,7 @@ implementation
 {$R *.lfm}
 
 uses
-  LCLIntf, LazUTF8, zipper, fmMenu, dmComponentes, uMensagens, fmFontes;
+  LCLIntf, LazUTF8, zipper, dmComponentes, uMensagens, fmFontes, uPainelFormatar, uRibbonRolagem;
 
 const
   { PNG 10x10 preta com alfa 191: a mesma do imgFundoTexto do Delphi }
@@ -1269,9 +1274,9 @@ begin
   textoLetraAux.Text := ds.FieldByName('LETRA_AUX').AsString;
   tamanhoLetra.Value := ds.FieldByName('TAMANHO_LETRA').AsInteger;
   tamanhoLetra_aux.Value := ds.FieldByName('TAMANHO_LETRA_AUX').AsInteger;
-  corLetra.ButtonColor := CorDoCampo(ds.FieldByName('COR_LETRA').AsString, clWhite);
-  corLetra_aux.ButtonColor := CorDoCampo(ds.FieldByName('COR_LETRA_AUX').AsString, clWhite);
-  corFundo.ButtonColor := CorDoCampo(ds.FieldByName('COR_FUNDO').AsString, clBlack);
+  corLetra.ColorValue := CorDoCampo(ds.FieldByName('COR_LETRA').AsString, clWhite);
+  corLetra_aux.ColorValue := CorDoCampo(ds.FieldByName('COR_LETRA_AUX').AsString, clWhite);
+  corFundo.ColorValue := CorDoCampo(ds.FieldByName('COR_FUNDO').AsString, clBlack);
   btRemoveImagem.Enabled := (ds.FieldByName('IMAGEM').AsString <> '');
   posicaoFundo.ItemIndex := ds.FieldByName('IMAGEM_POSICAO').AsInteger - 1;
   fundoTransparente.Checked := not ds.FieldByName('FUNDO_LETRA').AsBoolean;
@@ -1308,9 +1313,9 @@ begin
   if (tamanhoLetra_aux.Value <= 0) then tamanhoLetra_aux.Value := 10;
   lblLetra.Caption := UTF8UpperCase(textoLetra.Text);
   lblLetra_aux.Caption := UTF8UpperCase(textoLetraAux.Text);
-  lblLetra.Font.Color := corLetra.ButtonColor;
-  lblLetra_aux.Font.Color := corLetra_aux.ButtonColor;
-  pnlLetra.Color := corFundo.ButtonColor;
+  lblLetra.Font.Color := corLetra.ColorValue;
+  lblLetra_aux.Font.Color := corLetra_aux.ColorValue;
+  pnlLetra.Color := corFundo.ColorValue;
   lblSlides.Caption := 'SLIDE    ' + IntToStr(ds.RecNo) + ' / ' + IntToStr(ds.RecordCount);
 
   MostraTexto;
@@ -1348,13 +1353,19 @@ begin
   fmIndex.copiaSlidesParaArquivo(param.Values['arquivo'], DM.cdsSLIDE_MUSICA2);
 end;
 
+{ Port: icones da lista "Posicao" (ItemsEx do .dfm, imagens 92 a 100) }
+procedure TfEditorSlides.bsRibbonPage4Show(Sender: TObject);
+begin
+  IconesPosicaoImagem(bsRibbonPage4, DM.ico_16x16, 92);
+end;
+
 procedure TfEditorSlides.corFundoChangeColor(Sender: TObject);
 begin
   if carregando_slide then Exit;
   if DM.cdsSLIDE_MUSICA2.RecordCount = 0 then Exit;
   PosicionaSlide;
   DM.cdsSLIDE_MUSICA2.Edit;
-  DM.cdsSLIDE_MUSICA2.FieldByName('COR_FUNDO').AsString := ColorToString(corFundo.ButtonColor);
+  DM.cdsSLIDE_MUSICA2.FieldByName('COR_FUNDO').AsString := ColorToString(corFundo.ColorValue);
   DM.cdsSLIDE_MUSICA2.Post;
   carregaSlide;
   modifica;
@@ -1366,7 +1377,7 @@ begin
   if DM.cdsSLIDE_MUSICA2.RecordCount = 0 then Exit;
   PosicionaSlide;
   DM.cdsSLIDE_MUSICA2.Edit;
-  DM.cdsSLIDE_MUSICA2.FieldByName('COR_LETRA').AsString := ColorToString(corLetra.ButtonColor);
+  DM.cdsSLIDE_MUSICA2.FieldByName('COR_LETRA').AsString := ColorToString(corLetra.ColorValue);
   DM.cdsSLIDE_MUSICA2.Post;
   carregaSlide;
   modifica;
@@ -1378,7 +1389,7 @@ begin
   if DM.cdsSLIDE_MUSICA2.RecordCount = 0 then Exit;
   PosicionaSlide;
   DM.cdsSLIDE_MUSICA2.Edit;
-  DM.cdsSLIDE_MUSICA2.FieldByName('COR_LETRA_AUX').AsString := ColorToString(corLetra_aux.ButtonColor);
+  DM.cdsSLIDE_MUSICA2.FieldByName('COR_LETRA_AUX').AsString := ColorToString(corLetra_aux.ColorValue);
   DM.cdsSLIDE_MUSICA2.Post;
   carregaSlide;
   modifica;
@@ -1438,7 +1449,10 @@ begin
   if Column.Index = 0 then
     texto := IntToStr(ds.RecNo)
   else if Column.Index = 1 then
-    texto := ds.FieldByName('LETRA_UCASE').AsString
+  begin
+    texto := ds.FieldByName('LETRA_UCASE').AsString;
+    c.Font.Height := 22; { fonte da coluna no .dfm }
+  end
   else
     texto := '';
   if texto <> '' then
@@ -1472,6 +1486,44 @@ begin
   Application.MessageBox(PChar(s), PChar(fmIndex.TITULO), MB_OK + MB_ICONERROR);
 end;
 
+type
+  TGradeAcesso = class(TDBGrid);
+
+{ Ribbon como no Delphi: faixa azul com as abas (as nativas do Qt ficam
+  escondidas), titulos embaixo dos grupos, so a divisoria entre eles e setas
+  quando a janela e mais estreita que os grupos. As cores da faixa sao as da
+  janela principal; as do corpo, as do estilo. }
+procedure TfEditorSlides.FormCreate(Sender: TObject);
+var
+  corpo, azul: TColor;
+begin
+  bsRibbon1.ShowTabs := False;
+  bsRibbon1.SemQuadro := True;
+  FFaixa := TfmFaixaAbas.Create(Self);
+  FFaixa.Parent := Self;
+  FFaixa.Align := alTop;
+  FFaixa.Top := 0;
+  bsRibbon1.Top := FFaixa.Height;
+  { 57 px: AppButtonWidth do .dfm mais a margem }
+  FFaixa.Liga(bsRibbon1, 57);
+  azul := fmIndex.pnlfmBarraTituloForm.Color;
+  { clForm: em alguns temas escuros do Kvantum a cor dos botoes (clBtnFace) e clara }
+  corpo := ColorToRGB(clForm);
+  Color := corpo;
+  Font.Color := CorTextoSobre(corpo);
+  textoLetra.Font.Color := CorTextoSobre(clWindow);
+  textoLetraAux.Font.Color := textoLetra.Font.Color;
+  FFaixa.Cores(azul, CorTextoSobre(azul), corpo, CorTextoSobre(corpo));
+  with LinhaRibbon(bsRibbon1) do
+    Brush.Color := MisturaCor(corpo, CorTextoSobre(corpo), 12);
+  RotulosDosGrupos(bsRibbon1);
+  CorRotulosGrupos(bsRibbon1, corpo);
+  RibbonDelphi(bsRibbon1);
+  RibbonRolagemInstala(bsRibbon1);
+  { o TDBGrid da LCL nao publica a cor das linhas (GridLineColor no .dfm) }
+  TGradeAcesso(DBGrid1).GridLineColor := 5395026;
+end;
+
 procedure TfEditorSlides.FormActivate(Sender: TObject);
 var
   ms: TMemoryStream;
@@ -1479,6 +1531,7 @@ begin
   if (param.Values['load'] <> '1') then
   begin
     bsRibbon1.ActivePage := bsArquivo;
+    FFaixa.Invalidate;
     pause := True;
     acaoPauseplay(False);
 

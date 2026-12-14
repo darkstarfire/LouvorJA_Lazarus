@@ -22,9 +22,10 @@ unit uCamposEstilo;
 interface
 
 uses
-  Classes, Controls, StdCtrls, Spin, Forms;
+  Classes, Controls, StdCtrls, Spin, ComCtrls, Forms;
 
 procedure CombosNaAlturaDoEstilo(pai: TWinControl);
+procedure BarrasDeProgressoVerdes(pai: TWinControl);
 procedure SpinsNaLarguraDoLayout(pai: TWinControl);
 procedure PainelCresceComFilhos(pnl: TWinControl);
 
@@ -124,6 +125,107 @@ begin
 {$ENDIF}
 end;
 
+{ Barras de progresso (gauges do Delphi, skin 'gauge' do Office2016 Azul):
+  o preenchimento e verde #00B213 (lido da bitmap do skin). O Qt pinta o
+  preenchimento com a cor de destaque da paleta (azul). So o preenchimento
+  muda; posicao, valor e visibilidade continuam os do Delphi. }
+procedure PintaBarraVerde(pb: TProgressBar);
+{$IFNDEF MSWINDOWS}
+var
+  folha: WideString;
+begin
+  { sem HandleNeeded: criar o widget de uma barra de aba oculta na hora faz
+    o Qt tentar focar uma janela invisivel ao trocar de pagina }
+  if not pb.HandleAllocated then
+    Exit;
+  { skin do Delphi: trilho cinza claro (#E8E8E8) com borda cinza (#A6A6A6) }
+  folha := 'QProgressBar { background-color: #E8E8E8; border: 1px solid #A6A6A6; } ' +
+           'QProgressBar::chunk { background-color: #00B213; }';
+  QWidget_setStyleSheet(TQtWidget(pb.Handle).Widget, @folha);
+end;
+{$ELSE}
+begin
+end;
+{$ENDIF}
+
+type
+  { Gancho no OnShow da aba (ou do formulario) que contem uma barra ainda sem
+    widget: quando a pagina aparece, cria os widgets dela e pinta as barras. }
+  TGanchoVerde = class
+    FPai: TWinControl;
+    FPrev: TNotifyEvent;
+    procedure Mostrou(Sender: TObject);
+  end;
+
+var
+  GanchosVerdes: TList = nil;
+
+procedure TGanchoVerde.Mostrou(Sender: TObject);
+begin
+  if Assigned(FPrev) then
+    FPrev(Sender);
+  FPai.HandleNeeded;
+  BarrasDeProgressoVerdes(FPai);
+end;
+
+function JaTemGancho(pai: TWinControl): Boolean;
+var
+  i: Integer;
+begin
+  Result := False;
+  if GanchosVerdes = nil then Exit;
+  for i := 0 to GanchosVerdes.Count - 1 do
+    if TGanchoVerde(GanchosVerdes[i]).FPai = pai then
+      Exit(True);
+end;
+
+procedure RegistraGancho(pb: TProgressBar);
+var
+  p: TWinControl;
+  g: TGanchoVerde;
+begin
+  p := pb.Parent;
+  while (p <> nil) and not ((p is TTabSheet) or (p is TCustomForm)) do
+    p := p.Parent;
+  if (p = nil) or JaTemGancho(p) then
+    Exit;
+  if GanchosVerdes = nil then
+    GanchosVerdes := TList.Create;
+  g := TGanchoVerde.Create;
+  g.FPai := p;
+  if p is TTabSheet then
+  begin
+    g.FPrev := TTabSheet(p).OnShow;
+    TTabSheet(p).OnShow := @g.Mostrou;
+  end
+  else
+  begin
+    g.FPrev := TCustomForm(p).OnShow;
+    TCustomForm(p).OnShow := @g.Mostrou;
+  end;
+  GanchosVerdes.Add(g);
+end;
+
+procedure BarrasDeProgressoVerdes(pai: TWinControl);
+var
+  i: Integer;
+  c: TControl;
+begin
+  for i := 0 to pai.ControlCount - 1 do
+  begin
+    c := pai.Controls[i];
+    if c is TProgressBar then
+    begin
+      if TProgressBar(c).HandleAllocated then
+        PintaBarraVerde(TProgressBar(c))
+      else
+        RegistraGancho(TProgressBar(c));
+    end
+    else if c is TWinControl then
+      BarrasDeProgressoVerdes(TWinControl(c));
+  end;
+end;
+
 procedure TCrescePainel.FilhoResize(Sender: TObject);
 var
   pnl: TWinControl;
@@ -164,6 +266,19 @@ begin
     Cresce.FilhoResize(c);
 end;
 
+procedure LiberaGanchosVerdes;
+var
+  i: Integer;
+begin
+  if GanchosVerdes = nil then
+    Exit;
+  for i := 0 to GanchosVerdes.Count - 1 do
+    TObject(GanchosVerdes[i]).Free;
+  GanchosVerdes.Free;
+  GanchosVerdes := nil;
+end;
+
 finalization
   Cresce.Free;
+  LiberaGanchosVerdes;
 end.

@@ -114,6 +114,8 @@ begin
     { temas que pedem combos bem mais altos que um campo (uCamposEstilo) }
     if TObject(p^) is TWinControl then
       CombosNaAlturaDoEstilo(TWinControl(p^));
+    if TObject(p^) is TWinControl then
+      BarrasDeProgressoVerdes(TWinControl(p^));
   except
     on EResNotFound do
     begin

@@ -2024,6 +2024,7 @@ object fmIndex: TfmIndex
           Flat = True
           Down = False
           GroupIndex = -1
+          AllowAllUp = True
           Caption = 'Formatar'
           ShowCaption = True
           NumGlyphs = 1
@@ -2279,6 +2280,7 @@ object fmIndex: TfmIndex
           Flat = True
           Down = False
           GroupIndex = -1
+          AllowAllUp = True
           Caption = 'Formatar'
           ShowCaption = True
           NumGlyphs = 1
@@ -3527,6 +3529,7 @@ object fmIndex: TfmIndex
           Flat = True
           Down = False
           GroupIndex = -1
+          AllowAllUp = True
           Caption = 'Formatar'
           ShowCaption = True
           NumGlyphs = 1
@@ -4144,6 +4147,7 @@ object fmIndex: TfmIndex
           Flat = True
           Down = False
           GroupIndex = -1
+          AllowAllUp = True
           Caption = 'Formatar'
           ShowCaption = True
           NumGlyphs = 1
@@ -4326,6 +4330,7 @@ object fmIndex: TfmIndex
           Flat = True
           Down = False
           GroupIndex = -1
+          AllowAllUp = True
           Caption = 'Formatar'
           ShowCaption = True
           NumGlyphs = 1
@@ -4851,6 +4856,7 @@ object fmIndex: TfmIndex
           Flat = True
           Down = False
           GroupIndex = -1
+          AllowAllUp = True
           Caption = 'Formatar'
           ShowCaption = True
           NumGlyphs = 1
@@ -5016,6 +5022,7 @@ object fmIndex: TfmIndex
           Flat = True
           Down = False
           GroupIndex = -1
+          AllowAllUp = True
           Caption = 'Formatar'
           ShowCaption = True
           NumGlyphs = 1
@@ -8048,7 +8055,12 @@ object fmIndex: TfmIndex
       Caption = 'B'#237'blia'
       ImageIndex = 28
       OnShow = tsBibliaShow
-      object pnlFormatBiblia: TPanel
+      object pnlFormatBiblia: TfmPainelFormatar
+        BevelOuter = bvNone
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        ParentFont = False
+        OnFechar = pnlFormatClose
         Tag = 1
         Left = 0
         Top = 0
@@ -8059,6 +8071,7 @@ object fmIndex: TfmIndex
         Align = alLeft
         Caption = 'Formatar...'
         object bsSkinScrollPanel1: TScrollBox
+          BorderStyle = bsNone
           Left = 1
           Top = 21
           Width = 231
@@ -8066,7 +8079,11 @@ object fmIndex: TfmIndex
           TabOrder = 0
           AutoSize = False
           Align = alClient
-          object bsSkinGroupBox15: TGroupBox
+          object bsSkinGroupBox15: TfmGrupoFormatar
+            BorderSpacing.Left = 1
+            BorderSpacing.Top = 1
+            BorderSpacing.Right = 1
+            BevelOuter = bvNone
             Left = 0
             Top = 0
             Width = 231
@@ -8076,6 +8093,9 @@ object fmIndex: TfmIndex
             AutoSize = True
             Align = alTop
             object bsSkinStdLabel7: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 10
               Left = 5
               Top = 25
               Width = 216
@@ -8086,6 +8106,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object bsSkinStdLabel8: TLabel
+              BorderSpacing.Left = 10
+              BorderSpacing.Top = 10
+              BorderSpacing.Right = 10
               Left = 10
               Top = 70
               Width = 211
@@ -8102,6 +8125,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object bsSkinStdLabel9: TLabel
+              BorderSpacing.Left = 10
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 10
               Left = 10
               Top = 135
               Width = 211
@@ -8133,6 +8159,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel140: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 123
@@ -8143,6 +8172,9 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object seBibliaTamanho2: TSpinEdit
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 5
                   Tag = 12
                   Left = 5
                   Top = 20
@@ -8162,6 +8194,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel141: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 78
@@ -8172,6 +8207,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csBibliaCor2: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 5
                   Tag = 12
                   Left = 5
                   Top = 20
@@ -8192,6 +8231,9 @@ object fmIndex: TfmIndex
               end
             end
             object fcBibliaFonte: TComboBox
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 5
+              BorderSpacing.Bottom = 5
               Tag = 1
               Left = 5
               Top = 40
@@ -8205,7 +8247,7 @@ object fmIndex: TfmIndex
               Font.Color = clBlack
               Font.Height = -11
               Font.Name = 'MS Sans Serif'
-              Font.Style = [fsBold]
+              Font.Style = []
               Sorted = True
               Style = csDropDownList
               OnChange = fcOpcFonteChange
@@ -8226,6 +8268,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel142: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 123
@@ -8236,6 +8281,9 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object seBibliaTamanho: TSpinEdit
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 5
                   Tag = 1
                   Left = 5
                   Top = 20
@@ -8255,6 +8303,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel143: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 78
@@ -8265,6 +8316,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csBibliaCor: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 5
                   Tag = 1
                   Left = 5
                   Top = 20
@@ -8285,7 +8340,12 @@ object fmIndex: TfmIndex
               end
             end
           end
-          object bsSkinGroupBox3: TGroupBox
+          object bsSkinGroupBox3: TfmGrupoFormatar
+            BorderSpacing.Left = 1
+            BorderSpacing.Top = 1
+            BorderSpacing.Right = 1
+            BevelOuter = bvNone
+            Separador = True
             Left = 0
             Top = 204
             Width = 231
@@ -8295,6 +8355,9 @@ object fmIndex: TfmIndex
             AutoSize = True
             Align = alTop
             object bsSkinStdLabel10: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 10
               Left = 5
               Top = 25
               Width = 216
@@ -8305,6 +8368,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object tsBibliaImagem: TFileNameEdit
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 10
+              BorderSpacing.Bottom = 5
               Tag = 1
               Left = 5
               Top = 40
@@ -8355,6 +8421,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel11: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 123
@@ -8375,7 +8444,7 @@ object fmIndex: TfmIndex
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = clWindowText
-                  Font.Height = 13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
                   Font.Style = []
                   OnClick = cbPosicaoFundoClick
@@ -8400,6 +8469,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel139: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 78
@@ -8410,6 +8482,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csBibliaCorFundo: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 5
                   Tag = 19
                   Left = 5
                   Top = 20
@@ -9049,6 +9125,8 @@ object fmIndex: TfmIndex
           BevelOuter = bvNone
           TabOrder = 0
           object Button5: TButton
+            Images = DM.ico_24x24
+            ImageIndex = 68
             Left = 5
             Top = 5
             Width = 70
@@ -9059,6 +9137,8 @@ object fmIndex: TfmIndex
             OnClick = Button5Click
           end
           object Button6: TButton
+            Images = DM.ico_24x24
+            ImageIndex = 70
             Left = 80
             Top = 5
             Width = 70
@@ -9069,6 +9149,8 @@ object fmIndex: TfmIndex
             OnClick = Button6Click
           end
           object Button9: TButton
+            Images = DM.ico_24x24
+            ImageIndex = 69
             Left = 155
             Top = 5
             Width = 70
@@ -9136,7 +9218,12 @@ object fmIndex: TfmIndex
           end
         end
       end
-      object pnlFormatBibliaB: TPanel
+      object pnlFormatBibliaB: TfmPainelFormatar
+        BevelOuter = bvNone
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        ParentFont = False
+        OnFechar = pnlFormatClose
         Tag = 2
         Left = 0
         Top = 0
@@ -9147,6 +9234,7 @@ object fmIndex: TfmIndex
         Align = alLeft
         Caption = 'Formatar...'
         object bsSkinScrollPanel2: TScrollBox
+          BorderStyle = bsNone
           Left = 1
           Top = 21
           Width = 231
@@ -9154,7 +9242,11 @@ object fmIndex: TfmIndex
           TabOrder = 0
           AutoSize = False
           Align = alClient
-          object bsSkinGroupBox2: TGroupBox
+          object bsSkinGroupBox2: TfmGrupoFormatar
+            BorderSpacing.Left = 1
+            BorderSpacing.Top = 1
+            BorderSpacing.Right = 1
+            BevelOuter = bvNone
             Left = 0
             Top = 0
             Width = 231
@@ -9164,6 +9256,9 @@ object fmIndex: TfmIndex
             AutoSize = True
             Align = alTop
             object bsSkinStdLabel23: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 10
               Left = 5
               Top = 25
               Width = 216
@@ -9174,6 +9269,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object bsSkinStdLabel144: TLabel
+              BorderSpacing.Left = 10
+              BorderSpacing.Top = 10
+              BorderSpacing.Right = 10
               Left = 10
               Top = 70
               Width = 211
@@ -9190,6 +9288,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object bsSkinStdLabel145: TLabel
+              BorderSpacing.Left = 10
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 10
               Left = 10
               Top = 135
               Width = 211
@@ -9221,6 +9322,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel146: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 123
@@ -9231,6 +9335,9 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object seBibliabTamanho2: TSpinEdit
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 5
                   Tag = 22
                   Left = 5
                   Top = 20
@@ -9250,6 +9357,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel147: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 78
@@ -9260,6 +9370,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csBibliabCor2: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 5
                   Tag = 22
                   Left = 5
                   Top = 20
@@ -9280,6 +9394,9 @@ object fmIndex: TfmIndex
               end
             end
             object fcBibliabFonte: TComboBox
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 5
+              BorderSpacing.Bottom = 5
               Tag = 2
               Left = 5
               Top = 40
@@ -9293,7 +9410,7 @@ object fmIndex: TfmIndex
               Font.Color = clBlack
               Font.Height = -11
               Font.Name = 'MS Sans Serif'
-              Font.Style = [fsBold]
+              Font.Style = []
               Sorted = True
               Style = csDropDownList
               OnChange = fcOpcFonteChange
@@ -9314,6 +9431,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel148: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 123
@@ -9324,6 +9444,9 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object seBibliabTamanho: TSpinEdit
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 5
                   Tag = 2
                   Left = 5
                   Top = 20
@@ -9343,6 +9466,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel149: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 78
@@ -9353,6 +9479,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csBibliabCor: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 5
                   Tag = 2
                   Left = 5
                   Top = 20
@@ -9373,7 +9503,12 @@ object fmIndex: TfmIndex
               end
             end
           end
-          object bsSkinGroupBox5: TGroupBox
+          object bsSkinGroupBox5: TfmGrupoFormatar
+            BorderSpacing.Left = 1
+            BorderSpacing.Top = 1
+            BorderSpacing.Right = 1
+            BevelOuter = bvNone
+            Separador = True
             Left = 0
             Top = 204
             Width = 231
@@ -9383,6 +9518,9 @@ object fmIndex: TfmIndex
             AutoSize = True
             Align = alTop
             object bsSkinStdLabel150: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 10
               Left = 5
               Top = 25
               Width = 216
@@ -9393,6 +9531,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object tsBibliabImagem: TFileNameEdit
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 10
+              BorderSpacing.Bottom = 5
               Tag = 2
               Left = 5
               Top = 40
@@ -9443,6 +9584,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel151: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 123
@@ -9463,7 +9607,7 @@ object fmIndex: TfmIndex
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = clWindowText
-                  Font.Height = 13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
                   Font.Style = []
                   OnClick = cbPosicaoFundoClick
@@ -9488,6 +9632,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel152: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 78
@@ -9498,6 +9645,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csBibliabCorFundo: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 5
                   Tag = 29
                   Left = 5
                   Top = 20
@@ -9697,7 +9848,12 @@ object fmIndex: TfmIndex
       Caption = 'Cron'#244'metro de Culto'
       ImageIndex = 44
       OnShow = tsCronoCultoShow
-      object pnlFormatEscSB: TPanel
+      object pnlFormatEscSB: TfmPainelFormatar
+        BevelOuter = bvNone
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        ParentFont = False
+        OnFechar = pnlFormatClose
         Tag = 3
         Left = 0
         Top = 0
@@ -9708,6 +9864,7 @@ object fmIndex: TfmIndex
         Align = alLeft
         Caption = 'Formatar...'
         object bsSkinScrollPanel3: TScrollBox
+          BorderStyle = bsNone
           Left = 1
           Top = 21
           Width = 231
@@ -9715,7 +9872,12 @@ object fmIndex: TfmIndex
           TabOrder = 0
           AutoSize = False
           Align = alClient
-          object bsSkinGroupBox10: TGroupBox
+          object bsSkinGroupBox10: TfmGrupoFormatar
+            BorderSpacing.Left = 1
+            BorderSpacing.Top = 1
+            BorderSpacing.Right = 1
+            BevelOuter = bvNone
+            Separador = True
             Left = 0
             Top = 204
             Width = 231
@@ -9725,6 +9887,9 @@ object fmIndex: TfmIndex
             AutoSize = True
             Align = alTop
             object bsSkinStdLabel13: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 10
               Left = 5
               Top = 25
               Width = 216
@@ -9735,6 +9900,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object tsEscSBImagem: TFileNameEdit
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 10
+              BorderSpacing.Bottom = 5
               Tag = 3
               Left = 5
               Top = 40
@@ -9785,6 +9953,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel39: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 123
@@ -9805,7 +9976,7 @@ object fmIndex: TfmIndex
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = clWindowText
-                  Font.Height = 13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
                   Font.Style = []
                   OnClick = cbPosicaoFundoClick
@@ -9830,6 +10001,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel43: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 78
@@ -9840,6 +10014,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csEscsbCorFundo: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 5
                   Tag = 39
                   Left = 5
                   Top = 20
@@ -9860,7 +10038,11 @@ object fmIndex: TfmIndex
               end
             end
           end
-          object bsSkinGroupBox12: TGroupBox
+          object bsSkinGroupBox12: TfmGrupoFormatar
+            BorderSpacing.Left = 1
+            BorderSpacing.Top = 1
+            BorderSpacing.Right = 1
+            BevelOuter = bvNone
             Left = 0
             Top = 0
             Width = 231
@@ -9870,6 +10052,9 @@ object fmIndex: TfmIndex
             AutoSize = True
             Align = alTop
             object bsSkinStdLabel44: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 10
               Left = 5
               Top = 25
               Width = 216
@@ -9880,6 +10065,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object bsSkinStdLabel47: TLabel
+              BorderSpacing.Left = 10
+              BorderSpacing.Top = 10
+              BorderSpacing.Right = 10
               Left = 10
               Top = 70
               Width = 211
@@ -9896,6 +10084,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object bsSkinStdLabel49: TLabel
+              BorderSpacing.Left = 10
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 10
               Left = 10
               Top = 135
               Width = 211
@@ -9927,6 +10118,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel45: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 68
@@ -9937,6 +10131,9 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object seEscsbTamanho2: TSpinEdit
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 5
+                  BorderSpacing.Bottom = 5
                   Tag = 32
                   Left = 5
                   Top = 20
@@ -9956,6 +10153,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel46: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 66
@@ -9966,6 +10166,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csEscsbCor2: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 5
+                  BorderSpacing.Bottom = 5
                   Tag = 32
                   Left = 5
                   Top = 20
@@ -9992,6 +10196,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 2
                 object bsSkinStdLabel133: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 67
@@ -10002,6 +10209,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csEscsbCor3: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 5
+                  BorderSpacing.Bottom = 5
                   Tag = 33
                   Left = 5
                   Top = 20
@@ -10037,6 +10248,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel50: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 123
@@ -10047,6 +10261,9 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object seEscsbTamanho: TSpinEdit
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 5
                   Tag = 3
                   Left = 5
                   Top = 20
@@ -10067,6 +10284,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel51: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 5
                   Top = 5
                   Width = 78
@@ -10077,6 +10297,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csEscsbCor: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 5
                   Tag = 3
                   Left = 5
                   Top = 20
@@ -10097,6 +10321,9 @@ object fmIndex: TfmIndex
               end
             end
             object fcEscsbFonte: TComboBox
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 5
+              BorderSpacing.Bottom = 5
               Tag = 3
               Left = 5
               Top = 40
@@ -10110,7 +10337,7 @@ object fmIndex: TfmIndex
               Font.Color = clBlack
               Font.Height = -11
               Font.Name = 'MS Sans Serif'
-              Font.Style = [fsBold]
+              Font.Style = []
               Sorted = True
               Style = csDropDownList
               OnChange = fcOpcFonteChange
@@ -10402,7 +10629,12 @@ object fmIndex: TfmIndex
           end
         end
       end
-      object pnlFormatSorteio: TPanel
+      object pnlFormatSorteio: TfmPainelFormatar
+        BevelOuter = bvNone
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        ParentFont = False
+        OnFechar = pnlFormatClose
         Tag = 4
         Left = 0
         Top = 0
@@ -10413,6 +10645,7 @@ object fmIndex: TfmIndex
         Align = alLeft
         Caption = 'Formatar...'
         object bsSkinScrollPanel4: TScrollBox
+          BorderStyle = bsNone
           Left = 1
           Top = 21
           Width = 231
@@ -10420,7 +10653,12 @@ object fmIndex: TfmIndex
           TabOrder = 0
           AutoSize = False
           Align = alClient
-          object bsSkinGroupBox8: TGroupBox
+          object bsSkinGroupBox8: TfmGrupoFormatar
+            BorderSpacing.Left = 1
+            BorderSpacing.Top = 1
+            BorderSpacing.Right = 1
+            BevelOuter = bvNone
+            Separador = True
             Left = 0
             Top = 164
             Width = 231
@@ -10430,6 +10668,9 @@ object fmIndex: TfmIndex
             AutoSize = True
             Align = alTop
             object bsSkinStdLabel19: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 5
               Left = 5
               Top = 25
               Width = 221
@@ -10440,6 +10681,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object tsSorteioImagem: TFileNameEdit
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 5
+              BorderSpacing.Bottom = 5
               Tag = 4
               Left = 5
               Top = 40
@@ -10490,6 +10734,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel37: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 128
@@ -10510,7 +10757,7 @@ object fmIndex: TfmIndex
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = clWindowText
-                  Font.Height = 13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
                   Font.Style = []
                   OnClick = cbPosicaoFundoClick
@@ -10535,6 +10782,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel110: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 83
@@ -10545,6 +10795,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csSorteioCorFundo: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 5
+                  BorderSpacing.Bottom = 5
                   Tag = 49
                   Left = 5
                   Top = 20
@@ -10565,7 +10819,11 @@ object fmIndex: TfmIndex
               end
             end
           end
-          object bsSkinGroupBox9: TGroupBox
+          object bsSkinGroupBox9: TfmGrupoFormatar
+            BorderSpacing.Left = 1
+            BorderSpacing.Top = 1
+            BorderSpacing.Right = 1
+            BevelOuter = bvNone
             Left = 0
             Top = 0
             Width = 231
@@ -10575,6 +10833,9 @@ object fmIndex: TfmIndex
             AutoSize = True
             Align = alTop
             object bsSkinStdLabel108: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 5
               Left = 5
               Top = 25
               Width = 221
@@ -10585,6 +10846,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object bsSkinStdLabel167: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 5
               Left = 5
               Top = 115
               Width = 221
@@ -10595,6 +10859,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object fcSorteioFonte: TComboBox
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 5
+              BorderSpacing.Bottom = 5
               Tag = 4
               Left = 5
               Top = 40
@@ -10608,7 +10875,7 @@ object fmIndex: TfmIndex
               Font.Color = clBlack
               Font.Height = -11
               Font.Name = 'MS Sans Serif'
-              Font.Style = [fsBold]
+              Font.Style = []
               Sorted = True
               Style = csDropDownList
               OnChange = fcOpcFonteChange
@@ -10629,6 +10896,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel18: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 128
@@ -10639,6 +10909,9 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object seSorteioTamanho: TSpinEdit
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 5
+                  BorderSpacing.Bottom = 5
                   Tag = 4
                   Left = 5
                   Top = 20
@@ -10658,6 +10931,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel109: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 83
@@ -10668,6 +10944,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csSorteioCor: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 5
+                  BorderSpacing.Bottom = 5
                   Tag = 4
                   Left = 5
                   Top = 20
@@ -10688,6 +10968,9 @@ object fmIndex: TfmIndex
               end
             end
             object cbSorteioAlinhamento: TComboBox
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 5
+              BorderSpacing.Bottom = 5
               Tag = 4
               Left = 5
               Top = 130
@@ -10771,7 +11054,12 @@ object fmIndex: TfmIndex
           Align = alBottom
         end
       end
-      object pnlFormatCrono: TPanel
+      object pnlFormatCrono: TfmPainelFormatar
+        BevelOuter = bvNone
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        ParentFont = False
+        OnFechar = pnlFormatClose
         Tag = 5
         Left = 0
         Top = 0
@@ -10782,6 +11070,7 @@ object fmIndex: TfmIndex
         Align = alLeft
         Caption = 'Formatar...'
         object bsSkinScrollPanel6: TScrollBox
+          BorderStyle = bsNone
           Left = 1
           Top = 21
           Width = 231
@@ -10789,7 +11078,12 @@ object fmIndex: TfmIndex
           TabOrder = 0
           AutoSize = False
           Align = alClient
-          object bsSkinGroupBox18: TGroupBox
+          object bsSkinGroupBox18: TfmGrupoFormatar
+            BorderSpacing.Left = 1
+            BorderSpacing.Top = 1
+            BorderSpacing.Right = 1
+            BevelOuter = bvNone
+            Separador = True
             Left = 0
             Top = 164
             Width = 231
@@ -10799,6 +11093,9 @@ object fmIndex: TfmIndex
             AutoSize = True
             Align = alTop
             object bsSkinStdLabel64: TLabel
+              BorderSpacing.Left = 10
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 10
               Left = 10
               Top = 25
               Width = 211
@@ -10809,6 +11106,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object tsCronoImagem: TFileNameEdit
+              BorderSpacing.Left = 10
+              BorderSpacing.Right = 10
+              BorderSpacing.Bottom = 5
               Tag = 5
               Left = 10
               Top = 40
@@ -10859,6 +11159,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel65: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 128
@@ -10879,7 +11182,7 @@ object fmIndex: TfmIndex
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = clWindowText
-                  Font.Height = 13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
                   Font.Style = []
                   OnClick = cbPosicaoFundoClick
@@ -10904,6 +11207,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel111: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 83
@@ -10914,6 +11220,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csCronoCorFundo: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 5
+                  BorderSpacing.Bottom = 5
                   Tag = 59
                   Left = 5
                   Top = 20
@@ -10934,7 +11244,11 @@ object fmIndex: TfmIndex
               end
             end
           end
-          object bsSkinGroupBox14: TGroupBox
+          object bsSkinGroupBox14: TfmGrupoFormatar
+            BorderSpacing.Left = 1
+            BorderSpacing.Top = 1
+            BorderSpacing.Right = 1
+            BevelOuter = bvNone
             Left = 0
             Top = 0
             Width = 231
@@ -10944,6 +11258,9 @@ object fmIndex: TfmIndex
             AutoSize = True
             Align = alTop
             object bsSkinStdLabel32: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 5
               Left = 5
               Top = 25
               Width = 221
@@ -10954,6 +11271,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object bsSkinStdLabel165: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 5
               Left = 5
               Top = 115
               Width = 221
@@ -10964,6 +11284,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object fcCronoFonte: TComboBox
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 5
+              BorderSpacing.Bottom = 5
               Tag = 5
               Left = 5
               Top = 40
@@ -10977,7 +11300,7 @@ object fmIndex: TfmIndex
               Font.Color = clBlack
               Font.Height = -11
               Font.Name = 'MS Sans Serif'
-              Font.Style = [fsBold]
+              Font.Style = []
               Sorted = True
               Style = csDropDownList
               OnChange = fcOpcFonteChange
@@ -10998,6 +11321,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel34: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 128
@@ -11008,6 +11334,9 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object seCronoTamanho: TSpinEdit
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 5
+                  BorderSpacing.Bottom = 5
                   Tag = 5
                   Left = 5
                   Top = 20
@@ -11027,6 +11356,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel36: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 83
@@ -11037,6 +11369,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csCronoCor: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 5
+                  BorderSpacing.Bottom = 5
                   Tag = 5
                   Left = 5
                   Top = 20
@@ -11057,6 +11393,9 @@ object fmIndex: TfmIndex
               end
             end
             object cbCronometroAlinhamento: TComboBox
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 5
+              BorderSpacing.Bottom = 5
               Tag = 5
               Left = 5
               Top = 130
@@ -11125,7 +11464,12 @@ object fmIndex: TfmIndex
       Caption = 'Texto Din'#226'mico'
       ImageIndex = 45
       OnShow = tsPainelDShow
-      object pnlFormatPainelD: TPanel
+      object pnlFormatPainelD: TfmPainelFormatar
+        BevelOuter = bvNone
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        ParentFont = False
+        OnFechar = pnlFormatClose
         Tag = 7
         Left = 0
         Top = 0
@@ -11136,6 +11480,7 @@ object fmIndex: TfmIndex
         Align = alLeft
         Caption = 'Formatar...'
         object bsSkinScrollPanel7: TScrollBox
+          BorderStyle = bsNone
           Left = 1
           Top = 21
           Width = 231
@@ -11143,7 +11488,12 @@ object fmIndex: TfmIndex
           TabOrder = 0
           AutoSize = False
           Align = alClient
-          object bsSkinGroupBox19: TGroupBox
+          object bsSkinGroupBox19: TfmGrupoFormatar
+            BorderSpacing.Left = 1
+            BorderSpacing.Top = 1
+            BorderSpacing.Right = 1
+            BevelOuter = bvNone
+            Separador = True
             Left = 0
             Top = 164
             Width = 231
@@ -11153,6 +11503,9 @@ object fmIndex: TfmIndex
             AutoSize = True
             Align = alTop
             object bsSkinStdLabel112: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 5
               Left = 5
               Top = 25
               Width = 221
@@ -11163,6 +11516,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object tsTxtPainelDImagem: TFileNameEdit
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 5
+              BorderSpacing.Bottom = 5
               Tag = 7
               Left = 5
               Top = 40
@@ -11213,6 +11569,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel113: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 128
@@ -11233,7 +11592,7 @@ object fmIndex: TfmIndex
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = clWindowText
-                  Font.Height = 13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
                   Font.Style = []
                   OnClick = cbPosicaoFundoClick
@@ -11258,6 +11617,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel114: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 83
@@ -11268,6 +11630,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csPainelDCorFundo: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 5
+                  BorderSpacing.Bottom = 5
                   Tag = 79
                   Left = 5
                   Top = 20
@@ -11288,7 +11654,11 @@ object fmIndex: TfmIndex
               end
             end
           end
-          object bsSkinGroupBox16: TGroupBox
+          object bsSkinGroupBox16: TfmGrupoFormatar
+            BorderSpacing.Left = 1
+            BorderSpacing.Top = 1
+            BorderSpacing.Right = 1
+            BevelOuter = bvNone
             Left = 0
             Top = 0
             Width = 231
@@ -11298,6 +11668,9 @@ object fmIndex: TfmIndex
             AutoSize = True
             Align = alTop
             object bsSkinStdLabel21: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 5
               Left = 5
               Top = 25
               Width = 221
@@ -11308,6 +11681,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object bsSkinStdLabel164: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 5
               Left = 5
               Top = 115
               Width = 221
@@ -11318,6 +11694,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object fcPainelDFonte: TComboBox
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 5
+              BorderSpacing.Bottom = 5
               Tag = 7
               Left = 5
               Top = 40
@@ -11331,7 +11710,7 @@ object fmIndex: TfmIndex
               Font.Color = clBlack
               Font.Height = -11
               Font.Name = 'MS Sans Serif'
-              Font.Style = [fsBold]
+              Font.Style = []
               Sorted = True
               Style = csDropDownList
               OnChange = fcOpcFonteChange
@@ -11352,6 +11731,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel22: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 128
@@ -11362,6 +11744,9 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object sePainelDTamanho: TSpinEdit
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 5
+                  BorderSpacing.Bottom = 5
                   Tag = 7
                   Left = 5
                   Top = 20
@@ -11381,6 +11766,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel27: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 83
@@ -11391,6 +11779,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csPainelDCor: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 5
+                  BorderSpacing.Bottom = 5
                   Tag = 7
                   Left = 5
                   Top = 20
@@ -11411,6 +11803,9 @@ object fmIndex: TfmIndex
               end
             end
             object cbPainelDAlinhamento: TComboBox
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 5
+              BorderSpacing.Bottom = 5
               Tag = 7
               Left = 5
               Top = 130
@@ -11634,6 +12029,8 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinButton38: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 81
                   Tag = 1
                   Left = 36
                   Top = 1
@@ -11715,6 +12112,8 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinButton36: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 81
                   Tag = 1
                   Left = 36
                   Top = 1
@@ -11829,6 +12228,8 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinButton17: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 87
                   Tag = 102
                   Left = 136
                   Top = 1
@@ -11841,6 +12242,8 @@ object fmIndex: TfmIndex
                   OnClick = ImpExpClick
                 end
                 object bsSkinButton18: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 86
                   Tag = 101
                   Left = 36
                   Top = 1
@@ -11862,6 +12265,8 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinButton16: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 87
                   Tag = 112
                   Left = 136
                   Top = 1
@@ -11874,6 +12279,8 @@ object fmIndex: TfmIndex
                   OnClick = ImpExpClick
                 end
                 object bsSkinButton19: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 86
                   Tag = 111
                   Left = 36
                   Top = 1
@@ -11895,6 +12302,8 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinButton28: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 87
                   Tag = 122
                   Left = 136
                   Top = 1
@@ -11907,6 +12316,8 @@ object fmIndex: TfmIndex
                   OnClick = ImpExpClick
                 end
                 object bsSkinButton29: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 86
                   Tag = 121
                   Left = 36
                   Top = 1
@@ -11928,6 +12339,8 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinButton30: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 87
                   Tag = 132
                   Left = 136
                   Top = 1
@@ -11940,6 +12353,8 @@ object fmIndex: TfmIndex
                   OnClick = ImpExpClick
                 end
                 object bsSkinButton31: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 86
                   Tag = 131
                   Left = 36
                   Top = 1
@@ -11961,6 +12376,8 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinButton32: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 87
                   Tag = 142
                   Left = 136
                   Top = 1
@@ -11973,6 +12390,8 @@ object fmIndex: TfmIndex
                   OnClick = ImpExpClick
                 end
                 object bsSkinButton33: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 86
                   Tag = 141
                   Left = 36
                   Top = 1
@@ -11994,6 +12413,8 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinButton37: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 87
                   Tag = 162
                   Left = 136
                   Top = 1
@@ -12006,6 +12427,8 @@ object fmIndex: TfmIndex
                   OnClick = ImpExpClick
                 end
                 object bsSkinButton39: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 86
                   Tag = 161
                   Left = 36
                   Top = 1
@@ -12027,6 +12450,8 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 Align = alTop
                 object bsSkinButton40: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 87
                   Tag = 152
                   Left = 136
                   Top = 1
@@ -12039,6 +12464,8 @@ object fmIndex: TfmIndex
                   OnClick = ImpExpClick
                 end
                 object bsSkinButton41: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 86
                   Tag = 151
                   Left = 36
                   Top = 1
@@ -12787,6 +13214,8 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alBottom
                   object sButton10: TButton
+                    Images = DM.ico_24x24
+                    ImageIndex = 32
                     Tag = 4
                     Left = 753
                     Top = 6
@@ -12799,6 +13228,8 @@ object fmIndex: TfmIndex
                     OnClick = sButton10Click
                   end
                   object bsSkinButton14: TButton
+                    Images = DM.ico_24x24
+                    ImageIndex = 55
                     Tag = 4
                     Left = 612
                     Top = 6
@@ -12811,6 +13242,8 @@ object fmIndex: TfmIndex
                     OnClick = sTabSheet13Show
                   end
                   object bsSkinButton45: TButton
+                    Images = DM.ico_24x24
+                    ImageIndex = 55
                     Tag = 4
                     Left = 444
                     Top = 6
@@ -13358,6 +13791,8 @@ object fmIndex: TfmIndex
                   BevelOuter = bvNone
                   Align = alBottom
                   object bsSkinButton34: TButton
+                    Images = DM.ico_24x24
+                    ImageIndex = 32
                     Tag = 4
                     Left = 753
                     Top = 6
@@ -13370,6 +13805,8 @@ object fmIndex: TfmIndex
                     OnClick = bsSkinButton34Click
                   end
                   object bsSkinButton35: TButton
+                    Images = DM.ico_24x24
+                    ImageIndex = 55
                     Tag = 4
                     Left = 612
                     Top = 6
@@ -13435,6 +13872,8 @@ object fmIndex: TfmIndex
                     Font.Color = 2955528
                   end
                   object bsSkinButton43: TButton
+                    Images = DM.ico_24x24
+                    ImageIndex = 55
                     Tag = 4
                     Left = 753
                     Top = 6
@@ -13548,6 +13987,8 @@ object fmIndex: TfmIndex
                     Font.Color = 2955528
                   end
                   object bsSkinButton21: TButton
+                    Images = DM.ico_24x24
+                    ImageIndex = 55
                     Left = 732
                     Top = 6
                     Width = 150
@@ -13559,6 +14000,8 @@ object fmIndex: TfmIndex
                     OnClick = bsSkinButton21Click
                   end
                   object bsSkinButton22: TButton
+                    Images = DM.ico_24x24
+                    ImageIndex = 55
                     Tag = 2
                     Left = 408
                     Top = 6
@@ -13571,6 +14014,8 @@ object fmIndex: TfmIndex
                     OnClick = bsSkinButton21Click
                   end
                   object bsSkinButton23: TButton
+                    Images = DM.ico_24x24
+                    ImageIndex = 55
                     Tag = 1
                     Left = 246
                     Top = 6
@@ -13583,6 +14028,8 @@ object fmIndex: TfmIndex
                     OnClick = bsSkinButton21Click
                   end
                   object bsSkinButton27: TButton
+                    Images = DM.ico_24x24
+                    ImageIndex = 55
                     Tag = 3
                     Left = 570
                     Top = 6
@@ -14086,6 +14533,8 @@ object fmIndex: TfmIndex
                   OnChange = cbAlinhamentoCapaProgramaChange
                 end
                 object btRestaurarCapaPrograma: TButton
+                  Images = DM.ico_16x16
+                  ImageIndex = 76
                   Font.Name = 'Tahoma'
                   Font.Height = -11
                   Left = 783
@@ -14522,6 +14971,8 @@ object fmIndex: TfmIndex
                       OnChange = seTamanhoTituloChange
                     end
                     object bsSkinButton2: TButton
+                      Images = DM.ico_16x16
+                      ImageIndex = 76
                       Font.Name = 'Tahoma'
                       Font.Height = -11
                       Left = 723
@@ -15623,6 +16074,8 @@ object fmIndex: TfmIndex
                       OnChange = seTamanhoTextoRetornoChange
                     end
                     object bsSkinButton47: TButton
+                      Images = DM.ico_16x16
+                      ImageIndex = 76
                       Font.Name = 'Tahoma'
                       Font.Height = -11
                       Left = 723
@@ -18971,7 +19424,12 @@ object fmIndex: TfmIndex
       Caption = 'Rel'#243'gio'
       ImageIndex = 75
       OnShow = tsRelogioShow
-      object pnlFormatRelogio: TPanel
+      object pnlFormatRelogio: TfmPainelFormatar
+        BevelOuter = bvNone
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        ParentFont = False
+        OnFechar = pnlFormatClose
         Tag = 9
         Left = 0
         Top = 0
@@ -18982,6 +19440,7 @@ object fmIndex: TfmIndex
         Align = alLeft
         Caption = 'Formatar...'
         object bsSkinScrollPanel8: TScrollBox
+          BorderStyle = bsNone
           Left = 1
           Top = 21
           Width = 231
@@ -18989,7 +19448,12 @@ object fmIndex: TfmIndex
           TabOrder = 0
           AutoSize = False
           Align = alClient
-          object bsSkinGroupBox20: TGroupBox
+          object bsSkinGroupBox20: TfmGrupoFormatar
+            BorderSpacing.Left = 1
+            BorderSpacing.Top = 1
+            BorderSpacing.Right = 1
+            BevelOuter = bvNone
+            Separador = True
             Left = 0
             Top = 164
             Width = 231
@@ -18999,6 +19463,9 @@ object fmIndex: TfmIndex
             AutoSize = True
             Align = alTop
             object bsSkinStdLabel115: TLabel
+              BorderSpacing.Left = 10
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 10
               Left = 10
               Top = 25
               Width = 211
@@ -19009,6 +19476,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object tsRelogioImagem: TFileNameEdit
+              BorderSpacing.Left = 10
+              BorderSpacing.Right = 10
+              BorderSpacing.Bottom = 5
               Tag = 9
               Left = 10
               Top = 40
@@ -19059,6 +19529,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel116: TLabel
+                  BorderSpacing.Left = 10
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 10
                   Top = 5
                   Width = 118
@@ -19079,7 +19552,7 @@ object fmIndex: TfmIndex
                   DropDownCount = 8
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = clWindowText
-                  Font.Height = 13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
                   Font.Style = []
                   OnClick = cbPosicaoFundoClick
@@ -19104,6 +19577,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel117: TLabel
+                  BorderSpacing.Left = 10
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 10
                   Left = 10
                   Top = 5
                   Width = 73
@@ -19114,6 +19590,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csRelogioCorFundo: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 10
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 5
                   Tag = 99
                   Left = 10
                   Top = 20
@@ -19134,7 +19614,11 @@ object fmIndex: TfmIndex
               end
             end
           end
-          object bsSkinGroupBox21: TGroupBox
+          object bsSkinGroupBox21: TfmGrupoFormatar
+            BorderSpacing.Left = 1
+            BorderSpacing.Top = 1
+            BorderSpacing.Right = 1
+            BevelOuter = bvNone
             Left = 0
             Top = 0
             Width = 231
@@ -19144,6 +19628,9 @@ object fmIndex: TfmIndex
             AutoSize = True
             Align = alTop
             object bsSkinStdLabel118: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 5
               Left = 5
               Top = 25
               Width = 221
@@ -19154,6 +19641,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object bsSkinStdLabel163: TLabel
+              BorderSpacing.Left = 5
+              BorderSpacing.Top = 5
+              BorderSpacing.Right = 5
               Left = 5
               Top = 115
               Width = 221
@@ -19164,6 +19654,9 @@ object fmIndex: TfmIndex
               Layout = tlCenter
             end
             object fcRelogioFonte: TComboBox
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 5
+              BorderSpacing.Bottom = 5
               Tag = 9
               Left = 5
               Top = 40
@@ -19177,7 +19670,7 @@ object fmIndex: TfmIndex
               Font.Color = clBlack
               Font.Height = -11
               Font.Name = 'MS Sans Serif'
-              Font.Style = [fsBold]
+              Font.Style = []
               Sorted = True
               Style = csDropDownList
               OnChange = fcOpcFonteChange
@@ -19198,6 +19691,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 0
                 object bsSkinStdLabel119: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 128
@@ -19208,6 +19704,9 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object seRelogioTamanho: TSpinEdit
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 5
+                  BorderSpacing.Bottom = 5
                   Tag = 9
                   Left = 5
                   Top = 20
@@ -19227,6 +19726,9 @@ object fmIndex: TfmIndex
                 BevelOuter = bvNone
                 TabOrder = 1
                 object bsSkinStdLabel120: TLabel
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 5
+                  BorderSpacing.Right = 5
                   Left = 5
                   Top = 5
                   Width = 83
@@ -19237,6 +19739,10 @@ object fmIndex: TfmIndex
                   Layout = tlCenter
                 end
                 object csRelogioCor: TfmColorButton
+                  BarraDeCor = True
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Right = 5
+                  BorderSpacing.Bottom = 5
                   Tag = 9
                   Left = 5
                   Top = 20
@@ -19257,6 +19763,9 @@ object fmIndex: TfmIndex
               end
             end
             object cbRelogioAlinhamento: TComboBox
+              BorderSpacing.Left = 5
+              BorderSpacing.Right = 5
+              BorderSpacing.Bottom = 5
               Tag = 9
               Left = 5
               Top = 130
@@ -20247,6 +20756,8 @@ object fmIndex: TfmIndex
         Align = alLeft
         Caption = 'Canais'
         object bsSkinButton25: TButton
+          Images = DM.ico_24x24
+          ImageIndex = 72
           Left = 4
           Top = 24
           Width = 230
@@ -20295,6 +20806,8 @@ object fmIndex: TfmIndex
         Align = alLeft
         Caption = 'Listas de Reprodu'#231#227'o'
         object bsSkinButton24: TButton
+          Images = DM.ico_24x24
+          ImageIndex = 72
           Left = 4
           Top = 24
           Width = 230
@@ -20351,6 +20864,8 @@ object fmIndex: TfmIndex
           BevelOuter = bvNone
           TabOrder = 0
           object bsSkinButton26: TButton
+            Images = DM.ico_24x24
+            ImageIndex = 72
             AnchorSideLeft.Control = GridPanel81
             AnchorSideLeft.Side = asrCenter
             Left = 342
@@ -20715,6 +21230,8 @@ object fmIndex: TfmIndex
             AutoSize = False
           end
           object btErro: TButton
+            Images = DM.ico_24x24
+            ImageIndex = 33
             Left = 982
             Top = 28
             Width = 131

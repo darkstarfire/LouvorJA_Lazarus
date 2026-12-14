@@ -13,6 +13,7 @@ object fEditorSlides: TfEditorSlides
   Position = poScreenCenter
   WindowState = wsMaximized
   OnActivate = FormActivate
+  OnCreate = FormCreate
   OnClose = FormClose
   OnDestroy = FormDestroy
   OnKeyUp = FormKeyUp
@@ -21,7 +22,7 @@ object fEditorSlides: TfEditorSlides
     Left = 0
     Top = 0
     Width = 1263
-    Height = 120
+    Height = 86
     ActivePage = bsArquivo
     Align = alTop
     TabOrder = 0
@@ -30,7 +31,7 @@ object fEditorSlides: TfEditorSlides
       object bsRibbonGroup1: TGroupBox
         Left = 0
         Top = 0
-        Width = 356
+        Width = 366
         Height = 86
         Align = alLeft
         Caption = 'A'#231#245'es'
@@ -66,7 +67,7 @@ object fEditorSlides: TfEditorSlides
           OnClick = btAbrirClick
         end
         object btSalvar: TSpeedButton
-          Left = 122
+          Left = 137
           Top = 0
           Width = 60
           Height = 65
@@ -81,15 +82,15 @@ object fEditorSlides: TfEditorSlides
           OnClick = btSalvarClick
         end
         object bsRibbonDivider1: TBevel
-          Left = 182
+          Left = 122
           Top = 0
-          Width = 9
+          Width = 15
           Height = 65
           Align = alLeft
           Shape = bsSpacer
         end
         object btSalvarComo: TSpeedButton
-          Left = 191
+          Left = 197
           Top = 0
           Width = 80
           Height = 65
@@ -104,15 +105,15 @@ object fEditorSlides: TfEditorSlides
           OnClick = btSalvarComoClick
         end
         object bsRibbonDivider3: TBevel
-          Left = 271
+          Left = 277
           Top = 0
-          Width = 9
+          Width = 15
           Height = 65
           Align = alLeft
           Shape = bsSpacer
         end
         object brImportar: TSpeedButton
-          Left = 280
+          Left = 292
           Top = 0
           Width = 70
           Height = 65
@@ -131,9 +132,9 @@ object fEditorSlides: TfEditorSlides
     object bsRibbonPage2: TTabSheet
       Caption = 'Slides'
       object bsRibbonGroup3: TGroupBox
-        Left = 0
+        Left = 557
         Top = 0
-        Width = 193
+        Width = 197
         Height = 86
         Align = alLeft
         Caption = 'Controles de Slides'
@@ -171,13 +172,13 @@ object fEditorSlides: TfEditorSlides
         object bsRibbonDivider4: TBevel
           Left = 90
           Top = 0
-          Width = 9
+          Width = 15
           Height = 65
           Align = alLeft
           Shape = bsSpacer
         end
         object bsSkinSpeedButton9: TSpeedButton
-          Left = 99
+          Left = 105
           Top = 0
           Width = 44
           Height = 65
@@ -192,7 +193,7 @@ object fEditorSlides: TfEditorSlides
           OnClick = bsSkinSpeedButton3Click
         end
         object bsSkinSpeedButton12: TSpeedButton
-          Left = 143
+          Left = 149
           Top = 0
           Width = 44
           Height = 65
@@ -208,9 +209,9 @@ object fEditorSlides: TfEditorSlides
         end
       end
       object bsRibbonGroup4: TGroupBox
-        Left = 193
+        Left = 98
         Top = 0
-        Width = 455
+        Width = 459
         Height = 86
         Align = alLeft
         Caption = 'A'#231#245'es'
@@ -232,7 +233,7 @@ object fEditorSlides: TfEditorSlides
           OnClick = btNovoSlideClick
         end
         object btExcluiSlide: TSpeedButton
-          Left = 82
+          Left = 170
           Top = 0
           Width = 80
           Height = 65
@@ -248,7 +249,7 @@ object fEditorSlides: TfEditorSlides
         end
         object btDuplicaSlide: TSpeedButton
           Tag = 2
-          Left = 162
+          Left = 82
           Top = 0
           Width = 88
           Height = 65
@@ -265,13 +266,13 @@ object fEditorSlides: TfEditorSlides
         object bsRibbonDivider2: TBevel
           Left = 250
           Top = 0
-          Width = 9
+          Width = 15
           Height = 65
           Align = alLeft
           Shape = bsSpacer
         end
         object btDivideSlide: TSpeedButton
-          Left = 259
+          Left = 265
           Top = 0
           Width = 80
           Height = 65
@@ -286,7 +287,7 @@ object fEditorSlides: TfEditorSlides
           OnClick = btDivideSlideClick
         end
         object btMesclaSlide: TSpeedButton
-          Left = 339
+          Left = 345
           Top = 0
           Width = 110
           Height = 65
@@ -302,7 +303,7 @@ object fEditorSlides: TfEditorSlides
         end
       end
       object bsRibbonGroup5: TGroupBox
-        Left = 648
+        Left = 0
         Top = 0
         Width = 98
         Height = 86
@@ -329,9 +330,9 @@ object fEditorSlides: TfEditorSlides
     object bsRibbonPage3: TTabSheet
       Caption = #193'udio/Grava'#231#227'o'
       object bsRibbonGroup7: TGroupBox
-        Left = 0
+        Left = 158
         Top = 0
-        Width = 510
+        Width = 535
         Height = 86
         Align = alLeft
         Caption = 'Grava'#231#227'o'
@@ -354,13 +355,13 @@ object fEditorSlides: TfEditorSlides
         object bsRibbonDivider5: TBevel
           Left = 74
           Top = 0
-          Width = 9
+          Width = 15
           Height = 65
           Align = alLeft
           Shape = bsSpacer
         end
         object btGravaI: TSpeedButton
-          Left = 83
+          Left = 208
           Top = 0
           Width = 82
           Height = 65
@@ -375,7 +376,7 @@ object fEditorSlides: TfEditorSlides
           OnClick = btGravaIClick
         end
         object btGravaA: TSpeedButton
-          Left = 165
+          Left = 89
           Top = 0
           Width = 104
           Height = 65
@@ -390,7 +391,7 @@ object fEditorSlides: TfEditorSlides
           OnClick = btGravaAClick
         end
         object btGravaR: TSpeedButton
-          Left = 269
+          Left = 290
           Top = 0
           Width = 108
           Height = 65
@@ -405,15 +406,23 @@ object fEditorSlides: TfEditorSlides
           OnClick = btGravaRClick
         end
         object bsRibbonDivider6: TBevel
-          Left = 377
+          Left = 193
           Top = 0
-          Width = 9
+          Width = 15
+          Height = 65
+          Align = alLeft
+          Shape = bsSpacer
+        end
+        object bsRibbonDivider7: TBevel
+          Left = 398
+          Top = 0
+          Width = 15
           Height = 65
           Align = alLeft
           Shape = bsSpacer
         end
         object btRemoveGr: TSpeedButton
-          Left = 386
+          Left = 413
           Top = 0
           Width = 118
           Height = 65
@@ -429,7 +438,7 @@ object fEditorSlides: TfEditorSlides
         end
       end
       object bsRibbonGroup2: TGroupBox
-        Left = 510
+        Left = 0
         Top = 0
         Width = 158
         Height = 86
@@ -472,8 +481,9 @@ object fEditorSlides: TfEditorSlides
     end
     object bsRibbonPage4: TTabSheet
       Caption = 'Formatar'
+      OnShow = bsRibbonPage4Show
       object bsRibbonGroup8: TGroupBox
-        Left = 0
+        Left = 594
         Top = 0
         Width = 134
         Height = 86
@@ -509,21 +519,22 @@ object fEditorSlides: TfEditorSlides
           Caption = 'Cor:'
           Layout = tlCenter
         end
-        object corLetra: TColorButton
+        object corLetra: TfmColorButton
+          ImageIndex = 50
+          Images = DM.ico_16x16
           Left = 68
           Top = 34
           Width = 60
           Height = 24
-          BorderWidth = 2
-          ButtonColorSize = 16
-          ButtonColor = clBlack
+          BarraDeCor = True
+          ColorValue = clBlack
           Hint = 'Cor da Fonte'
           ShowHint = True
-          OnColorChanged = corLetraChangeColor
+          OnChangeColor = corLetraChangeColor
         end
       end
       object bsRibbonGroup12: TGroupBox
-        Left = 134
+        Left = 728
         Top = 0
         Width = 134
         Height = 86
@@ -559,23 +570,24 @@ object fEditorSlides: TfEditorSlides
           Caption = 'Cor:'
           Layout = tlCenter
         end
-        object corLetra_aux: TColorButton
+        object corLetra_aux: TfmColorButton
+          ImageIndex = 50
+          Images = DM.ico_16x16
           Left = 68
           Top = 34
           Width = 60
           Height = 24
-          BorderWidth = 2
-          ButtonColorSize = 16
-          ButtonColor = clBlack
+          BarraDeCor = True
+          ColorValue = clBlack
           Hint = 'Cor da Fonte'
           ShowHint = True
-          OnColorChanged = corLetra_auxChangeColor
+          OnChangeColor = corLetra_auxChangeColor
         end
       end
       object bsRibbonGroup9: TGroupBox
-        Left = 268
+        Left = 0
         Top = 0
-        Width = 312
+        Width = 332
         Height = 86
         Align = alLeft
         Caption = 'Fundo'
@@ -600,7 +612,7 @@ object fEditorSlides: TfEditorSlides
           Tag = 1
           Left = 58
           Top = 0
-          Width = 104
+          Width = 94
           Height = 65
           Align = alLeft
           Caption = 'Remover Imagem'
@@ -613,9 +625,9 @@ object fEditorSlides: TfEditorSlides
           OnClick = btRemoveImagemClick
         end
         object GridPanel4: TPanel
-          Left = 162
+          Left = 152
           Top = 0
-          Width = 146
+          Width = 176
           Height = 65
           Align = alClient
           BevelOuter = bvNone
@@ -634,7 +646,7 @@ object fEditorSlides: TfEditorSlides
             Tag = 9999
             Left = 52
             Top = 4
-            Width = 92
+            Width = 122
             Height = 24
             Style = csDropDownList
             TabOrder = 0
@@ -660,23 +672,22 @@ object fEditorSlides: TfEditorSlides
             Caption = ' Cor:'
             Layout = tlCenter
           end
-          object corFundo: TColorButton
+          object corFundo: TfmColorButton
             Tag = 19
             Left = 52
-            Top = 34
-            Width = 92
-            Height = 24
-            BorderWidth = 2
-            ButtonColorSize = 16
-            ButtonColor = clBlack
-            OnColorChanged = corFundoChangeColor
+            Top = 36
+            Width = 122
+            Height = 22
+            BarraDeCor = True
+            ColorValue = clBlack
+            OnChangeColor = corFundoChangeColor
           end
         end
       end
       object bsRibbonGroup13: TGroupBox
-        Left = 580
+        Left = 332
         Top = 0
-        Width = 272
+        Width = 262
         Height = 86
         Align = alLeft
         Caption = 'Replicar Fundo'
@@ -717,7 +728,7 @@ object fEditorSlides: TfEditorSlides
           Tag = 3
           Left = 186
           Top = 0
-          Width = 80
+          Width = 70
           Height = 65
           Align = alLeft
           Caption = 'Todos Slides'
@@ -731,9 +742,9 @@ object fEditorSlides: TfEditorSlides
         end
       end
       object bsRibbonGroup14: TGroupBox
-        Left = 852
+        Left = 998
         Top = 0
-        Width = 272
+        Width = 257
         Height = 86
         Align = alLeft
         Caption = 'Replicar Formata'#231#227'o de Texto'
@@ -758,7 +769,7 @@ object fEditorSlides: TfEditorSlides
           Tag = 2
           Left = 88
           Top = 0
-          Width = 98
+          Width = 93
           Height = 65
           Align = alLeft
           Caption = 'Todos Seguintes'
@@ -772,9 +783,9 @@ object fEditorSlides: TfEditorSlides
         end
         object bsSkinSpeedButton17: TSpeedButton
           Tag = 3
-          Left = 186
+          Left = 181
           Top = 0
-          Width = 80
+          Width = 70
           Height = 65
           Align = alLeft
           Caption = 'Todos Slides'
@@ -788,7 +799,7 @@ object fEditorSlides: TfEditorSlides
         end
       end
       object bsRibbonGroup15: TGroupBox
-        Left = 1124
+        Left = 862
         Top = 0
         Width = 136
         Height = 86
@@ -921,21 +932,26 @@ object fEditorSlides: TfEditorSlides
       Left = 0
       Top = 0
       Width = 300
-      Height = 150
+      Height = 60
       Align = alTop
       BevelOuter = bvNone
-      BorderWidth = 3
       Caption = ''
       TabOrder = 0
       object bsSkinStdLabel5: TLabel
+        Layout = tlCenter
+        AutoSize = False
+        BorderSpacing.Bottom = 3
+        BorderSpacing.Top = 3
+        BorderSpacing.Left = 3
         Left = 3
         Top = 3
         Width = 294
-        Height = 16
+        Height = 13
         Align = alTop
         Caption = 'Texto Principal:'
       end
       object textoLetra: TMemo
+        BorderStyle = bsNone
         Tag = 9999
         Left = 3
         Top = 19
@@ -952,21 +968,26 @@ object fEditorSlides: TfEditorSlides
       Left = 0
       Top = 150
       Width = 300
-      Height = 70
+      Height = 50
       Align = alTop
       BevelOuter = bvNone
-      BorderWidth = 3
       Caption = ''
       TabOrder = 1
       object bsSkinStdLabel6: TLabel
+        Layout = tlCenter
+        AutoSize = False
+        BorderSpacing.Bottom = 3
+        BorderSpacing.Top = 3
+        BorderSpacing.Left = 3
         Left = 3
         Top = 3
         Width = 294
-        Height = 16
+        Height = 13
         Align = alTop
         Caption = 'Texto Auxiliar:'
       end
       object textoLetraAux: TMemo
+        BorderStyle = bsNone
         Tag = 9999
         Left = 3
         Top = 19
@@ -983,22 +1004,27 @@ object fEditorSlides: TfEditorSlides
       Left = 0
       Top = 220
       Width = 300
-      Height = 22
+      Height = 19
       Align = alTop
       BevelOuter = bvNone
-      BorderWidth = 3
       Caption = ''
       TabOrder = 2
       object bsSkinStdLabel10: TLabel
+        Layout = tlCenter
+        AutoSize = False
+        BorderSpacing.Bottom = 3
+        BorderSpacing.Top = 3
+        BorderSpacing.Left = 3
         Left = 3
         Top = 3
         Width = 294
-        Height = 16
+        Height = 13
         Align = alClient
         Caption = 'Slides:'
       end
     end
     object DBGrid1: TDBGrid
+      Font.Style = [fsBold]
       Left = 0
       Top = 242
       Width = 300
@@ -1051,6 +1077,9 @@ object fEditorSlides: TfEditorSlides
     Caption = ''
     TabOrder = 5
     object pnlProgress: TPanel
+      ParentColor = False
+      ParentBackground = False
+      Color = clBlack
       Left = 0
       Top = 366
       Width = 566
@@ -1060,11 +1089,13 @@ object fEditorSlides: TfEditorSlides
       Caption = ''
       TabOrder = 0
       object lblTempo: TLabel
+        Anchors = [akTop, akRight, akBottom]
+        ParentFont = False
+        Font.Color = clWhite
         Left = 466
         Top = 0
         Width = 100
         Height = 39
-        Align = alRight
         Alignment = taCenter
         AutoSize = False
         Caption = ''
@@ -1072,6 +1103,10 @@ object fEditorSlides: TfEditorSlides
         Visible = False
       end
       object pnlGauges: TPanel
+        BorderSpacing.Right = 100
+        ParentColor = False
+        ParentBackground = False
+        Color = clBlack
         Left = 50
         Top = 0
         Width = 416
@@ -1083,22 +1118,20 @@ object fEditorSlides: TfEditorSlides
         TabOrder = 0
         object gSlide: TProgressBar
           Left = 0
-          Top = 2
+          Top = 0
           Width = 416
-          Height = 16
+          Height = 19
           Align = alTop
-          BorderSpacing.Top = 2
           Max = 1
           Smooth = True
           TabOrder = 0
         end
         object gSlideTotal: TProgressBar
           Left = 0
-          Top = 20
+          Top = 19
           Width = 416
-          Height = 16
+          Height = 20
           Align = alTop
-          BorderSpacing.Top = 2
           Max = 1
           Smooth = True
           TabOrder = 1
@@ -1106,6 +1139,9 @@ object fEditorSlides: TfEditorSlides
       end
     end
     object Panel3: TPanel
+      ParentColor = False
+      ParentBackground = False
+      Color = clBlack
       Left = 0
       Top = 325
       Width = 566
@@ -1117,7 +1153,7 @@ object fEditorSlides: TfEditorSlides
       object bsSkinSpeedButton5: TSpeedButton
         Left = 0
         Top = 0
-        Width = 34
+        Width = 30
         Height = 41
         Align = alLeft
         Caption = ''
@@ -1126,13 +1162,13 @@ object fEditorSlides: TfEditorSlides
         ImageIndex = 79
         Layout = blGlyphTop
         Spacing = 2
-        Margin = 4
+        Margin = -1
         OnClick = bsSkinSpeedButton5Click
       end
       object bsSkinSpeedButton1: TSpeedButton
         Left = 34
         Top = 0
-        Width = 34
+        Width = 30
         Height = 41
         Align = alLeft
         Caption = ''
@@ -1141,13 +1177,13 @@ object fEditorSlides: TfEditorSlides
         ImageIndex = 22
         Layout = blGlyphTop
         Spacing = 2
-        Margin = 4
+        Margin = -1
         OnClick = bsSkinSpeedButton1Click
       end
       object btPausePlay: TSpeedButton
         Left = 68
         Top = 0
-        Width = 34
+        Width = 30
         Height = 41
         Align = alLeft
         Caption = ''
@@ -1156,13 +1192,13 @@ object fEditorSlides: TfEditorSlides
         ImageIndex = 8
         Layout = blGlyphTop
         Spacing = 2
-        Margin = 4
+        Margin = -1
         OnClick = btPausePlayClick
       end
       object bsSkinSpeedButton4: TSpeedButton
         Left = 532
         Top = 0
-        Width = 34
+        Width = 30
         Height = 41
         Align = alRight
         Caption = ''
@@ -1171,13 +1207,13 @@ object fEditorSlides: TfEditorSlides
         ImageIndex = 78
         Layout = blGlyphTop
         Spacing = 2
-        Margin = 4
+        Margin = -1
         OnClick = bsSkinSpeedButton4Click
       end
       object bsSkinSpeedButton3: TSpeedButton
         Left = 498
         Top = 0
-        Width = 34
+        Width = 30
         Height = 41
         Align = alRight
         Caption = ''
@@ -1186,10 +1222,13 @@ object fEditorSlides: TfEditorSlides
         ImageIndex = 21
         Layout = blGlyphTop
         Spacing = 2
-        Margin = 4
+        Margin = -1
         OnClick = bsSkinSpeedButton3Click
       end
       object Panel1: TPanel
+        ParentColor = False
+        ParentBackground = False
+        Color = clBlack
         Left = 102
         Top = 0
         Width = 396
@@ -1199,6 +1238,8 @@ object fEditorSlides: TfEditorSlides
         Caption = ''
         TabOrder = 0
         object lblSlides: TLabel
+          Font.Name = 'DIN Condensed'
+          Font.Color = clWhite
           Left = 0
           Top = 0
           Width = 396
@@ -1207,7 +1248,7 @@ object fEditorSlides: TfEditorSlides
           Alignment = taCenter
           AutoSize = False
           Caption = 'SLIDE    1 / 1'
-          Font.Height = -16
+          Font.Height = 30
           Font.Style = [fsBold]
           Layout = tlCenter
           ParentFont = False

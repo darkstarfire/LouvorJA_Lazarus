@@ -12,7 +12,7 @@ uses
 {$ELSE}
   , BaseUnix
 {$ENDIF}
-  ;
+  , uControlesDelphi { TButton com icone };
 
 type
   TfArquivosFalta = class(TForm)

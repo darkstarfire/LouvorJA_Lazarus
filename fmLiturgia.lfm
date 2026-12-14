@@ -331,6 +331,9 @@ object fLiturgia: TfLiturgia
             TabOrder = 0
           end
           object bsSkinSpeedButton1: TSpeedButton
+            ShowCaption = False
+            Images = DM.ico_16x16
+            ImageIndex = 27
             Left = 653
             Top = 3
             Width = 23
@@ -363,6 +366,8 @@ object fLiturgia: TfLiturgia
       ParentBackground = False
       TabOrder = 2
       object btDel: TSpeedButton
+        Images = DM.ico_24x24
+        ImageIndex = 1
         Left = 476
         Top = 5
         Width = 100

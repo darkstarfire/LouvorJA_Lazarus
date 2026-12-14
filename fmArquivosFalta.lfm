@@ -138,6 +138,8 @@ object fArquivosFalta: TfArquivosFalta
       WordWrap = True
     end
     object btBaixa: TButton
+      Images = DM.ico_24x24
+      ImageIndex = 36
       Left = 222
       Top = 5
       Width = 192
@@ -149,6 +151,8 @@ object fArquivosFalta: TfArquivosFalta
       OnClick = btBaixaClick
     end
     object btVerifica: TButton
+      Images = DM.ico_24x24
+      ImageIndex = 72
       Left = 424
       Top = 5
       Width = 142

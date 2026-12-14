@@ -8,7 +8,8 @@ uses
   Classes, SysUtils, Variants, Graphics, Controls, Forms, Dialogs, StdCtrls,
   ExtCtrls, Buttons, Menus, Clipbrd, LCLType,
   IdContext, IdSocketHandle, IdCustomHTTPServer, IdBaseComponent, IdComponent,
-  IdCustomTCPServer, IdHTTPServer, DB, SQLdb, uMediaPlayer;
+  IdCustomTCPServer, IdHTTPServer, DB, SQLdb, uMediaPlayer,
+  uControlesDelphi { TButton com icone };
 
 type
   // Interfaces de rede: antes vinham do iphlpapi/Windows; agora sao montadas

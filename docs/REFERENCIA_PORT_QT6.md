@@ -195,9 +195,21 @@ pelos scripts de `devtools/` e depois corrigidos à mão.
   `AjustaTextosCortados` medem o texto real e alargam só o necessário.
 - Outros painéis que eram `TGridPanel` têm o `OnResize` próprio
   (`GridPanel7Resize`, `GridPanel23Resize`, `gpSobreResize`).
-- As abas do ribbon e as abas de conteúdo são desenhadas num `TPaintBox`
-  (`CriaAbasRibbon`, `CriaAbasConteudo`), porque o `TPageControl` do Qt não
-  reproduz o visual do skin.
+- As abas de conteúdo são desenhadas num `TPaintBox` (`CriaAbasConteudo`) e as
+  do ribbon num `TfmFaixaAbas` (`uControlesDelphi`), porque o `TPageControl` do
+  Qt não reproduz o visual do skin.
+- **Ribbon (`uControlesDelphi`).** Vale para a janela principal e o Editor de
+  Slides: `RibbonDelphi` tira a moldura dos grupos (filtro de evento do Qt que
+  pinta só o fundo e a divisória) e deixa os botões lisos; `SeparadorAntes`
+  recria o `TbsRibbonDivider`. A unit declara classes com o mesmo nome das da
+  LCL (`TGroupBox`, `TSpeedButton`, `TButton` com `Images`/`ImageIndex`…) e
+  por isso precisa ser a **última** da `uses` da interface do formulário.
+- **Grupos que rolam (`uRibbonRolagem`).** Os grupos deixam de ser `alLeft`:
+  depois de mudar a largura de um deles, chamar `RibbonRolagemAtualiza`.
+- **Caixas de marcar sem contorno no Fusion.** Com o KDE em esquema escuro, o
+  Fusion do Qt 6.11 pinta o contorno em branco, invisível na paleta clara do
+  tema padrão. O plugin do KDE ignora `QStyleHints::setColorScheme`, então não
+  há correção no programa.
 - **Altura dos campos por estilo.** No Delphi, campos e combos tinham 19–20 px
   em posições fixas do `.dfm`. No Qt o `AutoSize` leva cada um à altura
   pedida pelo estilo, e os painéis do ribbon têm 58 px (67 px no Breeze):
@@ -747,12 +759,12 @@ assinatura, para o corpo das rotinas do Delphi não mudar):
 | `PintaIconeMenu`, `PintaSetaVoltar`, `CliqueIconeMenu`, `CliqueSetaVoltar`, `GarantePaineisMenu` | métodos | Correção | painéis que desenham os ícones do menu sem o quadrado claro do `TSpeedButton` pressionado | `AlinhaAtalhosRibbon` |
 | `CriaGlyphMenuApp` | método | Paridade | ícone de grade 3×3 do botão do menu | `FormCreate`, `AlinhaAtalhosRibbon` |
 | `AjustaPaginaSobre`, `gpSobreResize` | métodos | Paridade | as duas colunas de 50% da página Sobre (`TGridPanel` no Delphi) | `FormCreate`, `bsAppMenu1Items1Click` |
-| `CriaAbasRibbon`, `AbaRibbonChange`, `AbaBarraPaint`, `AbaBarraMouseDown` | métodos | Linux/Qt6 | abas do ribbon desenhadas num `TPaintBox` | `FormCreate` |
+| `CriaAbasRibbon` | método | Linux/Qt6 | cria a faixa azul (`TfmFaixaAbas`), a linha de base, os separadores e a rolagem do ribbon | `FormCreate` |
 | `AlinhaAtalhosRibbon` | método | Paridade | atalhos (Busca Rápida, Abas, Favoritos, contato, menu, ajuda) presos à borda direita | `CriaAbasRibbon`, `AplicaTemaJanela` |
 | `btRibAbasClick`, `btRibFavoritosClick` | eventos | Paridade | atalhos do ribbon (os itens de `bsRibbon1.Buttons`) | `.lfm` |
 | `CriaAbasConteudo`, `PageControl1MudouAba`, `RestauraAbaFrente`, `AbaConteudoLargura`, `FechaAbaConteudo`, `AbaConteudoPaint`, `AbaConteudoMouseDown` | métodos | Linux/Qt6 | faixa de abas do conteúdo (Coletâneas, Sorteio, Bíblia...) com ícone e "x" para fechar | `FormCreate` |
-| `AjustaRotulosGrupos(pai)` | método | Linux/Qt6 | move o título do grupo para um rótulo de 16 px na base, como o skin | `FormCreate`, `PaginaMenuAtiva` |
-| `AlargaGrupoPeloTexto(g, titulo)` | método | Linux/Qt6 | alarga o grupo (`alLeft`) só pelos pixels que faltam ao título ou às legendas dos botões grandes | `AjustaRotulosGrupos` |
+| `RotulosDosGrupos(pai)` | `uControlesDelphi` | Linux/Qt6 | move o título do grupo para um rótulo cinza de 16 px na base, como o skin | `FormCreate`, `PaginaMenuAtiva`, Editor de Slides |
+| `AlargaGrupoPeloTexto(g, titulo)` | `uControlesDelphi` | Linux/Qt6 | alarga o grupo só pelos pixels que faltam ao título ou às legendas dos botões grandes | `RotulosDosGrupos` |
 | `AjustaTextosCortados` | método | Linux/Qt6 | caixas de marcar, botões estreitos e `rbDirecao` com a largura do texto real | `FormCreate` |
 | `AplicaGradesDelphi` | método | Paridade, Linux/Qt6 | aplica `uGradeDelphi` às 19 faixas do ribbon que não cabiam (especificações do `fmMenu.dfm`) | `FormCreate` |
 | `GridPanel7Resize`, `GridPanel23Resize` | eventos | Paridade | layout dos álbuns e dos 8 dias da liturgia (com Avulsa) como os `TGridPanel` | `.lfm` |
@@ -761,7 +773,7 @@ assinatura, para o corpo das rotinas do Delphi não mudar):
 | `Panel36Resize`, `CompactaCabecalhoCalendario`, `CompactaAgendaAsync`, `HojeAgendaClick` | métodos | Paridade, Linux/Qt6 | 4 meses na altura livre (nunca abaixo da altura mínima do estilo), cabeçalho de 20 px, rodapé "Hoje:" que volta ao mês atual | `.lfm`, `categoriasItensAgendadosClick` |
 | `RegistraLinhas`, `RegistraLinhasRibbon`, `OrganizaLinhas`, `OrganizaLinhasAsync`, `LinhasResize`, `AbaLinhasShow` | métodos | Linux/Qt6 | painéis de duas linhas do ribbon com a altura de campo do estilo (ver 3.6) | `FormCreate`, `OnResize`, `OnShow` das abas |
 | `GridPanel84Resize`, `txtBibLocalizaResize` | eventos | Linux/Qt6 | Vídeos Personalizados (Nome e Link) e campo da Busca Bíblica sem corte | `.lfm` |
-| `MargemGruposKvantum` | método | Linux/Qt6 | 3 px de margem lateral nos grupos do ribbon, só no Kvantum | `FormCreate` (o tema só muda ao reiniciar) |
+| `MargemGruposKvantum` | método | Linux/Qt6 | 3 px de margem lateral nos grupos do ribbon, só no Kvantum; o grupo cresce os mesmos 6 px | `FormCreate` (o tema só muda ao reiniciar) |
 | `pnlTitFormPaint`, `DefineTituloBarra`, `pnlTitFormResize` | métodos | Paridade, Linux/Qt6 | título da barra centralizado no meio da janela, igual em todas as abas; só repinta quando o texto muda | `marcaAbaAberta`, `fmIniciando`, `.lfm` |
 
 **Tema e Opções:**

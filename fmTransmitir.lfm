@@ -503,6 +503,8 @@ object fTransmitir: TfTransmitir
     BorderStyle = bsNone
     Align = alBottom
     object bsSkinButton2: TButton
+      Images = DM.ico_24x24
+      ImageIndex = 1
       AlignWithMargins = True
       Left = 531
       Top = 5

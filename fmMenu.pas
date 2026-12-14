@@ -15,7 +15,8 @@ uses
   Spin, editbtn, groupededit, sqldb, calendar,
   DBCtrls, CheckLst, ClipBrd, Zipper, IdStack, Types, Generics.Collections,
   Generics.Defaults, LCLIntf, base64, BASS, uMediaPlayer, uGradeVideos,
-  uLiturgia, uLiturgiaTroca, uLiturgiaLlja, uBaixaCatalogo, uAreaUtil, uGradeDelphi{$IFNDEF MSWINDOWS}, uRede{$ENDIF};
+  uLiturgia, uLiturgiaTroca, uLiturgiaLlja, uBaixaCatalogo, uAreaUtil, uGradeDelphi, uPainelFormatar{$IFNDEF MSWINDOWS}, uRede{$ENDIF},
+  uControlesDelphi; { por ultimo: classes de mesmo nome das da LCL }
   (*"MidasLib" NECESSÁRIA PARA EVITAR ERRO DE ACCESS VIOLATION NO DM.cds*)
 
 type
@@ -85,7 +86,9 @@ type
   private
     FColorValue: TColor;
     FOnChangeColor: TNotifyEvent;
+    FBarraDeCor: Boolean;
     procedure SetColorValue(AValue: TColor);
+    procedure PintaBarra;
   protected
     procedure Paint; override;
   public
@@ -93,6 +96,8 @@ type
   published
     property ColorValue: TColor read FColorValue write SetColorValue;
     property OnChangeColor: TNotifyEvent read FOnChangeColor write FOnChangeColor;
+    { paineis Formatar: so a barra com a cor e a seta, sem moldura de botao }
+    property BarraDeCor: Boolean read FBarraDeCor write FBarraDeCor default False;
   end;
 
   { Painel do ribbon com duas linhas de controles (ver OrganizaLinhas) }
@@ -289,20 +294,20 @@ TfmIndex = class(TForm)
     bsRibbonGroup41: TGroupBox;
     bsSkinSpeedButton32: TSpeedButton;
     btFormatBiblia: TSpeedButton;
-    pnlFormatBibliaB: TPanel;
+    pnlFormatBibliaB: TfmPainelFormatar;
     bsSkinScrollPanel2: TScrollBox;
     bsSkinPanel5: TPanel;
     btFormatBibliaB: TSpeedButton;
     btFormatEscSB: TSpeedButton;
-    pnlFormatEscSB: TPanel;
+    pnlFormatEscSB: TfmPainelFormatar;
     bsSkinScrollPanel3: TScrollBox;
     bsSkinPanel6: TPanel;
     gEscSbR: TProgressBar;
     pnlEscSB: TPanel;
-    pnlFormatSorteio: TPanel;
+    pnlFormatSorteio: TfmPainelFormatar;
     bsSkinScrollPanel4: TScrollBox;
-    bsSkinGroupBox8: TGroupBox;
-    bsSkinGroupBox9: TGroupBox;
+    bsSkinGroupBox8: TfmGrupoFormatar;
+    bsSkinGroupBox9: TfmGrupoFormatar;
     btFormatSorteio: TSpeedButton;
     bsRibbonGroup13: TGroupBox;
     bsSkinSpeedButton29: TSpeedButton;
@@ -320,7 +325,7 @@ TfmIndex = class(TForm)
     btAddSorteioNM: TSpeedButton;
     btImpSorteioNM: TSpeedButton;
     bsCronometro: TTabSheet;
-    pnlFormatCrono: TPanel;
+    pnlFormatCrono: TfmPainelFormatar;
     bsSkinScrollPanel6: TScrollBox;
     pnlTempoGravado: TPanel;
     GridPanel56: TPanel;
@@ -341,7 +346,7 @@ TfmIndex = class(TForm)
     txtDecr: TMaskEdit;
     btAnotTempo: TSpeedButton;
     tsPainelD: TTabSheet;
-    pnlFormatPainelD: TPanel;
+    pnlFormatPainelD: TfmPainelFormatar;
     bsSkinScrollPanel7: TScrollBox;
     pnlTxtPainelD: TPanel;
     lmdTxtPainelD: TLabel;
@@ -495,7 +500,7 @@ TfmIndex = class(TForm)
     bsSkinTabSheet5: TTabSheet;
     bsSkinSpeedButton50: TSpeedButton;
     tsRelogio: TTabSheet;
-    pnlFormatRelogio: TPanel;
+    pnlFormatRelogio: TfmPainelFormatar;
     bsSkinScrollPanel8: TScrollBox;
     pnlRelogio: TPanel;
     lmdRelogio: TLabel;
@@ -809,7 +814,7 @@ TfmIndex = class(TForm)
     bsSkinStdLabel110: TLabel;
     csSorteioCorFundo: TfmColorButton;
     cbSorteioPosicaoFundo: TComboBox;
-    bsSkinGroupBox10: TGroupBox;
+    bsSkinGroupBox10: TfmGrupoFormatar;
     bsSkinStdLabel13: TLabel;
     tsEscSBImagem: TFileNameEdit;
     tsEscSBImagemInfo: TEdit;
@@ -820,7 +825,7 @@ TfmIndex = class(TForm)
     Panel12: TPanel;
     bsSkinStdLabel43: TLabel;
     csEscsbCorFundo: TfmColorButton;
-    bsSkinGroupBox18: TGroupBox;
+    bsSkinGroupBox18: TfmGrupoFormatar;
     bsSkinStdLabel64: TLabel;
     tsCronoImagem: TFileNameEdit;
     tsCronoImagemInfo: TEdit;
@@ -831,7 +836,7 @@ TfmIndex = class(TForm)
     Panel14: TPanel;
     bsSkinStdLabel111: TLabel;
     csCronoCorFundo: TfmColorButton;
-    bsSkinGroupBox19: TGroupBox;
+    bsSkinGroupBox19: TfmGrupoFormatar;
     bsSkinStdLabel112: TLabel;
     tsTxtPainelDImagem: TFileNameEdit;
     tsTxtPainelDImagemInfo: TEdit;
@@ -842,7 +847,7 @@ TfmIndex = class(TForm)
     Panel17: TPanel;
     bsSkinStdLabel114: TLabel;
     csPainelDCorFundo: TfmColorButton;
-    bsSkinGroupBox20: TGroupBox;
+    bsSkinGroupBox20: TfmGrupoFormatar;
     bsSkinStdLabel115: TLabel;
     tsRelogioImagem: TFileNameEdit;
     tsRelogioImagemInfo: TEdit;
@@ -853,7 +858,7 @@ TfmIndex = class(TForm)
     Panel19: TPanel;
     bsSkinStdLabel117: TLabel;
     csRelogioCorFundo: TfmColorButton;
-    bsSkinGroupBox21: TGroupBox;
+    bsSkinGroupBox21: TfmGrupoFormatar;
     bsSkinStdLabel118: TLabel;
     fcRelogioFonte: TComboBox;
     GridPanel42: TPanel;
@@ -863,7 +868,7 @@ TfmIndex = class(TForm)
     Panel21: TPanel;
     bsSkinStdLabel120: TLabel;
     csRelogioCor: TfmColorButton;
-    bsSkinGroupBox16: TGroupBox;
+    bsSkinGroupBox16: TfmGrupoFormatar;
     bsSkinStdLabel21: TLabel;
     fcPainelDFonte: TComboBox;
     GridPanel43: TPanel;
@@ -873,7 +878,7 @@ TfmIndex = class(TForm)
     Panel23: TPanel;
     bsSkinStdLabel27: TLabel;
     csPainelDCor: TfmColorButton;
-    bsSkinGroupBox14: TGroupBox;
+    bsSkinGroupBox14: TfmGrupoFormatar;
     bsSkinStdLabel32: TLabel;
     fcCronoFonte: TComboBox;
     GridPanel45: TPanel;
@@ -883,7 +888,7 @@ TfmIndex = class(TForm)
     Panel25: TPanel;
     bsSkinStdLabel36: TLabel;
     csCronoCor: TfmColorButton;
-    bsSkinGroupBox12: TGroupBox;
+    bsSkinGroupBox12: TfmGrupoFormatar;
     bsSkinStdLabel44: TLabel;
     GridPanel52: TPanel;
     Panel26: TPanel;
@@ -1025,7 +1030,7 @@ TfmIndex = class(TForm)
     bsSkinStdLabel133: TLabel;
     csEscsbCor3: TfmColorButton;
     fcEscsbFonte: TComboBox;
-    pnlFormatBiblia: TPanel;
+    pnlFormatBiblia: TfmPainelFormatar;
     bsSkinScrollPanel1: TScrollBox;
     GridPanel74: TPanel;
     bsSkinExPanel7: TPanel;
@@ -1048,7 +1053,7 @@ TfmIndex = class(TForm)
     imgBiblia: TImage;
     lmdBibliaTxt: TLabel;
     lmdBibliaInfo: TLabel;
-    bsSkinGroupBox15: TGroupBox;
+    bsSkinGroupBox15: TfmGrupoFormatar;
     bsSkinStdLabel7: TLabel;
     bsSkinStdLabel8: TLabel;
     bsSkinStdLabel9: TLabel;
@@ -1067,7 +1072,7 @@ TfmIndex = class(TForm)
     Panel59: TPanel;
     bsSkinStdLabel143: TLabel;
     csBibliaCor: TfmColorButton;
-    bsSkinGroupBox3: TGroupBox;
+    bsSkinGroupBox3: TfmGrupoFormatar;
     bsSkinStdLabel10: TLabel;
     tsBibliaImagem: TFileNameEdit;
     tsBibliaImagemInfo: TEdit;
@@ -1092,7 +1097,7 @@ TfmIndex = class(TForm)
     imgBibliaBusca: TImage;
     lmdBibliaBuscaTxt: TLabel;
     lmdBibliaBuscaInfo: TLabel;
-    bsSkinGroupBox2: TGroupBox;
+    bsSkinGroupBox2: TfmGrupoFormatar;
     bsSkinStdLabel23: TLabel;
     bsSkinStdLabel144: TLabel;
     bsSkinStdLabel145: TLabel;
@@ -1111,7 +1116,7 @@ TfmIndex = class(TForm)
     Panel62: TPanel;
     bsSkinStdLabel149: TLabel;
     csBibliabCor: TfmColorButton;
-    bsSkinGroupBox5: TGroupBox;
+    bsSkinGroupBox5: TfmGrupoFormatar;
     bsSkinStdLabel150: TLabel;
     tsBibliabImagem: TFileNameEdit;
     tsBibliabImagemInfo: TEdit;
@@ -2211,12 +2216,9 @@ TfmIndex = class(TForm)
     procedure AplicaTemaJanela;
     procedure CriaGlyphMenuApp;
     procedure CriaAbasRibbon;
-    procedure AjustaRotulosGrupos(pai: TWinControl);
     procedure AjustaTextosCortados;
     procedure AplicaGradesDelphi;
     procedure AjustaPaineisFormatar;
-    procedure GradesFormatarNaAltura;
-    procedure AlargaGrupoPeloTexto(g: TGroupBox; titulo: TLabel);
     procedure AlinhaAtalhosRibbon;
     procedure CriaAbasConteudo;
     procedure PageControl1MudouAba(Sender: TObject);
@@ -2228,9 +2230,6 @@ TfmIndex = class(TForm)
     procedure AbaConteudoMouseLeave(Sender: TObject);
     function AbaConteudoNoPonto(MX: Integer; out noX: Boolean): TTabSheet;
     procedure RealcaAbaConteudo(pg: TTabSheet; noX: Boolean);
-    procedure AbaBarraMouseMove(Sender: TObject; Shift: TShiftState; MX, MY: Integer);
-    procedure AbaBarraMouseLeave(Sender: TObject);
-    function AbaBarraNoPonto(MX: Integer): TTabSheet;
     procedure CriaBarraLetras;
     procedure LetrasPaint(Sender: TObject);
     procedure LetrasMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
@@ -2241,10 +2240,6 @@ TfmIndex = class(TForm)
     procedure EstilizaBotoesOnline;
     function AbaConteudoLargura(pg: TTabSheet): Integer;
     procedure FechaAbaConteudo(pg: TTabSheet);
-    procedure AbaBarraPaint(Sender: TObject);
-    procedure EmendaAbaAsync(Data: PtrInt);
-    procedure AbaBarraMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
-    procedure AbaRibbonChange(Sender: TObject);
     procedure AjustaPaginaSobre;
     procedure gpSobreResize(Sender: TObject);
     procedure gradeCartoesResize(Sender: TObject);
@@ -2265,6 +2260,7 @@ TfmIndex = class(TForm)
     procedure txtBibLocalizaResize(Sender: TObject);
     procedure txtHinoResize(Sender: TObject);
     procedure LinhasResize(Sender: TObject);
+    procedure AjustaNomesSorteio;
     procedure OrganizaLinhasAsync(Data: PtrInt);
     procedure AbaLinhasShow(Sender: TObject);
     procedure sbPlayerAreaExtendidaChange(Sender: TObject);
@@ -2294,8 +2290,8 @@ TfmIndex = class(TForm)
     function GetIP(): string;
     procedure Button2Click(Sender: TObject);
     procedure monitores(padrao: integer = -1);
-    procedure monitor_bt_label(botao: TSpeedButton);
-    function monitor_tp_config(botao: TSpeedButton):string;
+    procedure monitor_bt_label(botao: Buttons.TSpeedButton);
+    function monitor_tp_config(botao: Buttons.TSpeedButton):string;
     procedure sbMusicaOperadorAreaExtendidaChange(Sender: TObject);
     procedure ckFundoTransparenteClick(Sender: TObject);
     procedure btAbreHinosNClick(Sender: TObject);
@@ -2550,7 +2546,6 @@ TfmIndex = class(TForm)
     FCabAgendaCompacto: Boolean;
     FCalAgendaMin: Integer;
     FTituloBarra: string;
-    FGradesFormatar: array of TCustomPanel;
     procedure RegistraLinhas(p: TWinControl; const l1, l2: array of TControl);
     procedure RegistraLinhasRibbon;
     procedure MargemGruposKvantum;
@@ -2586,7 +2581,7 @@ TfmIndex = class(TForm)
     tEscSBCrono: TDateTime;
 
     buffer: integer;
-    botao_trmenu: TSpeedButton;
+    botao_trmenu: Buttons.TSpeedButton;
 
 
     TITULO: PChar;
@@ -2677,7 +2672,7 @@ implementation
 
 
 uses
-  StrUtils, Math, LCLType, LazUTF8, LConvEncoding, uApagaPasta, WSComCtrls, RegExpr, Process, uTema, uHttpClient, uMensagens, uArquivosWeb, uContraste, uCamposEstilo,
+  StrUtils, Math, LCLType, LazUTF8, LConvEncoding, uApagaPasta, WSComCtrls, RegExpr, Process, uTema, uHttpClient, uMensagens, uArquivosWeb, uContraste, uCamposEstilo, uRibbonRolagem,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando, uTextoRico,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
   fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
@@ -2719,14 +2714,13 @@ var
   FTemaEscuro: Boolean;
   FTemaCor, FTemaCorSel, FTemaCorEsc: TColor;
   FPgBg, FPgTexto, FComboBg, FComboTexto: TColor;
-  FAbaBarra: TPaintBox;
+  FAbaBarra: TfmFaixaAbas;
   { rotulos de exibicao da previa da Biblia (texto ja quebrado em linhas) }
   FBibDispTxt, FBibDispInfo: TLabel;
   FTimerContraste: TTimer;
   FPnlIconeMenu, FPnlSetaVoltar: TPanel;
   FAbaConteudo: TPaintBox;
   { realce do mouse nas faixas desenhadas: so repinta quando o item muda }
-  FHoverRibbon: TTabSheet;
   FHoverAba: TTabSheet;      { aba de conteudo sob o mouse }
   FHoverFechar: Boolean;     { mouse sobre o "x" dessa aba }
   FFecharApertado: TTabSheet; { "x" apertado: fecha ao soltar sobre ele }
@@ -2735,12 +2729,8 @@ var
   FBotoesOnlineEstilizados: Boolean;
   { aba de conteudo que deve estar na frente (ver PageControl1MudouAba) }
   FAbaFrente: TTabSheet;
-  FAbaFundo, FAbaTxt, FAbaAtivaFundo, FAbaTxtAtiva: TColor;
-  FAbaEmenda: TPanel;
-  FAbaAtivaX, FAbaAtivaW: Integer;
-  FEmendaNaFila: Boolean;
-  FConteudoSemQuadro: Boolean;
-  FRibbonChangeAnt: TNotifyEvent;
+  FAbaFundo, FAbaTxt: TColor;
+  FLinhaRibbon: TShape;
 
 {$IFNDEF MSWINDOWS}
 { Compat: shims da API Win usada pelo form. Verificado no port:
@@ -3067,10 +3057,71 @@ begin
     Invalidate;
 end;
 
+{ Botao de cor do skin do Delphi ('toolmenubutton'): barra de 8 px com a cor
+  e uma seta a direita, plano; com o mouse em cima ganha um fundo. }
+procedure TfmColorButton.PintaBarra;
+var
+  fundo, cor: TColor;
+  y, x: Integer;
+
+  procedure Seta;
+  var
+    i, xs: Integer;
+  begin
+    Canvas.Pen.Color := MisturaCor(fundo, CorTextoSobre(fundo), 60);
+    xs := Width - 8;
+    for i := 0 to 2 do
+      Canvas.Line(xs - 3 + i, y + 3 + i, xs + 3 - i, y + 3 + i);
+  end;
+
+begin
+  fundo := Parent.Color;
+  if fundo = clDefault then
+    fundo := clBtnFace;
+  fundo := ColorToRGB(fundo);
+  Canvas.Brush.Style := bsSolid;
+  if FState in [bsHot, bsDown] then
+  begin
+    fundo := MisturaCor(fundo, CorTextoSobre(fundo), 10);
+    Canvas.Brush.Color := fundo;
+    Canvas.FillRect(0, 0, Width, Height);
+  end;
+  cor := FColorValue;
+  if cor = clNone then
+    cor := clWhite;
+  if (Images <> nil) and (ImageIndex >= 0) then
+  begin
+    { com icone (letra "A"): a cor vira um sublinhado de 3 px sob ele }
+    x := (Width - 10 - Images.Width) div 2;
+    y := (Height - Images.Height - 1) div 2;
+    Images.Draw(Canvas, x, y, ImageIndex);
+    Canvas.Brush.Color := ColorToRGB(cor);
+    Canvas.FillRect(x, y + Images.Height - 2, x + Images.Width, y + Images.Height + 1);
+    y := (Height - 8) div 2;
+    Seta;
+    Exit;
+  end;
+  y := (Height - 8) div 2;
+  Canvas.Brush.Color := ColorToRGB(cor);
+  Canvas.FillRect(5, y, Width - 14, y + 8);
+  { cor igual a do painel: sem um contorno a barra sumiria }
+  if Abs(Lumi(ColorToRGB(cor)) - Lumi(fundo)) < 12 then
+  begin
+    Canvas.Brush.Color := CorContorno(fundo);
+    Canvas.FrameRect(5, y, Width - 14, y + 8);
+  end;
+  Seta;
+end;
+
 procedure TfmColorButton.Paint;
 var
   r: TRect;
 begin
+  if FBarraDeCor then
+  begin
+    PintaBarra;
+    Exit;
+  end;
   inherited Paint;
   if not Assigned(FOnChangeColor) then
     Exit;
@@ -3201,6 +3252,9 @@ var
     e.OnMouseDown := @IniciaRedimensionamento;
     { no pinta fundo: fica transparente sobre o conteudo do form }
     TQtWidget(e.Handle).setAutoFillBackground(False);
+    { translucida: sem isto o Qt pinta a cor do fundo da paleta (faixa preta/azul
+      na borda da janela, visivel tambem maximizado) }
+    TQtWidget(e.Handle).setAttribute(QtWA_TranslucentBackground);
   end;
 
 begin
@@ -3354,7 +3408,8 @@ begin
   dbctrlDoxologiaMusicas.OnResize := @gradeCartoesResize;
   CriaAbasRibbon;
   { titulo dos grupos da aba Coletaneas embaixo dos botoes, centralizado }
-  AjustaRotulosGrupos(bsRibbon1);
+  RotulosDosGrupos(bsRibbon1);
+  RibbonRolagemAtualiza(bsRibbon1);
   AjustaTextosCortados;
   AplicaGradesDelphi;
   AjustaPaineisFormatar;
@@ -3369,6 +3424,7 @@ begin
   CriaGradeVideos;
   { temas que pedem combos bem mais altos que um campo (ver uCamposEstilo) }
   CombosNaAlturaDoEstilo(Self);
+  BarrasDeProgressoVerdes(Self);
   posicaoFundo.OnResize := @posicaoFundoResize;
   DumpAppButtonInfo('create');
 end;
@@ -7449,7 +7505,7 @@ begin
       para a aba ativa (ex.: Coletaneas) aparecer destacada }
     if FAbaBarra <> nil then FAbaBarra.Invalidate;
     { grupos da Biblia: reajusta ao exibir a pagina (titulos embaixo) }
-    AjustaRotulosGrupos(bsRibbon1);
+    RotulosDosGrupos(bsRibbon1);
   end;
 
   bsRibbon1.Refresh;
@@ -11462,7 +11518,8 @@ end;
   cliente ocupa a largura toda do grupo e os campos alinhados (alClient,
   grade) encostavam na divisoria do grupo vizinho (ex.: "Tempo de animacao"
   do Sorteio colado em "Formatar"). Fusion e Breeze ja deixam 2 a 3 px de
-  cada lado; aplica 3 px so no Kvantum, sem mudar a largura dos grupos. }
+  cada lado; aplica 3 px so no Kvantum. O grupo cresce os mesmos 6 px: sem
+  isso textos justos perdiam a ponta ("Localizar Musicas"). }
 procedure TfmIndex.MargemGruposKvantum;
 var
   i, j: Integer;
@@ -11474,7 +11531,10 @@ begin
     pg := bsRibbon1.Pages[i];
     for j := 0 to pg.ControlCount - 1 do
       if pg.Controls[j] is TGroupBox then
+      begin
         TGroupBox(pg.Controls[j]).ChildSizing.LeftRightSpacing := 3;
+        pg.Controls[j].Width := pg.Controls[j].Width + 6;
+      end;
   end;
 end;
 
@@ -11495,6 +11555,7 @@ begin
   RegistraLinhas(GridPanel63, [seTxtITamanho0, bsSkinSpeedButton44], [cbColorTxtI0, cbColorRTxtI0, cbColorFTxtI0]);
   RegistraLinhas(GridPanel60, [fcTxtI1], [btfsBold1, btfsItalic1, btfsUnderline1, btfsStrikeOut1]);
   RegistraLinhas(GridPanel61, [seTxtITamanho1, bsSkinSpeedButton34], [cbColorTxtI1, cbColorRTxtI1, bsSkinSpeedButton47]);
+  AjustaNomesSorteio;
 end;
 
 procedure TfmIndex.AbaLinhasShow(Sender: TObject);
@@ -11531,6 +11592,26 @@ begin
     if (Sender = p) or (TControl(Sender).Parent = p) then
       OrganizaLinhas(FLinhas[i]);
   end;
+  AjustaNomesSorteio;
+end;
+
+{ Adicionar Nomes (Sorteio): o grupo cresce para caber o texto na fonte do Qt
+  e a folga ia para o painel, deixando o "+" colado ao campo e um vao grande
+  ate "Importar Nomes". O "+" fica encostado na borda direita do painel (perto
+  da divisoria e de "Importar Nomes") e o campo ocupa o resto. }
+procedure TfmIndex.AjustaNomesSorteio;
+var
+  w: Integer;
+begin
+  if (GridPanel51 = nil) or (opSort_Nm = nil) or (btAddSorteioNM = nil) then
+    Exit;
+  if btAddSorteioNM.Left <> GridPanel51.ClientWidth - btAddSorteioNM.Width then
+    btAddSorteioNM.Left := GridPanel51.ClientWidth - btAddSorteioNM.Width;
+  w := btAddSorteioNM.Left - opSort_Nm.Left - 4;
+  if w < 40 then
+    w := 40;
+  if opSort_Nm.Width <> w then
+    opSort_Nm.Width := w;
 end;
 
 procedure TfmIndex.OrganizaLinhas(const e: TLinhasPainel);
@@ -14589,10 +14670,17 @@ begin
     cFundo := FPgBg;
     cTexto := FPgTexto;
   end
+  else if (TemaAtivo = TEMA_KVANTUM) and (CorTextoSobre(clForm) = CorTextoSobre(clBlack)) then
+  begin
+    { Kvantum escuro: o estilo pinta o texto das caixas e opcoes com a cor dele
+      (clara), sem olhar a paleta; num ribbon claro o texto sumia }
+    cFundo := ColorToRGB(clForm);
+    cTexto := CorTextoSobre(cFundo);
+  end
   else
   begin
     { mesmas cores de sistema que o Qt usa nas abas (texto e fundo da aba) }
-    cFundo := RGB($F3, $F3, $F3);
+    cFundo := RGB($F1, $F1, $F1);
     cTexto := RGB($1F, $1F, $1F);
   end;
   bsRibbon1.Color := cFundo;
@@ -14600,9 +14688,8 @@ begin
   begin
     FAbaFundo := pnlfmBarraTituloForm.Color;
     FAbaTxt := ContrasteComFundo(FAbaFundo);
-    FAbaAtivaFundo := cFundo;
-    FAbaTxtAtiva := cTexto;
-    FAbaBarra.Invalidate;
+    FAbaBarra.Cores(FAbaFundo, FAbaTxt, cFundo, cTexto);
+    FLinhaRibbon.Brush.Color := MisturaCor(cFundo, CorTextoSobre(cFundo), 12);
     AlinhaAtalhosRibbon;
   end;
   { faixa das abas: cor da barra de titulo (tema) e texto das abas conforme o fundo }
@@ -14620,6 +14707,7 @@ begin
       end;
     end;
   end;
+  CorRotulosGrupos(bsRibbon1, cFundo);
   { combos de versao da Biblia (ribbon): fundo branco e texto preto fixos,
     reafirmados como no ReaplicaCoresFixas (o Qt sobrescreve no tema escuro) }
   { caixa de busca da Biblia: fundo branco e texto preto (como o Delphi) }
@@ -14780,8 +14868,6 @@ procedure TfmIndex.AjustaPaineisFormatar;
   procedure Duas(g: TCustomPanel; a, b: TControl);
   begin
     AplicaGradeDelphi(g, 'C=p60,p40;R=p100;' + a.Name + ':0,0;' + b.Name + ':1,0');
-    SetLength(FGradesFormatar, Length(FGradesFormatar) + 1);
-    FGradesFormatar[High(FGradesFormatar)] := g;
   end;
 
 begin
@@ -14815,6 +14901,21 @@ begin
   Duas(GridPanel31, Panel55, Panel60);
   Duas(GridPanel32, Panel61, Panel62);
   Duas(GridPanel8, Panel63, Panel64);
+
+  AjustaCamposFormatar(pnlFormatBiblia, DM.ico_16x16);
+  AjustaCamposFormatar(pnlFormatBibliaB, DM.ico_16x16);
+  AjustaCamposFormatar(pnlFormatEscSB, DM.ico_16x16);
+  AjustaCamposFormatar(pnlFormatSorteio, DM.ico_16x16);
+  AjustaCamposFormatar(pnlFormatCrono, DM.ico_16x16);
+  AjustaCamposFormatar(pnlFormatPainelD, DM.ico_16x16);
+  AjustaCamposFormatar(pnlFormatRelogio, DM.ico_16x16);
+  { campos de arquivo fora dos paineis Formatar }
+  IconeCampoArquivo(txtAbrirColet, DM.ico_16x16, 38);
+  IconeCampoArquivo(txtAbrirColet2, DM.ico_16x16, 38);
+  IconeCampoArquivo(txtCapaColet, DM.ico_16x16, 0);
+  IconeCampoArquivo(txtCapaColet2, DM.ico_16x16, 0);
+  IconeCampoArquivo(imgCapaPrograma, DM.ico_16x16, 0);
+  IconeCampoArquivo(imgFundoMusica, DM.ico_16x16, 0);
 end;
 
 { Campo numerico (TSpinEdit) mais largo do que o layout pede: o Kvantum fixa
@@ -14826,41 +14927,6 @@ end;
   minimo e devolve ao widget a largura do layout; o estilo encaixa os botoes
   nela. Roda depois da exibicao (o minimo so aparece ai) e uma vez por
   campo, porque o estilo nao volta a impor o minimo. }
-{ Linhas do painel Formatar com 45 px (as do .dfm): o combo "Posicao da
-  Imagem" fica em Top 20 com a altura do estilo (Delphi 20 px; Kvantum 28,
-  Breeze 32) e passava da base da linha, cortado embaixo junto com o botao
-  de cor ao lado. A linha cresce so o que falta para o controle mais baixo
-  caber com 3 px de folga; o grupo (AutoSize) acompanha. Nunca diminui. Roda
-  quando o painel aparece, com as alturas do estilo ja aplicadas. }
-procedure TfmIndex.GradesFormatarNaAltura;
-var
-  i, j, k, falta: Integer;
-  g: TCustomPanel;
-  cel: TWinControl;
-  c: TControl;
-begin
-  for i := 0 to High(FGradesFormatar) do
-  begin
-    g := FGradesFormatar[i];
-    if not g.IsVisible then
-      Continue;
-    falta := 0;
-    for j := 0 to g.ControlCount - 1 do
-      if g.Controls[j] is TWinControl then
-      begin
-        cel := TWinControl(g.Controls[j]);
-        for k := 0 to cel.ControlCount - 1 do
-        begin
-          c := cel.Controls[k];
-          if c.Visible and (c.Align = alNone) then
-            falta := Max(falta, c.Top + c.Height + 3 - cel.ClientHeight);
-        end;
-      end;
-    if falta > 0 then
-      g.Height := g.Height + falta;
-  end;
-end;
-
 { Faixas que eram TGridPanel no Delphi e passavam da altura/largura do grupo
   no Qt6 (segunda linha de botoes cortada embaixo, combos passando da borda):
   a grade do .dfm e refeita no tamanho real do grupo (ver uGradeDelphi). As
@@ -14895,134 +14961,48 @@ begin
   AplicaGradeDelphi(GridPanel65, 'C=p50,p50;R=p25,a24,p50,a24,p25;bttaLeftJustify0:0,1;bttaRightJustify0:1,1;bttaCenter0:0,3');
 end;
 
-{ Grupo do ribbon: o Delphi usava Tahoma 8 do skin; com a fonte do Qt alguns
-  textos ficam mais largos que o grupo/botao desenhado para eles ("Localizar
-  Musicas", "Area de Transferencia" encostando ou cortados nas bordas). O
-  grupo ganha so os pixels que faltam para o titulo e para a legenda dos
-  botoes grandes (icone em cima, texto embaixo) caberem com 3 px de folga de
-  cada lado. Botao de largura fixa (alLeft/alRight) cresce junto. }
-procedure TfmIndex.AlargaGrupoPeloTexto(g: TGroupBox; titulo: TLabel);
+procedure TfmIndex.CriaAbasRibbon;
 const
-  FOLGA = 6;
-var
-  bmp: TBitmap;
-  i, falta, f, fixos, cliente: Integer;
-  b: TSpeedButton;
-begin
-  if g.Align <> alLeft then Exit;
-  bmp := TBitmap.Create;
-  try
-    bmp.SetSize(1, 1);
-    bmp.Canvas.Font.Assign(titulo.Font);
-    falta := bmp.Canvas.TextWidth(titulo.Caption) + FOLGA - titulo.Width;
-    { botoes de largura fixa crescem o que falta a cada um; o alClient
-      recebe o que o grupo crescer alem disso }
-    fixos := 0;
-    cliente := 0;
-    for i := 0 to g.ControlCount - 1 do
-      if (g.Controls[i] is TSpeedButton) and
-         (TSpeedButton(g.Controls[i]).Layout = blGlyphTop) and
-         (TSpeedButton(g.Controls[i]).Caption <> '') then
-      begin
-        b := TSpeedButton(g.Controls[i]);
-        bmp.Canvas.Font.Assign(b.Font);
-        f := bmp.Canvas.TextWidth(b.Caption) + FOLGA - b.Width;
-        if f <= 0 then Continue;
-        if b.Align = alClient then
-        begin
-          if f > cliente then
-            cliente := f;
-        end
-        else
-        begin
-          b.Width := b.Width + f;
-          Inc(fixos, f);
-        end;
-      end;
-    if fixos + cliente > falta then
-      falta := fixos + cliente;
-    if falta > 0 then
-      g.Width := g.Width + falta;
-  finally
-    bmp.Free;
-  end;
-end;
-
-procedure TfmIndex.AjustaRotulosGrupos(pai: TWinControl);
+  { controles que tem um TbsRibbonDivider antes deles no .dfm }
+  SEPARADORES: array[0..20] of string = ('btAltColPerso', 'bsSkinSpeedButton46',
+    'bsSkinSpeedButton64', 'bsSkinSpeedButton2', 'bsSkinSpeedButton63',
+    'btVidOnlPExec', 'btMusicaLetra', 'bsSkinSpeedButton12N',
+    'bsSkinSpeedButton6N', 'bsSkinSpeedButton12', 'bsSkinSpeedButton6',
+    'cbRemoveItensAgendados', 'bsSkinSpeedButton62', 'bsSkinSpeedButton45',
+    'cbCronoEl', 'btAnotTempo', 'GridPanel25', 'ckSorteioExp',
+    'btImpSorteioNM', 'GridPanel21', 'btCopiaLitSel');
 var
   i: Integer;
-  c: TControl;
-  g: TGroupBox;
-  lbl: TLabel;
-begin
-  for i := 0 to pai.ControlCount - 1 do
-  begin
-    c := pai.Controls[i];
-    if c is TGroupBox then
-    begin
-      g := TGroupBox(c);
-      if g.Caption <> '' then
-      begin
-        lbl := TLabel.Create(Self);
-        { Entre controles alBottom o LCL poe mais embaixo o de Top maior (a
-          ordem de criacao nao conta). Criado com Top 0, o rotulo subia acima
-          de um checkbox alBottom (ex.: "Bloquear Itens" ficava abaixo do
-          titulo "Opcoes"). Com Top bem grande ele e sempre o ultimo. }
-        lbl.Top := 10000;
-        lbl.Parent := g;
-        lbl.Align := alBottom;
-        lbl.Alignment := taCenter;
-        lbl.Font.Assign(g.Font);
-        lbl.Caption := g.Caption;
-        { altura fixa: com autosize o descendente de letras como g era cortado }
-        lbl.AutoSize := False;
-        lbl.Height := 16;
-        lbl.Layout := tlCenter;
-        { primeiro na ordem de encaixe: fica embaixo, abaixo de checkboxes alBottom }
-        lbl.SendToBack;
-        { 20 px a mais embaixo, para o titulo nao ficar cortado }
-        g.Height := g.Height + 20;
-        g.Caption := '';
-        AlargaGrupoPeloTexto(g, lbl);
-      end;
-    end;
-    if c is TWinControl then
-      AjustaRotulosGrupos(TWinControl(c));
-  end;
-end;
-
-procedure TfmIndex.CriaAbasRibbon;
 begin
   bsRibbon1.ShowTabs := False;
-  FAbaBarra := TPaintBox.Create(Self);
+  FAbaBarra := TfmFaixaAbas.Create(Self);
   FAbaBarra.Parent := bsRibbon1.Parent;
   FAbaBarra.Align := alTop;
-  FAbaBarra.Height := 29;
-  FAbaBarra.OnPaint := @AbaBarraPaint;
-  FAbaBarra.OnMouseDown := @AbaBarraMouseDown;
-  FAbaBarra.OnMouseMove := @AbaBarraMouseMove;
-  FAbaBarra.OnMouseLeave := @AbaBarraMouseLeave;
+  { abas depois do botao do menu (40 px) }
+  FAbaBarra.Liga(bsRibbon1, 40);
   { ordem do fluxo alTop: titulo, faixa de abas, ribbon (o conteudo vem depois) }
   FAbaBarra.Top := pnlfmBarraTituloForm.Top + pnlfmBarraTituloForm.Height;
   bsRibbon1.Top := FAbaBarra.Top + FAbaBarra.Height;
   bsRibbon1.Parent.Realign;
   bsRibbon1.Height := 86;
+  FLinhaRibbon := LinhaRibbon(bsRibbon1);
   {$IFNDEF MSWINDOWS}
   { No Delphi (TbsRibbon, skin 'officetab') a aba ativa sai da faixa azul e
-    continua no corpo do ribbon, sem linha entre os dois. No Qt o
-    TPageControl desenha o quadro do estilo (PE_FrameTabWidget) em volta das
-    paginas; a linha de cima desse quadro passava por baixo da aba ativa e a
-    deixava solta, como um botao com borda. Em modo documento o QTabWidget
-    nao desenha esse quadro (as abas dele ja estao ocultas: quem as desenha e
-    o FAbaBarra). As folhas mantem o tamanho; so a moldura sai. }
-  QTabWidget_setDocumentMode(QTabWidgetH(TQtWidget(bsRibbon1.Handle).Widget), True);
+    continua no corpo do ribbon, sem linha entre os dois. Em modo documento o
+    QTabWidget nao desenha o quadro do estilo em volta das paginas (as abas
+    dele ja estao ocultas: quem as desenha e o FAbaBarra) e as paginas ocupam
+    o ribbon inteiro em qualquer estilo (ver TPageControl). }
+  bsRibbon1.SemQuadro := True;
+  bsRibbon1.HandleNeeded;
   {$ENDIF}
-  FRibbonChangeAnt := bsRibbon1.OnChange;
-  bsRibbon1.OnChange := @AbaRibbonChange;
   FAbaFundo := clNavy;
   FAbaTxt := clWhite;
-  FAbaAtivaFundo := RGB($F3, $F3, $F3);
-  FAbaTxtAtiva := RGB($1F, $1F, $1F);
+  { grupos sem moldura, com divisoria e separadores, e botoes lisos }
+  RibbonDelphi(bsRibbon1);
+  for i := 0 to High(SEPARADORES) do
+    SeparadorAntes(TControl(FindComponent(SEPARADORES[i])));
+  { grupos que nao cabem na pagina rolam com setas, como no Delphi (CanScroll) }
+  RibbonRolagemInstala(bsRibbon1);
   AlinhaAtalhosRibbon;
 end;
 
@@ -15041,7 +15021,7 @@ begin
   pnlQuickBtns.Parent := FAbaBarra.Parent;
   pnlQuickBtns.Anchors := [akTop, akRight];
   pnlQuickBtns.Top := FAbaBarra.Top;
-  pnlQuickBtns.Height := FAbaBarra.Height;
+  pnlQuickBtns.Height := FAbaBarra.Height - 1; { a ultima linha e a divisoria }
   pnlQuickBtns.Left := FAbaBarra.Parent.ClientWidth - pnlQuickBtns.Width;
   pnlQuickBtns.Color := FAbaFundo;
   for i := 0 to pnlQuickBtns.ControlCount - 1 do
@@ -15055,7 +15035,7 @@ begin
   btAppMenu.Parent := FAbaBarra.Parent;
   btAppMenu.Align := alNone;
   btAppMenu.Anchors := [akTop, akLeft];
-  btAppMenu.SetBounds(0, FAbaBarra.Top, 40, FAbaBarra.Height);
+  btAppMenu.SetBounds(0, FAbaBarra.Top, 40, FAbaBarra.Height - 1);
   GarantePaineisMenu;
   btAppMenu.Transparent := False;
   btAppMenu.Color := FAbaFundo;
@@ -15085,6 +15065,11 @@ end;
 procedure TfmIndex.CriaAbasConteudo;
 begin
   PageControl1.ShowTabs := False;
+  { sem o quadro do estilo em volta das paginas (como no ribbon, ver
+    CriaAbasRibbon): a linha de cima dele separava a aba ativa da pagina. Vale
+    quando o widget for criado: pedir o Handle aqui mostrava a pagina atual
+    cedo demais e o SetFocus do OnShow dela falhava na abertura. }
+  PageControl1.SemQuadro := True;
   FAbaConteudo := TPaintBox.Create(Self);
   FAbaConteudo.Parent := PageControl1.Parent;
   FAbaConteudo.Align := alTop;
@@ -15240,18 +15225,6 @@ begin
   aEsq := -1;
   aDir := -1;
   if Lumi(cPag) > 160 then cTxt := RGB($1F, $1F, $1F) else cTxt := clWhite;
-  {$IFNDEF MSWINDOWS}
-  { sem o quadro do estilo em volta das paginas (como no ribbon, ver
-    CriaAbasRibbon): a linha de cima dele separava a aba ativa da pagina.
-    Aplicado aqui, com a faixa ja na tela: pedir o Handle no FormCreate
-    mostrava a pagina atual cedo demais e o SetFocus do OnShow dela falhava
-    na abertura. }
-  if (not FConteudoSemQuadro) and PageControl1.HandleAllocated then
-  begin
-    FConteudoSemQuadro := True;
-    QTabWidget_setDocumentMode(QTabWidgetH(TQtWidget(PageControl1.Handle).Widget), True);
-  end;
-  {$ENDIF}
   c := FAbaConteudo.Canvas;
   c.Brush.Style := bsSolid;
   c.Brush.Color := cFaixa;
@@ -15418,167 +15391,6 @@ end;
 procedure TfmIndex.AbaConteudoMouseLeave(Sender: TObject);
 begin
   RealcaAbaConteudo(nil, False);
-end;
-
-procedure TfmIndex.AbaRibbonChange(Sender: TObject);
-begin
-  if Assigned(FRibbonChangeAnt) then FRibbonChangeAnt(Sender);
-  if FAbaBarra <> nil then FAbaBarra.Invalidate;
-end;
-
-{ aba do ribbon sob a coluna MX (mesmas larguras da pintura) }
-function TfmIndex.AbaBarraNoPonto(MX: Integer): TTabSheet;
-var
-  i, x, w: Integer;
-  pg: TTabSheet;
-begin
-  Result := nil;
-  FAbaBarra.Canvas.Font.Name := 'Tahoma';
-  FAbaBarra.Canvas.Font.Size := 9;
-  x := 40;
-  for i := 0 to bsRibbon1.PageCount - 1 do
-  begin
-    pg := bsRibbon1.Pages[i];
-    if (not pg.TabVisible) and (pg <> bsRibbon1.ActivePage) then Continue;
-    w := FAbaBarra.Canvas.TextWidth(pg.Caption) + 30;
-    if (MX >= x) and (MX < x + w) then Exit(pg);
-    x := x + w;
-  end;
-end;
-
-procedure TfmIndex.AbaBarraMouseMove(Sender: TObject; Shift: TShiftState; MX, MY: Integer);
-var
-  pg: TTabSheet;
-begin
-  pg := AbaBarraNoPonto(MX);
-  if pg = FHoverRibbon then Exit;
-  FHoverRibbon := pg;
-  FAbaBarra.Invalidate;
-end;
-
-procedure TfmIndex.AbaBarraMouseLeave(Sender: TObject);
-begin
-  if FHoverRibbon = nil then Exit;
-  FHoverRibbon := nil;
-  FAbaBarra.Invalidate;
-end;
-
-procedure TfmIndex.AbaBarraPaint(Sender: TObject);
-var
-  c: TCanvas;
-  i, x, w: Integer;
-  pg: TTabSheet;
-  r: TRect;
-  txt: string;
-begin
-  c := FAbaBarra.Canvas;
-  c.Brush.Style := bsSolid;
-  c.Brush.Color := FAbaFundo;
-  c.FillRect(0, 0, FAbaBarra.Width, FAbaBarra.Height);
-  c.Font.Name := 'Tahoma';
-  c.Font.Size := 9;
-  x := 40; { abas comecam depois do botao do menu (40px), como no Delphi }
-  for i := 0 to bsRibbon1.PageCount - 1 do
-  begin
-    pg := bsRibbon1.Pages[i];
-    { a pagina ativa aparece mesmo sem TabVisible (ex.: Configurar Sorteio), como no Delphi }
-    if (not pg.TabVisible) and (pg <> bsRibbon1.ActivePage) then Continue;
-    txt := pg.Caption;
-    w := c.TextWidth(txt) + 30;
-    r := Rect(x, 0, x + w, FAbaBarra.Height);
-    if pg = bsRibbon1.ActivePage then
-    begin
-      c.Brush.Color := FAbaAtivaFundo;
-      c.Font.Color := FAbaTxtAtiva;
-      FAbaAtivaX := x;
-      FAbaAtivaW := w;
-    end
-    else
-    begin
-      if pg = FHoverRibbon then
-        c.Brush.Color := MisturaCor(FAbaFundo, clWhite, 18)
-      else
-        c.Brush.Color := FAbaFundo;
-      c.Font.Color := FAbaTxt;
-    end;
-    c.FillRect(r);
-    c.Brush.Style := bsClear;
-    c.TextOut(r.Left + (w - c.TextWidth(txt)) div 2, (FAbaBarra.Height - c.TextHeight(txt)) div 2, txt);
-    c.Brush.Style := bsSolid;
-    x := x + w;
-  end;
-  { a emenda e um controle: ajusta fora da pintura }
-  if not FEmendaNaFila then
-  begin
-    FEmendaNaFila := True;
-    Application.QueueAsyncCall(@EmendaAbaAsync, 0);
-  end;
-end;
-
-{ Emenda da aba ativa com o corpo do ribbon. No Delphi o grupo do ribbon
-  (TbsRibbonGroup) nao tem borda em cima, so a divisoria lateral, e a aba
-  ativa continua direto no corpo. No Qt cada grupo e um TGroupBox com o
-  quadro do estilo: a borda de cima passava logo abaixo do nome da aba
-  (nitida em Coletaneas, Utilitarios...; a Biblia, sem grupo embaixo da aba,
-  ja ficava emendada). Uma faixa da cor da aba cobre so essa borda e so na
-  largura da aba ativa. A altura e o deslocamento da area cliente do grupo
-  (Kvantum 1, Breeze 2, Fusion 6 px): o conteudo dos grupos fica abaixo e
-  nao e coberto. Os outros grupos e as abas inativas nao mudam. }
-procedure TfmIndex.EmendaAbaAsync(Data: PtrInt);
-var
-  pg: TTabSheet;
-  j, h: Integer;
-  p: TPoint;
-begin
-  FEmendaNaFila := False;
-  pg := bsRibbon1.ActivePage;
-  if (pg = nil) or (FAbaBarra = nil) then Exit;
-  h := 0;
-  for j := 0 to pg.ControlCount - 1 do
-    if (pg.Controls[j] is TGroupBox) and pg.Controls[j].Visible then
-      h := Max(h, pg.Controls[j].ClientOrigin.Y - pg.ClientOrigin.Y);
-  if FAbaEmenda = nil then
-  begin
-    FAbaEmenda := TPanel.Create(Self);
-    FAbaEmenda.BevelOuter := bvNone;
-    FAbaEmenda.Caption := '';
-    FAbaEmenda.ParentBackground := False;
-  end;
-  if h <= 0 then
-  begin
-    FAbaEmenda.Visible := False;
-    Exit;
-  end;
-  if FAbaEmenda.Parent <> pg then
-    FAbaEmenda.Parent := pg;
-  p := pg.ScreenToClient(FAbaBarra.ClientToScreen(Point(FAbaAtivaX, 0)));
-  FAbaEmenda.Color := FAbaAtivaFundo;
-  FAbaEmenda.SetBounds(p.X, 0, FAbaAtivaW, h);
-  FAbaEmenda.Visible := True;
-  FAbaEmenda.BringToFront;
-end;
-
-procedure TfmIndex.AbaBarraMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
-var
-  i, x, w: Integer;
-  pg: TTabSheet;
-begin
-  if Button <> mbLeft then Exit;
-  x := 40; { mesmo deslocamento das abas na pintura (botao do menu nos 40px) }
-  for i := 0 to bsRibbon1.PageCount - 1 do
-  begin
-    pg := bsRibbon1.Pages[i];
-    if not pg.TabVisible then Continue;
-    w := FAbaBarra.Canvas.TextWidth(pg.Caption) + 30;
-    if (MX >= x) and (MX < x + w) then
-    begin
-      if bsRibbon1.ActivePage <> pg then
-        bsRibbon1.ActivePage := pg;
-      FAbaBarra.Invalidate;
-      Exit;
-    end;
-    x := x + w;
-  end;
 end;
 
 procedure TfmIndex.AplicaTemaPagina;
@@ -16364,7 +16176,8 @@ begin
   if TSpeedButton(Sender).Down and (PageControl1.ActivePage <> nil) then
   begin
     SpinsNaLarguraDoLayout(PageControl1.ActivePage);
-    GradesFormatarNaAltura;
+    { icones 92 a 100 da lista, como no ItemsEx do .dfm }
+    IconesPosicaoImagem(PageControl1.ActivePage, DM.ico_16x16, 92);
   end;
 end;
 
@@ -17321,6 +17134,7 @@ begin
               FBoundsRestore.Right - FBoundsRestore.Left,
               FBoundsRestore.Bottom - FBoundsRestore.Top);
   end;
+  AtualizaArestasRedimensionamento; { o SetBounds pode nao disparar OnResize }
 end;
 {$ENDIF}
 
@@ -17343,6 +17157,7 @@ begin
   { arranque: monitor principal (o LCL ainda nao sabe onde o gerenciador de
     janelas colocou a janela) }
   AplicaGeometria(AreaUtilDoMonitor(Screen.PrimaryMonitor));
+  AtualizaArestasRedimensionamento;
   {$ENDIF}
 end;
 
@@ -18058,6 +17873,7 @@ begin
   begin
     cb.Parent.Width := cb.Parent.Width + falta;
     cb.Width := cb.Width + falta;
+    RibbonRolagemAtualiza(bsRibbon1); { o grupo seguinte anda junto }
   end;
 end;
 
@@ -20995,7 +20811,7 @@ begin
   sbPlayerAreaExtendida.ItemIndex := StrToInt(lerParam('Player', 'Monitor', '2')) - 1;
 end;
 
-procedure TfmIndex.monitor_bt_label(botao: TSpeedButton);
+procedure TfmIndex.monitor_bt_label(botao: Buttons.TSpeedButton);
 var
   mon: Integer;
   item_config: string;
@@ -21008,7 +20824,7 @@ begin
   botao.Tag := mon-1;
 end;
 
-function TfmIndex.monitor_tp_config(botao: TSpeedButton): string;
+function TfmIndex.monitor_tp_config(botao: Buttons.TSpeedButton): string;
 var
   tp: string;
 begin
