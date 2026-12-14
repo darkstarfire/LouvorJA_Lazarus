@@ -1851,4 +1851,48 @@ Validação:
 - Conferido pelo usuário no KDE (inclusive o Repondo, apagando o vídeo da
   pasta e mudando a ordem dos itens).
 
-Pendente: desempenho da liturgia (`a4e5e52`).
+Desempenho da liturgia (`a4e5e52`): na seção seguinte.
+
+## 2026-12-14 16:34 — Liturgia: desempenho da lista (cache do documento, sem gravação ao montar, alinhamento único)
+
+Porte do `a4e5e52` do oficial. Trocar de dia na liturgia levava de 0,3 a
+0,9 s, e cada troca regravava o arquivo da liturgia.
+
+- Cache de leitura (`liturgiaParaLeitura`): o `lerParam` da liturgia
+  reaproveita o documento enquanto o selo dos dois arquivos (`.ja` e `.json`:
+  tamanho, inode, data em nanossegundos; `seloDoArquivo` em
+  `uLiturgiaLlja.pas`, para o `BaseUnix` não encobrir nomes no `fmMenu`) não
+  muda. Invalidado em `abreIniLiturgia`, `gravaParamLote`,
+  `gravaLiturgiaJson`, `garanteUtf8Liturgia` (conversão),
+  `importaArquivoLiturgia` e `FormDestroy`. Só na thread da interface.
+- `Checked` antes do `OnClick`: no LCL o `Checked := True` dispara o clique,
+  que gravava o arquivo por item marcado hoje. A pintura foi para
+  `pintaMarcacaoItemLiturgia`, aplicada só ao item marcado (o desmarcado
+  mantém a cor atual do port).
+- `DisableAutoSizing`/`EnableAutoSizing` no `sbLiturgia` em vez de
+  `DisableAlign` + `WM_SETREDRAW`: um realinhamento por montagem. O `Top`
+  inicial passou a usar passo fixo (76 por posição); com a altura do próprio
+  painel, a categoria (36) ficava com `Top` menor que o item anterior e subia
+  de lugar no alinhamento adiado.
+- XML dos itens agendados lido uma vez por montagem; lista `itens` liberada;
+  painel excluído destruído na montagem seguinte (`FPaineisApagados`); modelo
+  do `CopyComponent` serializado uma vez (`fluxoDoModelo`, renomeação que
+  preserva o texto); variáveis no lugar de `FindComponent`.
+- Não portado: `DoubleBuffered` (o Qt6 já desenha com buffer).
+
+Medição (Xvfb, 114 itens, Domingo com 40 e categorias, metade marcada hoje),
+média do clique no dia: Domingo 826 → 99 ms; Segunda 929 → 72; Terça 286 →
+34; Quarta 411 → 48; Quinta 395 → 39; Sexta 324 → 39; Sábado 434 → 50;
+Avulsa 351 → 35. Gravações por troca de dia: todas → nenhuma.
+
+Validação:
+- `lazbuild -B --ws=qt6` sem erros, com os mesmos 63 avisos.
+- heaptrc padrão igual (1990 blocos / 1.212.433 bytes); com 1 e 5 rodadas de
+  trocas de dia, heap igual (o cache não cresce); componentes estáveis após 24
+  trocas.
+- Domingo (512 controles) e Sábado (194): posição, tamanho, cor, fonte,
+  ícone, marcação e ordem idênticos antes e depois.
+- Cache: gravação, exclusão e alteração externa do arquivo vistas na leitura
+  seguinte.
+- Conferido pelo usuário no KDE (troca de dias, itens inseridos no Domingo e
+  copiados para outros dias, fechar e reabrir).

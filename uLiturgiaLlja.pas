@@ -125,6 +125,12 @@ function pastaDifereDoPacote(const origem, pastaDestino: string): Boolean;
 //pastaLiturgia. Devolve vazio quando o caminho escapa dela.
 function resolveDirDoPacote(const pastaLiturgia, dir: string): string;
 
+//Selo de um arquivo: tamanho, inode e data em nanossegundos ('-' quando nao
+//existe). Muda a cada gravacao. Serve ao cache de leitura da liturgia do
+//fmMenu; mora aqui para o BaseUnix nao entrar no fmMenu, onde ele encobre
+//nomes que o form usa.
+function seloDoArquivo(const caminho: string): string;
+
 //True quando a entrada do zip pode ser extraida com seguranca.
 function nomeSeguroNoPacote(const nome: string): Boolean;
 
@@ -139,7 +145,7 @@ function nomeDentroDaPasta(const caminho, pasta: string): string;
 implementation
 
 uses
-  zipper, zstream;
+  zipper, zstream{$IFDEF UNIX}, BaseUnix{$ENDIF};
 
 type
   //Recebe o manifesto do TUnZipper em memoria.
@@ -725,6 +731,30 @@ begin
     unz.Free;
   end;
 end;
+
+function seloDoArquivo(const caminho: string): string;
+{$IFDEF UNIX}
+var
+  st: BaseUnix.Stat;
+begin
+  if (fpStat(caminho, st) <> 0) then
+    Exit('-');
+  Result := IntToStr(st.st_size) + ':' + IntToStr(st.st_ino) + ':' +
+            IntToStr(st.st_mtime) + '.' + IntToStr(st.st_mtime_nsec);
+end;
+{$ELSE}
+var
+  sr: TSearchRec;
+begin
+  if (FindFirst(caminho, faAnyFile, sr) <> 0) then
+    Exit('-');
+  try
+    Result := IntToStr(sr.Size) + ':' + IntToStr(sr.Time);
+  finally
+    FindClose(sr);
+  end;
+end;
+{$ENDIF}
 
 function resolveDirDoPacote(const pastaLiturgia, dir: string): string;
 var

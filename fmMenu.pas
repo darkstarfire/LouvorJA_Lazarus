@@ -2493,6 +2493,27 @@ TfmIndex = class(TForm)
     avulsaPendente: Boolean;
     //Ja avisou nesta sessao que o pacote da Avulsa nao pode ser gravado.
     avisouFalhaAvulsa: Boolean;
+    //CACHE DE LEITURA da liturgia (oficial, a4e5e52). Ver liturgiaParaLeitura:
+    //o documento fica aqui enquanto o selo do arquivo nao muda, e quem le NAO
+    //libera.
+    FLitCache: TMemIniFile;
+    FLitSelo: string;
+    //Os componentes-modelo do item de liturgia ja serializados, um
+    //TMemoryStream por nome de modelo. Ver fluxoDoModelo.
+    FModelosClonados: TStringList;
+    //O itensAgendados.xml ja foi lido nesta montagem da lista? Sem isto ele
+    //era carregado uma vez POR ITEM agendado.
+    agendadosLidosNestaCarga: Boolean;
+    //Paineis que o apagaItemLiturgia escondeu; a montagem seguinte os
+    //destroi. Ver o carregaLiturgia.
+    FPaineisApagados: TStringList;
+    function liturgiaParaLeitura: TMemIniFile;
+    procedure invalidaCacheLiturgia;
+    function seloLiturgia: string;
+    function fluxoDoModelo(Component: TComponent): TMemoryStream;
+    function textoDoItemAgendado(const item: string): string;
+    procedure pintaMarcacaoItemLiturgia(panel: TPanel; titulo, subtitulo: TLabel;
+      marcado: Boolean);
     function diaLiturgiaAberto: Integer;
     function pastaLiturgiasLlja: string;
     function caminhoLljaAvulsa: string;
@@ -3400,6 +3421,7 @@ begin
   DragAcceptFiles(Self.Handle, True);
   FLitClipboard := TStringList.Create;
   FLitClipboardSemana := 0;
+  FPaineisApagados := TStringList.Create;
 
   { Menu do programa (bsAppMenu1): as paginas (amp*) eram TbsAppMenuPage
     diretas no controle; no port viraram TTabSheet de um TPageControl -
@@ -3461,6 +3483,12 @@ begin
 
   RecursiveDelete(dir_temp);
   FreeAndNil(FLitClipboard);
+  FreeAndNil(FPaineisApagados);
+
+  //Libera o documento em cache da liturgia e os modelos serializados
+  //(OwnsObjects: os TMemoryStream vao com a lista).
+  invalidaCacheLiturgia;
+  FreeAndNil(FModelosClonados);
 end;
 
 { Janela ativa para o FormKeyUp. No Delphi o controle remoto chamava
@@ -8443,9 +8471,22 @@ var
   checkbox: TCheckBox;
   slabel: TLabel;
   pb: Boolean;
+  musica: string;
+  //Guardados em variavel em vez de buscados de volta com FindComponent, que e
+  //varredura linear sobre os milhares de componentes do form (oficial,
+  //a4e5e52): eram ~7 varreduras por item de musica, todas atras do
+  //componente que a linha anterior acabou de criar.
+  imgIcone: TImage;
+  lblSubtitulo: TLabel;
+  imgMus: array[1..6] of TImage;
+  corItem: TColor;
 begin
   tipo := lerParam(item, 'tipo', '', arq_liturgia);
   subtipo := lerParam(item, 'subtipo', '', arq_liturgia);
+
+  imgIcone := nil;
+  lblSubtitulo := nil;
+  corItem := StringToColor(lerParam(item, 'cor', '$004F0000', arq_liturgia));
 
   panel := TPanel(FindComponent(item));
   if Assigned(Panel) then
@@ -8485,33 +8526,17 @@ begin
   begin
     pnl2 := TPanel(CopyComponent(lit_modItem_bticon,panel,item+'_bticon'));
     pnl2.OnClick := lit_modItem_bticon.OnClick;
-    pnl2.Color := StringToColor(lerParam(item, 'cor', '$004F0000', arq_liturgia));
-    image := TImage(CopyComponent(lit_modItem_bticon_img,pnl2,item+'_bticon_img'));
-    image.OnClick := lit_modItem_bticon_img.OnClick;
+    pnl2.Color := corItem;
+    imgIcone := TImage(CopyComponent(lit_modItem_bticon_img,pnl2,item+'_bticon_img'));
+    imgIcone.OnClick := lit_modItem_bticon_img.OnClick;
     pnl2 := TPanel(CopyComponent(lit_modItem_texto,panel,item+'_texto'));
     pnl2.OnClick := lit_modItem_texto.OnClick;
-    slabel := TLabel(CopyComponent(lit_modItem_subtitulo,pnl2,item+'_subtitulo'));
+    lblSubtitulo := TLabel(CopyComponent(lit_modItem_subtitulo,pnl2,item+'_subtitulo'));
+    slabel := lblSubtitulo;
     slabel.OnClick := lit_modItem_subtitulo.OnClick;
-    if (tipo = 'itensagendados') then
-    begin
-      slabel.Caption := '';
-      if not DM.cdsItensAgendados.Active then
-      begin
-        DM.cdsItensAgendados.CreateDataSet;
-        DM.cdsItensAgendados.IndexName := '';
-        DM.cdsItensAgendados.IndexFieldNames := 'DATA';
-      end;
-
-      if (FileExists(dir_dados + 'itensAgendados.xml')) then
-        CarregaXML(DM.cdsItensAgendados, dir_dados + 'itensAgendados.xml');
-      DM.cdsItensAgendados.Open;
-
-      DM.cdsItensAgendados.Filtered := false;
-      if (DM.cdsItensAgendados.Locate('CATEGORIA;DATA', VarArrayOf([lerParam(item, 'id', '', arq_liturgia),dataDoDiaLiturgia(loadCol.Strings.Values['LITURGIA:SEMANA'])]), []))
-        then slabel.Caption := 'Arquivo '+DM.cdsItensAgendados.FieldByName('ARQUIVO').AsString
-        else slabel.Caption := 'Não há arquivo agendado para esta data!';
-    end
-    else slabel.Caption := lerParam(item, 'subitem', '', arq_liturgia);
+    if (tipo = 'itensagendados')
+      then slabel.Caption := textoDoItemAgendado(item)
+      else slabel.Caption := lerParam(item, 'subitem', '', arq_liturgia);
     { Fundo do rotulo e claro: o texto precisa ser escuro, senao o tema
       escuro do Qt deixa o clWindowText (claro) sem contraste. }
     slabel.Font.Color := clBlack;
@@ -8521,8 +8546,20 @@ begin
     slabel.Font.Color := clBlack;
     slabel.Align := alTop;
     checkbox := TCheckBox(CopyComponent(lit_modItem_checkb,panel,item+'_checkb'));
-    checkbox.OnClick := lit_modItem_checkb.OnClick;
+
+    //A ORDEM IMPORTA (oficial, a4e5e52): Checked vem ANTES do OnClick. No LCL
+    //atribuir Checked := True dispara o OnClick, e com o handler ja ligado a
+    //MONTAGEM da lista chamava o lit_modItem_checkbClick, que GRAVA O ARQUIVO
+    //DA LITURGIA -- uma vez por item marcado hoje, a cada troca de dia. Com o
+    //evento ainda nil nada e gravado, e a pintura que o handler fazia e feita
+    //logo abaixo -- SO no item marcado: no LCL o Checked := False de um check
+    //ja desmarcado nao dispara nada, entao o item nao marcado nunca foi
+    //pintado na montagem e fica com a cor do modelo. No Delphi o skin
+    //disparava sempre e ele ficava branco; aqui o visual continua o do port.
     checkbox.Checked := (lerParam(item, 'checked', '', arq_liturgia) = FormatDateTime('dd/mm/yyyy',Now()));
+    checkbox.OnClick := lit_modItem_checkb.OnClick;
+    if checkbox.Checked then
+      pintaMarcacaoItemLiturgia(panel, slabel, lblSubtitulo, True);
     //TODO UNIX: LCL nao tem AlignWithMargins/Margins (propriedades ignoradas
     //pelo streaming do VCL): o recuo de 20px acima da categoria nao aplicado.
     //panel.AlignWithMargins := false;
@@ -8532,7 +8569,7 @@ begin
   begin
     pnl2 := TPanel(CopyComponent(lit_modItem_bticon,panel,item+'_bticon'));
     pnl2.OnClick := @PanelColorClick;
-    pnl2.Color := StringToColor(lerParam(item, 'cor', '$004F0000', arq_liturgia));
+    pnl2.Color := corItem;
     pnl2.Align := alClient;
 //    panel.Color := StringToColor(lerParam(item, 'cor', '$004F0000', arq_liturgia));
     panel.Height := 36;
@@ -8557,22 +8594,25 @@ begin
   if (pnlModDes.Visible)
     then slabel.Caption := slabel.Caption + ' | ' + item + ' ['+inttostr(ordem)+']';
 
-  if (tipo = 'musica') then
+  if (tipo = 'musica') and Assigned(imgIcone) then
   begin
     if (subtipo = 'hasd')
-      then TImage(FindComponent(item+'_bticon_img')).ImageIndex := 47
+      then imgIcone.ImageIndex := 47
     else if (subtipo = 'ja')
-      then TImage(FindComponent(item+'_bticon_img')).ImageIndex := 46
+      then imgIcone.ImageIndex := 46
     else if (subtipo = 'div')
-      then TImage(FindComponent(item+'_bticon_img')).ImageIndex := 45
-    else TImage(FindComponent(item+'_bticon_img')).ImageIndex := 60;
+      then imgIcone.ImageIndex := 45
+    else imgIcone.ImageIndex := 60;
 
-    if lerParam(item, 'musica', '0', arq_liturgia) = '-1'
+    //Uma leitura so, guardada aqui (eram duas na mesma decisao).
+    musica := lerParam(item, 'musica', '0', arq_liturgia);
+
+    if musica = '-1'
       then pb := true
     else
     begin
       DM.qrMUSICA.Close;
-      DM.qrMUSICA.ParamByName('ID').Value := StrToInt('0'+lerParam(item, 'musica', '0', arq_liturgia));
+      DM.qrMUSICA.ParamByName('ID').Value := StrToInt('0'+musica);
       DM.qrMUSICA.Open;
       if DM.qrMUSICA.RecordCount <= 0
         then pb := true
@@ -8581,58 +8621,67 @@ begin
         else pb := False;
     end;
 
-    image := TImage(CopyComponent(lit_modItem_icomus1,panel,item+'_icomus1'));
-    image.OnClick := lit_modItem_icomus1.OnClick;
+    for i := 1 to 6 do
+      imgMus[i] := nil;
+
+    imgMus[1] := TImage(CopyComponent(lit_modItem_icomus1,panel,item+'_icomus1'));
+    imgMus[1].OnClick := lit_modItem_icomus1.OnClick;
     if pb then
     begin
-      image := TImage(CopyComponent(lit_modItem_icomus2,panel,item+'_icomus2'));
-      image.OnClick := lit_modItem_icomus2.OnClick;
+      imgMus[2] := TImage(CopyComponent(lit_modItem_icomus2,panel,item+'_icomus2'));
+      imgMus[2].OnClick := lit_modItem_icomus2.OnClick;
     end;
-    image := TImage(CopyComponent(lit_modItem_icomus3,panel,item+'_icomus3'));
-    image.OnClick := lit_modItem_icomus3.OnClick;
-    image := TImage(CopyComponent(lit_modItem_icomus4,panel,item+'_icomus4'));
-    image.OnClick := lit_modItem_icomus4.OnClick;
+    imgMus[3] := TImage(CopyComponent(lit_modItem_icomus3,panel,item+'_icomus3'));
+    imgMus[3].OnClick := lit_modItem_icomus3.OnClick;
+    imgMus[4] := TImage(CopyComponent(lit_modItem_icomus4,panel,item+'_icomus4'));
+    imgMus[4].OnClick := lit_modItem_icomus4.OnClick;
     if pb then
     begin
-      image := TImage(CopyComponent(lit_modItem_icomus5,panel,item+'_icomus5'));
-      image.OnClick := lit_modItem_icomus5.OnClick;
+      imgMus[5] := TImage(CopyComponent(lit_modItem_icomus5,panel,item+'_icomus5'));
+      imgMus[5].OnClick := lit_modItem_icomus5.OnClick;
     end;
-    image := TImage(CopyComponent(lit_modItem_icomus6,panel,item+'_icomus6'));
-    image.OnClick := lit_modItem_icomus6.OnClick;
-    TImage(FindComponent(item+'_icomus6')).Left := 0;
-    if pb then TImage(FindComponent(item+'_icomus5')).Left := 0;
-    TImage(FindComponent(item+'_icomus4')).Left := 0;
-    TImage(FindComponent(item+'_icomus3')).Left := 0;
-    if pb then TImage(FindComponent(item+'_icomus2')).Left := 0;
-    TImage(FindComponent(item+'_icomus1')).Left := 0;
+    imgMus[6] := TImage(CopyComponent(lit_modItem_icomus6,panel,item+'_icomus6'));
+    imgMus[6].OnClick := lit_modItem_icomus6.OnClick;
+
+    //DE 6 PARA 1, como era: os seis sao alRight, e a ordem das atribuicoes
+    //de Left e que decide a ordem na tela.
+    for i := 6 downto 1 do
+      if Assigned(imgMus[i]) then
+        imgMus[i].Left := 0;
   end
-  else if (tipo = 'site') then
+  else if (tipo = 'site') and Assigned(imgIcone) then
   begin
     subtipo := lerParam(item, 'subitem', '', arq_liturgia);
     if  (Pos('.youtube.',subtipo) > 0)
      or (Pos('/youtube.',subtipo) > 0)
      or (Pos('.youtu.be.',subtipo) > 0)
      or (Pos('/youtu.be.',subtipo) > 0)
-      then TImage(FindComponent(item+'_bticon_img')).ImageIndex := 38
-      else TImage(FindComponent(item+'_bticon_img')).ImageIndex := 49;
+      then imgIcone.ImageIndex := 38
+      else imgIcone.ImageIndex := 49;
   end
   else
-  if (tipo = 'arquivo') then
+  if (tipo = 'arquivo') and Assigned(imgIcone) then
   begin
     if (subtipo = 'dir')
-      then TImage(FindComponent(item+'_bticon_img')).ImageIndex := 32
+      then imgIcone.ImageIndex := 32
     else if (subtipo = 'arq')
-      then TImage(FindComponent(item+'_bticon_img')).ImageIndex := 4;
+      then imgIcone.ImageIndex := 4;
   end
   else
-  if (tipo = 'anotacao')
-    then TImage(FindComponent(item+'_bticon_img')).ImageIndex := 63
+  if (tipo = 'anotacao') and Assigned(imgIcone)
+    then imgIcone.ImageIndex := 63
   else
-  if (tipo = 'itensagendados')
-    then TImage(FindComponent(item+'_bticon_img')).ImageIndex := 83;
+  if (tipo = 'itensagendados') and Assigned(imgIcone)
+    then imgIcone.ImageIndex := 83;
 
+  //Port: passo FIXO (altura do item, 56, mais 20). Era (Height + 20), e a
+  //categoria tem 36 de altura, entao a conta nao crescia com a ordem: a
+  //categoria na posicao 21 ficava com Top menor que o item na 20. Alinhando
+  //um painel por vez isso nao aparecia; com o alinhamento da lista adiado
+  //para o fim da montagem (DisableAutoSizing no carregaLiturgia), o LCL
+  //ordena os alTop pelo Top e a categoria subia de lugar.
   if (ordem > 0) then
-    panel.Top := (panel.Height + 20) * (ordem + 3);
+    panel.Top := (56 + 20) * (ordem + 3);
 
   panel.Visible := True;
 end;
@@ -8650,24 +8699,104 @@ begin
     garanteArquivosAvulsa;
 
   itens := TStringList.Create;
-  itens.Delimiter := ';';
-  itens.DelimitedText := lerParam('Geral', IntToStr(semana), '', arq_liturgia);
+  try
+    itens.Delimiter := ';';
+    itens.DelimitedText := lerParam('Geral', IntToStr(semana), '', arq_liturgia);
 
-  lbLiturgia.Items.Clear;
-  lbLiturgia.Items := itens;
-
-  for i := pred(sbLiturgia.ControlCount) downto 0 do
-  begin
-    if sbLiturgia.Controls[i].Visible
-      then LiberaComFilhos(sbLiturgia.Controls[i]);
+    lbLiturgia.Items.Clear;
+    //Copia, entao da para liberar a lista: antes vazava uma TStringList por
+    //montagem (oficial, a4e5e52).
+    lbLiturgia.Items := itens;
+  finally
+    itens.Free;
   end;
 
-  if (lbLiturgia.Items.Count > 0) and
-    (trim(lbLiturgia.Items[lbLiturgia.Items.Count-1]) = '')
-    then lbLiturgia.Items.Delete(lbLiturgia.Items.Count-1);
+  //O XML dos itens agendados e lido UMA vez por montagem. Zerado antes e
+  //depois: chamada solta do textoDoItemAgendado continua relendo, porque o
+  //XML pode ter mudado pela aba de itens agendados.
+  agendadosLidosNestaCarga := False;
 
-  for i := 0 to lbLiturgia.Items.Count-1 do
-    carregaItemLiturgia(lbLiturgia.Items[i],i+1);
+  //Port: no lugar do DisableAlign + WM_SETREDRAW do Delphi, o
+  //DisableAutoSizing do LCL. Destruir e criar os paineis dispara o
+  //realinhamento da lista a cada painel; com a trava ele acontece UMA vez, no
+  //EnableAutoSizing. A pintura nao precisa de trava no Qt: a montagem nao
+  //atende a fila de eventos, e a lista e pintada inteira depois.
+  sbLiturgia.DisableAutoSizing;
+  try
+    //Os paineis dos itens (visiveis) mais os que o apagaItemLiturgia
+    //escondeu, que antes sobreviviam ate o fim da sessao. Pelo nome, e nao
+    //"todo filho que nao e o modelo": nao leva junto controle interno do
+    //scrollbox.
+    for i := pred(sbLiturgia.ControlCount) downto 0 do
+    begin
+      if sbLiturgia.Controls[i].Visible or
+         (FPaineisApagados.IndexOf(sbLiturgia.Controls[i].Name) >= 0)
+        then LiberaComFilhos(sbLiturgia.Controls[i]);
+    end;
+
+    FPaineisApagados.Clear;
+
+    if (lbLiturgia.Items.Count > 0) and
+      (trim(lbLiturgia.Items[lbLiturgia.Items.Count-1]) = '')
+      then lbLiturgia.Items.Delete(lbLiturgia.Items.Count-1);
+
+    for i := 0 to lbLiturgia.Items.Count-1 do
+      carregaItemLiturgia(lbLiturgia.Items[i],i+1);
+  finally
+    agendadosLidosNestaCarga := False;
+    sbLiturgia.EnableAutoSizing;
+  end;
+end;
+
+//O subtitulo de um item agendado: o arquivo que a data do dia resolve.
+//O XML era carregado uma vez POR ITEM agendado; numa montagem da lista agora
+//e uma vez so (agendadosLidosNestaCarga).
+function TfmIndex.textoDoItemAgendado(const item: string): string;
+begin
+  if not DM.cdsItensAgendados.Active then
+  begin
+    DM.cdsItensAgendados.CreateDataSet;
+    DM.cdsItensAgendados.IndexName := '';
+    DM.cdsItensAgendados.IndexFieldNames := 'DATA';
+  end;
+
+  if not agendadosLidosNestaCarga then
+  begin
+    if (FileExists(dir_dados + 'itensAgendados.xml')) then
+      CarregaXML(DM.cdsItensAgendados, dir_dados + 'itensAgendados.xml');
+    agendadosLidosNestaCarga := True;
+  end;
+
+  DM.cdsItensAgendados.Open;
+
+  DM.cdsItensAgendados.Filtered := false;
+  if (DM.cdsItensAgendados.Locate('CATEGORIA;DATA', VarArrayOf([lerParam(item, 'id', '', arq_liturgia),dataDoDiaLiturgia(loadCol.Strings.Values['LITURGIA:SEMANA'])]), []))
+    then Result := 'Arquivo '+DM.cdsItensAgendados.FieldByName('ARQUIVO').AsString
+    else Result := 'Não há arquivo agendado para esta data!';
+end;
+
+//Pinta a linha do item conforme o check, SEM GRAVAR NADA (oficial, a4e5e52).
+//Estava dentro do lit_modItem_checkbClick, junto da gravacao; separado, a
+//montagem da lista tem o visual sem a escrita. Os rotulos vem por parametro:
+//quem chama ja os tem, e procurar por nome e varredura linear.
+procedure TfmIndex.pintaMarcacaoItemLiturgia(panel: TPanel;
+  titulo, subtitulo: TLabel; marcado: Boolean);
+begin
+  if not Assigned(panel) then
+    Exit;
+
+  if marcado then
+  begin
+    if Assigned(titulo) then titulo.Font.Style := [fsBold,fsStrikeOut];
+    if Assigned(subtitulo) then subtitulo.Font.Style := [fsStrikeOut];
+    panel.Color := $00CED5FF;
+  end
+  else
+  begin
+    if Assigned(titulo) then titulo.Font.Style := [fsBold];
+    if Assigned(subtitulo) then subtitulo.Font.Style := [];
+    panel.Color := clWhite;
+  end;
 end;
 
 function TfmIndex.IsNumeric(S: string): boolean;
@@ -9076,15 +9205,25 @@ begin
     else dir := dir_dados;
 
   try
-    // Always use abreIniLiturgia for liturgia.ja to ensure UTF-8 and avoid ANSI APIs
-    if Arquivo = arq_liturgia then
-      ArqIni := abreIniLiturgia
+    //A liturgia vem do CACHE DE LEITURA e NAO E LIBERADA aqui (oficial,
+    //a4e5e52): ela e lida dezenas de vezes para montar um dia, e reabrir e
+    //reparsear o arquivo a cada chave era o custo dominante. Ver
+    //liturgiaParaLeitura. Fora da thread da interface continua um documento
+    //por leitura, porque o cache e um objeto so.
+    if (Arquivo = arq_liturgia) and (GetCurrentThreadId = MainThreadID) then
+      vl := liturgiaParaLeitura.ReadString(Grupo, ppar, Valor)
     else
-      ArqIni := TIniFile.Create(dir + Arquivo);
-    try
-      vl := ArqIni.ReadString(Grupo, ppar, Valor);
-    finally
-      ArqIni.Free;
+    begin
+      // Always use abreIniLiturgia for liturgia.ja to ensure UTF-8 and avoid ANSI APIs
+      if Arquivo = arq_liturgia then
+        ArqIni := abreIniLiturgia
+      else
+        ArqIni := TIniFile.Create(dir + Arquivo);
+      try
+        vl := ArqIni.ReadString(Grupo, ppar, Valor);
+      finally
+        ArqIni.Free;
+      end;
     end;
   except
     on E: Exception do
@@ -9218,6 +9357,9 @@ begin
   caminho := caminhoLiturgiaJson;
   temp := caminho + '.tmp';
 
+  //Funil de toda gravacao em JSON, inclusive a sincronizacao da Avulsa.
+  invalidaCacheLiturgia;
+
   doc.gravaEm(temp);
 
   if not SubstituiArquivo(temp, caminho) then
@@ -9273,6 +9415,7 @@ begin
     try
       enc1252 := TEncoding.GetEncoding(1252);
       sl.LoadFromFile(path, enc1252);
+      invalidaCacheLiturgia;
       sl.SaveToFile(path, TEncoding.UTF8);
     finally
       enc1252.Free;
@@ -9280,6 +9423,59 @@ begin
   finally
     sl.Free;
   end;
+end;
+
+//Tamanho, data (em nanossegundos) e inode dos DOIS nomes possiveis da
+//liturgia, num texto so (oficial, a4e5e52).
+//
+//O selo NAO e o que garante que o usuario ve a propria alteracao: isso e a
+//invalidacao explicita (invalidaCacheLiturgia). Ele cobre o que o PROGRAMA
+//NAO FEZ por esses caminhos -- alguem editando o arquivo na mao, ou um
+//documento do abreIniLiturgia gravado depois de uma leitura.
+function TfmIndex.seloLiturgia: string;
+begin
+  Result := seloDoArquivo(caminhoLiturgiaJson) + '|' +
+            seloDoArquivo(caminhoLiturgia);
+end;
+
+//Joga fora o documento em cache; ele e refeito na leitura seguinte.
+//
+//Chamado por: gravaParamLote (topo do ramo da liturgia), gravaLiturgiaJson,
+//abreIniLiturgia (cobre apagaParam e o pacote da Avulsa), a conversao do
+//garanteUtf8Liturgia, importaArquivoLiturgia (copia e rename) e FormDestroy.
+procedure TfmIndex.invalidaCacheLiturgia;
+begin
+  //So a thread da interface mexe no cache; gravacao feita de outra thread
+  //muda o selo do arquivo, e a leitura seguinte o refaz.
+  if (GetCurrentThreadId <> MainThreadID) then
+    Exit;
+
+  FLitSelo := '';
+  FreeAndNil(FLitCache);
+end;
+
+//O DOCUMENTO DA LITURGIA PARA LER. QUEM CHAMA NAO LIBERA.
+//
+//Cada lerParam reabria e reparseava o arquivo inteiro. Todo caminho de
+//escrita continua pedindo documento proprio ao abreIniLiturgia, recem-lido do
+//disco: e essa separacao que torna o cache seguro -- nunca existe um escritor
+//mexendo no objeto que os leitores veem.
+//
+//THREAD: so a da interface (ver lerParam). Toda leitura de liturgia da API
+//roda dentro de executaNaInterface.
+function TfmIndex.liturgiaParaLeitura: TMemIniFile;
+var
+  atual: string;
+begin
+  atual := seloLiturgia;
+
+  if (FLitCache <> nil) and (FLitSelo = atual) then
+    Exit(FLitCache);
+
+  invalidaCacheLiturgia;
+  FLitCache := abreIniLiturgia;
+  FLitSelo := atual;
+  Result := FLitCache;
 end;
 
 function TfmIndex.abreIniLiturgia: TMemIniFile;
@@ -9290,6 +9486,12 @@ var
   backupPath: string;
   docJson: TLiturgiaArq;
 begin
+  //Documento proprio, recem-lido: quem pede por aqui e ESCRITOR (ou quer um
+  //documento so seu), e o do cache de leitura nao pode ser dado a ele.
+  //Invalidar aqui cobre o apagaParam e a aplicacao do pacote da Avulsa, que
+  //gravam no documento que receberam.
+  invalidaCacheLiturgia;
+
   //Liturgia em JSON tem precedencia sobre o INI. TLiturgiaArq descende de
   //TMemIniFile, entao quem chama esta funcao nao percebe a diferenca --
   //inclusive o apagaParam, que termina chamando UpdateFile.
@@ -9494,6 +9696,10 @@ begin
   try
     if arq = arq_liturgia then
     begin
+      //AQUI, e nao so no abreIniLiturgia: esta procedure nao passa por ele em
+      //nenhum dos dois ramos, e e o caminho de escrita mais usado.
+      invalidaCacheLiturgia;
+
       //Liturgia em JSON: le, aplica e regrava no mesmo formato. Sem isto um
       //liturgia.json existente seria lido mas nunca atualizado. JSON ilegivel
       //devolve nil e a gravacao segue pelo INI.
@@ -9833,7 +10039,16 @@ var
   Panel: TPanel;
 begin
   Panel := TPanel(FindComponent(item));
-  Panel.Visible := false;
+
+  //Escondido, e NAO liberado aqui: o lapis e o menu de contexto chegam com
+  //uma mensagem de um FILHO deste painel ainda na pilha. A montagem seguinte
+  //o destroi (FPaineisApagados); antes ele ficava escondido ate o fim da
+  //sessao (oficial, a4e5e52).
+  if Assigned(Panel) then
+  begin
+    Panel.Visible := False;
+    FPaineisApagados.Add(Panel.Name);
+  end;
   apagaParam(item,'',arq_liturgia);
   lbLiturgia.Items.Delete(lbLiturgia.Items.IndexOf(item));
 
@@ -10466,20 +10681,16 @@ var
 begin
   Panel := TPanel(TPanel(Sender).Parent);
 
-  if TCheckBox(Sender).Checked then
-  begin
-    gravaParam(Panel.Name, 'checked', FormatDateTime('dd/mm/yyyy',Now()), arq_liturgia);
-    TLabel(FindComponent(Panel.Name+'_titulo')).Font.Style := [fsBold,fsStrikeOut];
-    TLabel(FindComponent(Panel.Name+'_subtitulo')).Font.Style := [fsStrikeOut];
-    Panel.Color := $00CED5FF;
-  end
-  else
-  begin
-    gravaParam(Panel.Name, 'checked', '', arq_liturgia);
-    TLabel(FindComponent(Panel.Name+'_titulo')).Font.Style := [fsBold];
-    TLabel(FindComponent(Panel.Name+'_subtitulo')).Font.Style := [];
-    Panel.Color := clWhite;
-  end;
+  //O clique de verdade: grava e pinta. A pintura mora no
+  //pintaMarcacaoItemLiturgia, que a montagem usa sem gravar.
+  if TCheckBox(Sender).Checked
+    then gravaParam(Panel.Name, 'checked', FormatDateTime('dd/mm/yyyy',Now()), arq_liturgia)
+    else gravaParam(Panel.Name, 'checked', '', arq_liturgia);
+
+  pintaMarcacaoItemLiturgia(Panel,
+    TLabel(FindComponent(Panel.Name+'_titulo')),
+    TLabel(FindComponent(Panel.Name+'_subtitulo')),
+    TCheckBox(Sender).Checked);
 end;
 
 procedure TfmIndex.lit_modItem_textoClick(Sender: TObject);
@@ -20846,24 +21057,96 @@ begin
 
 end;
 
+{ ------------------------------- clonagem dos componentes-modelo do item }
+
+//NOME SENTINELA sob o qual o modelo e serializado (oficial, a4e5e52). Nunca
+//fica pendurado: o clone recebe o nome de verdade logo depois de lido.
+const
+  MODELO_SENTINELA = 'lja_modelo_clonado';
+
+type
+  //Abre a visibilidade do Text, que e protected no TControl.
+  TAcessoTexto = class(TControl)
+  public
+    property Text;
+  end;
+
+//Renomeia sem deixar o texto ir junto: o SetName do LCL troca o Caption
+//quando ele e igual ao Name (csSetCaption). Nenhum modelo de hoje cai nisso,
+//mas depender disso seria depender de um valor dentro do .lfm.
+procedure renomeiaPreservandoTexto(c: TComponent; const novo: string);
+var
+  txt: string;
+  ehControle: Boolean;
+begin
+  ehControle := (c is TControl);
+
+  if ehControle then
+    txt := TAcessoTexto(c).Text;
+
+  c.Name := novo;
+
+  if ehControle and (TAcessoTexto(c).Text <> txt) then
+    TAcessoTexto(c).Text := txt;
+end;
+
+//O fluxo de um componente-modelo, serializado UMA VEZ e guardado.
+//
+//Vale porque o modelo nao muda: os lit_modItem* vem do .lfm e nada no
+//programa escreve neles em execucao (so se le OnClick/OnMouse* deles). A
+//chave e o nome do modelo.
+function TfmIndex.fluxoDoModelo(Component: TComponent): TMemoryStream;
+var
+  i: Integer;
+  nome: string;
+begin
+  if (FModelosClonados = nil) then
+  begin
+    FModelosClonados := TStringList.Create;
+    FModelosClonados.OwnsObjects := True;
+  end;
+
+  i := FModelosClonados.IndexOf(Component.Name);
+  if (i >= 0) then
+    Exit(TMemoryStream(FModelosClonados.Objects[i]));
+
+  nome := Component.Name;
+  Result := TMemoryStream.Create;
+  try
+    renomeiaPreservandoTexto(Component, MODELO_SENTINELA);
+    try
+      Result.WriteComponent(Component);
+    finally
+      renomeiaPreservandoTexto(Component, nome);
+    end;
+
+    FModelosClonados.AddObject(nome, Result);
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
+//Clona um componente-modelo para dentro de AParent, com o nome pedido.
+//
+//O par WriteComponent/ReadComponent faz o clone sair com todas as
+//propriedades publicadas do modelo. O que mudou (oficial, a4e5e52): a metade
+//de ESCRITA saiu daqui para o fluxoDoModelo, que serializa cada modelo uma vez
+//so. O nome viaja no fluxo, entao o clone e lido com o sentinela e renomeado
+//aqui.
 function TfmIndex.CopyComponent(Component, AParent: TComponent;
   NewComponentName: String): TComponent;
 var
-  Stream: TMemoryStream;
-  S: String;
+  fluxo: TMemoryStream;
 begin
+  fluxo := fluxoDoModelo(Component);
+
   Result := TComponentClass(Component.ClassType).Create(Component.Owner);
-  S := Component.Name;
-  Component.Name := NewComponentName;
-  Stream := TMemoryStream.Create;
-  try
-    Stream.WriteComponent(Component);
-    Component.Name := S;
-    Stream.Seek(0, soFromBeginning);
-    Stream.ReadComponent(Result);
-  finally
-    Stream.Free;
-  end;
+  fluxo.Seek(0, soFromBeginning);
+  fluxo.ReadComponent(Result);
+
+  renomeiaPreservandoTexto(Result, NewComponentName);
+
   TWinControl(AParent).InsertControl(TControl(Result));
 end;
 
@@ -23728,6 +24011,9 @@ begin
   else
     destino := caminhoLiturgia;
 
+  //O arquivo e trocado POR FORA: o documento em cache deixa de valer.
+  invalidaCacheLiturgia;
+
   if not CopyFile(PChar(arq), PChar(destino), False) then
   begin
     Application.MessageBox('Não foi possível gravar a liturgia importada!',
@@ -23741,6 +24027,9 @@ begin
   begin
     guardado := caminhoLiturgiaJson + '.sobreposto.' +
                 FormatDateTime('yyyymmddhhnnss', Now);
+
+    //O rename muda QUAL arquivo manda (o JSON tem precedencia).
+    invalidaCacheLiturgia;
 
     if not RenameFile(caminhoLiturgiaJson, guardado) then
     begin
