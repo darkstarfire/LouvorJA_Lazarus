@@ -3,7 +3,7 @@ unit fmNovaVersao;
 { Port de fmNovaVersao.pas/.dfm (Delphi 10.2/VCL + BusinessSkinForm).
 
   Dialogo "Atualizar Coletanea..." exibido por TfmIndex.verVersao quando a
-  versao publicada na web (param 'pt_version', hoje 27.0) e maior que a do
+  versao publicada na web (param 'pt_version') e maior que a do
   executavel. Enquanto este form era stub, o Linux abria uma janela VAZIA de
   320x240 com Caption em branco a cada inicio do programa: o stub so criava
   os dois labels (lblVAtu/lblVNova) e o form ficava sem nenhum conteudo.

@@ -1,8 +1,16 @@
 # Paridade com o Delphi e confiabilidade
 
 Situação de cada módulo do port em relação ao LouvorJA Delphi (fonte de
-referência: `louvorja/desktop`, versão 27.0.186), conferida até
+referência: `louvorja/desktop`, versão 27.2.0.0), conferida até
 2026-12-08 (commit `3217f37`).
+
+Sincronia com o oficial: todos os commits até `39213cc` (2026-12-13,
+versão 27.2.0.0) estão portados ou descartados com motivo. Dezembro: pacote
+da Avulsa (`cb50323`), janela de progresso (`cbc3bab`), desempenho da
+liturgia (`43856d0`), API v2 até `37022fa` (`711a25b`) e a versão do
+executável. `3a7ea06` foi descartado (o `TUnZipper` já extrai direto para
+arquivo) e `e773db8` não foi preciso (o Copiar Selecionados do port já copia
+o arquivo para `liturgias/arquivos`).
 
 Os módulos marcados como **em paridade** foram comparados rotina a rotina com
 o Delphi e testados no programa:

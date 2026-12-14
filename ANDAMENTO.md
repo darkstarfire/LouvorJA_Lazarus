@@ -1896,3 +1896,33 @@ Validação:
   seguinte.
 - Conferido pelo usuário no KDE (troca de dias, itens inseridos no Domingo e
   copiados para outros dias, fechar e reabrir).
+
+## 2026-12-14 16:47 — Versão 27.2.0.0 (oficial 39213cc): paridade completa com o oficial de dezembro
+
+O oficial subiu o `FileVersion` do `.dproj` para 27.2.0.0 em `39213cc`
+(passando por 27.1 em `f3e68eb`); o port devolvia `'27.0.0.0'` fixo no
+`VersaoExe` (Linux não lê o VERSIONINFO do executável). Com o servidor
+publicando `pt_version=27.1`, a checagem de versão do programa (menu
+Atualizar Coletânea e botão de download) oferecia uma "nova versão" falsa.
+
+- `fmMenu.pas`: `VersaoExe` → `'27.2.0.0'`; comentário aponta o `.dproj` do
+  oficial e o `install.sh` como o que acompanha.
+- `install.sh`: `VERSION="27.2.188"` (era 27.0.186; 188 é o banco atual).
+- `fmNovaVersao.pas`: comentário sem o "hoje 27.0".
+- Nenhuma outra versão fixa no código, `.lpi` ou `.lpr`.
+
+Validação (Xvfb, cópia dos dados, binário em pasta própria por causa do lock
+da instância única):
+- Com a checagem ligada no arranque (só na build de teste): 27.0 abre
+  "Atualizar Coletânea..."; 27.2 não abre.
+- Barra de status "versão 27.2.188"; `/api/v2/ping` devolve
+  `"version":"27.2.0.0"`; o envio de acesso usa o mesmo `VersaoExe`
+  (`versao_exe=`; hoje o servidor não publica `formulario`, então nada é
+  enviado).
+- Na primeira execução após a troca abrem uma vez "Verificar arquivos em
+  falta" e a Ajuda (`AbreHelp` 27.0.188 → 27.2.188), como no Delphi; na
+  segunda, nada.
+- `lazbuild -B --ws=qt6` sem erros, com os mesmos 63 avisos; heaptrc padrão
+  igual (1990 blocos / 1.212.433 bytes, rc=0, duas execuções).
+
+Paridade com o oficial completa até `39213cc` (ver docs/PARIDADE.md).

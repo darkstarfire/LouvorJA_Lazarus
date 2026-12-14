@@ -4,7 +4,7 @@ set -e
 # === CONFIGURAÇÃO DO LOUVORJA ===
 APP_TITLE="LouvorJA"
 EXEC_NAME="LouvorJA"
-VERSION="27.0.186"
+VERSION="27.2.188"
 DATA_DIR="config" # <-- MANTENHA O NOME DA PASTA COM AS SUBPASTAS QUE VOCÊ JÁ TINHA CONFIGURADO
 FONTS_DIR="fontes"
 # Páginas do servidor embutido (controle remoto, espelho, documentação da API

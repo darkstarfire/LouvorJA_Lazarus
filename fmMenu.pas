@@ -3019,16 +3019,17 @@ end;
 {$ELSE}
 begin
   { No Delphi o Windows le FileVersion do recurso VERSIONINFO do .exe
-    (versao exibida no Delphi: 27.0.<build>). Fora do Windows
+    (versao exibida no Delphi: 27.2.<build>). Fora do Windows
     nao ha como ler esse recurso de volta, entao a versao vem de uma constante
-    espelhando o .dproj. Sem isto o programa nascia como "0.0.0.0", o que
+    espelhando o FileVersion do .dproj do oficial (27.2.0.0 desde 39213cc;
+    ao atualizar, conferir tambem o VERSION do install.sh). Sem isto o programa nascia como "0.0.0.0", o que
     quebrava tres coisas de uma vez:
-      - a barra de status mostrava "0.0.<bd>" em vez de "27.0.<bd>";
-      - TfmIndex.verVersao comparava 0.0 com a versao publicada na web (27.0)
+      - a barra de status mostrava "0.0.<bd>" em vez de "27.2.<bd>";
+      - TfmIndex.verVersao comparava 0.0 com a versao publicada na web (27.x)
         e SEMPRE achava que havia nova versao, abrindo o dialogo a cada
         inicio;
       - o servidor recebeia versao_exe=0.0.0.0. }
-  Result := '27.0.0.0';
+  Result := '27.2.0.0';
 end;
 {$ENDIF}
 
