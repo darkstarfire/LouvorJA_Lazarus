@@ -4,8 +4,13 @@
 
 - Situação por módulo, métricas de memória e pendências: [docs/PARIDADE.md](docs/PARIDADE.md).
 - Compilação, dependências e avisos conhecidos: [docs/COMPILACAO.md](docs/COMPILACAO.md).
-- Versão 27.2.0.0; acompanha o oficial até `39213cc`, sem commits por portar
-  (`9335e55` e `acfca25` portados e conferidos pelo usuário no KDE).
+- `HEAD` em `98742cc`, igual ao `origin/main`. Desde `6c8c4b4` (documentação
+  de 2026-12-14): `8b5663e` (arquivos em falta e setas do oficial, abas
+  unificadas, listas dos Hinários), `70a23cf` (Bíblia) e `98742cc`
+  ("Reproduzir Todas"), todos conferidos pelo usuário no KDE.
+- Versão 27.2.0.0 (`VersaoExe`; pacote do `install.sh` 27.2.188); acompanha o
+  oficial até `39213cc`, sem commits por portar (`9335e55` e `acfca25`
+  entraram em `8b5663e`).
 - Arquitetura, units e todas as rotinas:
   [docs/ARQUITETURA_E_ROTINAS.md](docs/ARQUITETURA_E_ROTINAS.md) e
   [docs/ROTINAS_FMMENU.md](docs/ROTINAS_FMMENU.md).
@@ -23,11 +28,15 @@
   [docs/PARIDADE.md](docs/PARIDADE.md#pendências-registradas)): testes
   manuais do Editor de Slides e troca de `.slja` com o Delphi no Windows;
   ~340 kB de heap em 30 trocas entre Bíblia e Busca Bíblica (já existia);
-  restante do roteiro de conferência visual no KDE real. O editor de Itens
+  restante do roteiro de conferência visual no KDE real; "Atualizar
+  Coletânea" sem andamento; nova versão baixa o instalador do Windows; rotinas
+  sem uso herdadas. O editor de Itens
   Agendados e a consulta ao banco de Arquivos em excesso, antes
   simplificados, foram concluídos em `f48376a`/`bc704dc`.
 - Referência de memória: `heaptrc` na saída com 1990 blocos (1.212.433
-  bytes).
+  bytes) no ambiente de teste antigo; na cópia de dados usada desde
+  2026-12-14, 1984 blocos, ou 1989 com o gancho de navegação dos testes
+  (detalhes em [docs/PARIDADE.md](docs/PARIDADE.md#métricas-de-memória-e-processos)).
 
 ---
 
@@ -2158,3 +2167,30 @@ teste, álbum "2022 - Eu Vou", 3 músicas):
 - Conferido pelo usuário no KDE, com som: os slides da música seguinte
   avançam. Não testados: a fila de coletânea personalizada (`acaoArquivo`,
   mesma correção) e a troca de música pelas setas do operador.
+
+## 2026-12-15 09:03 — Documentação: estado do port em 15/12
+
+Revisão dos documentos contra o código em `98742cc`, sem mudança de código.
+
+Conferido:
+- Build `lazbuild -B --ws=qt6` sem erros, 60 avisos, na mesma divisão da
+  COMPILACAO (46 no `fmMenu`, 4 da `generics.collections`, 10 espalhados).
+- Inventário: as rotinas com corpo de cada unit batem com as tabelas da
+  ARQUITETURA e da ROTINAS_FMMENU (809 no `fmMenu`); as que faltam nas tabelas
+  só existem no Windows (`{$IFDEF MSWINDOWS}`).
+- API v2: as 11 rotas do `v2Despacha` batem com a tabela da ARQUITETURA 5.5.
+- `install.sh` (27.2.188), `server/` e `devtools/README.md` sem divergência.
+
+Corrigido:
+- Datas e commits de referência (`07afd83` → `98742cc`) na PARIDADE,
+  REFERENCIA, ARQUITETURA e COMPILACAO.
+- PARIDADE: `9335e55`/`acfca25` entraram em `8b5663e` (2026-12-15), não em
+  2026-12-14; módulos com os commits de 15/12 (Hinários, Bíblia, abas,
+  "Reproduzir Todas"); a referência do heaptrc explica os 1984/1989 blocos
+  das medições recentes.
+- `pnlBibliaHistoricoClose` saiu da lista de rotinas sem uso (o "x" do
+  Histórico o chama desde `70a23cf`).
+- Pendências que estavam só neste diário foram para a PARIDADE e o README:
+  "Atualizar Coletânea" sem andamento, instalador do Windows na nova versão,
+  rotinas sem uso, erros já existentes de `config.ja` e `videosOnUsuario.xml`
+  vazio, partes não testadas do "Reproduzir Todas" e Kvantum nas abas.

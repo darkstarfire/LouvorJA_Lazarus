@@ -10,7 +10,10 @@ culto (coletâneas, Bíblia, liturgia, projeção, áudio, vídeo e controle
 remoto). Todos os formulários do Delphi foram portados, a interface foi
 auditada tela a tela contra os `.dfm` (2026-12-07) e ajustada para os
 estilos Fusion, Kvantum e Breeze (2026-12-08). A versão acompanhada do
-oficial é a 27.2.0.0 (`39213cc`, dezembro de 2026). O que ainda difere ou
+oficial é a 27.2.0.0 (`39213cc`, dezembro de 2026), sem commits do oficial
+por portar; o pacote do `install.sh` sai como 27.2.188 (número do banco).
+Documentação conferida com o código em 2026-12-15 (commit `98742cc`). O que
+ainda difere ou
 precisa de conferência no ambiente real está em
 [Limitações conhecidas](#limitações-conhecidas). Só o Linux x86_64 com o
 widgetset Qt6 é testado. O código para Windows existe, mas não é validado.
@@ -29,9 +32,9 @@ widgetset Qt6 é testado. O código para Windows existe, mas não é validado.
 
 | Módulo | Situação no port |
 |---|---|
-| Coletâneas, Hinário, Músicas por Categorias, Localizar Músicas, Busca Rápida | em paridade |
+| Coletâneas, Hinário, Músicas por Categorias, Localizar Músicas, Busca Rápida | em paridade; "Reproduzir Todas" avança os slides em todas as músicas do álbum (2026-12-15) |
 | Projeção de músicas: slides, Tela do Operador, tela de Retorno, playback, áudio (BASS) | em paridade |
-| Bíblia e Busca Bíblica: projeção, busca com acentos, troca de versão | em paridade |
+| Bíblia e Busca Bíblica: projeção, busca com acentos, troca de versão | em paridade; blocos de livros, capítulos e versículos no tamanho do Delphi e títulos dos painéis (2026-12-15) |
 | Liturgia semanal e Avulsa: marcação do dia, Copiar Selecionados, Anotações em RTF, pacotes `.llja` | em paridade |
 | Utilitários: cronômetros, relógio, sorteio, painel dinâmico, Texto Interativo com formatação | em paridade |
 | Player de arquivos (áudio no BASS; vídeo local e `.webm` no `mpv`, em tela cheia no monitor escolhido) | funcionando, com outro motor (o Delphi usa o MCI do Windows) |
@@ -41,7 +44,7 @@ widgetset Qt6 é testado. O código para Windows existe, mas não é validado.
 | Editor de Slides (criar/editar slides de músicas) | portado por completo (edição, formatação, áudio com gravação dos tempos, importar texto, `.slja` compatível com o Delphi, projeção); teste prático e troca de `.slja` com o Delphi no Windows pendentes |
 | Itens Agendados (lista e editor) | em paridade: salvar, excluir, seletor de arquivo, XML compatível com o Delphi e calendários como no original |
 | Verificar arquivos em excesso / em falta | em paridade: consulta o banco (`qrVERIFICA`), com proteções extras para não apagar o banco |
-| Interface (layout e textos) | auditada contra os `.dfm`: faixas de botões como os `TGridPanel` do Delphi, textos e acentos restaurados; sem corte nem sobreposição no Fusion, Kvantum e Breeze |
+| Interface (layout e textos) | auditada contra os `.dfm`: faixas de botões como os `TGridPanel` do Delphi, textos e acentos restaurados; sem corte nem sobreposição no Fusion, Kvantum e Breeze; abas unidas ao conteúdo em todas as telas (2026-12-15) |
 | Barra de título | em paridade, com uma diferença deliberada: o título fica sempre no meio da janela e o rótulo de aba contextual do Delphi não é exibido (o nome da aba já está no título) |
 
 "Em paridade" quer dizer que o módulo foi comparado rotina a rotina com o
@@ -84,6 +87,12 @@ A lista completa, em ordem de impacto, está em
 - O calendário da Liturgia não mostra em negrito os dias com eventos (o
   `TCalendar` do LCL não tem `BoldDays`).
 - O `install.sh` não registra o tipo de arquivo `.llja` no sistema.
+- "Atualizar Coletânea" procura sem mostrar andamento, e a janela de nova
+  versão baixa o instalador do Windows; no Linux, atualize pelo pacote do
+  `install.sh`.
+- Restam rotinas sem uso herdadas do Delphi e da fase inicial do port
+  ([lista](docs/ARQUITETURA_E_ROTINAS.md#7-rotinas-sem-uso-atual)); não
+  afetam o programa.
 - O `fmMenu.pas` ainda tem 63 marcações `TODO UNIX`. Algumas já estão
   superadas, como a formatação rica, que hoje é feita pelo `uTextoRico`, e
   precisam ser revisadas.

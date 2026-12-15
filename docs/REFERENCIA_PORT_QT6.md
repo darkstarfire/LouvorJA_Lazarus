@@ -20,7 +20,7 @@ Os outros documentos tratam de outros assuntos:
 | [COMPILACAO.md](COMPILACAO.md) | dependências, compilação, avisos conhecidos e empacotamento |
 | [../ANDAMENTO.md](../ANDAMENTO.md) | diário do port, decisões e armadilhas, em ordem cronológica |
 
-Situação conferida em 2026-12-14 (depois do commit `07afd83`). As tabelas das
+Situação conferida em 2026-12-15 (depois do commit `98742cc`). As tabelas das
 seções 4 e 5 são de 2026-12-08; as rotinas e units posteriores estão na
 ARQUITETURA, e as decisões delas, na seção 3.11.
 

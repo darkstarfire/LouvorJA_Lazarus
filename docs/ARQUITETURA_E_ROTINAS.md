@@ -2,7 +2,7 @@
 
 Referência de consulta do código atual: como o programa é organizado, o papel
 de cada unit e, para cada rotina, **o que faz, por que existe e quem a usa**.
-Situação do código: 2026-12-14, commit `07afd83` (versão 27.2.0.0).
+Situação do código: 2026-12-15, commit `98742cc` (versão 27.2.0.0).
 
 | Para saber... | Veja |
 |---|---|
@@ -1996,7 +1996,7 @@ port. Não afetam o programa; removê-las é limpeza futura, com teste.
 | `bass` | `BASS_MusicLoad`, `BASS_SPEAKER_N`, `BASS_StreamCreateURL` |
 | `dbcardgrid` | `ScrollChanged` |
 | `fmAtualiza` | `InternetGetConnectedState` |
-| `fmMenu` | `BitmapFileToPNG`, `bsRibbon1ChangePage`, `bsRibbonGroup19DialogButtonClick`, `btLimpaSorteioLimpaNMClick`, `btLimpaSorteioNMClick`, `btLimpaSorteioReiniciaNMClick`, `btSortearNMClick`, `cds2texto`, `ExtraiTexto`, `GetEnvVarValue`, `GetFileVersionInfo`, `GetFileVersionInfoSize`, `GetStrNumber`, `InternetOpen`, `isFolderEmpty`, `IsNumeric`, `Link`, `MonthCalendar1GetMonthInfo`, `PageControl1Close`, `pnlAddColPersoClose`, `pnlAltColPersoClose`, `pnlAnotacoesLiturgiaClose`, `pnlBibliaHistoricoClose`, `pnlDoxologiaMusicasClose`, `pnLivrosClose`, `pnlOnlPlaylistsClose`, `pnlOnlVideosClose`, `RemoveTags`, `RolaSozinho`, `ShowTrackMenu`, `slbTabelasListBoxClick`, `sListView1DblClick`, `VerQueryValue` |
+| `fmMenu` | `BitmapFileToPNG`, `bsRibbon1ChangePage`, `bsRibbonGroup19DialogButtonClick`, `btLimpaSorteioLimpaNMClick`, `btLimpaSorteioNMClick`, `btLimpaSorteioReiniciaNMClick`, `btSortearNMClick`, `cds2texto`, `ExtraiTexto`, `GetEnvVarValue`, `GetFileVersionInfo`, `GetFileVersionInfoSize`, `GetStrNumber`, `InternetOpen`, `isFolderEmpty`, `IsNumeric`, `Link`, `MonthCalendar1GetMonthInfo`, `PageControl1Close`, `pnlAddColPersoClose`, `pnlAltColPersoClose`, `pnlAnotacoesLiturgiaClose`, `pnlDoxologiaMusicasClose`, `pnLivrosClose`, `pnlOnlPlaylistsClose`, `pnlOnlVideosClose`, `RemoveTags`, `RolaSozinho`, `ShowTrackMenu`, `slbTabelasListBoxClick`, `sListView1DblClick`, `VerQueryValue` |
 | `fmMusica` | `AplicaIconeJanela`, `DBGrid1DrawColumnCell`, `IsNumeric`, `MedeQuebraTexto` |
 | `fmStubs` | todos os métodos de `TfmIndexStub`, exceto a criação |
 | `uLiturgia` | `comoIni` |

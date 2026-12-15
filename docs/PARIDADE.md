@@ -2,13 +2,13 @@
 
 Situação de cada módulo do port em relação ao LouvorJA Delphi (fonte de
 referência: `louvorja/desktop`, versão 27.2.0.0), conferida até
-2026-12-14 (commit `07afd83`).
+2026-12-15 (commit `98742cc`).
 
 Sincronia com o oficial: acompanha até `39213cc` (2026-12-13, versão
 27.2.0.0), sem commits por portar. As duas melhorias de outubro que faltavam
-entraram em 2026-12-14: pergunta única para arquivos em falta ao abrir uma
-música (`9335e55`) e setas em Localizar Músicas (`acfca25`), conferidas pelo
-usuário no KDE. Dezembro está completo: pacote
+entraram em `8b5663e` (2026-12-15): pergunta única para arquivos em falta ao
+abrir uma música (`9335e55`) e setas em Localizar Músicas (`acfca25`),
+conferidas pelo usuário no KDE. Dezembro está completo: pacote
 da Avulsa (`cb50323`), janela de progresso (`cbc3bab`), desempenho da
 liturgia (`43856d0`), API v2 até `37022fa` (`711a25b`) e a versão do
 executável. `3a7ea06` foi descartado (o `TUnZipper` já extrai direto para
@@ -37,12 +37,12 @@ diferença está escrita na linha do módulo.
 
 | Módulo | Situação | Validação (commit) | Observações |
 |---|---|---|---|
-| Coletâneas, Hinário, Hinário 1996, Músicas por Categorias | em paridade | `06ac12a` | barra de rolagem duplicada removida; ESC durante a projeção |
-| Localizar Músicas e Busca Rápida | em paridade | `06ac12a` | buscas com acento ("ção", "CORAÇÃO"); vazamento do ícone PB corrigido; setas ↑/↓ no campo percorrem os resultados (oficial `acfca25`) |
-| Arquivos em falta ao abrir uma música | em paridade | 2026-12-14 | uma pergunta por abertura: "Verificar tudo", "Baixar esta" ou "Não baixar" (oficial `9335e55`); pela API, `open-song` responde `UI_BUSY` enquanto o operador não decide |
+| Coletâneas, Hinário, Hinário 1996, Músicas por Categorias | em paridade | `06ac12a`, `8b5663e`, `98742cc` | barra de rolagem duplicada removida; ESC durante a projeção; listas dos Hinários como no Delphi (sem moldura, seleção cinza, roda do mouse rola a lista); "Reproduzir Todas" avança os slides da 2ª música em diante (`98742cc`, conferido pelo usuário no KDE) |
+| Localizar Músicas e Busca Rápida | em paridade | `06ac12a`, `8b5663e` | buscas com acento ("ção", "CORAÇÃO"); vazamento do ícone PB corrigido; setas ↑/↓ no campo percorrem os resultados (oficial `acfca25`) |
+| Arquivos em falta ao abrir uma música | em paridade | `8b5663e` | uma pergunta por abertura: "Verificar tudo", "Baixar esta" ou "Não baixar" (oficial `9335e55`); pela API, `open-song` responde `UI_BUSY` enquanto o operador não decide |
 | Coletâneas Personalizadas | em paridade | `06ac12a` | filtros do `TBufDataset` refeitos com `OnFilterRecord` (o FPC não aceita `LIKE`) |
 | Projeção de música, Tela do Operador, tela de Retorno | em paridade | `fb75802` | memória estável em 12 ciclos de abrir/fechar (antes, 120 → 300 MB) |
-| Bíblia e Busca Bíblica | em paridade | `06ac12a`, `8444e85` | busca com acento e apóstrofo ("d'água"); a troca de versão vale para a busca (ACF/NTLH/ARIB conferidas); campo "Localizar Palavra" sem corte no Kvantum e no Breeze. Pendência de memória: ver [Pendências](#pendências-registradas) |
+| Bíblia e Busca Bíblica | em paridade | `06ac12a`, `8444e85`, `70a23cf` | livros, capítulos e versículos no tamanho do Delphi em qualquer largura; títulos Livros, Capítulos, Versículos e Histórico, com o "x" do Histórico; busca com acento e apóstrofo ("d'água"); a troca de versão vale para a busca (ACF/NTLH/ARIB conferidas); campo "Localizar Palavra" sem corte no Kvantum e no Breeze. Pendência de memória: ver [Pendências](#pendências-registradas) |
 | Liturgia semanal e Avulsa | em paridade | `095f94a`, `b15ebf0`; correções do pacote avulso do oficial de 2026-12 | Copiar Selecionados; Anotações em RTF compatível com o Windows; pacotes `.llja` sem perda de arquivo (repor, edição ao fechar, criação, aviso de falha); janela de progresso a partir de 50 MB (`uProgressoLongo`); troca de dia ~8× mais rápida, sem gravar ao montar (`a4e5e52`) |
 | Liturgia: itens marcados ao reiniciar | em paridade | `b15ebf0` (auditoria) | a marcação vale só para o dia, como no Delphi: grava a data e volta desmarcada no dia seguinte |
 | Itens Agendados (lista na tela principal) | em paridade | `06ac12a`, `857359c` | o laço que travava o programa foi corrigido; calendários como no Delphi: 4 meses na largura da coluna, 3 px entre eles, cabeçalho compacto e "Hoje: dd/mm/aaaa" |
@@ -62,9 +62,9 @@ diferença está escrita na linha do módulo.
 | Menu do programa (Sobre, Sincronizar, Ativar Álbuns, Doação) | em paridade | `f5c4368`, `b15ebf0` | — |
 | Editor de Slides (`fmEditorSlides`) | em paridade no código, teste prático pendente | `157c064` | todas as rotinas do Delphi; áudio pelo BASS (sem `BASS_Free`); `.slja` lido e gravado como o Delphi (cp1252, caminhos `audio\`/`imagens\`); pastas temporárias apagadas ao trocar de arquivo e ao fechar |
 | Verificar arquivos em excesso (`fmArquivosExcesso`) | em paridade | `f48376a` | consulta o banco (`qrVERIFICA`) como o Delphi; por segurança, nunca lista o banco nem o `file.ja` da transmissão e só apaga dentro da pasta de dados |
-| Interface: layout e textos de todas as telas | em paridade | auditoria 2026-12-07, `13b8c26`, `857359c` | ver [Auditoria visual](#auditoria-visual-2026-12-07) e [Estilos Fusion, Kvantum e Breeze](#estilos-fusion-kvantum-e-breeze-2026-12-07-e-08) |
+| Interface: layout e textos de todas as telas | em paridade | auditoria 2026-12-07, `13b8c26`, `857359c`, `8b5663e` | abas unidas ao conteúdo em todas as telas, conferidas pelo usuário no KDE; contraste também nas grades (`uContraste`); ver [Auditoria visual](#auditoria-visual-2026-12-07) e [Estilos Fusion, Kvantum e Breeze](#estilos-fusion-kvantum-e-breeze-2026-12-07-e-08) |
 | Barra de título | em paridade, com diferença deliberada | `fc93264`, `3217f37` | título sempre centralizado no meio da janela, no mesmo ponto em todas as abas (o Delphi mudava a posição com aba de ferramentas aberta); o rótulo de aba contextual não é exibido, por decisão do usuário, porque repetia o nome que já está no título |
-| Nova versão (`fmNovaVersao`) | em paridade, com ressalva | — | a checagem de conexão dessa janela sempre responde "conectado" (`TODO UNIX`) |
+| Nova versão (`fmNovaVersao`) | em paridade, com ressalva | — | a checagem de conexão dessa janela sempre responde "conectado" (`TODO UNIX`) e o download é o instalador do Windows (ver pendências) |
 
 O `fmFormatacao` do Delphi não foi portado: ele está no `.dpr`, mas nenhuma
 outra unit do original o usa.
@@ -95,8 +95,12 @@ referência na máquina de testes, porque ela usa swap.
 | Alternar Bíblia ↔ Busca Bíblica, 30 trocas | ~340 kB | **em aberto**: o código anterior a `8444e85` cresce igual; ainda não investigado | `8444e85` |
 
 A referência do `heaptrc` na saída do programa é **1990 blocos**
-(1.212.433 bytes), igual em todas as medições de 2026-12-14. Até a fase de
-`57cca94` eram 1983 blocos (1.216.464 bytes).
+(1.212.433 bytes), no ambiente de teste usado até `07afd83`. Até a fase de
+`57cca94` eram 1983 blocos (1.216.464 bytes). Desde 2026-12-14 os testes usam
+outra cópia dos dados, em que o mesmo código dá 1984 blocos (1.212.120 bytes),
+e 1989 com o gancho de navegação dos testes. Todas as etapas de `8b5663e` a
+`98742cc` mediram 1989 blocos antes e depois, com rc=0. O que vale é a
+comparação antes/depois no mesmo ambiente.
 
 Os ~4 kB por vídeo são blocos liberados pela thread que encerra o `mpv`
 (`TEncerraMpv`): no heap do FPC, memória liberada por outra thread espera
@@ -141,9 +145,22 @@ Em ordem de impacto para o usuário:
 8. Progresso e senha do skin: os diálogos `progressDialog` e `PasswordDialog`
    do `dmComponentes` são vazios. "Atualizar Coletânea" procura sem mostrar
    andamento.
-9. `fmNovaVersao` monta o caminho do instalador com `\` e baixa o
-   instalador do Windows. No Linux, atualize pelo pacote do `install.sh`.
-10. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
+9. Verificação de nova versão: o `fmNovaVersao` monta o caminho do instalador
+   com `\` e baixa o instalador do Windows (`setup_name`). Não há instalador
+   para Linux nesse fluxo; no Linux, atualize pelo pacote do `install.sh`.
+10. Rotinas sem uso atual, vindas do Delphi ou da fase inicial do port
+    ([ARQUITETURA, seção 7](ARQUITETURA_E_ROTINAS.md#7-rotinas-sem-uso-atual)).
+    Não afetam o programa; removê-las é limpeza, com teste.
+11. Observados e não alterados (já eram assim): Desenvolvedor > "Arquivo
+    config.ja" dá erro sem `config.ja` na pasta de dados (o arquivo em uso é
+    o `configPT.ja`); Vídeos On-line Personalizados dá erro ao abrir com o
+    `videosOnUsuario.xml` vazio (0 byte).
+12. "Reproduzir Todas" (`98742cc`): sem teste a fila de coletânea
+    personalizada (`acaoArquivo`, mesma correção) e a troca de música pelas
+    setas do operador.
+13. Abas unificadas (`8b5663e`): o Kvantum não foi conferido no Xvfb (o
+    plugin não está na máquina de testes).
+14. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
     testado nessa plataforma.
 
 ## Estilos Fusion, Kvantum e Breeze (2026-12-07 e 08)
