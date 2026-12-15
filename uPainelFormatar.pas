@@ -5,7 +5,9 @@ unit uPainelFormatar;
   estilo do Qt.
 
   - TfmPainelFormatar: o TbsSkinExPanel do Delphi - contorno, barra de titulo
-    cinza com "Formatar..." e o "x" que fecha o painel (OnFechar).
+    cinza com "Formatar..." e o "x" que fecha o painel (OnFechar). Tambem os
+    paineis Livros, Capitulos, Versiculos e Historico da Biblia; sem OnFechar
+    nao ha "x".
   - TfmGrupoFormatar: o TbsSkinGroupBox com CaptionMode - contorno e titulo
     centralizado sobre a faixa cinza. Com Separador, desenha acima do grupo a
     linha esmaecida do TbsSkinDivider.
@@ -164,6 +166,8 @@ begin
   Canvas.Font.Color := texto;
   Canvas.TextOut(4, 1 + (ALT_TITULO - 1 - Canvas.TextHeight(Caption)) div 2, Caption);
 
+  if not Assigned(FOnFechar) then
+    Exit;
   r := AreaX;
   if FHoverX then
   begin
@@ -186,7 +190,7 @@ end;
 procedure TfmPainelFormatar.MouseMove(Shift: TShiftState; X, Y: Integer);
 begin
   inherited MouseMove(Shift, X, Y);
-  RealcaX(PtInRect(AreaX, Point(X, Y)));
+  RealcaX(Assigned(FOnFechar) and PtInRect(AreaX, Point(X, Y)));
 end;
 
 procedure TfmPainelFormatar.MouseLeave;

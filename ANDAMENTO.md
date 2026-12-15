@@ -2075,3 +2075,54 @@ Observado, sem mudança (já era assim):
   pasta de dados (o arquivo em uso é o `configPT.ja`).
 - Vídeos On-line Personalizados dá erro ao abrir quando o
   `videosOnUsuario.xml` está vazio (0 byte).
+
+## 2026-12-15 08:20 — Bíblia: livros, capítulos e versículos no tamanho do Delphi
+
+Com a janela maximizada, a Bíblia abria com 3 livros por linha (~145×125 px
+cada), 7 capítulos por linha e versículos com ~145 px de altura; no Delphi
+são 5 livros (~85×75), 11 capítulos (~39×45) e versículos de ~88 px.
+
+Causa: as linhas e colunas eram calculadas uma vez, ao abrir, quando a grade
+ainda tinha a largura do projeto (294 px ÷ 75 = 3 livros); depois as células
+só esticavam. E, com a Bíblia como primeira aba, a faixa de abas aparece
+depois e a página encolhe: os painéis ficavam com a altura antiga e a lista de
+livros passava por baixo da barra de status, com a última linha cortada.
+
+Correção (`fmMenu.pas`):
+- `BibliaGradeResize`: linhas e colunas recalculadas quando cada grade muda de
+  tamanho, com as medidas do Delphi (livros 75×75, capítulos 40×40,
+  versículos 80, histórico 90). A última linha só é completada de novo quando
+  o número de colunas muda, e o livro/capítulo atual é mantido.
+- `GridPanel74Resize`: os quatro painéis acompanham a página, não só a janela.
+
+Validação (Xvfb 1600×900, Fusion claro e escuro): Bíblia como primeira e como
+segunda aba, volta à Bíblia depois do Hinário e da Busca Bíblica com o livro
+escolhido mantido; 5 livros e 8 linhas inteiras, como no Delphi. heaptrc rc=0
+com 1989 blocos; build com os mesmos 60 avisos. Visto e não alterado: o port
+não tem os títulos "Livros", "Capítulos", "Versículos" e "Histórico" acima das
+grades, que aparecem no Delphi.
+
+## 2026-12-15 08:35 — Bíblia: títulos Livros, Capítulos, Versículos e Histórico
+
+No Delphi, os quatro painéis da Bíblia são `TbsSkinExPanel`: contorno, faixa
+cinza com o título e, no Histórico, um "x" que o fecha. Na conversão viraram
+`TPanel` e perderam tudo isso; o `pnlBibliaHistoricoClose` ficou sem uso.
+
+Correção:
+- `fmMenu.lfm`/`fmMenu.pas`: `bsSkinExPanel7`, `bsSkinExPanel8`,
+  `bsSkinExPanel5` e `pnlBibliaHistorico` passam a `TfmPainelFormatar`, a
+  classe dos painéis Formatar, que já desenha o `TbsSkinExPanel` (Tahoma 8,
+  3 px de margem interna). O Histórico liga `OnFechar` ao
+  `pnlBibliaHistoricoClose`, que desmarca "Exibir Histórico".
+- `uPainelFormatar`: o "x" só aparece (e só realça) quando há `OnFechar`; os
+  sete painéis Formatar já ligam o evento no `.lfm` e não mudam.
+- `AjustaGradeBiblia`: 2 px entre os painéis e abaixo da faixa de abas, como
+  no Delphi. Encostado na faixa, o título cinza passaria a ser a cor da aba
+  ativa.
+
+Validação (Xvfb 1600×900): títulos em Fusion claro e escuro; "x" do
+Histórico com o realce vermelho e fechando o painel (a grade de livros passa a
+6 colunas no espaço liberado); heaptrc rc=0 com 1989 blocos; build com os
+mesmos 60 avisos. Visto e não alterado: na King James Atualizada os
+versículos mostram marcas `<i>…</i>` do próprio texto (o Delphi também não as
+trata).

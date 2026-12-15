@@ -1033,9 +1033,9 @@ TfmIndex = class(TForm)
     pnlFormatBiblia: TfmPainelFormatar;
     bsSkinScrollPanel1: TScrollBox;
     GridPanel74: TPanel;
-    bsSkinExPanel7: TPanel;
-    bsSkinExPanel8: TPanel;
-    bsSkinExPanel5: TPanel;
+    bsSkinExPanel7: TfmPainelFormatar;
+    bsSkinExPanel8: TfmPainelFormatar;
+    bsSkinExPanel5: TfmPainelFormatar;
     DBCtrlGridBibliaLivro: TDBCardGrid;
     DBCtrlGridBibliaCapitulo: TDBCardGrid;
     DBCtrlGridBibliaVersiculo: TDBCardGrid;
@@ -1044,7 +1044,7 @@ TfmIndex = class(TForm)
     bsSkinStdLabel138: TLabel;
     busBibliaVersiculo: TEdit;
     bsRibbonGroup77: TGroupBox;
-    pnlBibliaHistorico: TPanel;
+    pnlBibliaHistorico: TfmPainelFormatar;
     DBCtrlGridBibliaHistorico: TDBCardGrid;
     GridPanel70: TPanel;
     bsSkinButton20: TButton;
@@ -2164,6 +2164,8 @@ TfmIndex = class(TForm)
     procedure pnlBibliaHistoricoClose(Sender: TObject);
     procedure ajustaTexto(pagina:string;areaExpandida: Boolean = false);
     procedure AjustaGradeBiblia;
+    procedure BibliaGradeResize(Sender: TObject);
+    procedure GridPanel74Resize(Sender: TObject);
     procedure GarantePreviaBiblia;
     procedure CriaBarraGrade(g: TDBCardGrid);
     procedure btLimparClick(Sender: TObject);
@@ -19031,27 +19033,108 @@ begin
   if (W < 300) or (H < 200) then Exit;
   c := W div 3;
   m := H div 2;
-  bsSkinExPanel7.SetBounds(0, 0, c, H);
-  bsSkinExPanel8.SetBounds(c, 0, c, m);
-  bsSkinExPanel5.SetBounds(2 * c, 0, W - 2 * c, m);
+  { Livros, Capitulos e Versiculos tem titulo e contorno (TfmPainelFormatar,
+    o TbsSkinExPanel do Delphi) e, como no Delphi, um respiro entre eles e
+    abaixo da faixa de abas: encostado nela, o titulo cinza dava a cor da aba
+    ativa }
+  bsSkinExPanel7.SetBounds(2, 2, c - 4, H - 2);
+  bsSkinExPanel8.SetBounds(c + 2, 2, c - 4, m - 4);
+  bsSkinExPanel5.SetBounds(2 * c + 2, 2, W - 2 * c - 4, m - 4);
   bsSkinPanel4.SetBounds(c, m, W - c, H - m);
 
-  { numero de colunas/linhas recalculado pela largura atual (senao ficava com
-    o valor da largura de projeto e a rolagem nao acompanhava o conteudo):
-    livros ~75px (5 por linha no Delphi), capitulos ~38px (11 por linha),
-    versiculos em uma coluna }
-  if DBCtrlGridBibliaLivro <> nil then
+  { colunas e linhas acompanham o tamanho de cada grade (BibliaGradeResize);
+    os quatro paineis acompanham a pagina (GridPanel74Resize) }
+  if not Assigned(DBCtrlGridBibliaLivro.OnResize) then
   begin
-    DBCtrlGridBibliaLivro.ColCount := Max(1, DBCtrlGridBibliaLivro.ClientWidth div 75);
-    DBCtrlGridBibliaLivro.RowCount := Max(1, DBCtrlGridBibliaLivro.ClientHeight div 80);
+    GridPanel74.OnResize := @GridPanel74Resize;
+    DBCtrlGridBibliaLivro.OnResize := @BibliaGradeResize;
+    DBCtrlGridBibliaCapitulo.OnResize := @BibliaGradeResize;
+    DBCtrlGridBibliaVersiculo.OnResize := @BibliaGradeResize;
+    DBCtrlGridBibliaHistorico.OnResize := @BibliaGradeResize;
   end;
-  if DBCtrlGridBibliaCapitulo <> nil then
+  BibliaGradeResize(DBCtrlGridBibliaLivro);
+  BibliaGradeResize(DBCtrlGridBibliaCapitulo);
+  BibliaGradeResize(DBCtrlGridBibliaVersiculo);
+  BibliaGradeResize(DBCtrlGridBibliaHistorico);
+end;
+
+{ A pagina da Biblia tambem muda de tamanho sem a janela mudar: quando ela e
+  a primeira aba aberta, a faixa de abas aparece depois e a pagina encolhe.
+  Os quatro paineis ficavam com a altura antiga e a lista de livros passava
+  por baixo da barra de status, com a ultima linha cortada. }
+procedure TfmIndex.GridPanel74Resize(Sender: TObject);
+begin
+  AjustaGradeBiblia;
+end;
+
+{ Numero de colunas e linhas das grades da Biblia pelo tamanho atual, com as
+  medidas do Delphi (inicializaBiblia): livros 75 x 75 (5 por linha),
+  capitulos 40 x 40 (11 por linha), versiculos 80 e historico 90 de altura.
+  O Delphi calcula uma vez, ao abrir, com a grade ja no tamanho final. No
+  port, ao abrir, a grade ainda tinha a largura do projeto (294 px: 3 livros
+  por linha), e com a janela maximizada cada livro ficava com ~145 x 125 px.
+  Aqui a conta e refeita quando a grade muda de tamanho; a ultima linha so e
+  completada de novo quando o numero de colunas muda. }
+procedure TfmIndex.BibliaGradeResize(Sender: TObject);
+var
+  g: TDBCardGrid;
+  c, r: Integer;
+  mudouCol: Boolean;
+  q: TSQLQuery;
+  chave: string;
+  atual: Variant;
+begin
+  g := TDBCardGrid(Sender);
+  if (g.ClientWidth < 20) or (g.ClientHeight < 20) then
+    Exit;
+  if g = DBCtrlGridBibliaLivro then
   begin
-    DBCtrlGridBibliaCapitulo.ColCount := Max(1, DBCtrlGridBibliaCapitulo.ClientWidth div 38);
-    DBCtrlGridBibliaCapitulo.RowCount := Max(1, DBCtrlGridBibliaCapitulo.ClientHeight div 40);
+    c := g.ClientWidth div 75;
+    r := g.ClientHeight div 75;
+  end
+  else if g = DBCtrlGridBibliaCapitulo then
+  begin
+    c := g.ClientWidth div 40;
+    r := g.ClientHeight div 40;
+  end
+  else if g = DBCtrlGridBibliaVersiculo then
+  begin
+    c := 1;
+    r := g.ClientHeight div 80;
+  end
+  else
+  begin
+    c := 1;
+    r := g.ClientHeight div 90;
   end;
-  if DBCtrlGridBibliaVersiculo <> nil then
-    DBCtrlGridBibliaVersiculo.ColCount := 1;
+  c := Max(1, c);
+  r := Max(1, r);
+  mudouCol := g.ColCount <> c;
+  if mudouCol then
+    g.ColCount := c;
+  if g.RowCount <> r then
+    g.RowCount := r;
+  if mudouCol and ((g = DBCtrlGridBibliaLivro) or (g = DBCtrlGridBibliaCapitulo)) then
+  begin
+    { completar pode mudar os registros em branco e levar o cursor ao
+      primeiro: o livro/capitulo escolhido volta a ser o atual }
+    if g = DBCtrlGridBibliaLivro then
+    begin
+      q := DM.qrBIBLIA_LIVROS;
+      chave := 'ID';
+    end
+    else
+    begin
+      q := DM.qrBIBLIA_CAPITULOS;
+      chave := 'CAPITULO';
+    end;
+    if not q.Active then
+      Exit;
+    atual := q.FieldByName(chave).Value;
+    completaColunasGrade(q, g, chave);
+    if not VarIsNull(atual) and (q.FieldByName(chave).Value <> atual) then
+      q.Locate(chave, atual, []);
+  end;
 end;
 
 procedure TfmIndex.tsBibliaShow(Sender: TObject);

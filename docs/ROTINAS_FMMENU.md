@@ -1,7 +1,7 @@
 # Rotinas do `fmMenu` (`TfmIndex`)
 
 O `fmMenu.pas` é a janela principal e concentra a maior parte da lógica vinda do
-Delphi: 807 rotinas com corpo. Aqui elas estão por assunto; a visão geral e as
+Delphi: 809 rotinas com corpo. Aqui elas estão por assunto; a visão geral e as
 demais units estão em [ARQUITETURA_E_ROTINAS.md](ARQUITETURA_E_ROTINAS.md).
 
 Colunas: `D` existe no fonte oficial (`39213cc`) com o mesmo nome e `P` só
@@ -460,7 +460,9 @@ Catálogo, vídeos personalizados e abertura no `mpv`.
 
 | Rotina | Origem | O que faz e por quê | Onde é usada |
 |---|---|---|---|
-| `AjustaGradeBiblia` | P | Distribui as grades de livros, capítulos e versículos e calcula linhas e colunas. | `fmIniciando.Arranca`, `FormResize`, `tsBibliaShow` |
+| `AjustaGradeBiblia` | P | Distribui as grades de livros, capítulos e versículos e liga o recálculo de linhas e colunas ao tamanho de cada grade. | `fmIniciando.Arranca`, `FormResize`, `tsBibliaShow`, `GridPanel74Resize` |
+| `BibliaGradeResize` | P | Linhas e colunas das grades da Bíblia pelo tamanho atual, com as medidas do Delphi (livros 75×75, capítulos 40×40, versículos 80, histórico 90); completa a última linha só quando as colunas mudam e mantém o livro/capítulo atual. | `OnResize` das quatro grades, `AjustaGradeBiblia` |
+| `GridPanel74Resize` | P | Redistribui as grades quando a página da Bíblia muda de tamanho sem a janela mudar (faixa de abas que aparece ao abrir a primeira aba). | `GridPanel74.OnResize` |
 | `aSort` | D | Ordenação simples de vetor de inteiros. | `formataIntervaloNum` |
 | `bsRibbonGroup19DialogButtonClick` | D | Mostra ou esconde o filtro de livros. | sem uso atual |
 | `bsSkinButton20Click` | D | Exclui a passagem selecionada do histórico da Bíblia (botão "Excluir Selecionado"). | `bsSkinButton20.OnClick` |
@@ -515,7 +517,7 @@ Catálogo, vídeos personalizados e abertura no `mpv`.
 | `livroEmBranco` | D | `registroEmBranco` aplicado à grade de livros. | `btBibVersAntClick`, `btBibVersSegClick`, `DBCtrlGridBibliaLivroClick` |
 | `maiorLista` | D | Maior número de uma lista separada por vírgula. | `btBibVersSegClick` |
 | `menorLista` | D | Menor número positivo de uma lista separada por vírgula. | `btBibVersAntClick` |
-| `pnlBibliaHistoricoClose` | D | Fechamento do painel de histórico do Delphi. | sem uso atual |
+| `pnlBibliaHistoricoClose` | D | "x" do título do Histórico: desmarca "Exibir Histórico" e esconde o painel. | `pnlBibliaHistorico.OnFechar` |
 | `pnLivrosClose` | D | Repassa para `ajustaTexto('BIBLIA_BUSCA')`. | sem uso atual |
 | `primeiroIntervaloNum` | D | Primeiro número de um intervalo já expandido. | `carregaBiblia`, `DBCtrlGridBibliaVersiculoClick` |
 | `registroEmBranco` | D | Diz se o registro atual é um dos vazios que completam a última linha da grade da Bíblia. | `capituloEmBranco`, `livroEmBranco` |

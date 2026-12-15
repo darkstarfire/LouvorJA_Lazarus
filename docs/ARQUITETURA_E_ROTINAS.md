@@ -92,7 +92,7 @@ declarado na `uses`.
 | [`uContraste`](#ucontraste) | Garante texto legível sobre o fundo (fórmula WCAG). | `fmMenu`, `uControlesDelphi` |
 | [`uCamposEstilo`](#ucamposestilo) | Ajusta combos, campos numéricos e barras de progresso ao layout do Delphi em qualquer estilo do Qt. | `fmIniciando`, `fmItensAgendados`, `fmLiturgia`, `fmMenu`, `uProgressoLongo` |
 | [`uControlesDelphi`](#ucontrolesdelphi) | Peças do ribbon: faixa de abas, grupos sem moldura, botões lisos e separadores. | `fmArquivosFalta`, `fmEditorSlides`, `fmMenu`, `fmTransmitir` |
-| [`uPainelFormatar`](#upainelformatar) | Painéis "Formatar..." com faixa de título, contorno e "x", e as misturas de cor usadas no ribbon. | `fmEditorSlides`, `fmMenu`, `uControlesDelphi` |
+| [`uPainelFormatar`](#upainelformatar) | Painéis "Formatar..." e da Bíblia com faixa de título, contorno e "x", e as misturas de cor usadas no ribbon. | `fmEditorSlides`, `fmMenu`, `uControlesDelphi` |
 | [`uRibbonRolagem`](#uribbonrolagem) | Setas para rolar o ribbon quando os grupos não cabem. | `fmEditorSlides`, `fmMenu` |
 | [`uGradeDelphi`](#ugradedelphi) | Refaz o layout do `TGridPanel` do Delphi, que o LCL não tem. | `fmMenu` |
 | [`dbcardgrid`](#dbcardgrid) | `TDBCardGrid`: grade de cartões ligada a dataset, no lugar do `TDBCtrlGrid`. | `fmMenu` |
@@ -338,7 +338,7 @@ o que falta em relação ao oficial está nas
 
 ## 6. Inventário por unit
 
-São 1885 rotinas com corpo: 1078 nas units abaixo e 807 no
+São 1887 rotinas com corpo: 1078 nas units abaixo e 809 no
 [`fmMenu`](ROTINAS_FMMENU.md).
 
 **Como ler as tabelas.**
@@ -687,7 +687,7 @@ Classes: `TGroupBox` (de `StdCtrls.TGroupBox`), `TRadioGroup` (de `ExtCtrls.TRad
 
 #### uPainelFormatar
 
-Painéis "Formatar..." com faixa de título, contorno e "x", e as misturas de cor usadas no ribbon. As cores derivam do fundo, para valerem nos temas escuros.
+Painéis "Formatar..." e os painéis Livros, Capítulos, Versículos e Histórico da Bíblia (o `TbsSkinExPanel` do Delphi) com faixa de título, contorno e "x", e as misturas de cor usadas no ribbon. As cores derivam do fundo, para valerem nos temas escuros.
 
 Classes: `TfmPainelFormatar` (de `TPanel`), `TfmGrupoFormatar` (de `TPanel`).
 
@@ -710,9 +710,9 @@ Classes: `TfmPainelFormatar` (de `TPanel`), `TfmGrupoFormatar` (de `TPanel`).
 | `TfmPainelFormatar.AdjustClientRect` | P | Reserva o espaço da faixa de título do painel. | LCL/FPC (redefinição de método herdado) |
 | `TfmPainelFormatar.AreaX` | P | Retângulo do botão fechar. | `RealcaX`, `Paint`, `MouseMove`, `MouseUp` |
 | `TfmPainelFormatar.MouseLeave` | P | Tira o realce do "x". | LCL/FPC (redefinição de método herdado) |
-| `TfmPainelFormatar.MouseMove` | P | Realça o "x". | LCL/FPC (redefinição de método herdado) |
+| `TfmPainelFormatar.MouseMove` | P | Realça o "x", quando há `OnFechar`. | LCL/FPC (redefinição de método herdado) |
 | `TfmPainelFormatar.MouseUp` | P | Fecha o painel ao soltar sobre o "x". | LCL/FPC (redefinição de método herdado) |
-| `TfmPainelFormatar.Paint` | P | Desenha faixa, título, contorno e botão fechar. | LCL/FPC (redefinição de método herdado) |
+| `TfmPainelFormatar.Paint` | P | Desenha faixa, título, contorno e botão fechar (só com `OnFechar`: Livros, Capítulos e Versículos não têm "x"). | LCL/FPC (redefinição de método herdado) |
 | `TfmPainelFormatar.RealcaX` | P | Realça o "x", repintando só a área dele. | `MouseMove`, `MouseLeave`, `MouseUp` |
 
 #### uRibbonRolagem

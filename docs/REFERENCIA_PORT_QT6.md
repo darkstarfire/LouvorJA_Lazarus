@@ -819,7 +819,9 @@ assinatura, para o corpo das rotinas do Delphi não mudar):
 | `dblBibVersao2Change`, `dblBibVersaoChange` | eventos | Correção | troca de versão pelo `KeyValue` (o `OnClick` do LCL lia o registro parado) e refaz a busca na nova versão | `.lfm` |
 | `AjustaLarguraVersao(cb)` | método | Linux/Qt6 | largura do combo pelo nome da versão com a fonte do Qt | `carregaBiblia` |
 | `GarantePreviaBiblia` | método | Paridade | cria os rótulos da prévia dentro do `pnlBiblia` | `ajustaTexto` |
-| `CriaBarraGrade(g)`, `AjustaGradeBiblia` | métodos | Linux/Qt6 | barra de rolagem e geometria das grades de livros, capítulos e versículos | `tsBibliaShow`, `FormResize`, `fmIniciando` |
+| `CriaBarraGrade(g)`, `AjustaGradeBiblia` | métodos | Linux/Qt6 | barra de rolagem e geometria das grades de livros, capítulos e versículos | `tsBibliaShow`, `FormResize`, `fmIniciando`, `GridPanel74Resize` |
+| `bsSkinExPanel7/8/5`, `pnlBibliaHistorico` (`TfmPainelFormatar`) | .lfm | Linux/Qt6 | eram `TbsSkinExPanel` no Delphi; convertidos em `TPanel`, perderam o título "Livros", "Capítulos", "Versículos" e "Histórico" e o "x" do Histórico. Usam a classe dos painéis Formatar (sem `OnFechar` não há "x"), com 3 px de margem interna e respiro de 2 px entre eles e abaixo da faixa de abas | `AjustaGradeBiblia`, `pnlBibliaHistoricoClose` |
+| `BibliaGradeResize` | método | Linux/Qt6 | o Delphi calcula linhas e colunas uma vez, ao abrir, já no tamanho final; no port a grade ainda tinha a largura do projeto (3 livros de ~145×125 px na janela maximizada). Recalcula a cada mudança de tamanho da grade, com as medidas do Delphi | `OnResize` das grades da Bíblia |
 
 **Menu do programa, ribbon e abas:**
 

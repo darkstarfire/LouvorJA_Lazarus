@@ -8516,7 +8516,12 @@ object fmIndex: TfmIndex
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 1
-        object bsSkinExPanel7: TPanel
+        object bsSkinExPanel7: TfmPainelFormatar
+          BevelOuter = bvNone
+          BorderWidth = 3
+          Font.Height = -11
+          Font.Name = 'Tahoma'
+          ParentFont = False
           Left = 3
           Top = 0
           Width = 296
@@ -8706,7 +8711,12 @@ object fmIndex: TfmIndex
             OnExit = busBibliaLivroExit
           end
         end
-        object bsSkinExPanel8: TPanel
+        object bsSkinExPanel8: TfmPainelFormatar
+          BevelOuter = bvNone
+          BorderWidth = 3
+          Font.Height = -11
+          Font.Name = 'Tahoma'
+          ParentFont = False
           Left = 305
           Top = 0
           Width = 294
@@ -8855,7 +8865,12 @@ object fmIndex: TfmIndex
             OnExit = busBibliaCapituloExit
           end
         end
-        object bsSkinExPanel5: TPanel
+        object bsSkinExPanel5: TfmPainelFormatar
+          BevelOuter = bvNone
+          BorderWidth = 3
+          Font.Height = -11
+          Font.Name = 'Tahoma'
+          ParentFont = False
           Left = 605
           Top = 0
           Width = 294
@@ -9007,7 +9022,16 @@ object fmIndex: TfmIndex
           end
         end
       end
-      object pnlBibliaHistorico: TPanel
+      object pnlBibliaHistorico: TfmPainelFormatar
+        BevelOuter = bvNone
+        BorderWidth = 3
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        ParentFont = False
+        OnFechar = pnlBibliaHistoricoClose
+        BorderSpacing.Top = 2
+        BorderSpacing.Left = 4
+        BorderSpacing.Right = 2
         Color = 15790320
         Left = 1135
         Top = 0
