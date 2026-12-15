@@ -57,9 +57,9 @@ diferença está escrita na linha do módulo.
 | Suporte ao YouTube (`yt-dlp`) | exclusivo do port | `b6525a4` | Opções baixa o `yt-dlp` oficial para `~/.local/share/LouvorJA/bin`, sem sudo |
 | Transmitir e controle remoto | em paridade | `fb75802`; API do oficial até `37022fa` | parar/avançar/voltar; API v1 na thread da interface; bloqueio de `..` nos caminhos; UTF-8 correto, inclusive nos parâmetros da URL; páginas do servidor versionadas em `server/` |
 | Favoritos | em paridade | `b15ebf0`; 2026-12-15 (aguarda KDE) | adicionar/remover habilitados conforme a página, como no Delphi; mensagens com o texto inteiro; ícone de cada favorito; o `favoritos.xml` volta ao reiniciar (antes não era lido, e o 1º favorito novo gravava por cima dos antigos) |
-| Configurações (Opções) | em paridade | `b15ebf0` | 42 opções gravam e são relidas; os 24 botões de cor abrem o seletor; textos restaurados do `.dfm` |
+| Configurações (Opções) | em paridade | `b15ebf0`; 2026-12-15 (aguarda KDE) | 42 opções gravam e são relidas; os 24 botões de cor abrem o seletor; textos restaurados do `.dfm`; layout comparado com capturas do Delphi: recuos do `AlignWithMargins` (`BorderSpacing`), rótulos em Tahoma 8 sem negrito (`UseSkinFont`), 16 divisórias, botões de cor só com a barra e a seta, e as linhas de Retorno, cores/tamanhos e fundo escondidas quando a opção está desmarcada ao abrir; marcar essas opções com a página rolada não abre mais um vão (defeito anterior) nem embaralha a seção ("Fundo personalizado") |
 | Monitores e Identificar Monitores | em paridade | `29e26de`, `b15ebf0` | lista refeita ao conectar ou desconectar; `mpv` pelo nome da saída (HDMI-1...); XWayland no Wayland |
-| Menu do programa (Sobre, Sincronizar, Ativar Álbuns, Doação) | em paridade | `f5c4368`, `b15ebf0` | — |
+| Menu do programa (Sobre, Sincronizar, Ativar Álbuns, Doação) | em paridade | `f5c4368`, `b15ebf0`; 2026-12-15 (aguarda KDE) | item oculto (DESENVOLVEDOR fora do modo) não ocupa lugar: "Sobre..." no alto da coluna, como no Delphi; ao voltar do menu sem aba aberta, sempre Coletâneas (rolar Opções e Sobre e voltar caía em Configurar Sorteio); coluna mais larga que os 150 px do Delphi, de propósito, para "Ativar/Desativar Álbuns" caber com a fonte do Qt |
 | Editor de Slides (`fmEditorSlides`) | em paridade no código, teste prático pendente | `157c064` | todas as rotinas do Delphi; áudio pelo BASS (sem `BASS_Free`); `.slja` lido e gravado como o Delphi (cp1252, caminhos `audio\`/`imagens\`); pastas temporárias apagadas ao trocar de arquivo e ao fechar |
 | Verificar arquivos em excesso (`fmArquivosExcesso`) | em paridade | `f48376a` | consulta o banco (`qrVERIFICA`) como o Delphi; por segurança, nunca lista o banco nem o `file.ja` da transmissão e só apaga dentro da pasta de dados |
 | Interface: layout e textos de todas as telas | em paridade | auditoria 2026-12-07, `13b8c26`, `857359c`, `8b5663e` | abas unidas ao conteúdo em todas as telas, conferidas pelo usuário no KDE; contraste também nas grades (`uContraste`); ver [Auditoria visual](#auditoria-visual-2026-12-07) e [Estilos Fusion, Kvantum e Breeze](#estilos-fusion-kvantum-e-breeze-2026-12-07-e-08) |
@@ -160,15 +160,22 @@ Em ordem de impacto para o usuário:
    provavelmente também são à esquerda no Delphi (conferir com captura). Na
    barra de status principal, a data sai `15-12-2026` (Delphi no WINE:
    `15/12/2026`) e os painéis têm moldura em relevo.
-10. "Reproduzir Todas" (`98742cc`): sem teste a fila de coletânea
+10. Opções, diferenças pequenas que ficam (2026-12-15): o campo "Imagem" tem o
+    botão do arquivo fora da caixa (no Delphi, dentro); "Posição" não mostra
+    o ícone de cada posição e usa fonte maior que a do Delphi; os textos
+    longos ("Abrir Tela do Operador | Abrir no monitor:") cabem numa linha,
+    enquanto no WINE quebram em duas.
+11. "Reproduzir Todas" (`98742cc`): sem teste a fila de coletânea
    personalizada (`acaoArquivo`, mesma correção) e a troca de música pelas
    setas do operador.
-11. Abas unificadas (`8b5663e`): o Kvantum não foi conferido no Xvfb (o
+12. Abas unificadas (`8b5663e`): o Kvantum não foi conferido no Xvfb (o
     plugin não está na máquina de testes).
-12. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
+13. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
     testado nessa plataforma.
 
 ## Estilos Fusion, Kvantum e Breeze (2026-12-07 e 08)
+
+Em 2026-12-15 (aguarda KDE) entrou a opção "Tema do sistema" em Opções > Tema da interface: o Qt usa o estilo e as cores do desktop. Conferido no Xvfb com o Breeze claro e com o esquema escuro do usuário (Glove-modern-dark). Com o esquema escuro, a aparência do programa "Escuro" fica coerente; com "Claro", campos e listas seguem escuros sobre páginas claras (mistura esperada), e o sinal de marcado das caixas, que sumia, recebe a cor do texto (`uContraste.AjustaSinalMarcado`).
 
 O LouvorJA usa o Fusion com paleta própria (padrão) ou o Kvantum (Opções >
 "Tema da interface"). O Breeze entra nos testes porque é o estilo do KDE e

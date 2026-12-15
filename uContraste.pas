@@ -15,7 +15,7 @@ interface
 
 uses
   Classes, SysUtils, Math, Controls, Forms, Graphics, StdCtrls, Buttons, ExtCtrls,
-  DBGrids;
+  DBGrids{$IFDEF LCLQt6}, qt6, qtwidgets{$ENDIF};
 
 { Ajusta todos os controles de texto do formulario (recursivo). }
 procedure GarantirContrasteForm(F: TCustomForm);
@@ -24,6 +24,9 @@ procedure GarantirContrasteForm(F: TCustomForm);
 function RazaoContraste(c1, c2: TColor): Double;
 
 implementation
+
+uses
+  uTema;
 
 function Linear(v: Double): Double;
 begin
@@ -178,6 +181,36 @@ begin
             SinalBuscaVazia(c);
 end;
 
+{$IFDEF LCLQt6}
+{ Caixa de marcar e de opcao no Qt: o estilo (Breeze) desenha o sinal de
+  marcado com o papel Text da paleta, que fica com a cor do tema do desktop;
+  o LCL so passa a cor da fonte para o texto ao lado. Com o tema do sistema
+  escuro e uma aparencia clara do programa, o sinal saia claro sobre a caixa
+  clara e sumia. So quando Text nao contrasta com o fundo real: uma folha de
+  estilo com a cor da fonte (ja legivel, AjustaCorTexto), que vale para o
+  texto e o sinal e nao e desfeita quando o LCL recarrega a paleta. Sem
+  conflito (tema e aparencia do mesmo lado) nada muda. So no tema do
+  sistema: no Fusion (tema padrao) a caixa tem fundo branco proprio e o
+  sinal deve continuar escuro mesmo numa pagina escura. }
+procedure AjustaSinalMarcado(c: TWinControl);
+var
+  qc: TQColor;
+  fundo, texto: TColor;
+  ws: WideString;
+begin
+  if (TemaAtivo <> TEMA_SISTEMA) or not c.HandleAllocated then Exit;
+  fundo := ColorToRGB(FundoReal(c));
+  qc := QPalette_color(QWidget_palette(TQtWidget(c.Handle).Widget),
+    QPaletteActive, QPaletteText)^;
+  texto := RGBToColor(qc.r shr 8, qc.g shr 8, qc.b shr 8);
+  if RazaoContraste(texto, fundo) >= 3 then Exit;
+  texto := ColorToRGB(CorTexto(c));
+  ws := WideString(Format('color: #%.2x%.2x%.2x;',
+    [Red(texto), Green(texto), Blue(texto)]));
+  QWidget_setStyleSheet(TQtWidget(c.Handle).Widget, @ws);
+end;
+{$ENDIF}
+
 procedure PercorreControles(C: TWinControl);
 var
   i: Integer;
@@ -191,7 +224,13 @@ begin
     if (filho is TLabel) or (filho is TCustomCheckBox) or (filho is TRadioButton)
        or (filho is TButton) or (filho is TSpeedButton) or (filho is TGroupBox)
        or (filho is TCustomEdit) or (filho is TCustomMemo) or (filho is TCustomComboBox) then
-      AjustaCorTexto(filho)
+    begin
+      AjustaCorTexto(filho);
+      {$IFDEF LCLQt6}
+      if (filho is TCustomCheckBox) or (filho is TRadioButton) then
+        AjustaSinalMarcado(TWinControl(filho));
+      {$ENDIF}
+    end
     else if filho is TCustomDBGrid then
       AjustaGrade(TCustomDBGrid(filho));
     if filho is TWinControl then

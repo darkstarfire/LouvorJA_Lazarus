@@ -1,7 +1,7 @@
 # Rotinas do `fmMenu` (`TfmIndex`)
 
 O `fmMenu.pas` é a janela principal e concentra a maior parte da lógica vinda do
-Delphi: 784 rotinas com corpo. Aqui elas estão por assunto; a visão geral e as
+Delphi: 788 rotinas com corpo. Aqui elas estão por assunto; a visão geral e as
 demais units estão em [ARQUITETURA_E_ROTINAS.md](ARQUITETURA_E_ROTINAS.md).
 
 Colunas: `D` existe no fonte oficial (`39213cc`) com o mesmo nome e `P` só
@@ -115,7 +115,7 @@ A janela não tem borda do sistema: barra de título, arestas, abas e menu são 
 | `DigitandoTexto` | P | Com foco num campo de texto, Ctrl+V e outros atalhos são do campo. | `FormKeyUp` |
 | `DumpAppButtonInfo` | P | Diagnóstico do botão do menu (`LOUVORJA_DEBUGZ=1`). | `fmIniciando.Arranca`, `FormCreate` |
 | `edtKeyUp` | D | Ctrl+A e Ctrl+T selecionam todo o campo. | `fmBuscaMusica.txtBuscaKeyUp`, `RichEdit1KeyUp`, `txtUrlVideoOn2KeyUp`, `txtUrlVideoOn3KeyUp` e mais 2; `txtNomeVideoOn3.OnKeyUp`, `mmPainelD.OnKeyUp` e mais 11 |
-| `EscondeAppMenu` | P | Fecha o menu do programa e devolve os botões rápidos. | `FormKeyUp`, `btAppMenuClick`, `btAppMenuVoltarClick`, `btAppMenuItemClick` e mais 2 |
+| `EscondeAppMenu` | P | Fecha o menu do programa e devolve os botões rápidos; o ribbon volta à aba de antes do menu, ou a Coletâneas sem aba de conteúdo aberta. | `FormKeyUp`, `btAppMenuClick`, `btAppMenuVoltarClick`, `btAppMenuItemClick` e mais 2 |
 | `EstaAtiva` | P | Diz se a janela é o alvo da tecla. | `FormKeyUp` |
 | `EstaMaximizado` | P | Maximizado pela geometria (o `WindowState` no Qt é assíncrono). | `AtualizaArestasRedimensionamento`, `IniciaRedimensionamento`, `pnlfmBarraTituloFormMouseDown` |
 | `FechaAbaConteudo` | P | Fecha a aba e mostra a próxima, ou a tela inicial. | `fmIniciando.Arranca`, `AbaConteudoMouseUp` |
@@ -144,10 +144,10 @@ A janela não tem borda do sistema: barra de título, arestas, abas e menu são 
 | `mnFechaTodasAbasClick` | D | Fecha todas as abas e volta ao ribbon de Coletâneas. | `fmIniciando.Arranca`; `mnFechaTodasAbas.OnClick` |
 | `mnSelecionaAbaClick` | D | Ativa a aba escolhida no menu. | `abrePagina` |
 | `MostraAppMenu` | P | Abre o menu do programa por cima da janela. | `fmIniciando.Arranca`, `btAppMenuClick`, `bsRibbon1Buttons4Click` |
-| `MouseWheel` | D | Rola a área sob o mouse: posição do `TScrollBox` ou registro da grade, na janela ativa; o passo vem de `SPI_GETWHEELSCROLLLINES` (`LCLIntf`, no Qt6 `QApplication.wheelScrollLines`). | `fmListaMusica.FormMouseWheelDown`, `fmListaMusica.FormMouseWheelUp`, `FormMouseWheelDown`, `FormMouseWheelUp` e mais 2 |
+| `MouseWheel` | D | Rola a área sob o mouse: posição do `TScrollBox` ou registro da grade, na janela ativa; o passo vem de `SPI_GETWHEELSCROLLLINES` (`LCLIntf`, no Qt6 `QApplication.wheelScrollLines`); pula controles escondidos ou sem janela nativa. | `fmListaMusica.FormMouseWheelDown`, `fmListaMusica.FormMouseWheelUp`, `FormMouseWheelDown`, `FormMouseWheelUp` e mais 2 |
 | `ogFavoritosItemClick` | D | Abre a página escolhida na galeria de favoritos; ignora a lista sem seleção. | `ogFavoritos.OnClick` |
 | `ogFavoritosDrawItem` | P | Desenha cada favorito com o ícone (`DM.ico_16x16`) e o nome, como a galeria do Delphi. | `ogFavoritos.OnDrawItem` (ligado no `FormCreate`) |
-| `OrganizaAppMenu` | P | Mede os textos e posiciona itens e página do menu. | `MostraAppMenu`, `desenvolvedor`, `FormResize` |
+| `OrganizaAppMenu` | P | Mede os textos e posiciona itens e página do menu; item oculto não ocupa lugar, como no `TbsAppMenu`. | `MostraAppMenu`, `desenvolvedor`, `FormResize` |
 | `PageControl1MudouAba` | P | Agenda a volta da aba correta quando o LCL troca a página por conta própria. | `CriaAbasConteudo` |
 | `PaginaMenuAtiva` | D | Ativa a página do ribbon e a vinculada à aba, repinta a barra de abas e ajusta rótulos e subtítulo. | `fmIniciando.Arranca`, `tsHinarioNShow`, `tsHinarioShow`, `tsItensAgendadosShow` e mais 20 |
 | `PainelDaJuncaoPaint` | P | Cobre a linha de cima do relevo do painel encostado na faixa e repinta a faixa se a cor sob a aba ativa mudou. | `LigaPaineisDaJuncao` |
@@ -791,7 +791,11 @@ A semana mora em `liturgia.ja`/`liturgia.json`; a Avulsa, num pacote `.llja` pr�
 | `pnlTitFormPaint` | P | Desenha o título centralizado na janela, sem passar por cima dos botões. | `pnlTitForm.OnPaint` |
 | `pnlTitFormResize` | P | Repinta o título na nova largura. | `pnlTitForm.OnResize` |
 | `posicaoFundoClick` | D | Grava a posição da imagem de fundo das músicas. | `posicaoFundo.OnClick` |
-| `posicaoFundoResize` | P | Cresce a linha "Fundo personalizado" quando o combo do estilo é mais alto (Breeze). | `FormCreate`, `ckSlideImgFormatPersoClick` |
+| `AlturaLinhaOpcoes` | P | Muda a altura de uma linha das Opções e, com a página rolada, põe cada linha no Qt em Top lógico menos a rolagem (o `SetBounds` do Qt6 desconta a barra do Qt, que fica em 0 no `TScrollBox`). | `ckMusicaRetornoClick`, `ckSlideTxtFormatPersoClick`, `ckSlideImgFormatPersoClick`, `posicaoFundoResize` |
+| `DivisoriaOpcoesPaint` | P | Divisórias das Opções (os `TbsRibbonDivider` do Delphi): tracejada entre as seções, traço vertical entre os campos de uma linha. | 16 `TPaintBox.OnPaint` das Opções |
+| `posicaoFundoResize` | P | `OnResize` da caixa Posição: enfileira `AjustaLinhaFundoAsync` (fora do realinhamento, uma vez só). | `FormCreate` |
+| `AjustaLinhaFundoAsync` | P | Chamada enfileirada: limpa a marca da fila e chama `AjustaLinhaFundo`. | `posicaoFundoResize` |
+| `AjustaLinhaFundo` | P | Dá à linha "Fundo personalizado" a altura final de uma vez: 48 px, ou mais se a caixa Posição do estilo for mais alta (Breeze). | `ckSlideImgFormatPersoClick`, `AjustaLinhaFundoAsync` |
 | `Posiciona` | P | Centraliza os controles na altura da linha. | `OrganizaLinhas` |
 | `ReaplicaCoresFixas` | P | Reaplica as cores fixas, que o Qt troca pela paleta do sistema, guardando as originais. | `bsAppMenu1ChangePage`, `AplicaTemaPagina` |
 | `RegistraLinhas` | P | Registra um painel de duas linhas para ter o layout refeito pela altura real dos campos. | `RegistraLinhasRibbon` |

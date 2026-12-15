@@ -10,6 +10,10 @@ unit uTema;
                 (~/.config/Kvantum/kvantum.kvconfig). A paleta propria NAO e
                 aplicada: o Kvantum traz a dele, e sobrepor a paleta clara
                 misturaria as cores dos dois.
+  - 'sistema' : nem estilo nem paleta do LouvorJA: o Qt usa o tema do
+                desktop (no KDE, o estilo e o esquema de cores escolhidos nas
+                Configuracoes do Sistema, inclusive os escuros). Os textos
+                seguem legiveis pela verificacao de contraste (uContraste).
   Fallback: se o plugin kvantum nao existir (QStyleFactory nao lista
   'kvantum' ou o create devolve nil), usa o 'padrao' sem erro.
 
@@ -30,12 +34,15 @@ interface
 const
   TEMA_PADRAO = 'padrao';
   TEMA_KVANTUM = 'kvantum';
+  TEMA_SISTEMA = 'sistema';
 
 var
   { tema efetivamente aplicado neste inicio (apos o fallback) }
   TemaAtivo: string = '';
 
 function KvantumDisponivel: Boolean;
+{ estilo Qt em uso e o Kvantum (escolhido aqui ou pelo tema do sistema) }
+function EstiloKvantumEmUso: Boolean;
 function LeTemaSalvo: string;
 procedure GravaTema(const tema: string);
 procedure AplicaTemaInicial;
@@ -85,7 +92,8 @@ begin
   except
     Result := TEMA_PADRAO;
   end;
-  if (Result <> TEMA_PADRAO) and (Result <> TEMA_KVANTUM) then
+  if (Result <> TEMA_PADRAO) and (Result <> TEMA_KVANTUM) and
+     (Result <> TEMA_SISTEMA) then
     Result := TEMA_PADRAO;
 end;
 
@@ -126,6 +134,22 @@ begin
   finally
     QStringList_Destroy(lista);
   end;
+end;
+
+{ O QStyleFactory da ao estilo o nome da chave ("kvantum", "breeze",
+  "fusion"...), tambem quando quem cria e o tema do desktop. }
+function EstiloKvantumEmUso: Boolean;
+var
+  ws: WideString;
+  st: QStyleH;
+begin
+  Result := False;
+  st := QApplication_style();
+  if st = nil then
+    Exit;
+  ws := '';
+  QObject_objectName(QObjectH(st), @ws);
+  Result := Pos('kvantum', LowerCase(UTF8Encode(ws))) > 0;
 end;
 
 function AplicaKvantum: Boolean;
@@ -217,9 +241,9 @@ var
   env, tema: string;
 begin
   env := LowerCase(GetEnvironmentVariable('LOUVORJA_TEMA'));
-  if env = 'sistema' then
+  if env = TEMA_SISTEMA then
   begin
-    TemaAtivo := 'sistema';
+    TemaAtivo := TEMA_SISTEMA;
     Exit;
   end;
   if env = 'escuro' then
@@ -233,6 +257,12 @@ begin
     tema := env
   else
     tema := LeTemaSalvo;
+
+  if tema = TEMA_SISTEMA then
+  begin
+    TemaAtivo := TEMA_SISTEMA;
+    Exit;
+  end;
 
   if (tema = TEMA_KVANTUM) and AplicaKvantum then
     TemaAtivo := TEMA_KVANTUM

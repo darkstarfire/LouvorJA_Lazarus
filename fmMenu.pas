@@ -409,6 +409,8 @@ TfmIndex = class(TForm)
     bsSkinPanel29: TPanel;
     bsSkinStdLabel77: TLabel;
     ScrollBox2: TScrollBox;
+    { Opcoes: as divisorias (TbsRibbonDivider) do Delphi }
+    bsRibbonDivider51, bsRibbonDivider54, bsRibbonDivider67, bsRibbonDivider68, bsRibbonDivider69, bsRibbonDivider71, bsRibbonDivider8, bsRibbonDivider73, bsRibbonDivider48, bsRibbonDivider31, bsRibbonDivider74, bsRibbonDivider10, bsRibbonDivider66, bsRibbonDivider82, bsRibbonDivider61, bsRibbonDivider50: TPaintBox;
     bsSkinPanel46: TPanel;
     ckMonitorJanela: TCheckBox;
     ampDesenvolvedor: TTabSheet;
@@ -1913,6 +1915,10 @@ TfmIndex = class(TForm)
     //Opcoes > Tema da interface (padrao do LouvorJA ou Kvantum)
     procedure CriaOpcaoTema;
     procedure posicaoFundoResize(Sender: TObject);
+    procedure AjustaLinhaFundoAsync(Data: PtrInt);
+    procedure AjustaLinhaFundo;
+    procedure DivisoriaOpcoesPaint(Sender: TObject);
+    procedure AlturaLinhaOpcoes(pnl: TControl; h: Integer);
     procedure CbTemaChange(Sender: TObject);
     //Coletanea On-line > Videos: grade de cartoes com miniatura (uGradeVideos)
     procedure CriaGradeVideos;
@@ -2756,6 +2762,8 @@ var
   FBibDispTxt, FBibDispInfo: TLabel;
   FTimerContraste: TTimer;
   FPnlIconeMenu, FPnlSetaVoltar: TPanel;
+  FAbaRibbonAntesMenu: TTabSheet;   { aba do ribbon ao abrir o menu do programa }
+  FLinhaFundoNaFila: Boolean;       { AjustaLinhaFundoAsync ja enfileirado }
   FAbaConteudo: TPaintBox;
   FCorAbaAtiva: TColor = clNone; { cor com que a aba ativa foi pintada }
   FMeioAbaAtiva: Integer;        { e a coluna do meio dela }
@@ -12139,7 +12147,7 @@ var
   i, j: Integer;
   pg: TWinControl;
 begin
-  if TemaAtivo <> TEMA_KVANTUM then Exit;
+  if not EstiloKvantumEmUso then Exit;
   for i := 0 to bsRibbon1.PageCount - 1 do
   begin
     pg := bsRibbon1.Pages[i];
@@ -13373,7 +13381,7 @@ const
   MARGEM_ESQ = 20;
   MARGEM_DIR = 24;
 var
-  i, larg, maior: Integer;
+  i, larg, maior, y: Integer;
   bmp: TBitmap;
 begin
   if FAppMenuItens[1] = nil then Exit;
@@ -13392,11 +13400,16 @@ begin
   if pnlAppMenuColuna.Width <> larg then
     pnlAppMenuColuna.Width := larg;
 
+  { como no TbsAppMenu do Delphi, item oculto nao ocupa lugar: sem o modo
+    Desenvolvedor (item 0), "Sobre..." fica no alto (47), e nao 35 px abaixo }
+  y := 47;
   for i := 0 to 10 do
     if FAppMenuItens[i] <> nil then
     begin
-      FAppMenuItens[i].SetBounds(0, 47 + ALT_ITEM * i, larg, ALT_ITEM);
+      FAppMenuItens[i].SetBounds(0, y, larg, ALT_ITEM);
       FAppMenuLbls[i].SetBounds(MARGEM_ESQ, 0, larg - MARGEM_ESQ, ALT_ITEM);
+      if FAppMenuItens[i].Visible then
+        Inc(y, ALT_ITEM);
     end;
 
   bsAppMenu1.SetBounds(larg + 2, 25, ClientWidth - larg - 27, ClientHeight - 50);
@@ -13460,6 +13473,8 @@ begin
   { ShowAppMenu do Delphi cobre o form inteiro (a skin tem BackButtonRect) }
   pnlAppMenu.SetBounds(0, 0, ClientWidth, ClientHeight);
   OrganizaAppMenu;
+  if not pnlAppMenu.Visible then
+    FAbaRibbonAntesMenu := bsRibbon1.ActivePage;
   pnlAppMenu.Visible := True;
   pnlAppMenu.BringToFront;
   if FPnlIconeMenu <> nil then
@@ -13486,6 +13501,18 @@ begin
   { equivalente a TbsAppMenu.HideAppMenu (sem Items.OnClick - quem abre por
     item e o proprio btAppMenuItemClick, que ja trata o clique) }
   pnlAppMenu.Visible := False;
+  { ao voltar do menu, o ribbon fica onde estava; sem aba de conteudo aberta,
+    sempre Coletaneas (como ao fechar todas as abas). Garante a regra mesmo
+    que algo troque a aba do ribbon com o menu aberto. }
+  if not PageControl1.Visible then
+  begin
+    if bsRibbon1.ActivePage <> bsColetaneas then
+      PaginaMenuAtiva(bsColetaneas);
+  end
+  else if (FAbaRibbonAntesMenu <> nil) and
+          (bsRibbon1.ActivePage <> FAbaRibbonAntesMenu) then
+    PaginaMenuAtiva(FAbaRibbonAntesMenu, PageControl1.ActivePage);
+  FAbaRibbonAntesMenu := nil;
   if FPnlSetaVoltar <> nil then
     FPnlSetaVoltar.Tag := 0;  { idem: a seta some sob o mouse }
   pnlQuickBtns.Visible := True;
@@ -15269,10 +15296,11 @@ begin
     cFundo := FPgBg;
     cTexto := FPgTexto;
   end
-  else if (TemaAtivo = TEMA_KVANTUM) and (CorTextoSobre(clForm) = CorTextoSobre(clBlack)) then
+  else if (TemaAtivo <> TEMA_PADRAO) and (CorTextoSobre(clForm) = CorTextoSobre(clBlack)) then
   begin
-    { Kvantum escuro: o estilo pinta o texto das caixas e opcoes com a cor dele
-      (clara), sem olhar a paleta; num ribbon claro o texto sumia }
+    { Kvantum ou tema do sistema escuros: o estilo pinta o texto das caixas e
+      opcoes com a cor dele (clara), sem olhar a paleta; num ribbon claro o
+      texto sumia }
     cFundo := ColorToRGB(clForm);
     cTexto := CorTextoSobre(cFundo);
   end
@@ -16158,12 +16186,13 @@ end;
 
 procedure TfmIndex.ckSlideImgFormatPersoClick(Sender: TObject);
 begin
+  { uma troca de altura so, ja com a final (AjustaLinhaFundo): duas trocas
+    seguidas com a pagina rolada desencontravam as linhas no Qt }
   bsFormatSlideImgPerso.Visible := False;
   if ckSlideImgFormatPerso.Checked
-    then bsFormatSlImgPerso.Height := 48
-    else bsFormatSlImgPerso.Height := 24;
+    then AjustaLinhaFundo
+    else AlturaLinhaOpcoes(bsFormatSlImgPerso, 24);
   bsFormatSlideImgPerso.Visible := ckSlideImgFormatPerso.Checked;
-  posicaoFundoResize(posicaoFundo);
   if ckSlideImgFormatPerso.Checked then
     gravaParam('Musicas', 'FundoPersonalizado', '1')
   else
@@ -16174,8 +16203,8 @@ procedure TfmIndex.ckSlideTxtFormatPersoClick(Sender: TObject);
 begin
   bsFormatSlidePerso.Visible := False;
   if ckSlideTxtFormatPerso.Checked
-    then bsFormatSlPerso.Height := 72
-    else bsFormatSlPerso.Height := 24;
+    then AlturaLinhaOpcoes(bsFormatSlPerso, 72)
+    else AlturaLinhaOpcoes(bsFormatSlPerso, 24);
   bsFormatSlidePerso.Visible := ckSlideTxtFormatPerso.Checked;
   if ckSlideTxtFormatPerso.Checked then
     gravaParam('Musicas', 'TextoPersonalizado', '1')
@@ -16211,8 +16240,8 @@ procedure TfmIndex.ckMusicaRetornoClick(Sender: TObject);
 begin
   bsFormatSlideRetorno.Visible := False;
   if ckMusicaRetorno.Checked
-    then bsFormatSlRetorno.Height := 48
-    else bsFormatSlRetorno.Height := 24;
+    then AlturaLinhaOpcoes(bsFormatSlRetorno, 48)
+    else AlturaLinhaOpcoes(bsFormatSlRetorno, 24);
   bsFormatSlideRetorno.Visible := ckMusicaRetorno.Checked;
   if ckMusicaRetorno.Checked then
     gravaParam('Musicas', 'ModoRetorno', '1')
@@ -21836,11 +21865,16 @@ begin
       if Components[i] is TScrollBox then
       begin
         ScrollBox := TScrollBox(Components[i]);
-        if not ScrollBox.Visible then
+        { Port: IsVisible confere todos os pais, e sem janela nativa o
+          controle nao esta na tela. Antes, o .Handle de uma rolagem dentro de
+          uma pagina escondida criava a janela dela; o Qt mostrava a pagina e
+          o OnShow trocava o ribbon (ex.: rolar as Opcoes e o Sobre e voltar
+          do menu caia em "Configurar Sorteio", a ActivePage do .lfm). }
+        if not ScrollBox.IsVisible or not ScrollBox.HandleAllocated then
           Continue;
 
         GetWindowRect(ScrollBox.Handle, Rct);
-        if (PtInRect(Rct, Pt)) and (ScrollBox.Parent.Visible) then
+        if PtInRect(Rct, Pt) then
         begin
           //Passo conforme a configuração do sistema (no port, o
           //LCLIntf.SystemParametersInfo lê QApplication.wheelScrollLines),
@@ -21865,8 +21899,11 @@ begin
       else if Components[i].ClassType = TDBGrid then
       begin
         DBCtrlGrid := TDBGrid(Components[i]);
+        { idem: grade escondida nao ganha janela nativa pela roda }
+        if not DBCtrlGrid.IsVisible or not DBCtrlGrid.HandleAllocated then
+          Continue;
         GetWindowRect(DBCtrlGrid.Handle, Rct);
-        if (PtInRect(Rct, Pt)) and (DBCtrlGrid.Parent.Visible) then
+        if PtInRect(Rct, Pt) then
         begin
           { linhas por passo da roda: LCLIntf.SystemParametersInfo (no Qt6,
             QApplication.wheelScrollLines); 3 se nao vier valor valido }
@@ -22842,11 +22879,14 @@ begin
     FCbTema.Items.Add('Kvantum')
   else
     FCbTema.Items.Add('Kvantum (não instalado)');
+  FCbTema.Items.Add('Tema do sistema');
 
   FCarregandoTema := True;
   try
     if LeTemaSalvo = TEMA_KVANTUM then
       FCbTema.ItemIndex := 1
+    else if LeTemaSalvo = TEMA_SISTEMA then
+      FCbTema.ItemIndex := 2
     else
       FCbTema.ItemIndex := 0;
   finally
@@ -22857,19 +22897,123 @@ begin
   PainelCresceComFilhos(pnl);
 end;
 
+{ Divisorias das Opcoes, como o TbsRibbonDivider do Delphi: entre as secoes,
+  linha tracejada (3 px sim, 3 nao) com um realce claro embaixo; entre os
+  campos de uma linha, um traco vertical no meio dos 15 px. Cor da pagina
+  escurecida 10% (D9D9D9 sobre F1F1F1, como no Delphi), clareando no tema
+  escuro. }
+procedure TfmIndex.DivisoriaOpcoesPaint(Sender: TObject);
+var
+  pb: TPaintBox;
+  c: TControl;
+  fundo, linha: TColor;
+  x, y: Integer;
+begin
+  pb := TPaintBox(Sender);
+  { cor efetiva da pagina: o primeiro pai com cor propria }
+  c := pb.Parent;
+  while (c <> nil) and (c.Color = clDefault) do
+    c := c.Parent;
+  if c = nil then
+    fundo := ColorToRGB(clBtnFace)
+  else
+    fundo := ColorToRGB(c.Color);
+  if Lumi(fundo) > 128 then
+    linha := MisturaCor(fundo, clBlack, 10)
+  else
+    linha := MisturaCor(fundo, clWhite, 15);
+  if pb.Width > pb.Height then
+  begin
+    y := pb.Height div 2 - 1;
+    x := 0;
+    while x < pb.Width do
+    begin
+      pb.Canvas.Pen.Color := linha;
+      pb.Canvas.Line(x, y, Min(x + 3, pb.Width), y);
+      if Lumi(fundo) > 128 then
+      begin
+        pb.Canvas.Pen.Color := clWhite;
+        pb.Canvas.Line(x, y + 1, Min(x + 3, pb.Width), y + 1);
+      end;
+      Inc(x, 6);
+    end;
+  end
+  else
+  begin
+    pb.Canvas.Pen.Color := linha;
+    x := pb.Width div 2;
+    pb.Canvas.Line(x, 0, x, pb.Height);
+  end;
+end;
+
 { Opcoes > "Fundo personalizado": a linha de baixo (Cor Fundo, Imagem,
   Posicao) tem os 24 px do .dfm; no Breeze o combo "Posicao" tem 32 px e a
   base ficava cortada. A linha cresce so o que falta (nada no Fusion). }
+{ A linha "Fundo personalizado" cresce se a caixa Posicao (mais alta com o
+  estilo do Qt) nao couber nos 48 px do .dfm. Port: o OnResize da caixa chega
+  no meio do realinhamento do LCL; mudar ali a altura da linha (e a rolagem,
+  em AlturaLinhaOpcoes) embaralhava os paineis alTop das Opcoes com a pagina
+  rolada. O ajuste vai para depois do realinhamento, uma vez so. }
 procedure TfmIndex.posicaoFundoResize(Sender: TObject);
+begin
+  if FLinhaFundoNaFila or not ckSlideImgFormatPerso.Checked then Exit;
+  FLinhaFundoNaFila := True;
+  Application.QueueAsyncCall(@AjustaLinhaFundoAsync, 0);
+end;
+
+procedure TfmIndex.AjustaLinhaFundoAsync(Data: PtrInt);
+begin
+  FLinhaFundoNaFila := False;
+  AjustaLinhaFundo;
+end;
+
+procedure TfmIndex.AjustaLinhaFundo;
 var
-  falta: Integer;
+  topo, h: Integer;
 begin
   if not ckSlideImgFormatPerso.Checked then Exit;
-  { parte dos 48 px do .dfm (o alinhamento das linhas e refeito na hora) }
-  bsFormatSlImgPerso.Height := 48;
-  falta := posicaoFundo.Top + posicaoFundo.Height + 2 - bsFormatSlideImgPerso2.ClientHeight;
-  if falta > 0 then
-    bsFormatSlImgPerso.Height := 48 + falta;
+  { altura final de uma vez: a caixa Posicao fica sob a linha da caixa de
+    marcar (24 px), dentro de bsFormatSlideImgPerso2 }
+  topo := ckSlideImgFormatPerso.Height;
+  h := topo + posicaoFundo.Top + posicaoFundo.Height + 2;
+  if h < 48 then h := 48;
+  AlturaLinhaOpcoes(bsFormatSlImgPerso, h);
+end;
+
+{ Altura de uma linha das Opcoes (Retorno, cores e tamanhos, fundo). Com o
+  ScrollBox2 rolado, o LCL realinhava os paineis alTop fora de ordem e abria
+  um vao do tamanho da rolagem acima da linha (ex.: rolado 400 px, marcar
+  "Abrir Tela de Retorno" deixava 400 px vazios abaixo do Operador). A
+  altura muda com a rolagem no inicio, que volta em seguida. }
+procedure TfmIndex.AlturaLinhaOpcoes(pnl: TControl; h: Integer);
+{$IFNDEF MSWINDOWS}
+var
+  i, dx, dy: Integer;
+  c: TControl;
+{$ENDIF}
+begin
+  if pnl.Height = h then Exit;
+  pnl.Height := h;
+  { Port (Qt6): o LCL guarda o Top logico das linhas e o Qt rola as janelas
+    filhas fisicamente (viewport.scroll); no realinhamento, o SetBounds do
+    widgetset desconta o valor da barra do Qt, que nao acompanha a rolagem
+    do TScrollBox. Com a pagina rolada as linhas realinhadas iam para o
+    lugar errado (vao do tamanho da rolagem; ao marcar "Fundo
+    personalizado", a secao inteira embaralhada, so voltando ao reabrir o
+    programa). Aqui cada linha vai para onde a rolagem a deixaria: Top
+    logico menos a posicao da barra do LCL. }
+  {$IFNDEF MSWINDOWS}
+  if not ScrollBox2.HandleAllocated then Exit;
+  dx := ScrollBox2.HorzScrollBar.Position;
+  dy := ScrollBox2.VertScrollBar.Position;
+  if (dx = 0) and (dy = 0) then Exit;
+  for i := 0 to ScrollBox2.ControlCount - 1 do
+  begin
+    c := ScrollBox2.Controls[i];
+    if (c is TWinControl) and TWinControl(c).HandleAllocated then
+      TQtWidget(TWinControl(c).Handle).move(c.Left - dx, c.Top - dy);
+  end;
+  {$ENDIF}
 end;
 
 procedure TfmIndex.CbTemaChange(Sender: TObject);
@@ -22878,10 +23022,12 @@ var
 begin
   if FCarregandoTema then Exit;
 
-  if FCbTema.ItemIndex = 1 then
-    novo := TEMA_KVANTUM
+  case FCbTema.ItemIndex of
+    1: novo := TEMA_KVANTUM;
+    2: novo := TEMA_SISTEMA;
   else
     novo := TEMA_PADRAO;
+  end;
 
   if (novo = TEMA_KVANTUM) and not KvantumDisponivel then
   begin

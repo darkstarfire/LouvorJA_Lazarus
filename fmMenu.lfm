@@ -14406,6 +14406,7 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir em tela cheia'
                   OnClick = ckMonitorJanelaClick
                   Align = alClient
+                  BorderSpacing.Left = 36
                 end
               end
               object bsSkinPanel18: TPanel
@@ -14423,13 +14424,15 @@ object fmIndex: TfmIndex
                   Width = 69
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Height = -13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
-                  Font.Style = [fsBold]
+                  Font.Style = []
                   Align = alLeft
                   Caption = 'Cor do Fundo:'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 36
+                  BorderSpacing.Right = 10
                 end
                 object corCapaPrograma: TfmColorButton
                   Font.Name = 'Tahoma'
@@ -14450,6 +14453,9 @@ object fmIndex: TfmIndex
                   Spacing = 1
                   ColorValue = clBlack
                   OnChangeColor = corCapaProgramaChangeColor
+                  BorderSpacing.Top = 1
+                  BorderSpacing.Bottom = 1
+                  BarraDeCor = True
                 end
               end
               object bsSkinPanel19: TPanel
@@ -14467,13 +14473,15 @@ object fmIndex: TfmIndex
                   Width = 42
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Height = -13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
-                  Font.Style = [fsBold]
+                  Font.Style = []
                   Align = alLeft
                   Caption = 'Imagem:'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 36
+                  BorderSpacing.Right = 10
                 end
                 object imgCapaPrograma: TFileNameEdit
                   Font.Color = clBlack
@@ -14494,6 +14502,8 @@ object fmIndex: TfmIndex
                   OnEnter = imgCapaProgramaEnter
                   OnExit = imgCapaProgramaExit
                   OnKeyUp = edtKeyUp
+                  BorderSpacing.Top = 1
+                  BorderSpacing.Bottom = 1
                 end
                 object txtImgCapaProgramaInfo: TEdit
                   Font.Color = clBlack
@@ -14527,13 +14537,15 @@ object fmIndex: TfmIndex
                   Width = 63
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Height = -13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
-                  Font.Style = [fsBold]
+                  Font.Style = []
                   Align = alLeft
                   Caption = 'Alinhamento:'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 36
+                  BorderSpacing.Right = 10
                 end
                 object cbAlinhamentoCapaPrograma: TComboBox
                   Color = clWhite
@@ -14558,6 +14570,8 @@ object fmIndex: TfmIndex
                   Sorted = False
                   Style = csDropDownList
                   OnChange = cbAlinhamentoCapaProgramaChange
+                  BorderSpacing.Top = 1
+                  BorderSpacing.Bottom = 1
                 end
                 object btRestaurarCapaPrograma: TButton
                   Images = DM.ico_16x16
@@ -14573,6 +14587,9 @@ object fmIndex: TfmIndex
                   Caption = 'Restaurar'
                   Align = alRight
                   OnClick = btRestaurarCapaProgramaClick
+                  BorderSpacing.Top = 1
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 1
                 end
               end
               object bsSkinPanel13: TPanel
@@ -14590,13 +14607,14 @@ object fmIndex: TfmIndex
                   Width = 81
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Height = -13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
-                  Font.Style = [fsBold]
+                  Font.Style = []
                   Align = alLeft
                   Caption = 'Abrir no monitor:'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 36
                 end
                 object sbVideoOnAreaExtendida: TComboBox
                   Color = clWhite
@@ -14623,6 +14641,9 @@ object fmIndex: TfmIndex
                   Sorted = False
                   Style = csDropDownList
                   OnChange = sbVideoOnAreaExtendidaChange
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 1
+                  BorderSpacing.Bottom = 1
                 end
               end
               object bsSkinPanel48: TPanel
@@ -14648,6 +14669,7 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir em tela cheia'
                   OnClick = ckVideoOnJanelaClick
                   Align = alClient
+                  BorderSpacing.Left = 36
                 end
               end
               object bsSkinPanel49: TPanel
@@ -14665,13 +14687,14 @@ object fmIndex: TfmIndex
                   Width = 218
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Height = -13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
-                  Font.Style = [fsBold]
+                  Font.Style = []
                   Align = alLeft
                   Caption = 'Ao executar link do Youtube na liturgia, abrir:'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 36
                 end
                 object sbVideoOnAbreLiturgia: TComboBox
                   Color = clWhite
@@ -14695,6 +14718,9 @@ object fmIndex: TfmIndex
                   Sorted = False
                   Style = csDropDownList
                   OnChange = sbVideoOnAbreLiturgiaChange
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 1
+                  BorderSpacing.Bottom = 1
                 end
               end
               object bsSkinPanel52: TPanel
@@ -14712,13 +14738,14 @@ object fmIndex: TfmIndex
                   Width = 81
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Height = -13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
-                  Font.Style = [fsBold]
+                  Font.Style = []
                   Align = alLeft
                   Caption = 'Abrir no monitor:'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 36
                 end
                 object sbMusicaAreaExtendida: TComboBox
                   Color = clWhite
@@ -14745,6 +14772,9 @@ object fmIndex: TfmIndex
                   Sorted = False
                   Style = csDropDownList
                   OnChange = sbMusicaAreaExtendidaChange
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 1
+                  BorderSpacing.Bottom = 1
                 end
               end
               object bsSkinPanel53: TPanel
@@ -14770,6 +14800,7 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir em tela cheia'
                   OnClick = ckMusicaJanelaClick
                   Align = alClient
+                  BorderSpacing.Left = 36
                 end
               end
               object bsSkinPanel54: TPanel
@@ -14795,6 +14826,7 @@ object fmIndex: TfmIndex
                   Caption = 'Abrir Tela do Operador | Abrir no monitor:'
                   OnClick = ckMusicaOperadorClick
                   Align = alLeft
+                  BorderSpacing.Left = 36
                 end
                 object sbMusicaOperadorAreaExtendida: TComboBox
                   Color = clWhite
@@ -14821,6 +14853,9 @@ object fmIndex: TfmIndex
                   Sorted = False
                   Style = csDropDownList
                   OnChange = sbMusicaOperadorAreaExtendidaChange
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 1
+                  BorderSpacing.Bottom = 1
                 end
               end
               object bsSkinPanel65: TPanel
@@ -14846,6 +14881,7 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir t'#237'tulo da m'#250'sica no primeiro slide'
                   OnClick = ckMusicaTituloSlideClick
                   Align = alClient
+                  BorderSpacing.Left = 36
                 end
               end
               object bsSkinPanelNumHino: TPanel
@@ -14871,6 +14907,7 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir n'#250'mero do hino no primeiro slide (Hin'#225'rio Adventista)'
                   OnClick = ckMusicaNumeroHinoClick
                   Align = alClient
+                  BorderSpacing.Left = 36
                 end
               end
               object bsFormatSlPerso: TPanel
@@ -14896,6 +14933,8 @@ object fmIndex: TfmIndex
                   Caption = 'Formata'#231#227'o de texto personalizada'
                   OnClick = ckSlideTxtFormatPersoClick
                   Align = alTop
+                  BorderSpacing.Left = 36
+                  AutoSize = False
                 end
                 object bsFormatSlidePerso: TPanel
                   Left = 0
@@ -14913,6 +14952,7 @@ object fmIndex: TfmIndex
                     TabOrder = 1
                     BevelOuter = bvNone
                     Align = alClient
+                    BorderSpacing.Left = 60
                     object bsSkinStdLabel56: TLabel
                       Font.Color = 2955528
                       Left = 154
@@ -14920,13 +14960,14 @@ object fmIndex: TfmIndex
                       Width = 32
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Height = -13
+                      Font.Height = -11
                       Font.Name = 'Tahoma'
-                      Font.Style = [fsBold]
+                      Font.Style = []
                       Align = alLeft
                       Caption = 'Texto:'
                       ParentFont = False
                       Layout = tlCenter
+                      BorderSpacing.Right = 3
                     end
                     object bsSkinStdLabel106: TLabel
                       Font.Color = 2955528
@@ -14935,13 +14976,14 @@ object fmIndex: TfmIndex
                       Width = 58
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Height = -13
+                      Font.Height = -11
                       Font.Name = 'Tahoma'
-                      Font.Style = [fsBold]
+                      Font.Style = []
                       Align = alLeft
                       Caption = 'Texto Aux.:'
                       ParentFont = False
                       Layout = tlCenter
+                      BorderSpacing.Right = 3
                     end
                     object bsSkinStdLabel61: TLabel
                       Font.Color = 2955528
@@ -14950,13 +14992,14 @@ object fmIndex: TfmIndex
                       Width = 77
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Height = -13
+                      Font.Height = -11
                       Font.Name = 'Tahoma'
-                      Font.Style = [fsBold]
+                      Font.Style = []
                       Align = alLeft
                       Caption = 'Tamanho T'#237'tulo:'
                       ParentFont = False
                       Layout = tlCenter
+                      BorderSpacing.Right = 3
                     end
                     object seTamanhoTexto: TSpinEdit
                       Font.Name = 'Tahoma'
@@ -14970,6 +15013,8 @@ object fmIndex: TfmIndex
                       Align = alLeft
                       Increment = 1
                       OnChange = seTamanhoTextoChange
+                      BorderSpacing.Top = 2
+                      BorderSpacing.Bottom = 1
                     end
                     object seTamanhoTextoAux: TSpinEdit
                       Font.Name = 'Tahoma'
@@ -14983,6 +15028,8 @@ object fmIndex: TfmIndex
                       Align = alLeft
                       Increment = 1
                       OnChange = seTamanhoTextoAuxChange
+                      BorderSpacing.Top = 2
+                      BorderSpacing.Bottom = 1
                     end
                     object seTamanhoTitulo: TSpinEdit
                       Font.Name = 'Tahoma'
@@ -14996,6 +15043,8 @@ object fmIndex: TfmIndex
                       Align = alLeft
                       Increment = 1
                       OnChange = seTamanhoTituloChange
+                      BorderSpacing.Top = 2
+                      BorderSpacing.Bottom = 1
                     end
                     object bsSkinButton2: TButton
                       Images = DM.ico_16x16
@@ -15011,6 +15060,25 @@ object fmIndex: TfmIndex
                       Caption = 'Restaurar'
                       Align = alRight
                       OnClick = bsSkinButton2Click
+                      BorderSpacing.Top = 1
+                      BorderSpacing.Right = 10
+                      BorderSpacing.Bottom = 1
+                    end
+                    object bsRibbonDivider54: TPaintBox
+                      Left = 139
+                      Top = 0
+                      Width = 15
+                      Height = 24
+                      Align = alLeft
+                      OnPaint = DivisoriaOpcoesPaint
+                    end
+                    object bsRibbonDivider51: TPaintBox
+                      Left = 248
+                      Top = 0
+                      Width = 15
+                      Height = 24
+                      Align = alLeft
+                      OnPaint = DivisoriaOpcoesPaint
                     end
                   end
                   object bsSkinPanel88: TPanel
@@ -15021,6 +15089,7 @@ object fmIndex: TfmIndex
                     TabOrder = 0
                     BevelOuter = bvNone
                     Align = alTop
+                    BorderSpacing.Left = 60
                     object bsSkinStdLabel66: TLabel
                       Font.Color = 2955528
                       Left = 0
@@ -15028,13 +15097,14 @@ object fmIndex: TfmIndex
                       Width = 50
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Height = -13
+                      Font.Height = -11
                       Font.Name = 'Tahoma'
-                      Font.Style = [fsBold]
+                      Font.Style = []
                       Align = alLeft
                       Caption = 'Cor T'#237'tulo:'
                       ParentFont = False
                       Layout = tlCenter
+                      BorderSpacing.Right = 3
                     end
                     object bsSkinStdLabel68: TLabel
                       Font.Color = 2955528
@@ -15043,13 +15113,14 @@ object fmIndex: TfmIndex
                       Width = 32
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Height = -13
+                      Font.Height = -11
                       Font.Name = 'Tahoma'
-                      Font.Style = [fsBold]
+                      Font.Style = []
                       Align = alLeft
                       Caption = 'Texto:'
                       ParentFont = False
                       Layout = tlCenter
+                      BorderSpacing.Right = 3
                     end
                     object bsSkinStdLabel102: TLabel
                       Font.Color = 2955528
@@ -15058,13 +15129,14 @@ object fmIndex: TfmIndex
                       Width = 58
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Height = -13
+                      Font.Height = -11
                       Font.Name = 'Tahoma'
-                      Font.Style = [fsBold]
+                      Font.Style = []
                       Align = alLeft
                       Caption = 'Texto Aux.:'
                       ParentFont = False
                       Layout = tlCenter
+                      BorderSpacing.Right = 3
                     end
                     object corTextoMusica: TfmColorButton
                       Font.Name = 'Tahoma'
@@ -15088,6 +15160,9 @@ object fmIndex: TfmIndex
                       ColorValue = clBlack
                       Images = DM.ico_16x16
                       OnChangeColor = corTextoMusicaChangeColor
+                      BorderSpacing.Top = 1
+                      BorderSpacing.Bottom = 1
+                      BarraDeCor = True
                     end
                     object corTextoAuxMusica: TfmColorButton
                       Font.Name = 'Tahoma'
@@ -15111,6 +15186,9 @@ object fmIndex: TfmIndex
                       ColorValue = clBlack
                       Images = DM.ico_16x16
                       OnChangeColor = corTextoAuxMusicaChangeColor
+                      BorderSpacing.Top = 1
+                      BorderSpacing.Bottom = 1
+                      BarraDeCor = True
                     end
                     object corTituloMusica: TfmColorButton
                       Font.Name = 'Tahoma'
@@ -15134,6 +15212,9 @@ object fmIndex: TfmIndex
                       ColorValue = clBlack
                       Images = DM.ico_16x16
                       OnChangeColor = corTituloMusicaChangeColor
+                      BorderSpacing.Top = 1
+                      BorderSpacing.Bottom = 1
+                      BarraDeCor = True
                     end
                     object bsSkinStdLabel122: TLabel
                       Font.Color = 2955528
@@ -15142,13 +15223,14 @@ object fmIndex: TfmIndex
                       Width = 68
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Height = -13
+                      Font.Height = -11
                       Font.Name = 'Tahoma'
-                      Font.Style = [fsBold]
+                      Font.Style = []
                       Align = alLeft
                       Caption = 'Texto Repet.:'
                       ParentFont = False
                       Layout = tlCenter
+                      BorderSpacing.Right = 3
                     end
                     object corTextoRepetido: TfmColorButton
                       Font.Name = 'Tahoma'
@@ -15172,6 +15254,9 @@ object fmIndex: TfmIndex
                       ColorValue = clBlack
                       Images = DM.ico_16x16
                       OnChangeColor = corTextoRepetidoChangeColor
+                      BorderSpacing.Top = 1
+                      BorderSpacing.Bottom = 1
+                      BarraDeCor = True
                     end
                     object ckMusicaFundoTransparente: TCheckBox
                       Font.Color = 2955528
@@ -15188,6 +15273,38 @@ object fmIndex: TfmIndex
                       Caption = 'Fundo de Texto Transparente'
                       OnClick = ckMusicaFundoTransparenteClick
                       Align = alClient
+                    end
+                    object bsRibbonDivider71: TPaintBox
+                      Left = 201
+                      Top = 0
+                      Width = 15
+                      Height = 24
+                      Align = alLeft
+                      OnPaint = DivisoriaOpcoesPaint
+                    end
+                    object bsRibbonDivider69: TPaintBox
+                      Left = 461
+                      Top = 0
+                      Width = 15
+                      Height = 24
+                      Align = alLeft
+                      OnPaint = DivisoriaOpcoesPaint
+                    end
+                    object bsRibbonDivider68: TPaintBox
+                      Left = 336
+                      Top = 0
+                      Width = 15
+                      Height = 24
+                      Align = alLeft
+                      OnPaint = DivisoriaOpcoesPaint
+                    end
+                    object bsRibbonDivider67: TPaintBox
+                      Left = 102
+                      Top = 0
+                      Width = 15
+                      Height = 24
+                      Align = alLeft
+                      OnPaint = DivisoriaOpcoesPaint
                     end
                   end
                 end
@@ -15215,6 +15332,7 @@ object fmIndex: TfmIndex
                   Caption = 'Adicionar efeito de esmaecimento nas telas'
                   OnClick = ckFadeFormClick
                   Align = alClient
+                  BorderSpacing.Left = 36
                 end
               end
               object bsSkinPanel94: TPanel
@@ -15232,13 +15350,14 @@ object fmIndex: TfmIndex
                   Width = 116
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Height = -13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
-                  Font.Style = [fsBold]
+                  Font.Style = []
                   Align = alLeft
                   Caption = 'Apar'#234'ncia do programa:'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 36
                 end
                 object cbLayout: TComboBox
                   Color = clWhite
@@ -15269,6 +15388,9 @@ object fmIndex: TfmIndex
                   Sorted = False
                   Style = csDropDownList
                   OnChange = cbLayoutChange
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 1
+                  BorderSpacing.Bottom = 1
                 end
               end
               object bsSkinPanel95: TPanel
@@ -15293,6 +15415,8 @@ object fmIndex: TfmIndex
                   Caption = 'Utilit'#225'rios'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 15
+                  BorderSpacing.Bottom = 5
                 end
               end
               object bsSkinPanel96: TPanel
@@ -15317,6 +15441,8 @@ object fmIndex: TfmIndex
                   Caption = 'Geral'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 15
+                  BorderSpacing.Bottom = 5
                 end
               end
               object bsSkinPanel98: TPanel
@@ -15327,6 +15453,14 @@ object fmIndex: TfmIndex
                 TabOrder = 2
                 BevelOuter = bvNone
                 Align = alTop
+                object bsRibbonDivider8: TPaintBox
+                  Left = 0
+                  Top = 0
+                  Width = 873
+                  Height = 20
+                  Align = alClient
+                  OnPaint = DivisoriaOpcoesPaint
+                end
               end
               object bsSkinPanel97: TPanel
                 Left = 0
@@ -15336,6 +15470,14 @@ object fmIndex: TfmIndex
                 TabOrder = 6
                 BevelOuter = bvNone
                 Align = alTop
+                object bsRibbonDivider73: TPaintBox
+                  Left = 0
+                  Top = 0
+                  Width = 873
+                  Height = 20
+                  Align = alClient
+                  OnPaint = DivisoriaOpcoesPaint
+                end
               end
               object bsSkinPanel99: TPanel
                 Left = 0
@@ -15345,6 +15487,14 @@ object fmIndex: TfmIndex
                 TabOrder = 26
                 BevelOuter = bvNone
                 Align = alTop
+                object bsRibbonDivider48: TPaintBox
+                  Left = 0
+                  Top = 0
+                  Width = 873
+                  Height = 20
+                  Align = alClient
+                  OnPaint = DivisoriaOpcoesPaint
+                end
               end
               object bsSkinPanel100: TPanel
                 Left = 0
@@ -15354,6 +15504,14 @@ object fmIndex: TfmIndex
                 TabOrder = 14
                 BevelOuter = bvNone
                 Align = alTop
+                object bsRibbonDivider31: TPaintBox
+                  Left = 0
+                  Top = 0
+                  Width = 873
+                  Height = 20
+                  Align = alClient
+                  OnPaint = DivisoriaOpcoesPaint
+                end
               end
               object bsSkinPanel101: TPanel
                 Left = 0
@@ -15363,6 +15521,14 @@ object fmIndex: TfmIndex
                 TabOrder = 31
                 BevelOuter = bvNone
                 Align = alTop
+                object bsRibbonDivider74: TPaintBox
+                  Left = 0
+                  Top = 0
+                  Width = 873
+                  Height = 20
+                  Align = alClient
+                  OnPaint = DivisoriaOpcoesPaint
+                end
               end
               object bsSkinPanel102: TPanel
                 Left = 0
@@ -15386,6 +15552,8 @@ object fmIndex: TfmIndex
                   Caption = 'Slides de M'#250'sicas'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 15
+                  BorderSpacing.Bottom = 5
                 end
               end
               object bsSkinPanel103: TPanel
@@ -15410,6 +15578,8 @@ object fmIndex: TfmIndex
                   Caption = 'V'#237'deos On-line'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 15
+                  BorderSpacing.Bottom = 5
                 end
               end
               object bsSkinPanel104: TPanel
@@ -15434,6 +15604,8 @@ object fmIndex: TfmIndex
                   Caption = 'Imagem de Fundo'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 15
+                  BorderSpacing.Bottom = 5
                 end
               end
               object bsSkinPanel131: TPanel
@@ -15468,6 +15640,8 @@ object fmIndex: TfmIndex
                   Caption = 'Fundo personalizado'
                   OnClick = ckSlideImgFormatPersoClick
                   Align = alTop
+                  BorderSpacing.Left = 36
+                  AutoSize = False
                 end
                 object bsFormatSlideImgPerso: TPanel
                   Left = 0
@@ -15485,6 +15659,7 @@ object fmIndex: TfmIndex
                     TabOrder = 0
                     BevelOuter = bvNone
                     Align = alClient
+                    BorderSpacing.Left = 60
                     object bsFormatSlideImgPerso2: TPanel
                       Left = 131
                       Top = 0
@@ -15500,13 +15675,14 @@ object fmIndex: TfmIndex
                         Width = 54
                         Height = 13
                         Font.Charset = ANSI_CHARSET
-                        Font.Height = -13
+                        Font.Height = -11
                         Font.Name = 'Tahoma'
-                        Font.Style = [fsBold]
+                        Font.Style = []
                         Align = alLeft
                         Caption = 'Cor Fundo:'
                         ParentFont = False
                         Layout = tlCenter
+                        BorderSpacing.Right = 3
                       end
                       object bsSkinStdLabel55: TLabel
                         Font.Color = 2955528
@@ -15515,13 +15691,14 @@ object fmIndex: TfmIndex
                         Width = 42
                         Height = 13
                         Font.Charset = ANSI_CHARSET
-                        Font.Height = -13
+                        Font.Height = -11
                         Font.Name = 'Tahoma'
-                        Font.Style = [fsBold]
+                        Font.Style = []
                         Align = alLeft
                         Caption = 'Imagem:'
                         ParentFont = False
                         Layout = tlCenter
+                        BorderSpacing.Right = 3
                       end
                       object bsSkinStdLabel62: TLabel
                         Font.Color = 2955528
@@ -15530,13 +15707,14 @@ object fmIndex: TfmIndex
                         Width = 40
                         Height = 13
                         Font.Charset = ANSI_CHARSET
-                        Font.Height = -13
+                        Font.Height = -11
                         Font.Name = 'Tahoma'
-                        Font.Style = [fsBold]
+                        Font.Style = []
                         Align = alLeft
                         Caption = 'Posi'#231#227'o:'
                         ParentFont = False
                         Layout = tlCenter
+                        BorderSpacing.Right = 3
                       end
                       object corFundoMusica: TfmColorButton
                         Font.Name = 'Tahoma'
@@ -15557,6 +15735,9 @@ object fmIndex: TfmIndex
                         Spacing = 1
                         ColorValue = clBlack
                         OnChangeColor = corFundoMusicaChangeColor
+                        BorderSpacing.Top = 1
+                        BorderSpacing.Bottom = 1
+                        BarraDeCor = True
                       end
                       object imgFundoMusica: TFileNameEdit
                         Font.Color = clBlack
@@ -15577,6 +15758,8 @@ object fmIndex: TfmIndex
                         OnEnter = imgFundoMusicaEnter
                         OnExit = imgFundoMusicaExit
                         OnKeyUp = edtKeyUp
+                        BorderSpacing.Top = 1
+                        BorderSpacing.Bottom = 1
                       end
                       object posicaoFundo: TComboBox
                         Color = clWhite
@@ -15621,6 +15804,30 @@ object fmIndex: TfmIndex
                         TabOrder = 2
                         Visible = False
                       end
+                      object bsRibbonDivider82: TPaintBox
+                        Left = 0
+                        Top = 0
+                        Width = 15
+                        Height = 24
+                        Align = alLeft
+                        OnPaint = DivisoriaOpcoesPaint
+                      end
+                      object bsRibbonDivider66: TPaintBox
+                        Left = 377
+                        Top = 0
+                        Width = 15
+                        Height = 24
+                        Align = alLeft
+                        OnPaint = DivisoriaOpcoesPaint
+                      end
+                      object bsRibbonDivider10: TPaintBox
+                        Left = 121
+                        Top = 0
+                        Width = 15
+                        Height = 24
+                        Align = alLeft
+                        OnPaint = DivisoriaOpcoesPaint
+                      end
                     end
                     object ckFundoTransparente: TCheckBox
                       Font.Color = 2955528
@@ -15637,6 +15844,7 @@ object fmIndex: TfmIndex
                       Caption = 'Fundo Transparente'
                       OnClick = ckFundoTransparenteClick
                       Align = alLeft
+                      BorderSpacing.Right = 3
                     end
                   end
                 end
@@ -15649,6 +15857,14 @@ object fmIndex: TfmIndex
                 TabOrder = 19
                 BevelOuter = bvNone
                 Align = alTop
+                object bsRibbonDivider61: TPaintBox
+                  Left = 0
+                  Top = 0
+                  Width = 873
+                  Height = 20
+                  Align = alClient
+                  OnPaint = DivisoriaOpcoesPaint
+                end
               end
               object bsSkinPanel159: TPanel
                 Left = 0
@@ -15672,6 +15888,8 @@ object fmIndex: TfmIndex
                   Caption = 'Player de '#193'udio/V'#237'deo'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 15
+                  BorderSpacing.Bottom = 5
                 end
               end
               object bsSkinPanel160: TPanel
@@ -15689,13 +15907,14 @@ object fmIndex: TfmIndex
                   Width = 81
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Height = -13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
-                  Font.Style = [fsBold]
+                  Font.Style = []
                   Align = alLeft
                   Caption = 'Abrir no monitor:'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 36
                 end
                 object sbPlayerAreaExtendida: TComboBox
                   Color = clWhite
@@ -15722,6 +15941,9 @@ object fmIndex: TfmIndex
                   Sorted = False
                   Style = csDropDownList
                   OnChange = sbPlayerAreaExtendidaChange
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 1
+                  BorderSpacing.Bottom = 1
                 end
               end
               object bsSkinPanel161: TPanel
@@ -15747,6 +15969,7 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir v'#237'deo em tela cheia'
                   OnClick = ckPlayerTelaCheiaClick
                   Align = alClient
+                  BorderSpacing.Left = 36
                 end
               end
               object bsSkinPanel162: TPanel
@@ -15772,6 +15995,7 @@ object fmIndex: TfmIndex
                   Caption = 'Executar arquivos de v'#237'deo no player do programa'
                   OnClick = ckPlayerVideoClick
                   Align = alClient
+                  BorderSpacing.Left = 36
                 end
               end
               object bsSkinPanel163: TPanel
@@ -15797,6 +16021,7 @@ object fmIndex: TfmIndex
                   Caption = 'Executar arquivos de '#225'udio no player do programa'
                   OnClick = ckPlayerAudioClick
                   Align = alClient
+                  BorderSpacing.Left = 36
                 end
               end
               object bsSkinPanel164: TPanel
@@ -15814,13 +16039,14 @@ object fmIndex: TfmIndex
                   Width = 395
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Height = -13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
-                  Font.Style = [fsBold]
+                  Font.Style = []
                   Align = alLeft
                   Caption = ''
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 36
                 end
               end
               object pnlInstalarCodecs: TPanel
@@ -15838,13 +16064,14 @@ object fmIndex: TfmIndex
                   Width = 144
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Height = -13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
                   Font.Style = []
                   Align = alLeft
                   Caption = 'Instalar K-Lite Codec Pack Full'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 36
                 end
                 object btInstalarCodecs: TButton
                   Font.Name = 'Tahoma'
@@ -15858,6 +16085,9 @@ object fmIndex: TfmIndex
                   Caption = 'Abrir p'#225'gina para instala'#231#227'o'
                   Align = alLeft
                   OnClick = btInstalarCodecsClick
+                  BorderSpacing.Left = 10
+                  BorderSpacing.Top = 1
+                  BorderSpacing.Bottom = 1
                 end
               end
               object pnlSuporteYouTube: TPanel
@@ -15875,10 +16105,11 @@ object fmIndex: TfmIndex
                   Width = 144
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Height = -13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
-                  Font.Style = [fsBold]
+                  Font.Style = []
                   Align = alLeft
+                  BorderSpacing.Left = 36
                   BorderSpacing.Right = 6
                   Caption = 'Suporte ao YouTube (yt-dlp):'
                   ParentFont = False
@@ -15896,6 +16127,8 @@ object fmIndex: TfmIndex
                   Caption = 'Baixar/Atualizar suporte ao YouTube'
                   Align = alLeft
                   OnClick = btSuporteYouTubeClick
+                  BorderSpacing.Top = 1
+                  BorderSpacing.Bottom = 1
                 end
               end
               object bsSkinPanel166: TPanel
@@ -15922,6 +16155,7 @@ object fmIndex: TfmIndex
                   Caption = 'Abrir subtelas na mesma janela (recomeda-se deixar desmarcado)'
                   OnClick = ckMesmaJanelaClick
                   Align = alClient
+                  BorderSpacing.Left = 36
                 end
               end
               object bsSkinPanel167: TPanel
@@ -15939,13 +16173,14 @@ object fmIndex: TfmIndex
                   Width = 103
                   Height = 13
                   Font.Charset = ANSI_CHARSET
-                  Font.Height = -13
+                  Font.Height = -11
                   Font.Name = 'Tahoma'
-                  Font.Style = [fsBold]
+                  Font.Style = []
                   Align = alLeft
                   Caption = 'Alinhamento da letra:'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 36
                 end
                 object sbAlinhMusica: TComboBox
                   Color = clWhite
@@ -15970,6 +16205,9 @@ object fmIndex: TfmIndex
                   Sorted = False
                   Style = csDropDownList
                   OnChange = sbAlinhMusicaChange
+                  BorderSpacing.Left = 5
+                  BorderSpacing.Top = 1
+                  BorderSpacing.Bottom = 1
                 end
               end
               object bsSkinPanel168: TPanel
@@ -15995,6 +16233,7 @@ object fmIndex: TfmIndex
                   Caption = 'Exibir m'#250'sicas sempre em primeiro plano'
                   OnClick = ckMusicaTopoClick
                   Align = alClient
+                  BorderSpacing.Left = 36
                 end
               end
               object bsFormatSlRetorno: TPanel
@@ -16028,6 +16267,7 @@ object fmIndex: TfmIndex
                     Caption = 'Abrir Tela de Retorno | Abrir no monitor:'
                     OnClick = ckMusicaRetornoClick
                     Align = alLeft
+                    BorderSpacing.Left = 36
                   end
                   object sbMusicaRetornoAreaExtendida: TComboBox
                     Color = clWhite
@@ -16054,6 +16294,9 @@ object fmIndex: TfmIndex
                     Sorted = False
                     Style = csDropDownList
                     OnChange = sbMusicaRetornoAreaExtendidaChange
+                    BorderSpacing.Left = 5
+                    BorderSpacing.Top = 1
+                    BorderSpacing.Bottom = 1
                   end
                 end
                 object bsFormatSlideRetorno: TPanel
@@ -16072,6 +16315,7 @@ object fmIndex: TfmIndex
                     TabOrder = 0
                     BevelOuter = bvNone
                     Align = alClient
+                    BorderSpacing.Left = 60
                     object bsSkinStdLabel183: TLabel
                       Font.Color = 2955528
                       Left = 0
@@ -16079,13 +16323,14 @@ object fmIndex: TfmIndex
                       Width = 79
                       Height = 13
                       Font.Charset = ANSI_CHARSET
-                      Font.Height = -13
+                      Font.Height = -11
                       Font.Name = 'Tahoma'
-                      Font.Style = [fsBold]
+                      Font.Style = []
                       Align = alLeft
                       Caption = 'Tamanho Texto:'
                       ParentFont = False
                       Layout = tlCenter
+                      BorderSpacing.Right = 3
                     end
                     object seTamanhoTextoRetorno: TSpinEdit
                       Font.Name = 'Tahoma'
@@ -16099,6 +16344,8 @@ object fmIndex: TfmIndex
                       Align = alLeft
                       Increment = 1
                       OnChange = seTamanhoTextoRetornoChange
+                      BorderSpacing.Top = 2
+                      BorderSpacing.Bottom = 1
                     end
                     object bsSkinButton47: TButton
                       Images = DM.ico_16x16
@@ -16114,6 +16361,9 @@ object fmIndex: TfmIndex
                       Caption = 'Restaurar'
                       Align = alRight
                       OnClick = bsSkinButton47Click
+                      BorderSpacing.Top = 1
+                      BorderSpacing.Right = 10
+                      BorderSpacing.Bottom = 1
                     end
                   end
                 end
@@ -16138,6 +16388,10 @@ object fmIndex: TfmIndex
                   Caption = 'Identificar Monitores'
                   Align = alLeft
                   OnClick = identifica_monitores
+                  BorderSpacing.Left = 36
+                  BorderSpacing.Top = 1
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 1
                 end
               end
               object bsSkinPanel55: TPanel
@@ -16148,6 +16402,14 @@ object fmIndex: TfmIndex
                 TabOrder = 38
                 BevelOuter = bvNone
                 Align = alTop
+                object bsRibbonDivider50: TPaintBox
+                  Left = 0
+                  Top = 0
+                  Width = 873
+                  Height = 20
+                  Align = alClient
+                  OnPaint = DivisoriaOpcoesPaint
+                end
               end
               object bsSkinPanel196: TPanel
                 Left = 0
@@ -16171,6 +16433,8 @@ object fmIndex: TfmIndex
                   Caption = 'Monitores'
                   ParentFont = False
                   Layout = tlCenter
+                  BorderSpacing.Left = 15
+                  BorderSpacing.Bottom = 5
                 end
               end
               object bsSkinPanel197: TPanel
@@ -16191,6 +16455,9 @@ object fmIndex: TfmIndex
                   Align = alClient
                   DataSource = DM.dsMonitores
                   TabOrder = 0
+                  BorderSpacing.Left = 10
+                  BorderSpacing.Right = 10
+                  BorderSpacing.Bottom = 3
                   object Panel39: TPanel
                     Color = clBlack
                     Left = 6
@@ -16202,6 +16469,8 @@ object fmIndex: TfmIndex
                     Caption = 'Panel39'
                     TabOrder = 0
                     ParentBackground = False
+                    BorderSpacing.Left = 5
+                    BorderSpacing.Right = 5
                     object bsSkinDBText9: TDBText
                       Font.Color = clWhite
                       Left = 0
@@ -16307,6 +16576,7 @@ object fmIndex: TfmIndex
                     'ados, devem afetar slides externos'
                   OnClick = ckSlideFormatPersoExtClick
                   Align = alClient
+                  BorderSpacing.Left = 36
                 end
               end
             end

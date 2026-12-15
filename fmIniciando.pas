@@ -446,6 +446,14 @@ begin
     (fmMenu.fmIndex.lerParam('Musicas', 'FundoPersonalizado', '0') = '1');
   fmMenu.fmIndex.ckSlideFormatPersoExt.Checked :=
     (fmMenu.fmIndex.lerParam('Musicas', 'ExternoPersonalizado', '1') = '1');
+  { Port: o TbsSkinCheckBox do Delphi chama o OnClick a cada Checked :=, mesmo
+    sem mudar o valor; o TCheckBox do LCL so quando muda. Desmarcadas no
+    config (como no .lfm), estas tres deixavam visiveis as linhas que mostram
+    (Tamanho Texto do Retorno, cores e tamanhos, Cor Fundo/Imagem/Posicao).
+    Os cliques so mostram ou escondem as linhas e regravam o mesmo valor. }
+  fmMenu.fmIndex.ckMusicaRetornoClick(fmMenu.fmIndex.ckMusicaRetorno);
+  fmMenu.fmIndex.ckSlideTxtFormatPersoClick(fmMenu.fmIndex.ckSlideTxtFormatPerso);
+  fmMenu.fmIndex.ckSlideImgFormatPersoClick(fmMenu.fmIndex.ckSlideImgFormatPerso);
   fmMenu.fmIndex.corFundoMusica.ColorValue :=
     CorDe(fmMenu.fmIndex.lerParam('Musicas', 'Cor Fundo', '$0000000'),
       '$0000000');

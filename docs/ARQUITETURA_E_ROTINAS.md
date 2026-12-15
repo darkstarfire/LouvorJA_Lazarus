@@ -88,7 +88,7 @@ declarado na `uses`.
 
 | Unit | Papel | Usada por |
 |---|---|---|
-| [`uTema`](#utema) | Tema da interface: Fusion com paleta própria (padrão) ou Kvantum. | `LouvorJA`, `fmMenu` |
+| [`uTema`](#utema) | Tema da interface: Fusion com paleta própria (padrão), Kvantum ou o tema do sistema. | `LouvorJA`, `fmMenu` |
 | [`uContraste`](#ucontraste) | Garante texto legível sobre o fundo (fórmula WCAG). | `fmMenu`, `uControlesDelphi` |
 | [`uCamposEstilo`](#ucamposestilo) | Ajusta combos, campos numéricos e barras de progresso ao layout do Delphi em qualquer estilo do Qt. | `fmIniciando`, `fmItensAgendados`, `fmLiturgia`, `fmMenu`, `uProgressoLongo` |
 | [`uControlesDelphi`](#ucontrolesdelphi) | Peças do ribbon: faixa de abas, grupos sem moldura, botões lisos e separadores. | `fmArquivosFalta`, `fmEditorSlides`, `fmMenu`, `fmTransmitir` |
@@ -230,7 +230,7 @@ pedido, porque o FPC 3.2 não tem métodos anônimos.
 | Painéis "Formatar..." | `uPainelFormatar` | cores derivadas do fundo, válidas em tema claro e escuro |
 | Campos por estilo | `uCamposEstilo`, `OrganizaLinhas` | Fusion, Kvantum e Breeze pedem alturas diferentes; o layout é refeito pela altura real |
 | Contraste | `uContraste` | só corrige texto com contraste insuficiente; respeita as cores do usuário |
-| Tema | `uTema`, `AplicaTema`, `ReaplicaCoresFixas` | Fusion com paleta própria, ou Kvantum; o estilo do desktop (Breeze) só entra com `LOUVORJA_TEMA=sistema` |
+| Tema | `uTema`, `AplicaTema`, `ReaplicaCoresFixas` | Fusion com paleta própria, Kvantum ou o tema do sistema (estilo e cores do desktop, opção "Tema do sistema" ou `LOUVORJA_TEMA=sistema`) |
 
 ### 5.2 Janelas e repintura no Qt6/KWin
 
@@ -338,7 +338,7 @@ o que falta em relação ao oficial está nas
 
 ## 6. Inventário por unit
 
-São 1856 rotinas com corpo: 1072 nas units abaixo e 784 no
+São 1862 rotinas com corpo: 1074 nas units abaixo e 788 no
 [`fmMenu`](ROTINAS_FMMENU.md).
 
 **Como ler as tabelas.**
@@ -563,16 +563,17 @@ Perguntas Sim/Não e Sim/Não/Cancelar em português. O `MessageDlg` do LCL segu
 
 #### uTema
 
-Tema da interface: Fusion com paleta própria (padrão) ou Kvantum. O programa ignora o estilo do desktop, para ter o mesmo visual em qualquer distribuição. A escolha vale ao reiniciar.
+Tema da interface: Fusion com paleta própria (padrão), Kvantum ou o tema do sistema. No padrão o programa ignora o estilo do desktop, para ter o mesmo visual em qualquer distribuição; no tema do sistema o Qt usa o estilo e as cores do desktop (no KDE, os das Configurações do Sistema). A escolha vale ao reiniciar.
 
 | Rotina | Origem | O que faz e por quê | Onde é usada |
 |---|---|---|---|
 | `AplicaKvantum` | P | Ativa o estilo Kvantum. | `AplicaTemaInicial` |
 | `AplicaPaleta` | P | Aplica o estilo Fusion com a paleta fixa do programa. | `AplicaTemaInicial` |
-| `AplicaTemaInicial` | P | Aplica o tema salvo (ou o de `LOUVORJA_TEMA`: `sistema`, `padrao`, `kvantum`); sem Kvantum volta ao padrão. Assim o visual não depende do tema do desktop. | `LouvorJA.(bloco principal)` |
+| `AplicaTemaInicial` | P | Aplica o tema salvo (ou o de `LOUVORJA_TEMA`: `sistema`, `padrao`, `kvantum`); sem Kvantum volta ao padrão; no `sistema` não aplica estilo nem paleta. | `LouvorJA.(bloco principal)` |
 | `ArquivoTema` | P | Caminho do `interface.ja`. | `LeTemaSalvo`, `GravaTema` |
 | `Cor` | P | Monta uma cor do Qt. | `Define` |
 | `Define` | P | Define uma cor da paleta. | `AplicaPaleta` |
+| `EstiloKvantumEmUso` | P | O estilo Qt em uso é o Kvantum (escolhido no programa ou pelo tema do sistema), pelo nome que o `QStyleFactory` dá ao estilo. | `fmMenu.MargemGruposKvantum` |
 | `DirDados` | P | Pasta de dados (`LOUVORJA_DIR_DADOS` ou a padrão), antes de o `fIniciando` existir. | `ArquivoTema`, `GravaTema` |
 | `GravaTema` | P | Grava a escolha. | `fmMenu.CbTemaChange` |
 | `KvantumDisponivel` | P | O plugin de estilo "kvantum" está instalado no Qt. | `fmMenu.CriaOpcaoTema`, `fmMenu.CbTemaChange`, `AplicaKvantum` |
@@ -584,6 +585,7 @@ Garante texto legível sobre o fundo (fórmula WCAG). Preserva as cores escolhid
 
 | Rotina | Origem | O que faz e por quê | Onde é usada |
 |---|---|---|---|
+| `AjustaSinalMarcado` | P | Só no tema do sistema (Qt6): quando a cor do sinal de marcado (papel `Text` da paleta) não contrasta com a página, uma folha de estilo com a cor da fonte (tema do sistema escuro com aparência clara: o sinal sumia). | `PercorreControles` |
 | `AjustaFonte` | P | Troca uma fonte ilegível sobre o fundo por preto ou branco; a legível fica como está. | `AjustaGrade` |
 | `AjustaGrade` | P | Contraste nas grades: fonte das linhas, do título e de cada coluna (a cor fixa do "Nº" dos Hinários ficava preta nos temas escuros). | `PercorreControles` |
 | `AjustaCorTexto` | P | Com contraste insuficiente, troca o texto por preto ou branco (o que contrastar mais). | `PercorreControles` |
@@ -593,7 +595,7 @@ Garante texto legível sobre o fundo (fórmula WCAG). Preserva as cores escolhid
 | `GarantirContrasteForm` | P | Corrige o contraste de um form inteiro. | `fmMenu.TimerContrasteTick`, `fmMenu.TelaAtivaMudou`, `fmMenu.FormCreate` |
 | `Linear` | P | Componente de cor linearizado (fórmula WCAG). | `Luminancia` |
 | `Luminancia` | P | Luminância relativa de uma cor. | `RazaoContraste` |
-| `PercorreControles` | P | Aplica `AjustaCorTexto` (e `AjustaGrade` nas grades) em todos os filhos, recursivamente. | `GarantirContrasteForm` |
+| `PercorreControles` | P | Aplica `AjustaCorTexto` (e `AjustaSinalMarcado` nas caixas de marcar e de opção, `AjustaGrade` nas grades) em todos os filhos, recursivamente. | `GarantirContrasteForm` |
 | `RazaoContraste` | P | Razão de contraste (1 a 21). | `AjustaCorTexto`, `uControlesDelphi.Cores` |
 | `SinalBuscaVazia` | P | Preserva o vermelho de "nada encontrado" nos campos de busca, que a correção de contraste trocaria. | `ConteudoDoUsuario` |
 

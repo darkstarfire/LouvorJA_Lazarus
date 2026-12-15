@@ -2509,3 +2509,186 @@ Roteiro para o KDE:
    Link, Executar e Abrir no Navegador. Clicar em outra página e voltar: a
    linha continua cinza.
 4. Com a lista vazia, o botão direito não abre nada.
+
+## 2026-12-15 16:20 — Opções (menu do programa): comparação com o Delphi
+
+Aguardando validação do usuário no KDE (sem commit).
+
+Capturas em `~/Pictures/Screenshots/`: port 27.2.188 no KDE às 15:46:19
+(topo) e 15:46:29 (rolada); Delphi no WINE às 15:47:05 (topo) e 15:47:17
+(rolada). Comparação também controle a controle entre o `ScrollBox2` do
+`.dfm` e do `.lfm` (152 objetos).
+
+| Item | Delphi | Port (antes) | Ação |
+|---|---|---|---|
+| Recuo de títulos, rótulos e caixas | 15 px (títulos), 36 px (rótulos e caixas), 60 px (sublinhas) | tudo encostado na borda | `AlignWithMargins`/`Margins` viraram `BorderSpacing` em 78 controles (margem não declarada = 3, como no Delphi) |
+| Fonte dos rótulos | Tahoma 8 sem negrito (`UseSkinFont`) | 13 px em negrito (o `Font` do `.dfm`) | 22 rótulos com `UseSkinFont` passam à `DefaultFont` |
+| Divisórias | tracejada entre seções e traço vertical entre campos | nenhuma (`TbsRibbonDivider` descartado na conversão) | 16 `TPaintBox` com `DivisoriaOpcoesPaint` (D9D9D9 sobre F1F1F1, realce branco na tracejada) |
+| Botões de cor | barra da cor e seta, sem moldura | botão com sublinhado | `BarraDeCor = True` nos 6 (o mesmo desenho dos painéis Formatar) |
+| Linhas "Tamanho Texto" do Retorno, cores/tamanhos e "Cor Fundo/Imagem/Posição" | escondidas com a opção desmarcada | visíveis ao abrir | o `TbsSkinCheckBox` chama o `OnClick` a cada `Checked :=`; no LCL só quando muda. `fIniciando` chama os três cliques depois de ler o config |
+| "Sobre..." na coluna | no alto (47 px) | 35 px abaixo: o item DESENVOLVEDOR, oculto, ocupava lugar | `OrganizaAppMenu`: item oculto não ocupa lugar |
+| "Formatação de texto personalizada" e "Fundo personalizado" | no meio da linha de 24 px | 2–3 px acima (o `TCheckBox` com `alTop` encolhia) | `AutoSize = False` |
+| Grade dos monitores | com recuo | sem recuo | `TDBCardGrid` publica `BorderSpacing` |
+| Linhas exclusivas do port (Tema da interface, Suporte ao YouTube) | — | rótulo em negrito sem recuo | mesmo estilo das demais |
+
+Defeito que já existia, visto ao testar: com a página rolada, marcar "Abrir
+Tela de Retorno" (ou as duas formatações) abria um vão do tamanho da rolagem
+abaixo do Operador. Reproduzido também no código de `2465973`. Causa e
+correção final em "Opções: seção embaralhada ao marcar Fundo personalizado"
+abaixo (`AlturaLinhaOpcoes`).
+
+Diferenças deliberadas ou que ficam:
+- Coluna do menu mais larga que 150 px (`f5c4368`, para "Ativar/Desativar
+  Álbuns" caber com a fonte do Qt).
+- "Tema da interface" e "Suporte ao YouTube" só existem no port; o K-Lite
+  Codec Pack, só no Windows.
+- Campo "Imagem" com o botão fora da caixa; "Posição" sem ícones e com fonte
+  maior; textos longos numa linha (no WINE quebram em duas). Pendência na
+  PARIDADE.
+- Os valores das opções nas capturas vêm de configs diferentes (o Delphi
+  tinha "Fundo personalizado" marcado).
+
+Validação (Xvfb 1600×900 com `kwin_x11`, clone com `heaptrc` e gancho que
+abre as Opções, cópia dos dados):
+- Build `-B --ws=qt6`: rc=0 e 60 avisos.
+- Config como o print do port (formatações desmarcadas) e como o do Delphi
+  (fundo personalizado marcado), no topo e rolada: rc=0, 1983 blocos
+  (1.211.952 bytes) nos três.
+- 80 voltas marcando e desmarcando as três opções e rolando a página (0,
+  300 e 600 px): heap 38.970.400 bytes da volta 20 à 80, layout sem vão no
+  fim, rc=0 e 1983 blocos. Antes da correção, o mesmo teste (e o código de
+  `2465973`) terminava com o vão.
+- Clique real em "Abrir Tela de Retorno" com a página rolada 400 px:
+  marcar e desmarcar sem vão, a página fica no mesmo ponto; rc=0 e 1983
+  blocos.
+- Xvfb, kwin, clones e cópias de dados apagados; nenhum `LouvorJA` restante.
+
+Roteiro para o KDE:
+1. Menu do programa (botão de grade) > Opções: "Sobre..." no alto da coluna;
+   títulos com 15 px de recuo e linhas com 36 px; rótulos sem negrito;
+   linhas tracejadas entre as seções.
+2. Com "Abrir Tela de Retorno", "Formatação de texto personalizada" e
+   "Fundo personalizado" desmarcadas, as linhas de baixo delas não aparecem
+   ao abrir o programa.
+3. Role até "Slides de Músicas", marque e desmarque "Abrir Tela de Retorno":
+   a linha "Tamanho Texto" aparece e some, sem vão e sem a página pular.
+4. "Fundo personalizado" marcado: Cor Fundo como barra preta com seta,
+   traços verticais entre Fundo Transparente, Cor Fundo, Imagem e Posição.
+5. Ctrl+Shift+F2 com a senha: o item DESENVOLVEDOR aparece no alto e
+   "Sobre..." desce uma posição.
+6. Abra o programa, vá direto ao menu > Opções, role; vá ao "Sobre...",
+   role; clique na seta de voltar: o ribbon fica em Coletâneas. Repita com
+   uma coletânea aberta: volta à aba do ribbon de antes do menu.
+7. Opções rolada até "Slides de Músicas": marque e desmarque "Fundo
+   personalizado" algumas vezes, depois Retorno e Formatação; role para
+   cima e para baixo: as seções ficam no lugar, sem sobreposição.
+
+### Volta do menu caía em "Configurar Sorteio"
+
+Problema: abrir o programa, ir ao menu > Opções, rolar, ir ao "Sobre...",
+rolar e voltar deixava o ribbon na aba "Configurar Sorteio", e não em
+Coletâneas (regra: ao voltar do menu ou fechar todas as abas, Coletâneas).
+
+Causa: o `MouseWheel` percorre todos os `TScrollBox` e `TDBGrid` do form e
+lia `.Handle` de cada um antes de olhar se estava à vista (o teste era só
+`Visible` do próprio controle e do pai imediato). Ler o `.Handle` de um
+controle numa página escondida cria a janela nativa dele e dos pais; no Qt
+isso pode exibir a página `tsSorteio` (a `ActivePage` do `PageControl1` no
+`.lfm`), e o `tsSorteioShow` chama `PaginaMenuAtiva(bsSorteio)`. Não
+reproduziu no Xvfb (depende do tempo do Qt no KDE), daí a segunda defesa.
+
+Correção (`fmMenu.pas`):
+- `MouseWheel` pula controles com `not IsVisible` (confere todos os pais)
+  ou sem janela nativa, antes de ler o `.Handle`;
+- `MostraAppMenu` guarda a aba do ribbon ao abrir o menu, e
+  `EscondeAppMenu` garante a volta: sem aba de conteúdo aberta, Coletâneas;
+  com aba aberta, a aba do ribbon de antes do menu.
+
+Validação: `lazbuild -B --ws=qt6` rc=0 com 60 avisos; no Xvfb, forçando a
+troca para "Configurar Sorteio" com o menu aberto, a volta deixou
+Coletâneas (sem abas) e Coletâneas com a Doxologia aberta; roda do mouse
+segue rolando Opções e Sobre; cliques reais Opções > rolar > Sobre > rolar >
+voltar terminam em Coletâneas; heaptrc rc=0 e 1983 blocos (mesma base de antes).
+
+### Opções: seção embaralhada ao marcar "Fundo personalizado"
+
+Problema: com a página das Opções rolada, marcar "Fundo personalizado"
+embaralhava a seção Slides de Músicas e as seguintes (linhas sobrepostas,
+"Vídeos On-line" sumido, o próprio "Fundo personalizado" escondido); só
+voltava ao normal reabrindo o programa.
+
+Causa: todas as linhas das Opções são filhas diretas do `ScrollBox2`
+(`alTop`). O LCL guarda o Top lógico e, ao rolar, o Qt move as janelas
+filhas fisicamente (`viewport.scroll`). No realinhamento, o `SetBounds` do
+Qt6 (`TQtWSWinControl.SetBounds`) desconta o valor da barra do Qt, que no
+`TScrollBox` fica em 0 (medido: rolagem do LCL 480, barra do Qt 0). As
+linhas realinhadas iam para o Top lógico enquanto as outras seguiam
+roladas: o vão do Retorno era isso. O contorno anterior (rolar ao início,
+mudar a altura e voltar) servia para uma troca, mas o clique do Fundo fazia
+duas (48 px e depois a altura da caixa Posição, pelo `OnResize` dela no
+meio do realinhamento), e as linhas de baixo acabavam roladas duas vezes.
+
+Correção (`fmMenu.pas`):
+- `AlturaLinhaOpcoes` muda a altura e, com a página rolada, põe cada linha
+  no Qt em Top lógico menos a rolagem do LCL (`TQtWidget.move`), sem mexer
+  na rolagem; só fora do Windows;
+- `AjustaLinhaFundo` dá à linha do Fundo a altura final numa troca só; o
+  `OnResize` da caixa Posição (`posicaoFundoResize`) só enfileira o ajuste
+  (`AjustaLinhaFundoAsync`), fora do realinhamento.
+
+Validação: `lazbuild -B --ws=qt6` rc=0 com 60 avisos; no Xvfb, com a página
+rolada, cliques reais em "Fundo personalizado" (marcar e desmarcar),
+"Abrir Tela de Retorno" e "Formatação de texto personalizada", e rolagem
+para cima e para baixo depois: linhas no lugar, sem vão; 40 voltas trocando
+as três opções com a rolagem em 200, 350 e 500 px: heaptrc rc=0 e 1983
+blocos (mesma base).
+
+## 2026-12-15 17:40 — Opções: "Tema do sistema" em Tema da interface
+
+Aguardando validação do usuário no KDE (sem commit).
+
+Pedido: oferecer, além de "Padrão do LouvorJA" e "Kvantum", o tema do
+sistema.
+
+Mudanças:
+- `uTema.pas`: tema `sistema` (`TEMA_SISTEMA`) gravado no `interface.ja`;
+  nele o programa não aplica estilo nem paleta, e o Qt usa os do desktop
+  (no KDE, pelo plugin de tema do Plasma). Já existia como teste
+  (`LOUVORJA_TEMA=sistema`, decisão de 2026-11-12); agora é escolha do
+  usuário. Nova `EstiloKvantumEmUso` (nome do estilo dado pelo
+  `QStyleFactory`).
+- `fmMenu.pas`: terceiro item "Tema do sistema" (pede reinício, como os
+  outros); a margem dos grupos do ribbon (`MargemGruposKvantum`) vale quando
+  o estilo em uso é o Kvantum, também pelo tema do sistema; o ajuste de
+  cores do ribbon para estilos escuros (`AplicaTemaJanela`) vale também no
+  tema do sistema.
+- `uContraste.pas`: `AjustaSinalMarcado`. Com o esquema escuro do sistema e
+  a aparência "Claro" do programa, o Breeze desenhava o sinal de marcado
+  com a cor de texto do esquema (clara) sobre a página clara e ele sumia; o
+  LCL só passa a cor da fonte para o texto ao lado (`WindowText`), e uma
+  paleta própria é desfeita quando o LCL a recarrega. Quando o sinal não
+  contrasta com a página, a caixa recebe uma folha de estilo só com a cor
+  da fonte. Só no tema do sistema (no Fusion a caixa tem fundo branco
+  próprio).
+
+Validação (Xvfb, `QT_QPA_PLATFORMTHEME=kde`):
+- `lazbuild -B --ws=qt6` rc=0 com 60 avisos.
+- Tema do sistema com o esquema escuro do usuário (Glove-modern-dark):
+  aparência "Escuro - Cinza" coerente (Opções, Hinário, Bíblia); aparência
+  "Claro - Azul": campos e listas escuros sobre páginas claras, legíveis,
+  com o sinal de marcado visível.
+- Tema do sistema com Breeze claro: Opções e Hinário claros e limpos.
+- Tema padrão: Opções iguais às de antes.
+- heaptrc no tema do sistema escuro com aparência clara, abrindo e
+  fechando as Opções: rc=0 e 1983 blocos (mesma base).
+- Trocar a aparência com o programa aberto, de escura para clara, deixa a
+  página das Opções escura até reiniciar (comportamento que já existia).
+
+Roteiro para o KDE:
+1. Opções > Tema da interface > "Tema do sistema" > reiniciar: o programa
+   segue o estilo e as cores do KDE.
+2. Com o esquema escuro do KDE, escolha a aparência "Escuro - Cinza" ou
+   "Escuro - Preto" (fica coerente); em "Claro", confira que as caixas
+   marcadas mostram o sinal.
+3. Volte a "Padrão do LouvorJA" > reiniciar: visual de antes.
+

@@ -112,6 +112,8 @@ type
     property OnPaintPanel: TDBCardPaintEvent read FOnPaintPanel write FOnPaintPanel;
     property Align;
     property Anchors;
+    { Opcoes > Monitores: o AlignWithMargins do Delphi }
+    property BorderSpacing;
     property Color;
     property Cursor;
     property Enabled;
