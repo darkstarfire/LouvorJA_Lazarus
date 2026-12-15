@@ -103,6 +103,9 @@ type
     uImagem: string;
     uPosicao: Integer;
     imgPosicao: Integer;
+    // Imagens de slide que faltam nesta musica, juntadas no carregaTempos
+    // para uma pergunta so. Ver verificaArquivosDaMusica.
+    imagensFaltando: TStringList;
 
     // 'Monitor' tambem e propriedade do TCustomForm do LCL: o campo publico
     // do Delphi vira propriedade com storage propria, que esconde a herdada.
@@ -114,6 +117,9 @@ type
     procedure gravaTempoSlide(tempo: Integer; const rec: Integer);
     procedure atualizaTemposEditor;
     function caminhoArquivo(const arq: string): string;
+    function urlAudioBanco: string;
+    function caminhoAudio: string;
+    procedure verificaArquivosDaMusica;
     procedure CreateParams(var Params: TCreateParams); override;
     procedure ParaOutrasProjecoes;
   public
@@ -129,6 +135,8 @@ type
     filaIndice: Integer;
     audio: Boolean;
     fecharSlides, fecharSlidesRetorno: Boolean;
+    // "Verificar tudo" escolhido: ver TfmIndex.fechaMusicaEVerifica.
+    fecharPorVerificacao: Boolean;
     tipo, param: string;
     nslide: integer;
     nslideOrdem: integer;
@@ -154,8 +162,7 @@ implementation
 
 {$R *.lfm}
 
-uses fmMusicaOperador, fmMusicaRetorno, fmAtualiza, fmIniciando, fmTransmitir,
-  fmListaMusica, uMensagens;
+uses fmMusicaOperador, fmMusicaRetorno, fmTransmitir, fmListaMusica;
 
 { TfMusica }
 
@@ -821,10 +828,115 @@ begin
       TfMusica(Screen.Forms[i]).ParaAudio;
 end;
 
+{ O URL_MUSICA so vem preenchido no slide de capa, o primeiro, e o
+  carregaSlides deixa o cursor no ultimo: le sempre do primeiro e devolve o
+  cursor para onde estava. }
+function TfMusica.urlAudioBanco: string;
+var
+  marca: TBookmark;
+begin
+  Result := '';
+  if (not DM.cdsSLIDE_MUSICA.Active) or DM.cdsSLIDE_MUSICA.IsEmpty then
+    Exit;
+
+  marca := DM.cdsSLIDE_MUSICA.GetBookmark;
+  DM.cdsSLIDE_MUSICA.DisableControls;
+  try
+    DM.cdsSLIDE_MUSICA.First;
+    Result := DM.cdsSLIDE_MUSICA.FieldByName('URL_MUSICA').AsString;
+  finally
+    if DM.cdsSLIDE_MUSICA.BookmarkValid(marca) then
+      DM.cdsSLIDE_MUSICA.GotoBookmark(marca);
+    DM.cdsSLIDE_MUSICA.EnableControls;
+  end;
+end;
+
+function TfMusica.caminhoAudio: string;
+begin
+  Result := caminhoArquivo(urlAudioBanco);
+  if (Result <> '') and (musicaID > 0) then
+    Result := fmIndex.dir_config + 'musicas' + PathDelim + Result;
+
+  // Transicao mp3 -> opus: se o .opus ainda nao foi baixado mas existe o
+  // .mp3 de mesmo nome, toca o mp3
+  Result := fmIndex.audioComAlternativaMp3(Result);
+end;
+
+{ Junta tudo que falta nesta musica - imagens dos slides e audio - e pergunta
+  uma vez so. Antes era uma pergunta por arquivo: uma musica com audio e duas
+  imagens em falta rendia tres perguntas e tres downloads. }
+procedure TfMusica.verificaArquivosDaMusica;
+var
+  lista: TStringList;
+  i, falhas: Integer;
+  escolha: TModalResult;
+  musica: string;
+  faltaAudio, faltaImagem: Boolean;
+begin
+  if (imagensFaltando = nil) then
+    Exit;
+
+  try
+    lista := TStringList.Create;
+    try
+      for i := 0 to imagensFaltando.Count - 1 do
+        lista.Add('config' + PathDelim + 'imagens' + PathDelim + imagensFaltando[i]);
+
+      faltaAudio := False;
+      if (audio) and (musicaID > 0) then
+      begin
+        musica := caminhoAudio;
+        if (Trim(musica) <> '') and (not FileExists(musica)) then
+        begin
+          faltaAudio := True;
+          lista.Add('config' + PathDelim + 'musicas' + PathDelim + StringReplace(urlAudioBanco, '/', PathDelim, [rfIgnoreCase, rfReplaceAll]));
+        end;
+      end;
+
+      if (lista.Count <= 0) then
+        Exit;
+
+      escolha := fmIndex.resolveArquivosFaltando(lista, Ord(faltaAudio), imagensFaltando.Count);
+    finally
+      lista.Free;
+    end;
+
+    // Quem fecha a musica e abre a verificacao e o fechaMusicaEVerifica
+    if (escolha = mrAll) then
+    begin
+      fecharPorVerificacao := True;
+      Exit;
+    end;
+
+    // Quem escolheu abrir sem baixar nao precisa de aviso: foi escolha dele
+    if (escolha <> mrYes) then
+      Exit;
+
+    falhas := 0;
+    faltaImagem := False;
+    for i := 0 to imagensFaltando.Count - 1 do
+      if not FileExists(fmIndex.dir_config + 'imagens' + PathDelim + imagensFaltando[i]) then
+      begin
+        faltaImagem := True;
+        Inc(falhas);
+      end;
+
+    if faltaAudio then
+    begin
+      faltaAudio := not FileExists(caminhoAudio);
+      if faltaAudio then
+        Inc(falhas);
+    end;
+
+    fmIndex.avisaArquivosNaoBaixados(falhas, faltaAudio, faltaImagem);
+  finally
+    FreeAndNil(imagensFaltando);
+  end;
+end;
+
 procedure TfMusica.carregaMusica;
 var
   musica: string;
-  lista: TStringList;
 begin
   fmIndex.gravaLog('carregaMusica: entrada musicaID=' + IntToStr(musicaID) + ' ultima_musica_id=' + IntToStr(ultima_musica_id) + ' audio=' + BoolToStr(audio));
 
@@ -836,8 +948,21 @@ begin
     Exit;
   end;
 
+  fecharPorVerificacao := False;
+  FreeAndNil(imagensFaltando);
+  imagensFaltando := TStringList.Create;
+
   carregaSlides();
   carregaTempos();
+  verificaArquivosDaMusica();
+
+  // Verificar tudo varre o acervo inteiro e demora: nao faz sentido deixar a
+  // musica esperando por ela
+  if fecharPorVerificacao then
+  begin
+    fmIndex.agendaVerificacaoArquivos;
+    Exit;
+  end;
 
   if DM.tmrSair.Enabled = true then Exit;
 
@@ -855,46 +980,19 @@ begin
 
   if (audio) then
   begin
-    musica := DM.cdsSLIDE_MUSICA.FieldByName('URL_MUSICA').AsString;
-    musica := caminhoArquivo(musica);
-    if (musica <> '') and (musicaID > 0) then
-      musica := fmIndex.dir_config + 'musicas' + PathDelim + musica;
-
-    // Transicao mp3 -> opus: se o .opus ainda nao foi baixado mas existe o
-    // .mp3 de mesmo nome, toca o mp3
-    musica := fmIndex.audioComAlternativaMp3(musica);
+    musica := caminhoAudio;
     if (Trim(musica) = '') then audio := false;
 
     fmIndex.gravaLog('carregaMusica: musicaID=' + IntToStr(musicaID) + ' musica=' + musica + ' audio=' + BoolToStr(audio));
 
+    // A pergunta de download ja foi feita no verificaArquivosDaMusica, com
+    // todos os arquivos da musica de uma vez
     if (audio) and not (FileExists(musica)) then
-    begin
-      if (musicaID <= 0) then
-        audio := false
-      else if (PerguntaSimNao('Arquivo "' + musica + '" não encontrado! Deseja baixar este arquivo agora?', fmIndex.TITULO)) then
-      begin
-        lista := TStringList.Create;
-        try
-          lista.Clear;
-          lista.Add('config' + PathDelim + 'musicas' + PathDelim + StringReplace(DM.cdsSLIDE_MUSICA.FieldByName('URL_MUSICA').AsString, '/', PathDelim, [rfIgnoreCase, rfReplaceAll]));
+      audio := False;
 
-          fIniciando.AppCreateForm(TfAtualiza, fAtualiza);
-          fAtualiza.arquivos := lista;
-          fAtualiza.ShowModal;
-
-          if not (FileExists(musica)) then
-          begin
-            Application.MessageBox(PChar('Não foi possível baixar o arquivo "' + musica + '"! Os slides serão executados sem áudio!'), fmIndex.TITULO, mb_OK + mb_IconError);
-            audio := False;
-          end;
-        finally
-          lista.Free;
-        end;
-      end
-      else
-        audio := False;
-    end
-    else
+    // Dois ifs no lugar de if/else: baixado agora, o audio toca nesta mesma
+    // abertura em vez de so na proxima
+    if (audio) then
     begin
       // check the correct BASS was loaded
       if ((BASS_GetVersion shr 16) <> BASSVERSION) then
@@ -1191,50 +1289,31 @@ end;
 
 procedure TfMusica.carregaTempos;
 var
-  lista, lista_img: TStringList;
+  imagem: string;
 begin
   if (tipo <> 'BD') then Exit;
 
-  lista_img := TStringList.Create;
-  try
-    lbTempos.Items.Clear;
-    DM.qrSLIDE_MUSICA_TEMPOS.Close;
-    DM.qrSLIDE_MUSICA_TEMPOS.ParamByName('MUSICA_ID').Value := musicaID;
-    DM.qrSLIDE_MUSICA_TEMPOS.Open;
-    while not DM.qrSLIDE_MUSICA_TEMPOS.eof do
-    begin
-      if (param = 'PB')
-        then lbTempos.Items.Add('0' + DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('TEMPO_PB').AsString)
-        else lbTempos.Items.Add('0' + DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('TEMPO').AsString);
-      if (DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('IMAGEM').AsString <> '')
-      and (not FileExists(fmIndex.dir_config + 'imagens' + PathDelim + DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('IMAGEM').AsString))
-      and (lista_img.IndexOf(DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('IMAGEM').AsString) = -1) then
-      begin
-        lista_img.Add(DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('IMAGEM').AsString);
-        if (PerguntaSimNao('Arquivo "' + fmIndex.dir_config + 'imagens' + PathDelim + DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('IMAGEM').AsString + '" não encontrado! Deseja baixar este arquivo agora?', fmIndex.TITULO)) then
-        begin
-          lista := TStringList.Create;
-          try
-            lista.Clear;
-            lista.Add('config' + PathDelim + 'imagens' + PathDelim + DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('IMAGEM').AsString);
+  lbTempos.Items.Clear;
+  DM.qrSLIDE_MUSICA_TEMPOS.Close;
+  DM.qrSLIDE_MUSICA_TEMPOS.ParamByName('MUSICA_ID').Value := musicaID;
+  DM.qrSLIDE_MUSICA_TEMPOS.Open;
+  while not DM.qrSLIDE_MUSICA_TEMPOS.eof do
+  begin
+    if (param = 'PB')
+      then lbTempos.Items.Add('0' + DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('TEMPO_PB').AsString)
+      else lbTempos.Items.Add('0' + DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('TEMPO').AsString);
 
-            fIniciando.AppCreateForm(TfAtualiza, fAtualiza);
-            fAtualiza.arquivos := lista;
-            fAtualiza.ShowModal;
+    // Nada de perguntar aqui: so junta o que falta, uma vez por imagem. Quem
+    // pergunta, para tudo de uma vez, e o verificaArquivosDaMusica.
+    imagem := DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('IMAGEM').AsString;
+    if (imagensFaltando <> nil) and (imagem <> '')
+    and (not FileExists(fmIndex.dir_config + 'imagens' + PathDelim + imagem))
+    and (imagensFaltando.IndexOf(imagem) = -1) then
+      imagensFaltando.Add(imagem);
 
-            if not (FileExists(fmIndex.dir_config + 'imagens' + PathDelim + DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('IMAGEM').AsString)) then
-              Application.MessageBox(PChar('Não foi possível baixar o arquivo "' + DM.qrSLIDE_MUSICA_TEMPOS.FieldByName('IMAGEM').AsString + '"! A tela ficará preta ao utilizar esta imagem!'), fmIndex.TITULO, mb_OK + mb_IconError);
-          finally
-            lista.Free;
-          end;
-        end;
-      end;
-      DM.qrSLIDE_MUSICA_TEMPOS.Next;
-    end;
-    DM.qrSLIDE_MUSICA_TEMPOS.Close;
-  finally
-    lista_img.Free;
+    DM.qrSLIDE_MUSICA_TEMPOS.Next;
   end;
+  DM.qrSLIDE_MUSICA_TEMPOS.Close;
 end;
 
 procedure TfMusica.converteTempos;

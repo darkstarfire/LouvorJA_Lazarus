@@ -110,22 +110,22 @@ em `lib/x86_64-linux/`.
 
 ### Avisos conhecidos
 
-O build completo (`-B`) termina sem erros e com **63 avisos conhecidos**
-(eram 59 até 2026-12-08; os 4 do `TDictionary` vieram em `473e610`, conferido
-de novo em 2026-12-14). Toda alteração é conferida contra essa lista, e um
+O build completo (`-B`) termina sem erros e com **60 avisos conhecidos**
+(eram 63 até a pergunta única de arquivos em falta, de 2026-12-14, que tirou 3
+conversões implícitas do `abreArquivoMusica`). Toda alteração é conferida contra essa lista, e um
 aviso novo é tratado como defeito.
 
 | Quantidade | Aviso | Onde |
 |---|---|---|
-| 37 | 4104 conversão implícita `AnsiString` → `UnicodeString`/`WideString` | 34 no `fmMenu.pas` (literais com acento numa unit com BOM UTF-8); `fmArquivosFalta`, `fmQRCode`, `uArquivosWeb` |
-| 13 | 4105 conversão implícita com possível perda | 12 no `fmMenu.pas`; `fmArquivosFalta` |
+| 35 | 4104 conversão implícita `AnsiString` → `UnicodeString`/`WideString` | 32 no `fmMenu.pas` (literais com acento numa unit com BOM UTF-8); `fmArquivosFalta`, `fmQRCode`, `uArquivosWeb` |
+| 12 | 4105 conversão implícita com possível perda | 11 no `fmMenu.pas`; `fmArquivosFalta` |
 | 6 | 5036/5089/5093 variável ou resultado sem inicialização aparente | `fmMenu.pas`, `fmTransmitir.pas`, `DelphiZXingQRCode.pas` |
 | 1 | 3057 método herdado oculto (`ScrollBy`) | `dbcardgrid.pas` |
 | 1 | 5044 símbolo não portável (`faSymLink`) | `fmMenu.pas` |
 | 1 | 2005 comentário aninhado | `fmNovaVersao.pas` |
 | 4 | 4046 classe com método abstrato (`TCustomDictionaryEnumerator`) | especialização de `TDictionary<Pointer, TCoresOrig>` no `fmMenu.pas`; o compilador atribui à `generics.collections` (o nome com `$crc…` muda quando muda a lista de units) |
 
-Por arquivo: 49 no `fmMenu.pas`, 4 atribuídos à `generics.collections` e 10 espalhados (`DelphiZXingQRCode`,
+Por arquivo: 46 no `fmMenu.pas`, 4 atribuídos à `generics.collections` e 10 espalhados (`DelphiZXingQRCode`,
 `fmArquivosFalta` e `fmTransmitir` com 2 cada; `dbcardgrid`,
 `fmNovaVersao`, `fmQRCode` e `uArquivosWeb` com 1 cada).
 

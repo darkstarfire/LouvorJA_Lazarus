@@ -5,8 +5,10 @@ referência: `louvorja/desktop`, versão 27.2.0.0), conferida até
 2026-12-14 (commit `07afd83`).
 
 Sincronia com o oficial: acompanha até `39213cc` (2026-12-13, versão
-27.2.0.0), **com duas melhorias de outubro ainda por portar** (itens 1 e 2
-das [pendências](#pendências-registradas)). Dezembro está completo: pacote
+27.2.0.0), sem commits por portar. As duas melhorias de outubro que faltavam
+entraram em 2026-12-14: pergunta única para arquivos em falta ao abrir uma
+música (`9335e55`) e setas em Localizar Músicas (`acfca25`), conferidas pelo
+usuário no KDE. Dezembro está completo: pacote
 da Avulsa (`cb50323`), janela de progresso (`cbc3bab`), desempenho da
 liturgia (`43856d0`), API v2 até `37022fa` (`711a25b`) e a versão do
 executável. `3a7ea06` foi descartado (o `TUnZipper` já extrai direto para
@@ -36,7 +38,8 @@ diferença está escrita na linha do módulo.
 | Módulo | Situação | Validação (commit) | Observações |
 |---|---|---|---|
 | Coletâneas, Hinário, Hinário 1996, Músicas por Categorias | em paridade | `06ac12a` | barra de rolagem duplicada removida; ESC durante a projeção |
-| Localizar Músicas e Busca Rápida | em paridade | `06ac12a` | buscas com acento ("ção", "CORAÇÃO"); vazamento do ícone PB corrigido |
+| Localizar Músicas e Busca Rápida | em paridade | `06ac12a` | buscas com acento ("ção", "CORAÇÃO"); vazamento do ícone PB corrigido; setas ↑/↓ no campo percorrem os resultados (oficial `acfca25`) |
+| Arquivos em falta ao abrir uma música | em paridade | 2026-12-14 | uma pergunta por abertura: "Verificar tudo", "Baixar esta" ou "Não baixar" (oficial `9335e55`); pela API, `open-song` responde `UI_BUSY` enquanto o operador não decide |
 | Coletâneas Personalizadas | em paridade | `06ac12a` | filtros do `TBufDataset` refeitos com `OnFilterRecord` (o FPC não aceita `LIKE`) |
 | Projeção de música, Tela do Operador, tela de Retorno | em paridade | `fb75802` | memória estável em 12 ciclos de abrir/fechar (antes, 120 → 300 MB) |
 | Bíblia e Busca Bíblica | em paridade | `06ac12a`, `8444e85` | busca com acento e apóstrofo ("d'água"); a troca de versão vale para a busca (ACF/NTLH/ARIB conferidas); campo "Localizar Palavra" sem corte no Kvantum e no Breeze. Pendência de memória: ver [Pendências](#pendências-registradas) |
@@ -107,9 +110,9 @@ dentro do `mpv` (`a50378b`).
 
 ## Compilação
 
-O build completo (`lazbuild -B --ws=qt6`) termina sem erros e com **63 avisos
-conhecidos** (59 até `473e610`, que trouxe os 4 do `TDictionary`; conferido de
-novo em 2026-12-14). Toda mudança é conferida
+O build completo (`lazbuild -B --ws=qt6`) termina sem erros e com **60 avisos
+conhecidos** (eram 63; as 3 conversões implícitas do `abreArquivoMusica`
+saíram com a pergunta única, em 2026-12-14). Toda mudança é conferida
 contra essa lista: nenhum aviso novo é aceito. A divisão dos avisos está em
 [COMPILACAO.md](COMPILACAO.md#avisos-conhecidos).
 
@@ -117,38 +120,30 @@ contra essa lista: nenhum aviso novo é aceito. A divisão dos avisos está em
 
 Em ordem de impacto para o usuário:
 
-1. **Arquivos em falta ao abrir uma música** (oficial `9335e55`, 2026-10-17):
-   o oficial pergunta uma vez só, com "Verificar tudo", "Baixar esta" e "Não
-   baixar". O port ainda pergunta arquivo por arquivo (`abreArquivoMusica` e
-   `fmMusica`).
-2. **Setas em Localizar Músicas** (oficial `acfca25`, 2026-10-20): no oficial
-   as setas para cima e para baixo percorrem os resultados sem sair do campo.
-   O port não trata essas teclas em `txtBusca`. Na Busca Rápida, a seta para
-   baixo leva o foco à lista.
-3. **Editor de Slides:** o port está completo no código (`157c064`), mas os
+1. **Editor de Slides:** o port está completo no código (`157c064`), mas os
    testes manuais (mouse e teclado, gravação dos tempos do áudio) e a ida e
    volta de um `.slja` com o Delphi no Windows ainda não foram feitos.
-4. **Memória ao alternar Bíblia ↔ Busca Bíblica:** ~340 kB em 30 trocas.
+2. **Memória ao alternar Bíblia ↔ Busca Bíblica:** ~340 kB em 30 trocas.
    Já existia antes de `8444e85`; falta descobrir a origem.
-5. **Conferência no KDE real do restante do roteiro** abaixo. Já foram
+3. **Conferência no KDE real do restante do roteiro** abaixo. Já foram
    conferidos pelo usuário no KDE, com o Kvantum: Texto Interativo, Sorteio
    (Opções), calendários de Itens Agendados e barra de título. Os demais
    ajustes de 2026-12-07 e 08 foram validados no Xvfb nos três estilos.
-6. Barra de título em janela muito estreita: o texto é cortado sem "…"
+4. Barra de título em janela muito estreita: o texto é cortado sem "…"
    (`EndEllipsis` não funciona no Qt6). Só acontece quando o título não cabe
    entre a borda e os botões da janela.
-7. Calendário da Liturgia sem os dias com eventos em negrito (o `TCalendar`
+5. Calendário da Liturgia sem os dias com eventos em negrito (o `TCalendar`
    do LCL não tem `BoldDays`).
-8. `install.sh`: registrar o tipo `.llja` (MIME e abrir com o LouvorJA).
-9. Revisar as 63 marcações `TODO UNIX` do `fmMenu.pas`. Parte delas está
+6. `install.sh`: registrar o tipo `.llja` (MIME e abrir com o LouvorJA).
+7. Revisar as 63 marcações `TODO UNIX` do `fmMenu.pas`. Parte delas está
    superada, por exemplo as de `SelAttributes`/`Paragraph`, que hoje passam
    pelo `uTextoRico`.
-10. Progresso e senha do skin: os diálogos `progressDialog` e `PasswordDialog`
-    do `dmComponentes` são vazios. "Atualizar Coletânea" procura sem mostrar
-    andamento.
-11. `fmNovaVersao` monta o caminho do instalador com `\` e baixa o
-    instalador do Windows. No Linux, atualize pelo pacote do `install.sh`.
-12. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
+8. Progresso e senha do skin: os diálogos `progressDialog` e `PasswordDialog`
+   do `dmComponentes` são vazios. "Atualizar Coletânea" procura sem mostrar
+   andamento.
+9. `fmNovaVersao` monta o caminho do instalador com `\` e baixa o
+   instalador do Windows. No Linux, atualize pelo pacote do `install.sh`.
+10. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
     testado nessa plataforma.
 
 ## Estilos Fusion, Kvantum e Breeze (2026-12-07 e 08)

@@ -5,6 +5,8 @@ unit uControlesDelphi;
 
   - TfmFaixaAbas: a faixa azul com os nomes das abas de um TPageControl que
     esta com as abas nativas escondidas.
+  - TfmAbasPagina e CorSobAAba: abas desenhadas na cor da pagina, com a ativa
+    aberta para o conteudo logo abaixo (Localizar Musicas).
   - RibbonDelphi: prepara as paginas. No Delphi o TbsRibbonGroup nao tem
     moldura: so uma divisoria fina a direita, o titulo cinza embaixo e
     separadores esmaecidos entre os botoes. No Qt o TGroupBox desenha a
@@ -159,6 +161,38 @@ type
     procedure Cores(AFaixa, ATexto, ACorpo, ATextoCorpo: TColor);
   end;
 
+  { Abas na cor da pagina, como as letras do Localizar Musicas: a ativa tem
+    contorno em cima e nas laterais e se abre no conteudo; as outras sao lisas
+    sobre a linha de base, com o realce do mouse. Quando nao cabem numa linha,
+    quebram em fileiras (MultiLine = True no .dfm) e a fileira da aba ativa
+    vai para baixo, junto da pagina. }
+  TfmAbasPagina = class(TGraphicControl)
+  private
+    FPaginas: TPageControl;
+    FMudouAnt: TNotifyEvent;
+    FRealce: Integer;
+    FAbas: array of TRect;
+    FLargura, FAtiva: Integer; { para o que FAbas foi calculado }
+    procedure Organiza;
+    function AbaEm(MX, MY: Integer): Integer;
+    procedure Mudou(Sender: TObject);
+  protected
+    procedure Paint; override;
+    procedure Resize; override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseLeave; override;
+  public
+    { Esconde as abas nativas e poe a faixa logo acima das paginas. Chamar
+      antes de o widget das paginas existir. }
+    procedure Liga(APaginas: TPageControl);
+  end;
+
+{ Cor do que encosta na aba, na coluna X da pagina: painel, lista, titulo de
+  grade... A aba ativa pintada com ela continua no conteudo, sem degrau.
+  Padrao = cor da pagina, quando nada a cobre ali (ou ha uma imagem). }
+function CorSobAAba(pagina: TWinControl; X: Integer; padrao: TColor): TColor;
+
 const
   { altura da faixa: 29 px das abas + a linha que a separa do ribbon }
   ALT_FAIXA = 30;
@@ -177,7 +211,7 @@ function LinhaRibbon(pc: TPageControl): TShape;
 implementation
 
 uses
-  Math, uPainelFormatar, uContraste;
+  Math, Forms, DBGrids, Grids, uPainelFormatar, uContraste;
 
 { cor de fundo efetiva do controle }
 function CorDe(c: TControl): TColor;
@@ -666,6 +700,244 @@ begin
   if FRealce = nil then
     Exit;
   FRealce := nil;
+  Invalidate;
+end;
+
+{ Abas unificadas com a pagina }
+
+function CorSobAAba(pagina: TWinControl; X: Integer; padrao: TColor): TColor;
+var
+  i, topo: Integer;
+  c, achado: TControl;
+begin
+  Result := ColorToRGB(padrao);
+  topo := 0;
+  repeat
+    achado := nil;
+    { do ultimo para o primeiro: o ultimo fica na frente }
+    for i := pagina.ControlCount - 1 downto 0 do
+    begin
+      c := pagina.Controls[i];
+      if c.Visible and (X >= c.Left) and (X < c.Left + c.Width) and
+         (topo >= c.Top) and (topo < c.Top + c.Height) and
+         ((c is TCustomPanel) or (c is TScrollBox) or (c is TCustomEdit) or
+          (c is TCustomListBox) or (c is TCustomGrid) or (c is TCustomListView) or
+          ((c is TImage) and (TImage(c).Picture.Graphic <> nil))) then
+      begin
+        achado := c;
+        Break;
+      end;
+    end;
+    if achado = nil then
+      Exit;
+    if achado is TImage then
+      Exit(ColorToRGB(padrao));
+    if achado is TCustomListView then
+      Exit(ColorToRGB(clBtnFace)); { cabecalho das colunas }
+    if (achado is TCustomGrid) and (TStringGrid(achado).FixedRows > 0) then
+      Exit(ColorToRGB(TStringGrid(achado).FixedColor));
+    if achado.Color <> clDefault then
+      Result := ColorToRGB(achado.Color)
+    else if not (achado is TCustomPanel) and not (achado is TScrollBox) then
+      Result := ColorToRGB(clWindow);
+    if not (achado is TCustomPanel) then
+      Exit;
+    pagina := TWinControl(achado);
+    X := X - achado.Left;
+    topo := topo - achado.Top;
+  until False;
+end;
+
+{ TfmAbasPagina }
+
+type
+  { acesso a BorderStyle (protegida no TWinControl) }
+  TControleBorda = class(TWinControl);
+
+procedure TfmAbasPagina.Liga(APaginas: TPageControl);
+var
+  i, j: Integer;
+  c: TControl;
+begin
+  FPaginas := APaginas;
+  FRealce := -1;
+  FMudouAnt := APaginas.OnChange;
+  APaginas.OnChange := @Mudou;
+  APaginas.ShowTabs := False;
+  APaginas.SemQuadro := True;
+  { a borda da lista encostada na faixa passaria por baixo da aba ativa }
+  for i := 0 to APaginas.PageCount - 1 do
+    for j := 0 to APaginas.Pages[i].ControlCount - 1 do
+    begin
+      c := APaginas.Pages[i].Controls[j];
+      if (c.Top = 0) and ((c is TCustomEdit) or (c is TCustomListBox) or
+         (c is TCustomGrid) or (c is TCustomListView)) then
+        TControleBorda(c).BorderStyle := bsNone;
+    end;
+  Parent := APaginas.Parent;
+  Top := APaginas.Top - 1;
+  Align := alTop;
+end;
+
+procedure TfmAbasPagina.Mudou(Sender: TObject);
+begin
+  if Assigned(FMudouAnt) then
+    FMudouAnt(Sender);
+  Invalidate;
+end;
+
+procedure TfmAbasPagina.Resize;
+begin
+  inherited Resize;
+  if FPaginas <> nil then
+    Organiza;
+end;
+
+{ retangulo de cada aba; so refaz a conta se a largura ou a aba ativa mudou }
+procedure TfmAbasPagina.Organiza;
+const
+  ALTURA = 26;
+var
+  i, w, x, fileiras, baixo: Integer;
+  linha: array of Integer;
+begin
+  if (FLargura = Width) and (FAtiva = FPaginas.ActivePageIndex) then
+    Exit;
+  FLargura := Width;
+  FAtiva := FPaginas.ActivePageIndex;
+  Canvas.Font.Name := 'Tahoma';
+  Canvas.Font.Size := 9;
+  SetLength(FAbas, FPaginas.PageCount);
+  SetLength(linha, FPaginas.PageCount);
+  x := 0;
+  fileiras := 0;
+  for i := 0 to High(FAbas) do
+  begin
+    w := Canvas.TextWidth(FPaginas.Pages[i].Caption) + 20;
+    if (FPaginas.Images <> nil) and (FPaginas.Pages[i].ImageIndex >= 0) then
+      w := w + FPaginas.Images.Width + 4;
+    if (x > 0) and (x + w > Width) then
+    begin
+      x := 0;
+      Inc(fileiras);
+    end;
+    linha[i] := fileiras;
+    FAbas[i] := Rect(x, 0, x + w, ALTURA);
+    x := x + w;
+  end;
+  if FAtiva >= 0 then
+    baixo := linha[FAtiva]
+  else
+    baixo := fileiras;
+  for i := 0 to High(FAbas) do
+  begin
+    if linha[i] = baixo then
+      x := fileiras
+    else
+      x := linha[i] - Ord(linha[i] > baixo);
+    Types.OffsetRect(FAbas[i], 0, x * ALTURA);
+  end;
+  Height := (fileiras + 1) * ALTURA;
+end;
+
+function TfmAbasPagina.AbaEm(MX, MY: Integer): Integer;
+begin
+  for Result := 0 to High(FAbas) do
+    if PtInRect(FAbas[Result], Point(MX, MY)) then
+      Exit;
+  Result := -1;
+end;
+
+procedure TfmAbasPagina.Paint;
+var
+  i, x, base: Integer;
+  r: TRect;
+  fundo, cor: TColor;
+  txt: string;
+begin
+  if FPaginas = nil then
+    Exit;
+  Organiza;
+  fundo := CorDe(Parent);
+  base := Height - 1;
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := fundo;
+  Canvas.FillRect(0, 0, Width, Height);
+  Canvas.Font.Name := 'Tahoma';
+  Canvas.Font.Size := 9;
+  Canvas.Pen.Width := 1;
+  Canvas.Pen.Color := CorContorno(fundo);
+  Canvas.Line(0, base, Width, base);
+  for i := 0 to High(FAbas) do
+  begin
+    r := FAbas[i];
+    cor := fundo;
+    if i = FAtiva then
+    begin
+      cor := CorSobAAba(FPaginas.Pages[i], (r.Left + r.Right) div 2, fundo);
+      r.Top := r.Top + 2;
+      Canvas.Brush.Color := cor;
+      Canvas.FillRect(r);
+      Canvas.Line(r.Left, base, r.Left, r.Top);
+      Canvas.Line(r.Left, r.Top, r.Right - 1, r.Top);
+      Canvas.Line(r.Right - 1, r.Top, r.Right - 1, base + 1);
+    end
+    else if i = FRealce then
+    begin
+      cor := MisturaCor(fundo, CorTextoSobre(fundo), 6);
+      Canvas.Brush.Color := cor;
+      Canvas.FillRect(r.Left, r.Top + 2, r.Right, r.Bottom - 1);
+    end;
+    r := FAbas[i];
+    x := r.Left + 10;
+    if (FPaginas.Images <> nil) and (FPaginas.Pages[i].ImageIndex >= 0) then
+    begin
+      FPaginas.Images.Draw(Canvas, x, r.Top + (r.Bottom - r.Top - FPaginas.Images.Height) div 2 + 1,
+        FPaginas.Pages[i].ImageIndex);
+      x := x + FPaginas.Images.Width + 4;
+    end;
+    txt := FPaginas.Pages[i].Caption;
+    Canvas.Font.Color := CorTextoSobre(cor);
+    Canvas.Brush.Style := bsClear;
+    Canvas.TextOut(x, r.Top + (r.Bottom - r.Top - Canvas.TextHeight(txt)) div 2 + 1, txt);
+    Canvas.Brush.Style := bsSolid;
+  end;
+end;
+
+procedure TfmAbasPagina.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  i: Integer;
+begin
+  inherited MouseDown(Button, Shift, X, Y);
+  if Button <> mbLeft then
+    Exit;
+  i := AbaEm(X, Y);
+  if (i < 0) or (i = FPaginas.ActivePageIndex) then
+    Exit;
+  FPaginas.ActivePageIndex := i;
+  { as fileiras mudam de lugar: o realce antigo nao vale mais }
+  FRealce := -1;
+  Invalidate;
+end;
+
+procedure TfmAbasPagina.MouseMove(Shift: TShiftState; X, Y: Integer);
+var
+  i: Integer;
+begin
+  inherited MouseMove(Shift, X, Y);
+  i := AbaEm(X, Y);
+  if i = FRealce then
+    Exit;
+  FRealce := i;
+  Invalidate;
+end;
+
+procedure TfmAbasPagina.MouseLeave;
+begin
+  inherited MouseLeave;
+  if FRealce < 0 then
+    Exit;
+  FRealce := -1;
   Invalidate;
 end;
 

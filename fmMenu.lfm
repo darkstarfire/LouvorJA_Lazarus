@@ -22617,6 +22617,7 @@ object fmIndex: TfmIndex
           ParentFont = False
           TabOrder = 0
           OnChange = txtBuscaChange
+          OnKeyDown = txtBuscaKeyDown
           OnKeyPress = txtBuscaKeyPress
         end
         object bsSkinStdLabel5: TLabel

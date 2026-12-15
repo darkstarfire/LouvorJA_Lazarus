@@ -83,9 +83,6 @@ A lista completa, em ordem de impacto, está em
   desenha a reticência do `TextRect`).
 - O calendário da Liturgia não mostra em negrito os dias com eventos (o
   `TCalendar` do LCL não tem `BoldDays`).
-- Duas melhorias de outubro do oficial ainda não foram portadas: a pergunta
-  única para arquivos em falta ao abrir uma música e as setas do teclado no
-  campo de Localizar Músicas.
 - O `install.sh` não registra o tipo de arquivo `.llja` no sistema.
 - O `fmMenu.pas` ainda tem 63 marcações `TODO UNIX`. Algumas já estão
   superadas, como a formatação rica, que hoje é feita pelo `uTextoRico`, e

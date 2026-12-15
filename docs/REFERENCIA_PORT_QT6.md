@@ -336,6 +336,39 @@ ficou igual. A tabela da seção 5.1 diz o que cada um faz no Linux.
 - **Barra de letras A–Z** (`CriaBarraLetras`): um único controle desenhado no
   lugar do `TTabControl`, que muda de forma em cada estilo do Qt. Só repinta
   quando o mouse passa para outra letra.
+- **Abas unificadas com o conteúdo** (`CorSobAAba`, `TfmAbasPagina`,
+  `PainelDaJuncaoPaint`): o padrão do Localizar Músicas em todas as abas de
+  página. Regras:
+  - A faixa e as abas inativas têm a cor da janela, sobre uma linha de base. A
+    ativa tem contorno em cima e nas laterais e nenhuma linha embaixo.
+  - A ativa é pintada com a cor do que encosta nela (`CorSobAAba`): branco nas
+    Coletâneas, a "Cor Fundo" do Relógio, o título da grade, o painel lateral.
+    O texto e o "x" clareiam ou escurecem conforme essa cor.
+  - Nada pode riscar a junção. O relevo de um `TPanel` encostado na faixa tem
+    a linha de cima coberta em `PainelDaJuncaoPaint` (ligado a todos os
+    painéis das páginas, até 3 níveis); lista, grade ou memorando no topo fica
+    com `BorderStyle = bsNone`. Grade com título no topo (Localizar Músicas,
+    Hinário e Hinário 1996) passa por `GradeLisa`: plana, sem borda, título
+    em Tahoma 9 e linhas do título na cor dele (pretas, separavam a aba da
+    lista). As opções Cantado/Playback/sem Áudio dos Hinários usam
+    `TRadioGroup.SemMoldura`, como os grupos do ribbon.
+- **Listas de músicas e hinos** (`LigaGradeLista`: Localizar Músicas, Hinário,
+  Hinário 1996): seleção cinza sempre visível, como no Delphi (no Qt era o
+  azul do estilo), e roda do mouse do `TrataRodaMouse` do Delphi
+  (`GradeListaRoda`): cada giro leva o registro atual 3 linhas além da parte
+  visível e a lista rola; o LCL andava 1 registro dentro da tela.
+- **Contraste nas grades** (`uContraste.AjustaGrade`): a fonte das linhas, do
+  título e de cada coluna passa pela mesma regra dos rótulos (só muda abaixo
+  de 4,5:1). A coluna "Nº" dos Hinários, preta fixa no `.lfm`, fica branca
+  nos temas escuros e continua preta no claro.
+  - `PainelDaJuncaoPaint` também pede a repintura da faixa quando a cor sob a
+    aba muda (cor nova, painel Formatar aberto). Só nesse caso: não há timer
+    nem repintura contínua.
+  - Um `TPageControl` novo com abas visíveis usa `TfmAbasPagina.Liga`, antes
+    de o widget existir. Se as abas não cabem numa linha, quebram em fileiras
+    (o `MultiLine` do Delphi), com a fileira da ativa embaixo.
+  - A faixa de conteúdo vem depois da `FLinhaRibbon`: antes dela, o 1 px da
+    linha ficava entre a aba e a página.
 - **Botão do menu do programa** (`CorBotaoMenu`, `RealceBotaoMenuEntra`/`Sai`):
   a cor do realce sai da cor da barra, para valer em todos os temas.
 - **Roda do mouse** (`TDBCardGrid.RodaParaOPai`): a grade que não tem o que
@@ -801,6 +834,7 @@ assinatura, para o corpo das rotinas do Delphi não mudar):
 | `AlinhaAtalhosRibbon` | método | Paridade | atalhos (Busca Rápida, Abas, Favoritos, contato, menu, ajuda) presos à borda direita | `CriaAbasRibbon`, `AplicaTemaJanela` |
 | `btRibAbasClick`, `btRibFavoritosClick` | eventos | Paridade | atalhos do ribbon (os itens de `bsRibbon1.Buttons`) | `.lfm` |
 | `CriaAbasConteudo`, `PageControl1MudouAba`, `RestauraAbaFrente`, `AbaConteudoLargura`, `FechaAbaConteudo`, `AbaConteudoPaint`, `AbaConteudoMouseDown` | métodos | Linux/Qt6 | faixa de abas do conteúdo (Coletâneas, Sorteio, Bíblia...) com ícone e "x" para fechar | `FormCreate` |
+| `LigaPaineisDaJuncao`, `PainelDaJuncaoPaint` | métodos | Linux/Qt6 | tiram o relevo do painel encostado na faixa e repintam a faixa quando a cor sob a aba ativa muda (ver 3.11) | `CriaAbasConteudo` |
 | `RotulosDosGrupos(pai)` | `uControlesDelphi` | Linux/Qt6 | move o título do grupo para um rótulo cinza de 16 px na base, como o skin | `FormCreate`, `PaginaMenuAtiva`, Editor de Slides |
 | `AlargaGrupoPeloTexto(g, titulo)` | `uControlesDelphi` | Linux/Qt6 | alarga o grupo só pelos pixels que faltam ao título ou às legendas dos botões grandes | `RotulosDosGrupos` |
 | `AjustaTextosCortados` | método | Linux/Qt6 | caixas de marcar, botões estreitos e `rbDirecao` com a largura do texto real | `FormCreate` |
@@ -1225,7 +1259,7 @@ O `fmMenu.pas` tem 63 marcações `TODO UNIX`, o `dmComponentes` tem 2, e o
   `GravaArquivo`, `SubstituiArquivo`). Nunca apague fora do `dir_temp` ou da
   pasta de dados.
 - **Antes do commit:**
-  - `lazbuild -B --ws=qt6` com os mesmos 63 avisos
+  - `lazbuild -B --ws=qt6` com os mesmos 60 avisos
     ([COMPILACAO.md](COMPILACAO.md#avisos-conhecidos));
   - ciclos de heap e `heaptrc` sem crescimento;
   - nenhum processo `mpv`/`LouvorJA` sobrando.

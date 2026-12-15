@@ -1686,6 +1686,8 @@ TfmIndex = class(TForm)
     procedure buscaMusicas();
     procedure DBGrid2DblClick(Sender: TObject);
     procedure txtBuscaKeyPress(Sender: TObject; var Key: Char);
+    procedure txtBuscaKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
     procedure SorteioContador();
     function isFolderEmpty(szPath: string): Boolean;
     function IsNumeric(S: string): boolean;
@@ -1958,6 +1960,13 @@ TfmIndex = class(TForm)
     //Reproduz em sequência os slides de uma pasta de coletânea personalizada
     procedure abreSlidesPasta(dir: string);
     procedure abreArquivoMusica(musicaID: Integer;album: string = '';url: string = '');
+    function resolveArquivosFaltando(lista: TStringList;
+      qtdAudio, qtdImagens: Integer): TModalResult;
+    procedure abreVerificacaoArquivos;
+    procedure avisaArquivosNaoBaixados(falhas: Integer;
+      semAudio, semImagem: Boolean);
+    procedure agendaVerificacaoArquivos;
+    procedure fechaMusicaEVerifica(Data: PtrInt);
     procedure player(url: string;video: Boolean = true);
     function mciErroDeCodec(erro: DWORD): Boolean;
     function avisaCodecAusente: Boolean;
@@ -2226,6 +2235,10 @@ TfmIndex = class(TForm)
     procedure CriaAbasConteudo;
     procedure PageControl1MudouAba(Sender: TObject);
     procedure RestauraAbaFrente(Data: PtrInt);
+    procedure LigaPaineisDaJuncao(W: TWinControl; nivel: Integer);
+    procedure LigaGradeLista(g: TDBGrid);
+    procedure GradeListaRoda(Sender: TObject; Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint; var Handled: Boolean);
+    procedure PainelDaJuncaoPaint(Sender: TObject);
     procedure AbaConteudoPaint(Sender: TObject);
     procedure AbaConteudoMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
     procedure AbaConteudoMouseMove(Sender: TObject; Shift: TShiftState; MX, MY: Integer);
@@ -2544,6 +2557,13 @@ TfmIndex = class(TForm)
     function EstaAtiva(f: TCustomForm): Boolean;
     function ControleLivre: Boolean;
   private
+    //Esc que respondeu uma pergunta da abertura da musica (ver
+    //descartaEscDaPergunta)
+    FEscDaPergunta: Boolean;
+    procedure descartaEscDaPergunta;
+    procedure EscPressionado(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+  private
     procedure FiltraColetPerso(DataSet: TDataSet; var Accept: Boolean);
   public
     //Tecla vinda do controle remoto / API (/api/keyboard): tratada como se
@@ -2749,6 +2769,10 @@ var
   FTimerContraste: TTimer;
   FPnlIconeMenu, FPnlSetaVoltar: TPanel;
   FAbaConteudo: TPaintBox;
+  FCorAbaAtiva: TColor = clNone; { cor com que a aba ativa foi pintada }
+  FMeioAbaAtiva: Integer;        { e a coluna do meio dela }
+  FAbasDesenv: TfmAbasPagina;    { abas da pagina DESENVOLVEDOR }
+  FRodaResto: Integer;           { roda fracionada (touchpad) nas listas }
   { realce do mouse nas faixas desenhadas: so repinta quando o item muda }
   FHoverAba: TTabSheet;      { aba de conteudo sob o mouse }
   FHoverFechar: Boolean;     { mouse sobre o "x" dessa aba }
@@ -3431,6 +3455,12 @@ begin
     como o ShowAppMenu do Delphi re-aponta o Parent para o form. }
   for i := 0 to bsAppMenu1.PageCount - 1 do
     bsAppMenu1.Pages[i].TabVisible := False;
+  { sem o quadro do estilo em volta das paginas do menu (no Delphi elas sao
+    lisas) e sem a faixa vazia das abas escondidas }
+  bsAppMenu1.ShowTabs := False;
+  bsAppMenu1.SemQuadro := True;
+  FAbasDesenv := TfmAbasPagina.Create(Self);
+  FAbasDesenv.Liga(PageControl5);
   bsAppMenu1.Parent := pnlAppMenu;
   bsAppMenu1.Visible := True;
   CriaAppMenuItens;
@@ -3546,11 +3576,38 @@ begin
   end;
 end;
 
+{ O FormKeyUp trata o Esc ao SOLTAR a tecla, e a caixa de pergunta fecha ao
+  APERTAR: o Esc que respondia "Não baixar" era solto ja no operador, que
+  perguntava em seguida se era para fechar os slides. Depois da pergunta o
+  proximo soltar de Esc e ignorado, a menos que um novo apertar chegue antes
+  a uma janela do programa (quem respondeu com o mouse nao perde o seu). }
+procedure TfmIndex.descartaEscDaPergunta;
+begin
+  if not FEscDaPergunta then
+    Application.AddOnKeyDownBeforeHandler(@EscPressionado);
+  FEscDaPergunta := True;
+end;
+
+procedure TfmIndex.EscPressionado(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  if Key <> VK_ESCAPE then
+    Exit;
+  FEscDaPergunta := False;
+  Application.RemoveOnKeyDownBeforeHandler(@EscPressionado);
+end;
+
 procedure TfmIndex.FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
 var
   t: integer;
 begin
-  if (Key = VK_ESCAPE) then
+  if (Key = VK_ESCAPE) and FEscDaPergunta and (FFormaRemota = nil) then
+  begin
+    FEscDaPergunta := False;
+    Application.RemoveOnKeyDownBeforeHandler(@EscPressionado);
+    Key := 0;
+  end
+  else if (Key = VK_ESCAPE) then
   begin
     { ESC fecha o menu do programa antes de qualquer outra acao
       (Delphi: TbsAppMenu.NewAppMessage via Application.OnMessage; aqui
@@ -4492,10 +4549,145 @@ begin
   end;
 end;
 
+var
+  { abertura de musica em andamento (ver abreLetraMusica) }
+  AbrindoMusica: Boolean = False;
+
+{ Uma pergunta so para tudo que falta na musica, no lugar de uma por arquivo.
+  Devolve o botao escolhido: mrYes ja tentou baixar (o chamador reconfere os
+  arquivos), mrAll pede a verificacao do acervo inteiro (quem abre e o
+  chamador, porque ela demora e a musica tem de sair da frente antes), mrNo
+  segue sem baixar. mrNone quando nao havia o que perguntar.
+
+  A lista e do chamador: aqui ela so e lida.
+
+  Cada Translate recebe uma linha so: o arquivo de idioma e nome=valor, e uma
+  quebra de linha dentro da chave o corromperia.
+
+  Port: QuestionDlg (uMensagens) no lugar do TTaskDialog, como nas demais
+  perguntas. A caixa e modal com laco de mensagens proprio: o pedido da API
+  que abriu a musica estoura o prazo e responde UI_BUSY sem travar nada. }
+function TfmIndex.resolveArquivosFaltando(lista: TStringList;
+  qtdAudio, qtdImagens: Integer): TModalResult;
+var
+  total: Integer;
+  descricao, texto: string;
+begin
+  Result := mrNone;
+  if (lista = nil) or (lista.Count <= 0) then
+    Exit;
+
+  total := qtdAudio + qtdImagens;
+
+  descricao := '';
+  if (qtdAudio > 0) then
+    descricao := fIniciando.Translate('o áudio');
+  if (qtdImagens > 0) then
+  begin
+    if (descricao <> '') then
+      descricao := descricao + ' ' + fIniciando.Translate('e') + ' ';
+    if (qtdImagens = 1)
+      then descricao := descricao + fIniciando.Translate('1 imagem de fundo')
+      else descricao := descricao + IntToStr(qtdImagens) + ' ' +
+        fIniciando.Translate('imagens de fundo');
+  end;
+
+  if (total = 1)
+    then texto := fIniciando.Translate('1 arquivo em falta')
+    else texto := IntToStr(total) + ' ' +
+      fIniciando.Translate('arquivos em falta');
+  texto := fIniciando.Translate('Esta música tem arquivos que ainda não foram baixados.') +
+    LineEnding + LineEnding + texto + ': ' + descricao + '.';
+
+  Result := PerguntaArquivosFalta(texto, TITULO,
+    fIniciando.Translate('Verificar tudo'), fIniciando.Translate('Baixar esta'),
+    fIniciando.Translate('Não baixar'));
+  if (Result = mrNo) then
+    descartaEscDaPergunta;
+
+  if (Result = mrYes) then
+  begin
+    fIniciando.AppCreateForm(TfAtualiza, fAtualiza);
+    fAtualiza.cancela := False;
+    fAtualiza.arquivos := lista;
+    try
+      fAtualiza.ShowModal;
+    finally
+      { fAtualiza e reaproveitado: nao fica apontando para a lista alheia }
+      fAtualiza.arquivos := nil;
+    end;
+  end;
+end;
+
+{ A verificacao do acervo inteiro. Fica em metodo proprio porque quem escolhe
+  "Verificar tudo" precisa primeiro se livrar do que estiver na frente - a
+  musica, por exemplo - antes de encarar uma varredura demorada. }
+procedure TfmIndex.abreVerificacaoArquivos;
+begin
+  fIniciando.AppCreateForm(TfArquivosFalta, fArquivosFalta);
+  fArquivosFalta.ShowModal;
+end;
+
+{ Um aviso so para tudo que continuou faltando depois da tentativa. }
+procedure TfmIndex.avisaArquivosNaoBaixados(falhas: Integer;
+  semAudio, semImagem: Boolean);
+var
+  aviso: string;
+begin
+  if (falhas <= 0) then
+    Exit;
+
+  if (falhas = 1)
+    then aviso := fIniciando.Translate('Não foi possível baixar 1 arquivo!')
+    else aviso := IntToStr(falhas) + ' ' +
+      fIniciando.Translate('arquivos não puderam ser baixados!');
+
+  if semAudio then
+    aviso := aviso + LineEnding +
+      fIniciando.Translate('Os slides serão executados sem áudio.');
+  if semImagem then
+    aviso := aviso + LineEnding +
+      fIniciando.Translate('A tela ficará preta onde faltar imagem.');
+
+  Application.MessageBox(PChar(aviso), TITULO, mb_ok + mb_iconerror);
+  descartaEscDaPergunta;
+end;
+
+{ "Verificar tudo" escolhido durante a carga da musica. Port: o original posta
+  uma mensagem para a propria janela, porque ela nao pode ser fechada de dentro
+  do FormActivate; aqui e a fila assincrona da LCL. Durante a abertura
+  (AbrindoMusica) quem agenda e o abreLetraMusica, depois de terminar: o
+  ProcessMessages da abertura rodaria a verificacao no meio dela. }
+procedure TfmIndex.agendaVerificacaoArquivos;
+begin
+  if not AbrindoMusica then
+    Application.QueueAsyncCall(@fechaMusicaEVerifica, 0);
+end;
+
+procedure TfmIndex.fechaMusicaEVerifica(Data: PtrInt);
+begin
+  { ja fechada ou trocada por outra musica: a verificacao foi pedida e abre
+    do mesmo jeito }
+  if (fMusica <> nil) and fMusica.fecharPorVerificacao then
+  begin
+    fMusica.fecharPorVerificacao := False;
+    fMusica.Close;
+    DescartaForm(fMusica);
+  end;
+  { o FormClose agenda a volta do foco para a lista de musicas; ela nao pode
+    passar na frente da verificacao, entao fica para depois }
+  if FTimerFocoLista <> nil then
+    FTimerFocoLista.Enabled := False;
+  abreVerificacaoArquivos;
+  if (fListaMusica <> nil) and fListaMusica.Visible then
+    FocaListaMusica;
+end;
+
 procedure TfmIndex.abreArquivoMusica(musicaID: Integer; album, url: string);
 var
   musica, rel: string;
   lista: TStringList;
+  escolha: TModalResult;
 begin
   if (url = '') then
   begin
@@ -4513,24 +4705,27 @@ begin
   musica := audioComAlternativaMp3(musica);
   if not (FileExists(musica)) then
   begin
-    if PerguntaSimNao('Arquivo "' + musica + '" não encontrado! Deseja baixar este arquivo agora?', fmIndex.titulo) then
-    begin
-      lista := TStringList.Create;
-      lista.Clear;
+    lista := TStringList.Create;
+    try
       lista.Add(rel);
-
-      fIniciando.AppCreateForm(TfAtualiza, fAtualiza);
-      fAtualiza.cancela := False;
-      fAtualiza.arquivos := lista;
-      fAtualiza.ShowModal;
-
-      if not (FileExists(musica))
-        then application.MessageBox(PChar(string('Não foi possível baixar o arquivo "'+musica+'"!')), fmIndex.titulo, mb_ok + mb_iconerror)
-        else fmIndex.abrirArquivo(musica);
+      escolha := resolveArquivosFaltando(lista, 1, 0);
+    finally
+      lista.Free;
     end;
-  end
-  else
-    fmIndex.abrirArquivo(musica);
+
+    if (escolha = mrAll) then
+      abreVerificacaoArquivos
+    else if (escolha <> mrYes) then
+      Exit;
+
+    if not (FileExists(musica)) then
+    begin
+      avisaArquivosNaoBaixados(1, False, False);
+      Exit;
+    end;
+  end;
+
+  fmIndex.abrirArquivo(musica);
 end;
 
 procedure TfmIndex.abreLetra(ID: integer; BUSCA: string);
@@ -4541,10 +4736,6 @@ begin
   fLetra.txtLocalizChange(nil);
   fLetra.ShowModal;
 end;
-
-var
-  { abertura de musica em andamento (ver abreLetraMusica) }
-  AbrindoMusica: Boolean = False;
 
 procedure TfmIndex.abreLetraMusica(tipo: string;ppar: string;musicaID: Integer;audio:boolean);
 begin
@@ -4563,6 +4754,8 @@ begin
   finally
     AbrindoMusica := False;
   end;
+  if (fMusica <> nil) and fMusica.fecharPorVerificacao then
+    agendaVerificacaoArquivos;
 end;
 
 procedure TfmIndex.abreLetraMusicaInterno(tipo: string;ppar: string;musicaID: Integer;audio:boolean);
@@ -4701,6 +4894,10 @@ begin
     nos cliques. Mesma garantia do caminho de album. }
   if not fMusica.inicio then
     fMusica.FormActivate(nil);
+
+  { "Verificar tudo": a musica vai ser fechada, nao mostra o resto }
+  if fMusica.fecharPorVerificacao then
+    Exit;
 
   { O operador e a retorno so aparecem depois que a projecao carregou os
     slides: assim o dataset ja esta aberto quando o operador ativa. }
@@ -4977,6 +5174,10 @@ begin
     quando outra janela do operador ja esta ativa. }
   if not fMusica.inicio then
     fMusica.FormActivate(nil);
+
+  { "Verificar tudo": a musica vai ser fechada, nao mostra o resto }
+  if fMusica.fecharPorVerificacao then
+    Exit;
 
   { O operador so aparece depois que a projecao carregou os slides. }
   if (lerParam('Musicas', 'ModoOperador', '1') = '1') then
@@ -6261,16 +6462,19 @@ procedure TfmIndex.DBGrid2PrepareCanvas(Sender: TObject; DataCol: Integer;
 var
   cPag: TColor;
   d: Integer;
+  g: TDBGrid;
 begin
   if (gdFixed in AState) or not (gdSelected in AState) then Exit;
   cPag := ColorToRGB(Color);
   if Lumi(cPag) > 128 then d := -36 else d := 36;
-  DBGrid2.Canvas.Brush.Color := RGB(EnsureRange(Red(cPag) + d, 0, 255),
+  { Localizar Musicas e os dois Hinarios (LigaGradeLista) }
+  g := TDBGrid(Sender);
+  g.Canvas.Brush.Color := RGB(EnsureRange(Red(cPag) + d, 0, 255),
     EnsureRange(Green(cPag) + d, 0, 255), EnsureRange(Blue(cPag) + d, 0, 255));
   if Column <> nil then
-    DBGrid2.Canvas.Font.Color := Column.Font.Color
+    g.Canvas.Font.Color := Column.Font.Color
   else
-    DBGrid2.Canvas.Font.Color := DBGrid2.Font.Color;
+    g.Canvas.Font.Color := g.Font.Color;
 end;
 
 procedure TfmIndex.DBGrid2KeyDown(Sender: TObject; var Key: Word;
@@ -6324,6 +6528,28 @@ begin
     Key := #0;
     DBGrid2DblClick(Sender);
   end;
+end;
+
+{ Setas no campo de Localizar Músicas andam na lista sem tirar o foco do
+  campo: digita, desce ate a musica e Enter abre. O texto nao muda, entao o
+  filtro nao roda de novo; Key := 0 impede o Qt de mover o cursor do campo.
+
+  Port: o original tambem sai do FormKeyUp quando o foco esta neste campo.
+  Aqui nao precisa (o FormKeyUp so passa slide com a projecao ou o operador
+  ativos) e atrapalharia: a tecla do celular (TeclaRemota) usa o mesmo
+  FormKeyUp e deixaria de passar o slide. }
+procedure TfmIndex.txtBuscaKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  if (Shift <> []) then Exit;
+  if (Key <> VK_UP) and (Key <> VK_DOWN) then Exit;
+  if (DM.qrBUSCA.Active = False) or (DM.qrBUSCA.RecordCount <= 0) then Exit;
+
+  if (Key = VK_DOWN)
+    then DM.qrBUSCA.Next
+    else DM.qrBUSCA.Prior;
+  Key := 0;
+  DBGrid2CellClick(nil);
 end;
 
 function TfmIndex.RemoveAcento(Str: string): string;
@@ -6914,6 +7140,24 @@ type
   { acesso a FixedGridLineColor (protegida no TDBGrid) }
   TGradeTitulo = class(TDBGrid);
 
+{ Grade lisa da Localizar Musicas, usada tambem nos Hinarios. Sem borda: a
+  de fora dobraria a linha do quadro ou cortaria a juncao com a aba. Flat:
+  sem o relevo branco no topo e na esquerda do titulo, que ficava a 2 px da
+  linha de base e a fazia parecer mais clara (no Delphi, o TbsSkinDBGrid nao
+  tem borda propria e o titulo e liso). Linhas do titulo na cor do proprio
+  titulo: como no Delphi, o conteudo continua a aba sem divisoria (pretas,
+  separavam a aba da lista). Titulo na fonte das abas, sem negrito (no
+  Delphi, UseSkinFont). }
+procedure GradeLisa(g: TDBGrid);
+begin
+  g.BorderStyle := bsNone;
+  g.Flat := True;
+  TGradeTitulo(g).FixedGridLineColor := g.FixedColor;
+  g.TitleFont.Name := 'Tahoma';
+  g.TitleFont.Size := 9;
+  g.TitleFont.Style := [];
+end;
+
 procedure TfmIndex.CriaBarraLetras;
 begin
   FBarraLetras := TPaintBox.Create(Self);
@@ -6940,25 +7184,63 @@ begin
   pnlreBusca.Parent := FMolduraLetras;
   bsSkinScrollBar8.Parent := FMolduraLetras;
   DBGrid2.Parent := FMolduraLetras;
-  { a borda agora e o quadro; a da grade dobraria a linha. Flat: sem o relevo
-    branco no topo e na esquerda do titulo, que ficava a 2 px da linha de
-    base e a fazia parecer mais clara (no Delphi, o TbsSkinDBGrid nao tem
-    borda propria e o titulo e liso) }
-  DBGrid2.BorderStyle := bsNone;
-  DBGrid2.Flat := True;
-  { linhas do titulo na cor do proprio titulo: como no Delphi, o conteudo
-    continua a aba sem divisoria (pretas, separavam a aba da lista) }
-  TGradeTitulo(DBGrid2).FixedGridLineColor := DBGrid2.FixedColor;
-  { titulo na fonte das letras, sem negrito (no Delphi, UseSkinFont) }
-  DBGrid2.TitleFont.Name := 'Tahoma';
-  DBGrid2.TitleFont.Size := 9;
-  DBGrid2.TitleFont.Style := [];
-  { linha atual sempre realcada em cinza, com ou sem foco, como no Delphi;
-    a cor vem de DBGrid2PrepareCanvas }
-  DBGrid2.Options := DBGrid2.Options + [dgAlwaysShowSelection];
-  DBGrid2.FocusRectVisible := False;
-  DBGrid2.OnPrepareCanvas := @DBGrid2PrepareCanvas;
+  { a borda agora e o quadro }
+  LigaGradeLista(DBGrid2);
   tabLetras.Visible := False;
+end;
+
+{ Listas de musicas e hinos (Localizar Musicas, Hinario e Hinario 1996), como
+  o TbsSkinDBGrid do Delphi: grade lisa; linha atual sempre realcada em cinza,
+  com ou sem foco (a cor vem de DBGrid2PrepareCanvas; no Qt era o azul do
+  estilo); e a roda do mouse rola a lista. }
+procedure TfmIndex.LigaGradeLista(g: TDBGrid);
+begin
+  GradeLisa(g);
+  g.Options := g.Options + [dgAlwaysShowSelection];
+  g.FocusRectVisible := False;
+  g.OnPrepareCanvas := @DBGrid2PrepareCanvas;
+  g.OnMouseWheel := @GradeListaRoda;
+end;
+
+{ Roda do mouse nas listas, como no TrataRodaMouse do Delphi: o registro atual
+  vai para alem da parte visivel, a "linhas por giro" do sistema (3), e a
+  lista rola junto. No LCL a grade andava 1 registro por giro dentro da tela
+  e so rolava quando a selecao chegava a borda. A roda fracionada do touchpad
+  e somada ate completar um giro (120). }
+procedure TfmIndex.GradeListaRoda(Sender: TObject; Shift: TShiftState;
+  WheelDelta: Integer; MousePos: TPoint; var Handled: Boolean);
+var
+  g: TGradeTitulo;
+  ds: TDataSet;
+  giros, passo, visiveis, indice: Integer;
+begin
+  Handled := True;
+  g := TGradeTitulo(Sender);
+  if (g.DataSource = nil) or (g.DataSource.DataSet = nil) or
+     not g.DataSource.DataSet.Active then
+    Exit;
+  ds := g.DataSource.DataSet;
+  FRodaResto := FRodaResto + WheelDelta;
+  giros := FRodaResto div 120;
+  FRodaResto := FRodaResto - giros * 120;
+  passo := Mouse.WheelScrollLines;
+  if passo <= 0 then
+    passo := 3;
+  while giros <> 0 do
+  begin
+    visiveis := Max(1, g.VisibleRowCount);
+    indice := Max(0, g.Row - g.TopRow);
+    if giros > 0 then
+    begin
+      ds.MoveBy(-(indice + passo));
+      Dec(giros);
+    end
+    else
+    begin
+      ds.MoveBy((visiveis - 1 - indice) + passo);
+      Inc(giros);
+    end;
+  end;
 end;
 
 { contorno das abas desenhadas, como no Delphi (ABABAB sobre a pagina F1F1F1);
@@ -15436,6 +15718,8 @@ end;
   conteudo fica vazio). Escondemos a faixa nativa e desenhamos a faixa aqui,
   com clique que usa o mesmo caminho do botao da ribbon (abrePagina). }
 procedure TfmIndex.CriaAbasConteudo;
+var
+  i: Integer;
 begin
   PageControl1.ShowTabs := False;
   { sem o quadro do estilo em volta das paginas (como no ribbon, ver
@@ -15453,11 +15737,73 @@ begin
   FAbaConteudo.OnMouseUp := @AbaConteudoMouseUp;
   FAbaConteudo.OnMouseLeave := @AbaConteudoMouseLeave;
   PageControl1.Parent.SetControlIndex(FAbaConteudo, PageControl1.Parent.GetControlIndex(PageControl1));
-  { logo abaixo da ribbon (que termina em y=146): o conteudo desce 28 px }
-  FAbaConteudo.Top := 146;
+  { logo abaixo da ribbon: o conteudo desce 28 px. Depois da linha do ribbon
+    (FLinhaRibbon): antes dela, o 1 px da linha ficava entre a aba e a pagina }
+  FAbaConteudo.Top := FLinhaRibbon.Top + FLinhaRibbon.Height;
   FAbaConteudo.Visible := False; { aparece quando a primeira aba abrir }
   PageControl1.Parent.Realign;
   PageControl1.OnChange := @PageControl1MudouAba;
+  { o que encosta na faixa tambem nao corta a aba ativa: o relevo dos paineis
+    e apagado em PainelDaJuncaoPaint; a borda da grade e a do texto saem como
+    no Localizar Musicas (CriaBarraLetras) }
+  for i := 0 to PageControl1.PageCount - 1 do
+    LigaPaineisDaJuncao(PageControl1.Pages[i], 0);
+  RichEdit0.BorderStyle := bsNone;
+  { Hinarios: a grade abaixo da busca fica como a da Localizar Musicas }
+  LigaGradeLista(DBGrid1);
+  LigaGradeLista(DBGrid1N);
+  { e as opcoes Cantado/Playback/sem Audio ficam sem o quadro do estilo,
+    como os grupos do ribbon }
+  rbHinoTipo.SemMoldura;
+  rbHinoTipoN.SemMoldura;
+  DBGrid4.BorderStyle := bsNone;
+  DBGrid4.Flat := True;
+end;
+
+{ Paineis que podem ficar no topo da pagina (ate 3 niveis). Os que tem OnPaint
+  proprio (quadro das letras) ja cuidam da juncao. }
+procedure TfmIndex.LigaPaineisDaJuncao(W: TWinControl; nivel: Integer);
+var
+  i: Integer;
+begin
+  for i := 0 to W.ControlCount - 1 do
+    if W.Controls[i] is TPanel then
+    begin
+      if not Assigned(TPanel(W.Controls[i]).OnPaint) then
+        TPanel(W.Controls[i]).OnPaint := @PainelDaJuncaoPaint;
+      if nivel < 2 then
+        LigaPaineisDaJuncao(TWinControl(W.Controls[i]), nivel + 1);
+    end;
+end;
+
+{ Painel encostado na faixa de abas: cobre a linha de cima do relevo com a cor
+  do painel. Ele tambem se pinta quando muda de cor (Cor Fundo do Relogio, do
+  Cronometro...) ou de lugar (painel Formatar): se a aba ativa ficou com outra
+  cor, a faixa e repintada. }
+procedure TfmIndex.PainelDaJuncaoPaint(Sender: TObject);
+var
+  p: TPanel;
+  c: TControl;
+  cor: TColor;
+begin
+  p := TPanel(Sender);
+  c := p;
+  while (c <> nil) and not (c is TTabSheet) do
+  begin
+    if c.Top > 0 then Exit;
+    c := c.Parent;
+  end;
+  if c = nil then Exit;
+  cor := CorSobAAba(TTabSheet(c), FMeioAbaAtiva, Color);
+  if (c = PageControl1.ActivePage) and (FCorAbaAtiva <> clNone) and (cor <> FCorAbaAtiva) then
+    FAbaConteudo.Invalidate;
+  if p.BevelOuter <> bvNone then
+  begin
+    if p.Color = clDefault then p.Canvas.Brush.Color := clBtnFace
+    else p.Canvas.Brush.Color := p.Color;
+    p.Canvas.Brush.Style := bsSolid;
+    p.Canvas.FillRect(0, 0, p.Width, 1);
+  end;
 end;
 
 { Depois de uma aba ser fechada (TabVisible := False), o Qt avisa mais tarde,
@@ -15576,8 +15922,9 @@ end;
   quadro do estilo, ver CriaAbasConteudo); a faixa e as abas inativas tambem
   ficam na cor da pagina, e a ativa e marcada por um contorno em cima e nas
   laterais, aberto embaixo, com a linha de base seguindo ate a borda direita
-  (print do Delphi). Antes a ativa era branca sobre uma pagina F0F0F0, com a
-  linha do quadro entre as duas. }
+  (print do Delphi). Quando o topo da pagina tem outra cor (branco nas
+  Coletaneas, a Cor Fundo do Relogio...), a aba ativa usa a dele: ver
+  CorSobAAba. }
 procedure TfmIndex.AbaConteudoPaint(Sender: TObject);
 var
   c: TCanvas;
@@ -15596,7 +15943,6 @@ begin
   cLinha := CorContornoAba(cPag);
   aEsq := -1;
   aDir := -1;
-  if Lumi(cPag) > 160 then cTxt := RGB($1F, $1F, $1F) else cTxt := clWhite;
   c := FAbaConteudo.Canvas;
   c.Brush.Style := bsSolid;
   c.Brush.Color := cFaixa;
@@ -15617,13 +15963,16 @@ begin
       r.Top := 2;
       aEsq := r.Left;
       aDir := r.Right - 1;
-      c.Brush.Color := cPag;
+      FMeioAbaAtiva := x + w div 2;
+      FCorAbaAtiva := CorSobAAba(pg, FMeioAbaAtiva, cPag);
+      c.Brush.Color := FCorAbaAtiva;
     end
     else if pg = FHoverAba then
       c.Brush.Color := RGB(EnsureRange(Red(cPag) + d * 3 div 5, 0, 255),
         EnsureRange(Green(cPag) + d * 3 div 5, 0, 255), EnsureRange(Blue(cPag) + d * 3 div 5, 0, 255))
     else
       c.Brush.Color := cFaixa;
+    if Lumi(c.Brush.Color) > 128 then cTxt := RGB($1F, $1F, $1F) else cTxt := clWhite;
     c.Font.Color := cTxt;
     c.FillRect(r);
     c.Brush.Style := bsClear;

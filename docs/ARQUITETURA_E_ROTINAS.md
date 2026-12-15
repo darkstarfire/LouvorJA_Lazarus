@@ -223,7 +223,7 @@ pedido, porque o FPC 3.2 não tem métodos anônimos.
 
 | Área | Onde | Decisão |
 |---|---|---|
-| Abas de conteúdo | `CriaAbasConteudo`, `AbaConteudoPaint` (`fmMenu`) | faixa desenhada num `TPaintBox`; a aba nativa do Qt fica escondida |
+| Abas de conteúdo | `CriaAbasConteudo`, `AbaConteudoPaint` (`fmMenu`) | faixa desenhada num `TPaintBox`; a aba nativa do Qt fica escondida; a ativa usa a cor do conteúdo (`CorSobAAba`) |
 | Barra de letras A–Z | `CriaBarraLetras`, `LetrasPaint`, `LetraNoPonto` (`fmMenu`) | desenhada num controle só; repinta apenas quando o mouse muda de letra |
 | Ribbon | `uControlesDelphi`, `uRibbonRolagem` | grupos sem moldura por filtro de evento do Qt, com divisória e título como no skin |
 | Menu do programa | `CriaAppMenuItens`, `CorBotaoMenu`, `RealceBotaoMenuEntra`/`Sai` (`fmMenu`) | painéis próprios no lugar do `TbsAppMenu` |
@@ -338,7 +338,7 @@ o que falta em relação ao oficial está nas
 
 ## 6. Inventário por unit
 
-São 1856 rotinas com corpo: 1062 nas units abaixo e 794 no
+São 1885 rotinas com corpo: 1078 nas units abaixo e 807 no
 [`fmMenu`](ROTINAS_FMMENU.md).
 
 **Como ler as tabelas.**
@@ -557,6 +557,7 @@ Perguntas Sim/Não e Sim/Não/Cancelar em português. O `MessageDlg` do LCL segu
 |---|---|---|---|
 | `PerguntaSimNao` | P | Pergunta com botões "Sim"/"Não" em português; `LOUVORJA_AUTO_YES=1` responde Sim nos testes. | `fmArquivosExcesso.btApagaClick`, `fmArquivosFalta.verificaArquivos`, `fmEditorSlides.btRemoveGrClick`, `fmIniciando.Arranca` e mais 29 |
 | `PerguntaSimNaoCancelar` | P | "Sim"/"Não"/"Cancelar" (salvar antes de sair). | `fmEditorSlides.SalvarAntes` |
+| `PerguntaArquivosFalta` | P | Três botões ("Verificar tudo", "Baixar esta", "Não baixar"); Esc vale como "Não baixar". `LOUVORJA_AUTO_YES=1` baixa. | `fmMenu.resolveArquivosFaltando` |
 
 ### Aparência e controles
 
@@ -583,6 +584,8 @@ Garante texto legível sobre o fundo (fórmula WCAG). Preserva as cores escolhid
 
 | Rotina | Origem | O que faz e por quê | Onde é usada |
 |---|---|---|---|
+| `AjustaFonte` | P | Troca uma fonte ilegível sobre o fundo por preto ou branco; a legível fica como está. | `AjustaGrade` |
+| `AjustaGrade` | P | Contraste nas grades: fonte das linhas, do título e de cada coluna (a cor fixa do "Nº" dos Hinários ficava preta nos temas escuros). | `PercorreControles` |
 | `AjustaCorTexto` | P | Com contraste insuficiente, troca o texto por preto ou branco (o que contrastar mais). | `PercorreControles` |
 | `ConteudoDoUsuario` | P | Preserva as cores escolhidas pelo usuário (rótulos `lmd*` e `RichEdit*`). | `PercorreControles` |
 | `CorTexto` | P | Cor da fonte do controle. | `AjustaCorTexto` |
@@ -590,7 +593,7 @@ Garante texto legível sobre o fundo (fórmula WCAG). Preserva as cores escolhid
 | `GarantirContrasteForm` | P | Corrige o contraste de um form inteiro. | `fmMenu.TimerContrasteTick`, `fmMenu.TelaAtivaMudou`, `fmMenu.FormCreate` |
 | `Linear` | P | Componente de cor linearizado (fórmula WCAG). | `Luminancia` |
 | `Luminancia` | P | Luminância relativa de uma cor. | `RazaoContraste` |
-| `PercorreControles` | P | Aplica `AjustaCorTexto` em todos os filhos, recursivamente. | `GarantirContrasteForm` |
+| `PercorreControles` | P | Aplica `AjustaCorTexto` (e `AjustaGrade` nas grades) em todos os filhos, recursivamente. | `GarantirContrasteForm` |
 | `RazaoContraste` | P | Razão de contraste (1 a 21). | `AjustaCorTexto`, `uControlesDelphi.Cores` |
 | `SinalBuscaVazia` | P | Preserva o vermelho de "nada encontrado" nos campos de busca, que a correção de contraste trocaria. | `ConteudoDoUsuario` |
 
@@ -616,7 +619,7 @@ Ajusta combos, campos numéricos e barras de progresso ao layout do Delphi em qu
 
 Peças do ribbon: faixa de abas, grupos sem moldura, botões lisos e separadores. Declara classes com o mesmo nome das do LCL. Por isso deve ser a última unit da `uses` do formulário.
 
-Classes: `TGroupBox` (de `StdCtrls.TGroupBox`), `TRadioGroup` (de `ExtCtrls.TRadioGroup`), `TCheckGroup` (de `ExtCtrls.TCheckGroup`), `TPageControl` (de `ComCtrls.TPageControl`), `TSpeedButton` (de `Buttons.TSpeedButton`), `TButton` (de `StdCtrls.TButton`), `TSeparador` (de `TGraphicControl`), `TfmFaixaAbas` (de `TGraphicControl`).
+Classes: `TGroupBox` (de `StdCtrls.TGroupBox`), `TRadioGroup` (de `ExtCtrls.TRadioGroup`), `TCheckGroup` (de `ExtCtrls.TCheckGroup`), `TPageControl` (de `ComCtrls.TPageControl`), `TSpeedButton` (de `Buttons.TSpeedButton`), `TButton` (de `StdCtrls.TButton`), `TSeparador` (de `TGraphicControl`), `TfmFaixaAbas` (de `TGraphicControl`), `TfmAbasPagina` (de `TGraphicControl`).
 
 | Rotina | Origem | O que faz e por quê | Onde é usada |
 |---|---|---|---|
@@ -624,6 +627,7 @@ Classes: `TGroupBox` (de `StdCtrls.TGroupBox`), `TRadioGroup` (de `ExtCtrls.TRad
 | `CorDe` | P | Cor real do controle, subindo pelos pais. | `Pinta`, `PaintWindow`, `PaintBackground`, `Paint` |
 | `CorDivisoria` | P | Cor da linha entre grupos, derivada do fundo. | `Pinta`, `PaintWindow`, `Paint` |
 | `CorRotulosGrupos` | P | Recolore os rótulos dos grupos na troca de tema. | `fmEditorSlides.FormCreate`, `fmMenu.AplicaTemaJanela` |
+| `CorSobAAba` | P | Cor do que encosta na aba ativa (painel, lista, título de grade), para a aba continuar no conteúdo. | `TfmAbasPagina.Paint`, `fmMenu.AbaConteudoPaint`, `fmMenu.PainelDaJuncaoPaint` |
 | `LinhaRibbon` | P | Linha de acabamento sob o ribbon. | `fmEditorSlides.FormCreate`, `fmMenu.CriaAbasRibbon` |
 | `Percorre` | P | Aplica a aparência a cada controle, em profundidade. | `RibbonDelphi` |
 | `Ret` | P | Preenche um retângulo com a cor dada. | `Pinta` |
@@ -639,6 +643,15 @@ Classes: `TGroupBox` (de `StdCtrls.TGroupBox`), `TRadioGroup` (de `ExtCtrls.TRad
 | `TCheckGroup.DestroyWnd` | P | Desliga o filtro antes de o widget ser destruído. | LCL/FPC (redefinição de método herdado) |
 | `TCheckGroup.InitializeWnd` | P | Reaplica o ajuste quando o LCL recria o widget. | LCL/FPC (redefinição de método herdado) |
 | `TCheckGroup.SemMoldura` | P | Tira a moldura do grupo e liga a pintura própria. | `Percorre` |
+| `TfmAbasPagina.AbaEm` | P | Aba sob o mouse. | `MouseDown`, `MouseMove` |
+| `TfmAbasPagina.Liga` | P | Esconde as abas nativas, tira a borda das listas do topo e põe a faixa acima das páginas. | `fmMenu.FormCreate` |
+| `TfmAbasPagina.MouseDown` | P | Troca de página. | LCL/FPC (redefinição de método herdado) |
+| `TfmAbasPagina.MouseLeave` | P | Tira o realce. | LCL/FPC (redefinição de método herdado) |
+| `TfmAbasPagina.MouseMove` | P | Realce da aba sob o mouse. | LCL/FPC (redefinição de método herdado) |
+| `TfmAbasPagina.Mudou` | P | Repinta a faixa quando a página muda. | `Liga` |
+| `TfmAbasPagina.Organiza` | P | Calcula as abas em fileiras, com a da ativa embaixo; só refaz se a largura ou a aba mudou. | `Resize`, `Paint` |
+| `TfmAbasPagina.Paint` | P | Desenha as abas, com a ativa aberta para a página. | LCL/FPC (redefinição de método herdado) |
+| `TfmAbasPagina.Resize` | P | Refaz as fileiras na largura nova. | LCL/FPC (redefinição de método herdado) |
 | `TfmFaixaAbas.AbaEm` | P | Página sob o mouse. | `MouseDown`, `MouseMove` |
 | `TfmFaixaAbas.Cores` | P | Cores da faixa de abas, com contraste mínimo na aba ativa. | `fmEditorSlides.FormCreate`, `fmMenu.AplicaTemaJanela` |
 | `TfmFaixaAbas.Create` | P | Cria a faixa de abas do ribbon. | `fmEditorSlides.FormCreate`, `fmMenu.CriaAbasRibbon` |
@@ -666,7 +679,7 @@ Classes: `TGroupBox` (de `StdCtrls.TGroupBox`), `TRadioGroup` (de `ExtCtrls.TRad
 | `TRadioGroup.Destroy` | P | Libera a pintura própria do grupo. | LCL/FPC (redefinição de método herdado) |
 | `TRadioGroup.DestroyWnd` | P | Desliga o filtro antes de o widget ser destruído. | LCL/FPC (redefinição de método herdado) |
 | `TRadioGroup.InitializeWnd` | P | Reaplica o ajuste quando o LCL recria o widget. | LCL/FPC (redefinição de método herdado) |
-| `TRadioGroup.SemMoldura` | P | Tira a moldura do grupo e liga a pintura própria. | `Percorre` |
+| `TRadioGroup.SemMoldura` | P | Tira a moldura do grupo e liga a pintura própria. | `Percorre`, `fmMenu.CriaAbasConteudo` (opções dos Hinários) |
 | `TSeparador.Paint` | P | Desenha a linha divisória do ribbon. | LCL/FPC (redefinição de método herdado) |
 | `TSpeedButton.DrawGlyph` | P | Mantém o ícone colorido quando o botão está desabilitado. | LCL/FPC (redefinição de método herdado) |
 | `TSpeedButton.Paint` | P | Desenha o botão liso, apagado quando desabilitado. | LCL/FPC (redefinição de método herdado) |
@@ -830,13 +843,14 @@ Classes: `TfMusica` (de `TForm`).
 | `Button2Click` | D | Modo desenvolvedor: mostra os tempos. | `Button2.OnClick` |
 | `Button3Click` | D | Modo desenvolvedor: mostra a grade de slides. | `Button3.OnClick` |
 | `Button4Click` | D | Modo desenvolvedor: mostra o editor da letra. | `Button4.OnClick` |
-| `caminhoArquivo` | P | Resolve `*` e as barras do Windows para o caminho local. | `carregaMusica`, `slide` |
+| `caminhoArquivo` | P | Resolve `*` e as barras do Windows para o caminho local. | `caminhoAudio`, `slide` |
+| `caminhoAudio` | D | Caminho completo do áudio da música aberta, com o `.mp3` antigo no lugar do `.opus` ausente. | `carregaMusica`, `verificaArquivosDaMusica` |
 | `carregaAlbum` | D | Abre a lista do álbum e carrega a música inicial. | `FormActivate` |
 | `CarregaFaixaLetra` | P | Faixa escura semitransparente atrás da letra. | `FormActivate` |
 | `carregaImagem` | D | Carrega a imagem de fundo na projeção, no operador e no retorno. | `slide` |
-| `carregaMusica` | D | Carrega slides e áudio, oferece baixar o que falta e inicia a reprodução. | `acaoAlbum`, `acaoArquivo`, `carregaAlbum`, `FormActivate` |
+| `carregaMusica` | D | Carrega slides e áudio, oferece baixar o que falta (uma pergunta só) e inicia a reprodução. | `acaoAlbum`, `acaoArquivo`, `carregaAlbum`, `FormActivate` |
 | `carregaSlides` | D | Monta o dataset de slides a partir do banco ou de arquivo, com capa, número do hino e imagens. | `btRefreshClick`, `carregaMusica` |
-| `carregaTempos` | D | Lê do banco o tempo de cada slide (cantado ou playback) e confere as imagens. | `carregaMusica` |
+| `carregaTempos` | D | Lê do banco o tempo de cada slide (cantado ou playback) e junta as imagens em falta, sem perguntar. | `carregaMusica` |
 | `converteTempos` | D | Converte os tempos para a unidade do canal do BASS. | `carregaMusica` |
 | `CreateParams` | D | Com a opção "mesma janela" desligada, cria a janela sem dona, para aparecer sozinha na barra de tarefas. | LCL/FPC (redefinição de método herdado) |
 | `cursor` | D | Corpo vazio; mantido porque o evento ou a interface o exige. | `slide`, `tmrTempoTimer` |
@@ -864,6 +878,8 @@ Classes: `TfMusica` (de `TForm`).
 | `slide` | D | Mostra o slide atual em todas as telas, na transmissão e na barra de tempo. | `acaoSlide`, `btRefreshClick`, `irSlide`, `refresh` |
 | `slideInfo` | D | Faixa de informação do operador (playback, sem áudio…). | `carregaMusica`, `carregaSlides`, `FormActivate` |
 | `tmrTempoTimer` | D | Acompanha o áudio e troca de slide no tempo certo; no fim avança ou fecha. | `tmrTempo.OnTimer` |
+| `urlAudioBanco` | D | Lê o `URL_MUSICA` do primeiro slide (só a capa o tem) e devolve o cursor ao lugar. | `caminhoAudio`, `verificaArquivosDaMusica` |
+| `verificaArquivosDaMusica` | D | Junta áudio e imagens em falta, pergunta uma vez e avisa uma vez do que não baixou. | `carregaMusica` |
 
 #### fmMusicaOperador
 

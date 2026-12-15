@@ -1,11 +1,11 @@
 # Diário do port LouvorJA (Lazarus/LCL Qt6)
 
-## Situação atual (2026-12-14)
+## Situação atual (2026-12-15)
 
 - Situação por módulo, métricas de memória e pendências: [docs/PARIDADE.md](docs/PARIDADE.md).
 - Compilação, dependências e avisos conhecidos: [docs/COMPILACAO.md](docs/COMPILACAO.md).
-- Versão 27.2.0.0; acompanha o oficial até `39213cc`, com duas melhorias de
-  outubro por portar (`9335e55`, `acfca25`).
+- Versão 27.2.0.0; acompanha o oficial até `39213cc`, sem commits por portar
+  (`9335e55` e `acfca25` portados e conferidos pelo usuário no KDE).
 - Arquitetura, units e todas as rotinas:
   [docs/ARQUITETURA_E_ROTINAS.md](docs/ARQUITETURA_E_ROTINAS.md) e
   [docs/ROTINAS_FMMENU.md](docs/ROTINAS_FMMENU.md).
@@ -13,7 +13,7 @@
   [docs/REFERENCIA_PORT_QT6.md](docs/REFERENCIA_PORT_QT6.md).
 - Ambiente: Slackware 15.0+/current, FPC 3.2.3, Lazarus 4.8 (fpcupdeluxe em
   `~/fpcupdeluxe`), Qt 6.11.3, `libQt6Pas` 6.2.10, `mpv` 0.41, `yt-dlp` 2026.11.23.
-- Build: `lazbuild -B --ws=qt6` sem erros, com os 63 avisos conhecidos.
+- Build: `lazbuild -B --ws=qt6` sem erros, com os 60 avisos conhecidos.
 - Repositório: `github.com/darkstarfire/LouvorJA_Lazarus`, ramo `main`, push
   direto (`git push origin main`). As notas abaixo sobre o ramo `port/lazarus`,
   a pasta `port_lazarus/` e o `devtools/push_port.sh` são da fase em que o port
@@ -1960,3 +1960,118 @@ Achados da análise, sem mudança no código (ver docs/PARIDADE.md):
 Validação: um script comparou os documentos com o código (1856 de 1856
 rotinas presentes e descritas) e conferiu links e âncoras. Não houve
 compilação nem teste do programa.
+
+## 2026-12-14 17:45 — Pergunta única de arquivos em falta e setas em Localizar Músicas
+
+Porte dos dois commits de outubro do oficial. Conferido pelo usuário no KDE
+em 2026-12-15 e commitado junto com as abas unificadas (seção seguinte).
+
+Arquivos em falta ao abrir uma música (`9335e55`):
+- Uma pergunta por abertura, com tudo que falta (áudio e imagens): "Verificar
+  tudo" (padrão), "Baixar esta" ou "Não baixar" (Esc). Antes era uma por
+  arquivo: o "Medley - Bendita Segurança" fazia 8 perguntas.
+- "Baixar esta" baixa a lista numa passada, e o áudio toca na mesma abertura.
+  Se algo falhar, sai um aviso só.
+- "Verificar tudo" fecha a música e abre a verificação do acervo. O Delphi
+  posta uma mensagem para a janela; aqui é a fila assíncrona da LCL, agendada
+  só depois que a abertura termina (`AbrindoMusica`).
+- "Arquivo de Áudio" (`abreArquivoMusica`) usa a mesma pergunta.
+- Esc: a caixa fecha ao apertar, e o soltar da tecla chegava ao operador, que
+  perguntava se era para fechar os slides (já era assim nas perguntas antigas).
+  O `FormKeyUp` agora ignora esse soltar.
+
+Setas em Localizar Músicas (`acfca25`):
+- ↑/↓ no campo percorrem os resultados; foco, texto e filtro não mudam. Enter
+  abre a música marcada. Esc continua como era.
+- O desvio que o oficial pôs no `FormKeyUp` ficou de fora: no port ele não é
+  necessário e impediria o controle remoto de passar slides.
+
+Validação (Xvfb com xfwm4, cópia dos dados):
+- Build `-B` sem erros, com 60 avisos: nenhum novo e 3 a menos (conversões
+  implícitas do `abreArquivoMusica` antigo).
+- As três escolhas, Esc, falha sem rede, álbum ("Reproduzir Todas", próxima
+  música) e volta do foco para a lista.
+- API `open-song` com a pergunta aberta: 503 `UI_BUSY` em 15 s, como antes.
+- heaptrc na saída, rc=0: 1984 blocos (1.212.120 bytes) no HEAD e no código
+  novo, no mesmo ambiente de teste (a referência de 1990 é de outro ambiente).
+  Com 4 e 11 aberturas com pergunta, mais 40 e 120 setas para baixo: 1991
+  blocos (1.212.601 bytes) nos dois casos.
+
+Observado, sem mudança: com a pergunta aberta, um segundo `open-song` é
+ignorado pela trava `AbrindoMusica`, mas responde `SONG_OPENED`. Já era assim.
+
+## 2026-12-14 20:10 — Abas unificadas com o conteúdo em todas as telas
+
+O visual das letras do Localizar Músicas aplicado às demais abas. Conferido
+pelo usuário no KDE em 2026-12-15, com os complementos registrados no fim
+desta seção.
+
+Inventário (todos os `TPageControl`/`TTabControl` do port):
+
+| Controle | Situação |
+|---|---|
+| Letras do Localizar Músicas (`tabLetras`) | referência, não alterado |
+| Ribbon da janela principal e do Editor de Slides (`bsRibbon1`) | já unificado, não alterado |
+| Abas de conteúdo (`PageControl1`, 20 páginas) | ajustado |
+| Página DESENVOLVEDOR (`PageControl5`, 23 abas) | abas nativas trocadas por `TfmAbasPagina` |
+| Menu do programa (`bsAppMenu1`) | sem abas visíveis; saíram a moldura e a faixa vazia do estilo |
+
+Abas de conteúdo (`fmMenu.pas`):
+- A aba ativa era sempre da cor da janela, mesmo sobre página branca. Agora usa
+  a cor do que está logo abaixo: JA, Coletâneas Diversas, Cronômetro,
+  Cronômetro de Culto, Relógio, Texto Dinâmico, Texto Interativo e, nos temas
+  escuros, Vídeos On-line. Acompanha a "Cor Fundo" e o painel Formatar.
+- Saiu a linha que cortava a junção: relevo do painel em Bíblia, Busca
+  Bíblica, Sorteio, Doxologia, Vídeos On-line e Itens Agendados; borda em
+  Texto Interativo e Vídeos On-line Personalizados.
+- Havia 1 px entre a aba e a página: a linha do ribbon caía ali. A faixa agora
+  vem depois dela (as abas desceram 1 px; a página ficou no mesmo lugar).
+
+Desenvolvedor: as abas aparecem todas, em fileiras como no Delphi
+(`MultiLine`), em vez da linha única com setas de rolagem.
+
+Validação (Xvfb com xfwm4, cópia dos dados):
+- `lazbuild -B --ws=qt6` sem erros, com os mesmos 60 avisos da etapa anterior.
+- Capturas de 19 páginas e das 7 páginas do menu, antes e depois, em Fusion
+  claro e escuro, e depois em Breeze escuro. Kvantum não conferido: o plugin
+  não está instalado nesta máquina.
+- Clique, realce, fechar aba, troca de cor do Relógio e painel Formatar. No
+  Desenvolvedor, Ctrl+Tab se comporta como antes.
+- heaptrc rc=0, 1989 blocos (1.212.265 bytes) antes e depois, sem ciclo e com 5
+  voltas pelas páginas (a compilação de teste tem um gancho de navegação, que
+  soma 5 blocos aos 1984 da etapa anterior).
+- CPU em repouso igual à de antes (Relógio e JA, 10 s).
+
+Complemento (2026-12-15), após a conferência do usuário: nos dois Hinários a
+grade ainda tinha moldura, título em fonte grande e linha preta sob
+"Nº | Hino". Agora passa por `GradeLisa` (`fmMenu.pas`), a mesma rotina da
+grade da Localizar Músicas, que deixou de repetir as propriedades. Conferido
+em Fusion claro e escuro; heaptrc rc=0 com 1989 blocos, sem abrir as páginas
+e com 5 aberturas dos Hinários; build com os mesmos 60 avisos. Visto e não
+alterado: no tema escuro os números da coluna "Nº" saem pretos (cor fixa da
+coluna no `.lfm`).
+
+Segunda conferência (2026-12-15): a caixa "Slide Cantado / Slide Playback /
+Slide sem Áudio" dos dois Hinários perdeu o quadro (`TRadioGroup.SemMoldura`,
+a mesma dos grupos do ribbon). O preto da coluna "Nº" nos temas escuros foi
+corrigido em `uContraste`: as grades agora passam pela verificação de
+contraste (`AjustaGrade`), que só troca a cor abaixo de 4,5:1; no tema claro
+nada muda. Conferido em Fusion claro e escuro (Hinário, Hinário 1996 e
+Localizar Músicas); heaptrc rc=0 com 1989 blocos; build com os mesmos 60
+avisos.
+
+Terceira conferência (2026-12-15): nas listas dos Hinários e da Localizar
+Músicas a roda do mouse agora rola a lista como no Delphi (`GradeListaRoda`,
+a regra do `TrataRodaMouse` oficial: 3 linhas por giro, o registro atual vai
+junto). Antes o LCL andava 1 registro por giro dentro da tela e a lista só
+rolava quando a seleção chegava à borda. A seleção dos Hinários passou do azul
+do estilo para o cinza da Localizar (`LigaGradeLista` reúne o acabamento das
+três listas). Conferido em Fusion claro e escuro com roda para baixo e para
+cima, clique e foco na busca; heaptrc rc=0 com 1989 blocos; build com os
+mesmos 60 avisos.
+
+Observado, sem mudança (já era assim):
+- Desenvolvedor > "Arquivo config.ja" dá erro se não houver `config.ja` na
+  pasta de dados (o arquivo em uso é o `configPT.ja`).
+- Vídeos On-line Personalizados dá erro ao abrir quando o
+  `videosOnUsuario.xml` está vazio (0 byte).

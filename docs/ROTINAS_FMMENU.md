@@ -1,7 +1,7 @@
 # Rotinas do `fmMenu` (`TfmIndex`)
 
 O `fmMenu.pas` é a janela principal e concentra a maior parte da lógica vinda do
-Delphi: 794 rotinas com corpo. Aqui elas estão por assunto; a visão geral e as
+Delphi: 807 rotinas com corpo. Aqui elas estão por assunto; a visão geral e as
 demais units estão em [ARQUITETURA_E_ROTINAS.md](ARQUITETURA_E_ROTINAS.md).
 
 Colunas: `D` existe no fonte oficial (`39213cc`) com o mesmo nome e `P` só
@@ -51,7 +51,7 @@ A janela não tem borda do sistema: barra de título, arestas, abas e menu são 
 | `AbaConteudoMouseMove` | P | Atualiza o realce das abas de conteúdo. | `CriaAbasConteudo` |
 | `AbaConteudoMouseUp` | P | Fecha a aba ao soltar sobre o "x"; arrastar para fora desiste. | `CriaAbasConteudo` |
 | `AbaConteudoNoPonto` | P | Aba de conteúdo sob o mouse, indicando se é no "x". | `AbaConteudoMouseDown`, `AbaConteudoMouseMove`, `AbaConteudoMouseUp` |
-| `AbaConteudoPaint` | P | Desenha abas, ícone, texto e "x", com o realce. | `CriaAbasConteudo` |
+| `AbaConteudoPaint` | P | Desenha abas, ícone, texto e "x", com o realce; a ativa na cor do conteúdo. | `CriaAbasConteudo` |
 | `AbaLinhasShow` | P | Agenda o ajuste ao mostrar a aba, porque campos ocultos só ganham altura depois. | `RegistraLinhas` |
 | `abrePagina` | D | Torna a aba visível e a ativa, incluindo-a no menu de abas abertas; ponto único de abertura de páginas. | `LouvorJA.OnTabTimer`, `dmComponentes.tmrCronoTimer`, `fmIniciando.Arranca`, `ogFavoritosItemClick` e mais 26 |
 | `AjustaPaginaSobre` | P | Monta as duas colunas da página Sobre. | `FormCreate`, `bsAppMenu1Items1Click` |
@@ -136,6 +136,7 @@ A janela não tem borda do sistema: barra de título, arestas, abas e menu são 
 | `ItemIndexDaPaginaAtiva` | P | Item do menu correspondente à página aberta. | `MostraAppMenu` |
 | `JanelaExposta` | P | A janela nativa está mesmo na tela (`QWidget_windowHandle` + `isExposed`). | `TimerJanelaTimer` |
 | `LarguraAba` | P | Largura estimada da aba pelo texto (no LCL `TTabSheet.Width` é a do cliente). | `PaginaMenuAtiva` |
+| `LigaPaineisDaJuncao` | P | Liga `PainelDaJuncaoPaint` aos painéis das páginas (até 3 níveis). | `CriaAbasConteudo` |
 | `Link` | D | Abre o endereço da legenda do rótulo. | sem uso atual |
 | `marcaAbaAberta` | D | Atualiza título, menu de abas, galeria e botões de favoritos conforme a página ativa. | `tsHinarioNShow`, `tsHinarioShow`, `tsItensAgendadosShow`, `abrePagina` e mais 17 |
 | `MargemGruposKvantum` | P | 3 px de margem lateral nos grupos do ribbon, só no Kvantum; o grupo cresce os mesmos 6 px. | `FormCreate` |
@@ -150,6 +151,7 @@ A janela não tem borda do sistema: barra de título, arestas, abas e menu são 
 | `PageControl1Close` | D | Fechamento de aba do componente do Delphi. | sem uso atual |
 | `PageControl1MudouAba` | P | Agenda a volta da aba correta quando o LCL troca a página por conta própria. | `CriaAbasConteudo` |
 | `PaginaMenuAtiva` | D | Ativa a página do ribbon e a vinculada à aba, repinta a barra de abas e ajusta rótulos e subtítulo. | `fmIniciando.Arranca`, `tsHinarioNShow`, `tsHinarioShow`, `tsItensAgendadosShow` e mais 20 |
+| `PainelDaJuncaoPaint` | P | Cobre a linha de cima do relevo do painel encostado na faixa e repinta a faixa se a cor sob a aba ativa mudou. | `LigaPaineisDaJuncao` |
 | `PintaIconeMenu` | P | Desenha o ícone do botão do menu. | `GarantePaineisMenu` |
 | `pnlfmBarraTituloFormDblClick` | D | Duplo clique na barra de título maximiza ou restaura. | evento OnDblClick, `pnlfmTituloRib.OnDblClick` e mais 3 |
 | `pnlfmBarraTituloFormMouseDown` | D | Arrasta a janela pela barra de título; no Linux por `NCLBUTTONDOWN_Title`. | evento OnMouseDown, `pnlfmTituloRib.OnMouseDown` e mais 3 |
@@ -180,10 +182,13 @@ Listas do ribbon e das páginas de música, incluindo a barra de letras A–Z.
 
 | Rotina | Origem | O que faz e por quê | Onde é usada |
 |---|---|---|---|
-| `abreArquivoMusica` | D | Abre o áudio de uma música; se o arquivo faltar, oferece o download e tenta de novo. Aceita o `.mp3` antigo no lugar do `.opus`. | `lit_modItem_textoClick`, `bsSkinSpeedButton13Click`, `bsSkinSpeedButton13NClick`, `bsSkinSpeedButton3NClick` e mais 2 |
+| `abreArquivoMusica` | D | Abre o áudio de uma música; se o arquivo faltar, faz a pergunta única e tenta de novo. Aceita o `.mp3` antigo no lugar do `.opus`. | `lit_modItem_textoClick`, `bsSkinSpeedButton13Click`, `bsSkinSpeedButton13NClick`, `bsSkinSpeedButton3NClick` e mais 2 |
 | `abreLetra` | D | Abre a janela Letra já posicionada na música, com o termo buscado preenchido. | `lit_modItem_textoClick`, `bsSkinSpeedButton12Click`, `bsSkinSpeedButton12NClick`, `btMusicaLetraClick` e mais 1 |
+| `abreVerificacaoArquivos` | D | Abre a verificação do acervo inteiro ("Verificar tudo"). | `abreArquivoMusica`, `fechaMusicaEVerifica` |
 | `AchaTexto` | P | Busca sem diferenciar maiúsculas em `UnicodeString` (o `FindText` do Delphi). | `Localizar` |
 | `AjustaLarguraCamposDBGrid` | D | Iguala a largura das colunas ao texto do título (grades do modo desenvolvedor e do editor). | `fmEditorSlides.Text2CDS`, `btExecSQLClick`, `bsSkinTabSheet5Show`, `bsSkinTabSheet6Show` e mais 5 |
+| `avisaArquivosNaoBaixados` | D | Um aviso só com tudo que continuou faltando. | `abreArquivoMusica`, `fmMusica.verificaArquivosDaMusica` |
+| `resolveArquivosFaltando` | D | A pergunta única de arquivos em falta; em "Baixar esta", baixa a lista inteira numa passada. | `abreArquivoMusica`, `fmMusica.verificaArquivosDaMusica` |
 | `atualizaIgnoreAlbum` | D | Recalcula os álbuns ignorados (inclui o Hinário 1996 na primeira vez) e os leva à tabela `_ALBUM_IGNORAR`. | `dmComponentes.tmrVersaoTimer`, `fmIniciando.Arranca`, `bsSkinButton45Click`, `bsSkinButton46Click` e mais 1 |
 | `bgDoxologiaCateButtonClicked` | D | Troca a categoria de Músicas por Categorias e recarrega a lista. | `bgDoxologiaCate.OnClick` |
 | `bsPopupMenuFavoritosPopup` | D | Carrega os favoritos antes de mostrar o menu. | evento OnPopup |
@@ -233,7 +238,7 @@ Listas do ribbon e das páginas de música, incluindo a barra de letras A–Z.
 | `corTextoAuxMusicaChangeColor` | D | Grava `[Musicas] Cor Texto Aux`. | `corTextoAuxMusica.OnChangeColor` |
 | `corTextoMusicaChangeColor` | D | Grava `[Musicas] Cor Texto`. | `corTextoMusica.OnChangeColor` |
 | `corTituloMusicaChangeColor` | D | Grava `[Musicas] Cor Titulo`. | `corTituloMusica.OnChangeColor` |
-| `CriaBarraLetras` | P | Cria a barra "Todas/A–Z" e a moldura da lista em Localizar Músicas, desenhadas em `TPaintBox` no lugar do `TTabControl` do Qt, e instala o `DBGrid2PrepareCanvas`. | `FormCreate` |
+| `CriaBarraLetras` | P | Cria a barra "Todas/A–Z" e a moldura da lista em Localizar Músicas, desenhadas em `TPaintBox` no lugar do `TTabControl` do Qt, e liga a lista por `LigaGradeLista`. | `FormCreate` |
 | `dbctrlMusicasClick` | D | Executa a ação do botão clicado no cartão de música (slides, áudio, letra…). | `fmListaMusica.CliqueItem`; `dbctrlDoxologiaMusicas.OnClick`, `Panel6.OnClick` e mais 16 |
 | `DBGrid1DblClick` | D | Executa o hino selecionado conforme a opção "Slide Cantado/Playback/Sem Áudio". | `FormKeyUp`, `txtHinoKeyPress`; `DBGrid1.OnDblClick` |
 | `DBGrid1NDblClick` | D | Igual ao `DBGrid1DblClick`, no Hinário 1996. | `txtHinoNKeyPress`; `DBGrid1N.OnDblClick` |
@@ -242,7 +247,8 @@ Listas do ribbon e das páginas de música, incluindo a barra de letras A–Z.
 | `DBGrid2DrawColumnCell` | D | Desenha os ícones da grade direto da lista de imagens; criar um bitmap por célula pintada era lento. | `DBGrid2.OnDrawColumnCell` |
 | `DBGrid2KeyDown` | P | Enter/setas na grade da Localizar Músicas. | `DBGrid2.OnKeyDown` |
 | `DBGrid2KeyUp` | D | Atualiza a prévia depois de navegar pelo teclado. | `DBGrid2.OnKeyUp` |
-| `DBGrid2PrepareCanvas` | P | Realce da linha atual como no Delphi (36 níveis a partir da cor da página), mudando só o pincel. | `CriaBarraLetras` |
+| `DBGrid2PrepareCanvas` | P | Realce cinza da linha atual como no Delphi (36 níveis a partir da cor da página), mudando só o pincel; no Qt era o azul do estilo. | `LigaGradeLista` (Localizar Músicas, Hinário e Hinário 1996) |
+| `GradeListaRoda` | P | Roda do mouse nas listas como no `TrataRodaMouse` do Delphi: o registro atual passa da parte visível em 3 linhas e a lista rola junto (no LCL andava 1 registro dentro da tela); soma a roda fracionada do touchpad. | `LigaGradeLista` |
 | `DBGrid4DblClick` | D | Abre o vídeo personalizado selecionado. | `btVidOnlPExec.OnClick`, `DBGrid4.OnDblClick` e mais 1 |
 | `DBGridDrawColumnCell` | D | Alarga a coluna quando o conteúdo não cabe. | `fmEditorSlides.dbGridDrawColumnCell`, `fmMusica.DBGrid1DrawColumnCell`, `fmMusica.dbGridDrawColumnCell`; `bsSkinDBGrid2.OnDrawColumnCell`, `bsSkinDBGrid1.OnDrawColumnCell` e mais 4 |
 | `Excluir1Click` | D | Remove a coletânea personalizada do menu, com confirmação. | `Excluir1.OnClick` |
@@ -298,6 +304,7 @@ Listas do ribbon e das páginas de música, incluindo a barra de letras A–Z.
 | `txtAbrirColetExit` | D | Sugere o nome da coletânea pelo arquivo e volta o caminho à forma relativa. | `bsSkinButton1Click`, `btAddColetPersoClick`, `bsSkinSpeedButton7Click`, `btPersoClipBoardClick`; `txtAbrirColet.OnExit` |
 | `txtBuscaChange` | D | Reinicia o `tmrBusca` quando a busca automática está ligada, para não consultar a cada tecla. | `tabLetrasChange`, `ckgColetaneasClick`, `ckgFiltrosClick`; `txtBusca.OnChange` |
 | `txtBuscaColetPesoChange` | D | Refaz os cartões das Coletâneas Personalizadas com o filtro digitado. | `txtBuscaColetPeso.OnChange` |
+| `txtBuscaKeyDown` | D | Setas ↑/↓ andam nos resultados sem tirar o foco do campo nem refazer o filtro. | `txtBusca.OnKeyDown` |
 | `txtBuscaKeyPress` | D | Enter executa a música selecionada. | `txtBuscaColetPeso.OnKeyPress`, `txtBusca.OnKeyPress` |
 | `txtCapaColet2Enter` | D | Mostra o caminho completo da capa durante a edição. | `txtCapaColet2.OnEnter` |
 | `txtCapaColet2Exit` | D | Volta o caminho da capa à forma relativa. | `txtCapaColet2.OnExit` |
@@ -320,6 +327,10 @@ Abertura das janelas de projeção, escolha de monitor e conversão de slides.
 | `abreLetraMusicaInterno` | P | Corpo do `abreLetraMusica` do Delphi; o público ganhou uma guarda (`AbrindoMusica`) contra abertura dupla. | `abreLetraMusica` |
 | `abreSlidesArquivo` | D | Abre uma apresentação do usuário no modo pedido pela `Tag` (cantado, playback, sem áudio ou só áudio). | `fmListaMusica.CliqueItem` |
 | `abreSlidesPasta` | D | Monta a fila com as apresentações de uma pasta e a reproduz, pareando playbacks. | `fmListaMusica.bsSkinSpeedButton6Click` |
+| `agendaVerificacaoArquivos` | P | Agenda o `fechaMusicaEVerifica` na fila assíncrona; durante a abertura quem agenda é o `abreLetraMusica`. | `abreLetraMusica`, `fmMusica.carregaMusica` |
+| `descartaEscDaPergunta` | P | Faz o `FormKeyUp` ignorar o soltar do Esc que respondeu a pergunta, para não pedir o fechamento dos slides. | `avisaArquivosNaoBaixados`, `resolveArquivosFaltando` |
+| `EscPressionado` | P | Um novo Esc cancela o descarte acima. | `descartaEscDaPergunta`, `FormKeyUp` |
+| `fechaMusicaEVerifica` | P | Fecha a música e abre a verificação do acervo, fora do `FormActivate` (no Delphi, `WM_VERIFICA_ARQUIVOS`). | `agendaVerificacaoArquivos` |
 | `ajustaImagem` | D | Cobre o painel com a imagem, mantendo a proporção, e a alinha numa das nove posições. | `fmEditorSlides.btRes0Click`, `fmEditorSlides.carregaImagem`, `fmEditorSlides.carregaSlide`, `carregaConfiguracoes` e mais 5 |
 | `bsSkinButton2Click` | D | Restaura a formatação padrão do texto das músicas, com confirmação (botão "Restaurar"). | `bsSkinButton2.OnClick` |
 | `bsSkinButton47Click` | D | Restaura o tamanho do texto da tela de retorno, com confirmação (botão "Restaurar"). | `bsSkinButton47.OnClick` |
@@ -770,6 +781,8 @@ A semana mora em `liturgia.ja`/`liturgia.json`; a Avulsa, num pacote `.llja` pr�
 | `fcOpcFonteChange` | D | Grava a fonte da tela indicada pela `Tag` e recarrega. | `fcBibliaFonte.OnChange`, `fcBibliabFonte.OnChange` e mais 5 |
 | `FonteExiste` | D | Diz se a fonte está em `Screen.Fonts`. | `usaFontes` |
 | `gpSobreResize` | P | Mantém as colunas da página Sobre com metade da largura. | `AjustaPaginaSobre` |
+| `GradeLisa` | P | Grade como a da Localizar Músicas: sem borda, plana, título liso em Tahoma 9 sem divisória preta. | `LigaGradeLista` |
+| `LigaGradeLista` | P | Listas de músicas e hinos: `GradeLisa`, realce cinza sempre visível (`DBGrid2PrepareCanvas`) e roda do mouse (`GradeListaRoda`). | `CriaBarraLetras` (`DBGrid2`), `CriaAbasConteudo` (`DBGrid1`, `DBGrid1N`) |
 | `GridPanel23Resize` | P | Divide a largura entre os dias da liturgia e a Avulsa. | `GridPanel23.OnResize` |
 | `GridPanel7Resize` | P | Posiciona as listas e botões de ativar e desativar álbuns. | `GridPanel7.OnResize` |
 | `GridPanel84Resize` | P | Encaixa Nome e Link dos Vídeos Personalizados na altura do painel. | `GridPanel84.OnResize`, `txtUrlVideoOn3.OnResize` e mais 1 |

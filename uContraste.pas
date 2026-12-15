@@ -14,7 +14,8 @@ unit uContraste;
 interface
 
 uses
-  Classes, SysUtils, Math, Controls, Forms, Graphics, StdCtrls, Buttons, ExtCtrls;
+  Classes, SysUtils, Math, Controls, Forms, Graphics, StdCtrls, Buttons, ExtCtrls,
+  DBGrids;
 
 { Ajusta todos os controles de texto do formulario (recursivo). }
 procedure GarantirContrasteForm(F: TCustomForm);
@@ -119,6 +120,40 @@ begin
     TWinControl(c).Font.Color := texto;
 end;
 
+{ Preto ou branco, o que contrastar mais com o fundo, so quando a fonte
+  esta ilegivel nele. Nao mexe na fonte que ja esta legivel (sem repintura). }
+procedure AjustaFonte(f: TFont; fundo: TColor);
+var
+  texto: TColor;
+begin
+  fundo := ColorToRGB(fundo);
+  if RazaoContraste(ColorToRGB(f.Color), fundo) >= 4.5 then
+    Exit;
+  if RazaoContraste(clBlack, fundo) >= RazaoContraste(clWhite, fundo) then
+    texto := clBlack
+  else
+    texto := clWhite;
+  f.Color := texto;
+end;
+
+{ Grade: fonte das linhas, do titulo e de cada coluna. Colunas com cor fixa
+  do .dfm (o "N" em negrito preto dos Hinarios) ficavam pretas sobre a
+  grade escura nos temas escuros. }
+procedure AjustaGrade(g: TCustomDBGrid);
+var
+  i: Integer;
+  col: TColumn;
+begin
+  AjustaFonte(TDBGrid(g).Font, TDBGrid(g).Color);
+  AjustaFonte(TDBGrid(g).TitleFont, TDBGrid(g).FixedColor);
+  for i := 0 to TDBGrid(g).Columns.Count - 1 do
+  begin
+    col := TDBGrid(g).Columns[i];
+    AjustaFonte(col.Font, col.Color);
+    AjustaFonte(col.Title.Font, col.Title.Color);
+  end;
+end;
+
 { Campo de busca com texto vermelho: e o aviso "nada encontrado" do
   corCampoBusca (Hinario, Hinario 1996, Coletaneas...), como no Delphi.
   Vermelho sobre branco tem razao 4,0 (abaixo de 4,5): sem esta excecao o
@@ -156,7 +191,9 @@ begin
     if (filho is TLabel) or (filho is TCustomCheckBox) or (filho is TRadioButton)
        or (filho is TButton) or (filho is TSpeedButton) or (filho is TGroupBox)
        or (filho is TCustomEdit) or (filho is TCustomMemo) or (filho is TCustomComboBox) then
-      AjustaCorTexto(filho);
+      AjustaCorTexto(filho)
+    else if filho is TCustomDBGrid then
+      AjustaGrade(TCustomDBGrid(filho));
     if filho is TWinControl then
       PercorreControles(TWinControl(filho));
   end;
