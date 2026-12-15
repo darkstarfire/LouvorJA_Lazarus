@@ -2242,3 +2242,46 @@ Também conferido: com Salmos escolhido, a janela estreita mostra 3 livros por
 linha e a larga 5 (4 brancos completam a última) e 9 capítulos (3 brancos);
 Salmos continua selecionado nos dois tamanhos. Build `-B` com os mesmos 60
 avisos. Conferido pelo usuário no KDE.
+
+## 2026-12-15 09:41 — Janela principal: redimensionar pela borda
+
+A janela principal não redimensionava pela borda no KDE. No Delphi, ela
+redimensiona: o `WMNCHitTest` devolve `HTLEFT`/`HTRIGHT`/`HTTOP`/`HTBOTTOM`
+nos 5 px de cada lado. O port imita isso com quatro arestas invisíveis
+(`TArestaResize`) que chamam `QWindow_startSystemResize`.
+
+Diagnóstico (Xvfb 1600×900 com `kwin_x11`, cópia dos dados, arraste com
+`xdotool`): havia dois bloqueios, os dois vindos do LCL Qt6.
+1. Tamanho fixo. Restaurada, a janela anunciava `WM_NORMAL_HINTS` com mínimo =
+   máximo = 1200×765, e o KWin não oferecia `_NET_WM_ACTION_RESIZE`. Origem:
+   `TQtMainWindow.Resize` (`lcl/interfaces/qt6/qtwidgets.pas`) chama
+   `QWidget_setFixedSize` em todo form `bsNone`, `bsSingle` ou `bsDialog`; o
+   `fmIndex` é `bsNone`. Nada no port define `Constraints`.
+2. Arestas cobertas. Com uma página aberta (Bíblia), o Qt achava sob a borda
+   direita o `tsBiblia`, e na altura da ribbon o `bsConfBiblia`, embora na
+   lista do LCL as arestas estejam por cima. O LCL só cria o widget nativo
+   quando o controle aparece (a `PageControl1` fica oculta até a primeira
+   aba), e o Qt põe o widget novo no topo dos irmãos.
+
+Correção (`fmMenu.pas`):
+- `IniciaRedimensionamento`: antes do `startSystemResize`, mínimo e máximo
+  voltam aos limites do Qt (`QtMinimumWidgetSize`/`QtMaximumWidgetSize`, os
+  mesmos que o LCL usa nos forms dimensionáveis). O próximo `SetBounds` do
+  programa trava de novo, e o arraste seguinte solta outra vez.
+- `AtualizaArestasRedimensionamento`: `BringToFront` nas quatro arestas; é
+  chamada também no fim do `abrePagina`. As arestas não pintam nada.
+
+Validação (KWin no Xvfb):
+- Tela inicial: direita +156, base −98, esquerda −118 px; depois de
+  maximizar e restaurar, direita −98 e esquerda +152 px. O KWin passa a
+  anunciar `_NET_WM_ACTION_RESIZE`.
+- Bíblia aberta: antes, 36 arrastes sem efeito (largura sempre 1200); depois,
+  36 arrastes alternando 900 ↔ 1200 px, com a grade de livros refeita
+  (2 colunas a 900 px).
+- Memória com a Bíblia aberta e arrastes reais: 38.835.776 bytes na base e
+  depois de 10, 20 e 30 arrastes; heaptrc rc=0 com 1989 blocos
+  (1.212.265 bytes). A correção de `completaColunasGrade` segue estável.
+- Build `-B` com os mesmos 60 avisos.
+
+Não há cantos: como no Delphi, cujo `WMNCHitTest` testa os lados antes dos
+cantos. Conferido pelo usuário no KDE.

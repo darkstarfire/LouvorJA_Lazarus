@@ -63,7 +63,7 @@ A janela não tem borda do sistema: barra de título, arestas, abas e menu são 
 | `AplicaTemaJanela` | P | Aplica as cores do tema ao ribbon e à barra de status. | `AplicaTema` |
 | `ApplicationActivate` | D | O programa ganhou o foco: reativa os botões da barra de título. | `FormCreate` |
 | `ApplicationDeactivate` | D | O programa perdeu o foco: esmaece os botões da barra de título. | `FormCreate` |
-| `AtualizaArestasRedimensionamento` | P | Reposiciona as arestas e as esconde com a janela maximizada. | `CriaArestasRedimensionamento`, `AplicaMaximizeFrameless`, `GaranteMaximizada`, `FormResize` |
+| `AtualizaArestasRedimensionamento` | P | Reposiciona as arestas, as traz para o topo dos irmãos no Qt e as esconde com a janela maximizada. | `CriaArestasRedimensionamento`, `AplicaMaximizeFrameless`, `GaranteMaximizada`, `FormResize`, `abrePagina` |
 | `botoesFavoritos` | D | Habilita Adicionar ou Remover dos favoritos conforme a página. | `ogFavoritosItemClick`, `marcaAbaAberta`, `btOrdFavClick`, `btAddFavClick` e mais 2 |
 | `bsAppMenu1ChangePage` | D | Ao trocar de página no menu do programa, reaplica as cores fixas e atualiza os monitores. | `SelecionaAppMenuItem`; `bsAppMenu1.OnChange` |
 | `bsAppMenu1Click` | D | Repassa para `bsAppMenu1Items1Click(Sender)`. | evento OnClick, `pnlAppMenuColuna.OnClick` |
@@ -131,7 +131,7 @@ A janela não tem borda do sistema: barra de título, arestas, abas e menu são 
 | `FormResize` | D | Refaz cartões, grade da Bíblia e menu do programa na nova largura. | evento OnResize |
 | `GaranteJanelaVisivel` | P | Reaplica visibilidade, geometria e frente depois do arranque. | `fmIniciando.Arranca`, `TimerJanelaTimer` |
 | `GaranteMaximizada` | P | Confirma a geometria maximizada depois do `Show`. | `fmIniciando.Arranca` |
-| `IniciaRedimensionamento` | P | Pede ao gerenciador de janelas o redimensionamento pela aresta (`QWindow_startSystemResize`). | `ConfigAresta` |
+| `IniciaRedimensionamento` | P | Solta o tamanho fixo que o LCL Qt6 impõe ao form `bsNone` e pede ao gerenciador de janelas o redimensionamento pela aresta (`QWindow_startSystemResize`). | `ConfigAresta` |
 | `InstalaGanchoRoda` | D | Gancho de roda do Windows; vazio no Linux (`TODO UNIX`), porque o Qt já entrega a roda ao controle sob o mouse. | `FormCreate` |
 | `ItemIndexDaPaginaAtiva` | P | Item do menu correspondente à página aberta. | `MostraAppMenu` |
 | `JanelaExposta` | P | A janela nativa está mesmo na tela (`QWidget_windowHandle` + `isExposed`). | `TimerJanelaTimer` |

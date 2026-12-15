@@ -3347,13 +3347,24 @@ begin
   FResizeEdges[1].SetBounds(ClientWidth - EDGE, 0, EDGE, ClientHeight);
   FResizeEdges[2].SetBounds(0, ClientHeight - EDGE, ClientWidth, EDGE);
   FResizeEdges[3].SetBounds(0, 0, EDGE, ClientHeight);
+  { No topo dos irmaos: o LCL so cria o widget nativo de um controle quando ele
+    aparece, e o Qt poe o widget novo por cima dos que ja existem. A
+    PageControl1 (oculta ate a primeira aba) e a ribbon ficavam sobre as
+    arestas, e a borda nao respondia com uma pagina aberta. As arestas nao
+    pintam nada; so a ordem muda. }
   for i := 0 to 3 do
+  begin
     FResizeEdges[i].Visible := True;
+    FResizeEdges[i].BringToFront;
+  end;
 end;
 
 { Inicia redimensionamento nativo Qt6 a partir da aresta clicada. }
 procedure TfmIndex.IniciaRedimensionamento(Sender: TObject; Button: TMouseButton;
   Shift: TShiftState; X, Y: Integer);
+const
+  TamMinQt = 0;          { QtMinimumWidgetSize }
+  TamMaxQt = 16777215;   { QtMaximumWidgetSize }
 var
   qw: QWindowH;
   edges: QtEdge;
@@ -3373,7 +3384,17 @@ begin
   { canto: combina duas arestas (Tag+4 guardado via Left/Top do controle) }
   qw := QWidget_windowHandle(TQtWidget(Self.Handle).Widget);
   if qw <> nil then
+  begin
+    { O LCL Qt6 fixa o tamanho de todo form bsNone (TQtMainWindow.Resize chama
+      QWidget_setFixedSize): minimo = maximo = tamanho atual, e o KWin recusa
+      o redimensionamento. Aqui a trava sai antes de o gerenciador de janelas
+      assumir o arraste, com os limites que o proprio LCL usa nos forms
+      dimensionaveis (QtMinimumWidgetSize/QtMaximumWidgetSize, unit qtint).
+      O Delphi tambem nao tem limite: WMNCHitTest so devolve HTLEFT etc. }
+    TQtWidget(Self.Handle).setMinimumSize(TamMinQt, TamMinQt);
+    TQtWidget(Self.Handle).setMaximumSize(TamMaxQt, TamMaxQt);
     QWindow_startSystemResize(qw, edges);
+  end;
 end;
 {$ENDIF}
 
@@ -5242,6 +5263,11 @@ begin
     FAbaConteudo.Visible := True;
     FAbaConteudo.Invalidate;
   end;
+  {$IFNDEF MSWINDOWS}
+  { a pagina recem-mostrada pode ter ganho widget nativo agora, no topo do Qt:
+    as arestas de redimensionamento voltam para cima dela }
+  AtualizaArestasRedimensionamento;
+  {$ENDIF}
 end;
 
 procedure TfmIndex.abreVideoOn(videoID, videoTITULO: string);

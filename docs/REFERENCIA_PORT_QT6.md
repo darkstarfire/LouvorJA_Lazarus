@@ -187,6 +187,16 @@ pelos scripts de `devtools/` e depois corrigidos à mão.
   (`QWindow_startSystemMove`), o redimensionamento pelas arestas
   (`QWindow_startSystemResize`) e o maximizar (`AplicaMaximizeFrameless`) são
   do port.
+- Redimensionar pela borda depende de duas coisas que o LCL Qt6 atrapalha:
+  - o LCL fixa o tamanho de todo form `bsNone` (`TQtMainWindow.Resize` chama
+    `QWidget_setFixedSize`), e com mínimo = máximo o KWin recusa o arraste. O
+    `IniciaRedimensionamento` volta os limites aos do Qt
+    (`QtMinimumWidgetSize`/`QtMaximumWidgetSize`) antes do
+    `startSystemResize`; o Delphi também não tem limite;
+  - o LCL só cria o widget nativo de um controle quando ele aparece, e o Qt
+    põe o widget novo por cima dos irmãos. As arestas voltam ao topo em
+    `AtualizaArestasRedimensionamento`, chamada também no fim do
+    `abrePagina`.
 
 ### 3.5 Temporários
 
@@ -764,7 +774,7 @@ assinatura, para o corpo das rotinas do Delphi não mudar):
 | Rotina | Tipo | Motivo | O que faz | Onde é usada |
 |---|---|---|---|---|
 | `DesenhaGlyphJanela(btn, tipo)` | método | Linux/Qt6 | desenha o ícone de minimizar/maximizar/restaurar/fechar | `FormCreate`, `btwsMaximizedClick` |
-| `CriaArestasRedimensionamento`, `ConfigAresta(...)`, `AtualizaArestasRedimensionamento`, `IniciaRedimensionamento(...)` | métodos | Linux/Qt6 | arestas invisíveis de 5 px que iniciam o redimensionamento nativo (`QWindow_startSystemResize`); somem com a janela maximizada | `FormCreate`, `FormResize` |
+| `CriaArestasRedimensionamento`, `ConfigAresta(...)`, `AtualizaArestasRedimensionamento`, `IniciaRedimensionamento(...)` | métodos | Linux/Qt6 | arestas invisíveis de 5 px que iniciam o redimensionamento nativo (`QWindow_startSystemResize`); somem com a janela maximizada, voltam ao topo dos irmãos a cada página aberta e soltam o tamanho fixo que o LCL impõe ao form `bsNone` | `FormCreate`, `FormResize`, `abrePagina` |
 | `EstaMaximizado: Boolean` | método | Linux/Qt6 | maximizado pela geometria (o `WindowState` no Qt é assíncrono) | arestas, barra de título |
 | `AplicaMaximizeFrameless(valor)` | método | Linux/Qt6 | maximiza/restaura por `SetBounds` na área útil do monitor e guarda o tamanho anterior | `btwsMaximizedClick` |
 | `GaranteMaximizada` | método | Linux/Qt6 | confirma a geometria maximizada depois do `Show` | `fmIniciando.Arranca` |

@@ -63,6 +63,7 @@ diferença está escrita na linha do módulo.
 | Editor de Slides (`fmEditorSlides`) | em paridade no código, teste prático pendente | `157c064` | todas as rotinas do Delphi; áudio pelo BASS (sem `BASS_Free`); `.slja` lido e gravado como o Delphi (cp1252, caminhos `audio\`/`imagens\`); pastas temporárias apagadas ao trocar de arquivo e ao fechar |
 | Verificar arquivos em excesso (`fmArquivosExcesso`) | em paridade | `f48376a` | consulta o banco (`qrVERIFICA`) como o Delphi; por segurança, nunca lista o banco nem o `file.ja` da transmissão e só apaga dentro da pasta de dados |
 | Interface: layout e textos de todas as telas | em paridade | auditoria 2026-12-07, `13b8c26`, `857359c`, `8b5663e` | abas unidas ao conteúdo em todas as telas, conferidas pelo usuário no KDE; contraste também nas grades (`uContraste`); ver [Auditoria visual](#auditoria-visual-2026-12-07) e [Estilos Fusion, Kvantum e Breeze](#estilos-fusion-kvantum-e-breeze-2026-12-07-e-08) |
+| Redimensionar a janela principal pela borda | em paridade | 2026-12-15 | como o `WMNCHitTest` do Delphi: 5 px em cada lado; antes não funcionava no Linux (tamanho fixo do LCL Qt6 e arestas cobertas pelas páginas); conferido pelo usuário no KDE |
 | Barra de título | em paridade, com diferença deliberada | `fc93264`, `3217f37` | título sempre centralizado no meio da janela, no mesmo ponto em todas as abas (o Delphi mudava a posição com aba de ferramentas aberta); o rótulo de aba contextual não é exibido, por decisão do usuário, porque repetia o nome que já está no título |
 | Nova versão (`fmNovaVersao`) | em paridade, com ressalva | — | a checagem de conexão dessa janela sempre responde "conectado" (`TODO UNIX`) e o download é o instalador do Windows (ver pendências) |
 
@@ -93,6 +94,7 @@ referência na máquina de testes, porque ela usa swap.
 | Barra de título: 5 e 25 voltas pelas abas | — | 38.920 kB nas duas séries | `3217f37` |
 | Vídeo no `mpv`: abrir, tocar e fechar | ~4 kB por ciclo no heap em uso | não acumula (ver abaixo); heaptrc igual | `6be79d5` |
 | Alternar Bíblia ↔ Busca Bíblica, 30 trocas, sem redimensionar | — | 0 kB (o crescimento não vinha da troca de página) | 2026-12-15 |
+| Bíblia aberta, 30 arrastes reais da borda no KWin (900 ↔ 1200 px) | — | 0 kB; heaptrc 1989 blocos, rc=0 | 2026-12-15 |
 | Alternar Bíblia ↔ Busca Bíblica redimensionando a janela, 30 trocas | +452 kB (15 kB por troca, linear) | 0 kB em 30 e em 120 trocas; heaptrc igual (1989 blocos) | 2026-12-15, `completaColunasGrade` |
 
 A referência do `heaptrc` na saída do programa é **1990 blocos**
