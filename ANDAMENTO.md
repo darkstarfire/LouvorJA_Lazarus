@@ -2448,3 +2448,64 @@ Roteiro para o KDE:
 8. Localizar Músicas > buscar "Que Bom é Estar Aqui" > botão "Letra":
    "Homens:" e "Mulheres:" em negrito, sem colchetes. (No Hinário Adventista
    desta base nenhum hino tem letra auxiliar.)
+
+## 2026-12-15 15:40 — Vídeos On-line Personalizados: comparação com o Delphi
+
+Conferido pelo usuário no KDE.
+
+Comparação lado a lado de duas capturas da aba com o `videosOnUsuario.xml`
+sem vídeos: Delphi 27.1.188 no WINE e port 27.2.188 no KDE (a versão do
+Delphi era só a da instalação; o usuário já a atualizou para o pré-lançamento
+de onde vem o port). Diferenças e
+mapeamento no código:
+
+| Item | Delphi | Port (antes) | Gravidade | Ajuste |
+|---|---|---|---|---|
+| Cabeçalho da grade | "Nome"/"Link" pequenos, sem negrito (`UseSkinFont`) | 16 px em negrito (o `.lfm` não tem `TitleFont`; o título herdava o `Font` da grade) | média | `LigaGradeLista(DBGrid4)` |
+| Linha atual com a lista vazia | faixa cinza | linha branca | baixa | idem (realce cinza também sem foco) |
+| Divisórias do cabeçalho | lisas | linhas pretas | baixa | idem (`GradeLisa`) |
+| Menu de contexto da grade | Excluir, Copiar Link, Executar, Abrir no Navegador | não abria (`PopupMenu` perdido na conversão) | média (funcional) | `PopupMenu = ppVideosOnPerso` no `.lfm` |
+| Botões Excluir, Copiar Link e Abrir no Navegador | texto logo depois do ícone | texto centralizado | baixa | `Alignment = taLeftJustify` |
+| "Nenhum vídeo encontrado" | à esquerda do painel | centralizado no painel | baixa | `Alignment = taLeftJustify` em `stVideosOnPerso_1` |
+| Roda do mouse | rola a lista (`TrataRodaMouse`) | 1 registro por giro | baixa | `GradeListaRoda`, pelo `LigaGradeLista` |
+
+O `LigaGradeLista` é o mesmo da Localizar Músicas e dos Hinários; o
+`TbsSkinDBGrid` do Delphi tem as mesmas propriedades nas duas grades (`Font`
+16 em negrito, `TitleFont` 11, `UseSkinFont`, `UseColumnsFont = False`). A
+fonte das linhas continua a das colunas, como nas outras listas.
+
+Sem alteração:
+- Barra de título centralizada e sem o rótulo da aba contextual: diferença
+  deliberada (ver PARIDADE, "Barra de título").
+- Barra de status principal (nome do computador, data `15-12-2026`,
+  molduras): é de todas as páginas, fora desta aba; registrada como
+  pendência na PARIDADE.
+- Com vídeos, o painel fica vazio: o plural do `qtItens` está comentado no
+  Delphi (já registrado).
+- Os outros 22 botões pequenos do ribbon com `Margin = 5` e os painéis de
+  status das outras páginas têm a mesma diferença de alinhamento; ficaram
+  fora deste ajuste (pendência na PARIDADE).
+
+Validação (Xvfb 1600×900 com `kwin_x11`, clone com `heaptrc` e gancho que
+abre a aba e alterna com a Doxologia, cópia dos dados):
+- Build `-B --ws=qt6`: rc=0 e 60 avisos.
+- Lista vazia: cabeçalho e faixa cinza como no Delphi; clique direito não
+  abre menu e não dá erro (`ppVideosOnPersoPopup` → `Abort`).
+- Com 2 vídeos: linha atual cinza, acentos ("Ação", "Coração"), menu de
+  contexto com os 4 itens e ícones.
+- 30 voltas Doxologia ↔ Vídeos Personalizados: heap 38.110.496 bytes em 1,
+  10, 20 e 30. Com o clique direito na lista vazia, +356 kB uma vez (menu do
+  Qt criado no primeiro uso) e estável depois. Saída rc=0, 1983 blocos
+  (1.211.952 bytes), iguais nos três cenários.
+- Xvfb, kwin, clone e cópias de dados apagados; nenhum `LouvorJA` restante.
+
+Roteiro para o KDE:
+1. Coletâneas On-line > Vídeos Personalizados com a lista vazia: "Nome" e
+   "Link" pequenos e sem negrito, faixa cinza logo abaixo, "Nenhum vídeo
+   encontrado" no começo do painel da direita.
+2. Grupo Ações: texto de Excluir, Copiar Link e Abrir no Navegador colado
+   ao ícone.
+3. Adicionar um link, clicar com o botão direito na linha: Excluir, Copiar
+   Link, Executar e Abrir no Navegador. Clicar em outra página e voltar: a
+   linha continua cinza.
+4. Com a lista vazia, o botão direito não abre nada.

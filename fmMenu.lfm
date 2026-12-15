@@ -1908,6 +1908,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = Excluir3Click
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_16x16
           end
           object btVidOnlPCopiarLink: TSpeedButton
@@ -1926,6 +1927,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = CopiarLink1Click
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_16x16
           end
           object btVidOnlPAbrirNaveg: TSpeedButton
@@ -1944,6 +1946,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = AbrirnoNavegador1Click
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_16x16
           end
         end
@@ -20970,6 +20973,7 @@ object fmIndex: TfmIndex
         DataSource = DM.dsVideosOnPerso
         Options = [dgTitles, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit]
         ParentFont = False
+        PopupMenu = ppVideosOnPerso
         OnDblClick = DBGrid4DblClick
         Columns = <
           item
@@ -21027,6 +21031,7 @@ object fmIndex: TfmIndex
           Height = 19
           TabOrder = 0
           BevelOuter = bvRaised
+          Alignment = taLeftJustify
           Align = alRight
           AutoSize = False
         end

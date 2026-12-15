@@ -369,7 +369,8 @@ ficou igual. A tabela da seção 5.1 diz o que cada um faz no Linux.
     lista). As opções Cantado/Playback/sem Áudio dos Hinários usam
     `TRadioGroup.SemMoldura`, como os grupos do ribbon.
 - **Listas de músicas e hinos** (`LigaGradeLista`: Localizar Músicas, Hinário,
-  Hinário 1996): seleção cinza sempre visível, como no Delphi (no Qt era o
+  Hinário 1996 e Vídeos Personalizados, em que o título também deixa de
+  herdar os 16 px em negrito da grade): seleção cinza sempre visível, como no Delphi (no Qt era o
   azul do estilo), e roda do mouse do `TrataRodaMouse` do Delphi
   (`GradeListaRoda`): cada giro leva o registro atual 3 linhas além da parte
   visível e a lista rola; o LCL andava 1 registro dentro da tela.

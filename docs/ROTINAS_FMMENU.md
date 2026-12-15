@@ -246,7 +246,7 @@ Listas do ribbon e das páginas de música, incluindo a barra de letras A–Z.
 | `DBGrid2DrawColumnCell` | D | Desenha os ícones da grade direto da lista de imagens; criar um bitmap por célula pintada era lento. | `DBGrid2.OnDrawColumnCell` |
 | `DBGrid2KeyDown` | P | Enter/setas na grade da Localizar Músicas. | `DBGrid2.OnKeyDown` |
 | `DBGrid2KeyUp` | D | Atualiza a prévia depois de navegar pelo teclado. | `DBGrid2.OnKeyUp` |
-| `DBGrid2PrepareCanvas` | P | Realce cinza da linha atual como no Delphi (36 níveis a partir da cor da página), mudando só o pincel; no Qt era o azul do estilo. | `LigaGradeLista` (Localizar Músicas, Hinário e Hinário 1996) |
+| `DBGrid2PrepareCanvas` | P | Realce cinza da linha atual como no Delphi (36 níveis a partir da cor da página), mudando só o pincel; no Qt era o azul do estilo. | `LigaGradeLista` (Localizar Músicas, Hinário, Hinário 1996 e Vídeos Personalizados) |
 | `GradeListaRoda` | P | Roda do mouse nas listas como no `TrataRodaMouse` do Delphi: o registro atual passa da parte visível em 3 linhas e a lista rola junto (no LCL andava 1 registro dentro da tela); soma a roda fracionada do touchpad. | `LigaGradeLista` |
 | `DBGrid4DblClick` | D | Abre o vídeo personalizado selecionado. | `btVidOnlPExec.OnClick`, `DBGrid4.OnDblClick` e mais 1 |
 | `DBGridDrawColumnCell` | D | Alarga a coluna quando o conteúdo não cabe. | `fmEditorSlides.dbGridDrawColumnCell`, `fmMusica.DBGrid1DrawColumnCell`, `fmMusica.dbGridDrawColumnCell`; `bsSkinDBGrid2.OnDrawColumnCell`, `bsSkinDBGrid1.OnDrawColumnCell` e mais 4 |
@@ -771,7 +771,7 @@ A semana mora em `liturgia.ja`/`liturgia.json`; a Avulsa, num pacote `.llja` pr�
 | `FonteExiste` | D | Diz se a fonte está em `Screen.Fonts`. | `usaFontes` |
 | `gpSobreResize` | P | Mantém as colunas da página Sobre com metade da largura. | `AjustaPaginaSobre` |
 | `GradeLisa` | P | Grade como a da Localizar Músicas: sem borda, plana, título liso em Tahoma 9 sem divisória preta. | `LigaGradeLista` |
-| `LigaGradeLista` | P | Listas de músicas e hinos: `GradeLisa`, realce cinza sempre visível (`DBGrid2PrepareCanvas`) e roda do mouse (`GradeListaRoda`). | `CriaBarraLetras` (`DBGrid2`), `CriaAbasConteudo` (`DBGrid1`, `DBGrid1N`) |
+| `LigaGradeLista` | P | Listas de músicas e hinos: `GradeLisa`, realce cinza sempre visível (`DBGrid2PrepareCanvas`) e roda do mouse (`GradeListaRoda`). | `CriaBarraLetras` (`DBGrid2`), `CriaAbasConteudo` (`DBGrid1`, `DBGrid1N`, `DBGrid4`) |
 | `GridPanel23Resize` | P | Divide a largura entre os dias da liturgia e a Avulsa. | `GridPanel23.OnResize` |
 | `GridPanel7Resize` | P | Posiciona as listas e botões de ativar e desativar álbuns. | `GridPanel7.OnResize` |
 | `GridPanel84Resize` | P | Encaixa Nome e Link dos Vídeos Personalizados na altura do painel. | `GridPanel84.OnResize`, `txtUrlVideoOn3.OnResize` e mais 1 |

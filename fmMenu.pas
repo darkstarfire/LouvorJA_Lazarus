@@ -15700,8 +15700,10 @@ begin
     como os grupos do ribbon }
   rbHinoTipo.SemMoldura;
   rbHinoTipoN.SemMoldura;
-  DBGrid4.BorderStyle := bsNone;
-  DBGrid4.Flat := True;
+  { Videos On-line Personalizados: o mesmo TbsSkinDBGrid das listas de
+    musicas no Delphi (UseSkinFont: titulo na fonte das abas, sem negrito;
+    linha atual em cinza, tambem sem foco) }
+  LigaGradeLista(DBGrid4);
 end;
 
 { Paineis que podem ficar no topo da pagina (ate 3 niveis). Os que tem OnPaint

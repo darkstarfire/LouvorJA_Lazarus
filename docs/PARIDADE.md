@@ -53,7 +53,7 @@ diferença está escrita na linha do módulo.
 | Player de arquivos: áudio | em paridade | `a50378b` | BASS; sem o `Access violation` ao tocar MP3 sem ter aberto vídeo antes |
 | Player de arquivos: vídeo local | outro motor | `a50378b` | `mpv` em tela cheia no monitor configurado (inclui `.webm`); o Delphi usa o MCI e o K-Lite Codec Pack |
 | Vídeos On-line | outro motor | `9cd6220`, `c46426c`, `a50378b`, `2de25ff`, `6be79d5` | `mpv` + `yt-dlp`, até 1080p por https (prefere H.264, depois VP9), pré-carregamento e cache do link; ao fechar não sobra processo, socket nem thread. Exclusivo do port: tempo "transcorrido / total" no painel; em transmissão ao vivo mostra "Ao vivo", barra cheia e clique sem efeito |
-| Coletâneas On-line (canais, listas, Personalizados) | em paridade | `b15ebf0`; 2026-12-15 (aguarda KDE) | grade sem barra duplicada; Copiar Link validado pelo usuário; Vídeos Personalizados voltam a gravar (o `Access violation` ao adicionar deixava o `videosOnUsuario.xml` com 0 byte) e a ler; XML ilegível vira aviso com cópia `.corrompido` |
+| Coletâneas On-line (canais, listas, Personalizados) | em paridade | `b15ebf0`; 2026-12-15 (aguarda KDE) | grade sem barra duplicada; Copiar Link validado pelo usuário; Vídeos Personalizados voltam a gravar (o `Access violation` ao adicionar deixava o `videosOnUsuario.xml` com 0 byte) e a ler; XML ilegível vira aviso com cópia `.corrompido`; grade dos Vídeos Personalizados como a da Localizar Músicas (título sem negrito, linha cinza), menu de contexto da grade e textos à esquerda nas Ações e na barra de status (comparação com captura do Delphi, conferido pelo usuário no KDE) |
 | Suporte ao YouTube (`yt-dlp`) | exclusivo do port | `b6525a4` | Opções baixa o `yt-dlp` oficial para `~/.local/share/LouvorJA/bin`, sem sudo |
 | Transmitir e controle remoto | em paridade | `fb75802`; API do oficial até `37022fa` | parar/avançar/voltar; API v1 na thread da interface; bloqueio de `..` nos caminhos; UTF-8 correto, inclusive nos parâmetros da URL; páginas do servidor versionadas em `server/` |
 | Favoritos | em paridade | `b15ebf0`; 2026-12-15 (aguarda KDE) | adicionar/remover habilitados conforme a página, como no Delphi; mensagens com o texto inteiro; ícone de cada favorito; o `favoritos.xml` volta ao reiniciar (antes não era lido, e o 1º favorito novo gravava por cima dos antigos) |
@@ -152,12 +152,20 @@ Em ordem de impacto para o usuário:
    listas do usuário (vídeos, personalizadas, favoritos), arrastar e colar
    arquivos na Liturgia, molduras das grades e cabeçalho da Doxologia. Roteiro
    no [ANDAMENTO](../ANDAMENTO.md).
-9. "Reproduzir Todas" (`98742cc`): sem teste a fila de coletânea
+9. Alinhamento herdado do skin do Delphi, visto na comparação dos Vídeos
+   Personalizados (2026-12-15) e corrigido só nessa aba: os outros 22 botões
+   pequenos do ribbon com `Margin = 5` (Hinários, Favoritos, Sorteio...)
+   mostram o texto centralizado, e o Delphi o põe logo depois do ícone; os
+   painéis de status `stHinos0`, `stColetPerso_0` e `pnlStatusBuscaMusicas0`
+   provavelmente também são à esquerda no Delphi (conferir com captura). Na
+   barra de status principal, a data sai `15-12-2026` (Delphi no WINE:
+   `15/12/2026`) e os painéis têm moldura em relevo.
+10. "Reproduzir Todas" (`98742cc`): sem teste a fila de coletânea
    personalizada (`acaoArquivo`, mesma correção) e a troca de música pelas
    setas do operador.
-10. Abas unificadas (`8b5663e`): o Kvantum não foi conferido no Xvfb (o
+11. Abas unificadas (`8b5663e`): o Kvantum não foi conferido no Xvfb (o
     plugin não está na máquina de testes).
-11. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
+12. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
     testado nessa plataforma.
 
 ## Estilos Fusion, Kvantum e Breeze (2026-12-07 e 08)
