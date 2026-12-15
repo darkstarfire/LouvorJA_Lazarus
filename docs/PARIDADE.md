@@ -92,7 +92,8 @@ referência na máquina de testes, porque ela usa swap.
 | Calendários de Itens Agendados: 40 redimensionamentos | — | estável | `857359c` |
 | Barra de título: 5 e 25 voltas pelas abas | — | 38.920 kB nas duas séries | `3217f37` |
 | Vídeo no `mpv`: abrir, tocar e fechar | ~4 kB por ciclo no heap em uso | não acumula (ver abaixo); heaptrc igual | `6be79d5` |
-| Alternar Bíblia ↔ Busca Bíblica, 30 trocas | ~340 kB | **em aberto**: o código anterior a `8444e85` cresce igual; ainda não investigado | `8444e85` |
+| Alternar Bíblia ↔ Busca Bíblica, 30 trocas, sem redimensionar | — | 0 kB (o crescimento não vinha da troca de página) | 2026-12-15 |
+| Alternar Bíblia ↔ Busca Bíblica redimensionando a janela, 30 trocas | +452 kB (15 kB por troca, linear) | 0 kB em 30 e em 120 trocas; heaptrc igual (1989 blocos) | 2026-12-15, `completaColunasGrade` |
 
 A referência do `heaptrc` na saída do programa é **1990 blocos**
 (1.212.433 bytes), no ambiente de teste usado até `07afd83`. Até a fase de
@@ -127,40 +128,38 @@ Em ordem de impacto para o usuário:
 1. **Editor de Slides:** o port está completo no código (`157c064`), mas os
    testes manuais (mouse e teclado, gravação dos tempos do áudio) e a ida e
    volta de um `.slja` com o Delphi no Windows ainda não foram feitos.
-2. **Memória ao alternar Bíblia ↔ Busca Bíblica:** ~340 kB em 30 trocas.
-   Já existia antes de `8444e85`; falta descobrir a origem.
-3. **Conferência no KDE real do restante do roteiro** abaixo. Já foram
+2. **Conferência no KDE real do restante do roteiro** abaixo. Já foram
    conferidos pelo usuário no KDE, com o Kvantum: Texto Interativo, Sorteio
    (Opções), calendários de Itens Agendados e barra de título. Os demais
    ajustes de 2026-12-07 e 08 foram validados no Xvfb nos três estilos.
-4. Barra de título em janela muito estreita: o texto é cortado sem "…"
+3. Barra de título em janela muito estreita: o texto é cortado sem "…"
    (`EndEllipsis` não funciona no Qt6). Só acontece quando o título não cabe
    entre a borda e os botões da janela.
-5. Calendário da Liturgia sem os dias com eventos em negrito (o `TCalendar`
+4. Calendário da Liturgia sem os dias com eventos em negrito (o `TCalendar`
    do LCL não tem `BoldDays`).
-6. `install.sh`: registrar o tipo `.llja` (MIME e abrir com o LouvorJA).
-7. Revisar as 63 marcações `TODO UNIX` do `fmMenu.pas`. Parte delas está
+5. `install.sh`: registrar o tipo `.llja` (MIME e abrir com o LouvorJA).
+6. Revisar as 63 marcações `TODO UNIX` do `fmMenu.pas`. Parte delas está
    superada, por exemplo as de `SelAttributes`/`Paragraph`, que hoje passam
    pelo `uTextoRico`.
-8. Progresso e senha do skin: os diálogos `progressDialog` e `PasswordDialog`
+7. Progresso e senha do skin: os diálogos `progressDialog` e `PasswordDialog`
    do `dmComponentes` são vazios. "Atualizar Coletânea" procura sem mostrar
    andamento.
-9. Verificação de nova versão: o `fmNovaVersao` monta o caminho do instalador
+8. Verificação de nova versão: o `fmNovaVersao` monta o caminho do instalador
    com `\` e baixa o instalador do Windows (`setup_name`). Não há instalador
    para Linux nesse fluxo; no Linux, atualize pelo pacote do `install.sh`.
-10. Rotinas sem uso atual, vindas do Delphi ou da fase inicial do port
-    ([ARQUITETURA, seção 7](ARQUITETURA_E_ROTINAS.md#7-rotinas-sem-uso-atual)).
-    Não afetam o programa; removê-las é limpeza, com teste.
-11. Observados e não alterados (já eram assim): Desenvolvedor > "Arquivo
+9. Rotinas sem uso atual, vindas do Delphi ou da fase inicial do port
+   ([ARQUITETURA, seção 7](ARQUITETURA_E_ROTINAS.md#7-rotinas-sem-uso-atual)).
+   Não afetam o programa; removê-las é limpeza, com teste.
+10. Observados e não alterados (já eram assim): Desenvolvedor > "Arquivo
     config.ja" dá erro sem `config.ja` na pasta de dados (o arquivo em uso é
     o `configPT.ja`); Vídeos On-line Personalizados dá erro ao abrir com o
     `videosOnUsuario.xml` vazio (0 byte).
-12. "Reproduzir Todas" (`98742cc`): sem teste a fila de coletânea
+11. "Reproduzir Todas" (`98742cc`): sem teste a fila de coletânea
     personalizada (`acaoArquivo`, mesma correção) e a troca de música pelas
     setas do operador.
-13. Abas unificadas (`8b5663e`): o Kvantum não foi conferido no Xvfb (o
+12. Abas unificadas (`8b5663e`): o Kvantum não foi conferido no Xvfb (o
     plugin não está na máquina de testes).
-14. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
+13. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
     testado nessa plataforma.
 
 ## Estilos Fusion, Kvantum e Breeze (2026-12-07 e 08)

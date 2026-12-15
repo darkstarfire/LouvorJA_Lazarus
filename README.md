@@ -76,9 +76,6 @@ A lista completa, em ordem de impacto, está em
 
 - **Editor de Slides:** faltam os testes manuais e a ida e volta de um
   `.slja` com o Delphi no Windows.
-- **Memória:** alternar entre Bíblia e Busca Bíblica faz o heap crescer
-  ~340 kB em 30 trocas. Já existia antes dos ajustes recentes e ainda não
-  foi investigado.
 - **Conferência no KDE real:** parte do roteiro da auditoria visual já foi
   conferida pelo usuário com o Kvantum; o resto foi validado no Xvfb nos três
   estilos ([roteiro](docs/PARIDADE.md#conferência-visual-pendente-no-kde-real)).

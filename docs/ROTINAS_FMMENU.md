@@ -492,7 +492,7 @@ Catálogo, vídeos personalizados e abertura no `mpv`.
 | `ckLivros2ClickCheck` | D | Espelha na lista principal o filtro de livros. | `ckLivros2.OnClickCheck` |
 | `ckLivrosClickCheck` | D | Espelha no painel o filtro de livros. | `ckLivros.OnClickCheck` |
 | `completaColunasCapitulos` | D | Completa a grade de capítulos com registros vazios, para alinhar as colunas. | `carregaBiblia`, `inicializaBiblia` |
-| `completaColunasGrade` | D | Acrescenta registros vazios à consulta para a grade de cartões fechar a última linha; no `TSQLQuery` isso exige cuidado para o registro não ir ao banco. | `completaColunasCapitulos`, `completaColunasLivros` |
+| `completaColunasGrade` | D | Acrescenta registros vazios à consulta para a grade de cartões fechar a última linha; no `TSQLQuery` isso exige cuidado para o registro não ir ao banco. Os brancos anteriores são desfeitos com `CancelUpdates`, não apagados: o registro incluído e apagado ficava na memória até a consulta fechar. | `completaColunasCapitulos`, `completaColunasLivros`, `BibliaGradeResize` |
 | `completaColunasLivros` | D | Repassa para `completaColunasGrade(DM.qrBIBLIA_LIVROS, DBCtrlGridBibliaLivro, 'ID')`. | `carregaBiblia`, `inicializaBiblia` |
 | `DBCtrlGridBibliaBuscaClick` | D | Projeta o resultado clicado na Busca Bíblica e o envia à transmissão. | `btBibBusVersAntClick`, `btBibBusVersSegClick`, `dblBibVersao2Change`; `DBCtrlGridBibliaBusca.OnClick`, `DBCtrlGridBibliaBusca_pnl.OnClick` e mais 2 |
 | `DBCtrlGridBibliaBuscaPaintPanel` | D | Realça o resultado projetado. | `DBCtrlGridBibliaBuscaClick`; `DBCtrlGridBibliaBusca.OnPaintPanel` |

@@ -4185,6 +4185,15 @@ begin
 
     //Limpa o preenchimento anterior: a rotina roda de novo quando a grade
     //já foi preenchida com outro número de colunas
+    { Port: os brancos sao desfeitos (CancelUpdates), nao apagados. Eles so
+      existem na memoria (nada chama ApplyUpdates) e sao as unicas alteracoes
+      destas consultas. Um registro incluido e depois apagado (Delete) fica
+      alocado no TBufDataset ate a consulta fechar; como a rotina roda de novo
+      a cada mudanca no numero de colunas (BibliaGradeResize), redimensionar a
+      janela com a Biblia aberta somava ~7,5 kB por registro. O CancelUpdates
+      libera os incluidos na hora. O laco abaixo fica para algum branco que
+      venha do banco. }
+    q.CancelUpdates;
     q.First;
     while not q.Eof do
       if q.FieldByName(campoChave).IsNull then

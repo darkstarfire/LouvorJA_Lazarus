@@ -27,7 +27,6 @@
 - Principais pendências (lista completa em
   [docs/PARIDADE.md](docs/PARIDADE.md#pendências-registradas)): testes
   manuais do Editor de Slides e troca de `.slja` com o Delphi no Windows;
-  ~340 kB de heap em 30 trocas entre Bíblia e Busca Bíblica (já existia);
   restante do roteiro de conferência visual no KDE real; "Atualizar
   Coletânea" sem andamento; nova versão baixa o instalador do Windows; rotinas
   sem uso herdadas. O editor de Itens
@@ -2194,3 +2193,52 @@ Corrigido:
   "Atualizar Coletânea" sem andamento, instalador do Windows na nova versão,
   rotinas sem uso, erros já existentes de `config.ja` e `videosOnUsuario.xml`
   vazio, partes não testadas do "Reproduzir Todas" e Kvantum nas abas.
+
+## 2026-12-15 09:19 — Bíblia: memória ao redimensionar a janela (os "340 kB" da Busca Bíblica)
+
+A pendência "~340 kB em 30 trocas Bíblia ↔ Busca Bíblica" vinha da medição de
+`8444e85`, que trocava de página **e** redimensionava a janela a cada ciclo.
+
+Diagnóstico (Xvfb 1600×900, cópia dos dados, clone com heaptrc e um gancho que
+troca de página pelo `abrePagina` dos botões da ribbon e mede
+`GetFPCHeapStatus.CurrHeapUsed`, componentes, controles e formulários):
+- Só trocar de página: 0 byte, com o código atual.
+- Redimensionar com a Busca Bíblica ou com a página JA à frente: 0 byte.
+- Redimensionar com a Bíblia à frente: +15.072 bytes por redimensionamento,
+  linear; componentes, controles e formulários constantes; heaptrc na saída
+  igual. Ou seja, retenção que só é liberada ao fechar, não ponteiro perdido.
+- O `ChangeCount` de `DM.qrBIBLIA_LIVROS` crescia junto (16 → 76 em 30
+  trocas).
+
+Causa: `completaColunasGrade` completa a última linha de livros e capítulos
+com registros em branco (`Append`) que só existem na memória (nada chama
+`ApplyUpdates`). Quando o número de colunas muda, ele apagava os brancos
+anteriores (`Delete`) e acrescentava outros. No `TBufDataset` do FPC, um
+registro incluído e depois apagado continua alocado até a consulta fechar
+(`InternalDelete` não o libera, de propósito), ~7,5 kB por registro. Desde
+`70a23cf` a rotina roda a cada mudança no número de colunas
+(`BibliaGradeResize`). A medição de 2026-12-08 já mostrava o crescimento com o
+código daquela época, que não foi reconstituído aqui. O Delphi roda a rotina
+só ao abrir e por isso não acumula.
+
+Tentativa descartada: `MergeChangeLog` zerava o `ChangeCount`, mas não
+liberava os registros apagados e criava vazamento real (heaptrc 2061 blocos
+depois de 30 trocas e 2241 depois de 120).
+
+Correção (`fmMenu.pas`, `completaColunasGrade`): os brancos anteriores são
+desfeitos com `CancelUpdates`, que libera na hora os registros incluídos
+(`CancelRecordUpdateBuffer`). São as únicas alterações dessas duas consultas.
+O laço de exclusão continua para algum branco que venha do banco.
+
+Medições (heap em uso, bytes; 6 trocas de aquecimento antes da base):
+
+| Cenário | Base | +10 | +20 | +30 | +120 | heaptrc na saída |
+|---|---|---|---|---|---|---|
+| Antes, só troca de página | 39.117.792 | +0 | +0 | +0 | — | rc=0, 1989 blocos (1.212.265 bytes) |
+| Antes, troca + redimensionamento | 39.193.600 | +150.720 | +301.440 | +452.160 | — | rc=0, 1989 blocos |
+| Depois, troca + redimensionamento | 39.102.976 | +0 | +0 | +0 | +0 | rc=0, 1989 blocos |
+
+Também conferido: com Salmos escolhido, a janela estreita mostra 3 livros por
+linha e a larga 5 (4 brancos completam a última) e 9 capítulos (3 brancos);
+Salmos continua selecionado nos dois tamanhos. Build `-B` com os mesmos 60
+avisos. Conferido pelo usuário no KDE.
