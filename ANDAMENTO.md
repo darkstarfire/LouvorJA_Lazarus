@@ -2126,3 +2126,35 @@ Histórico com o realce vermelho e fechando o painel (a grade de livros passa a
 mesmos 60 avisos. Visto e não alterado: na King James Atualizada os
 versículos mostram marcas `<i>…</i>` do próprio texto (o Delphi também não as
 trata).
+
+## 2026-12-15 08:57 — Reproduzir Todas: a música seguinte não avançava os slides
+
+Coletâneas → álbum → "Reproduzir Todas": a primeira música tocava e avançava;
+a segunda abria, tocava o áudio, mas ficava no primeiro slide.
+
+Causa: `acaoAlbum` e `acaoArquivo` (fila de coletânea personalizada) faziam
+`inicio := False` ao liberar o áudio da música anterior, linha que não existe
+no Delphi. Ela entrou em `34eebb7` junto com o `inicio := False` do
+`FormClose`, que era o objetivo daquela correção. Com `inicio = False`, o
+`tmrTempoTimer` sai logo na primeira linha a cada tique: o áudio seguia, mas os
+slides não trocavam e a barra de progresso não andava. O mesmo valor fazia o
+`ajustaTexto` deixar de centralizar a letra e o `FormActivate` refazer a
+abertura numa troca de foco. Não é o `mpv`: a projeção toca pelo BASS
+(`libbass.so`), com chamadas síncronas como no Delphi.
+
+Correção (`fmMusica.pas`): as duas linhas saíram. `inicio` continua voltando a
+`False` no `FormClose` e em quem abre a projeção; parar, pular e fechar seguem
+pelo caminho de antes (`FormClose` para o áudio, desliga o `tmrTempo` e fecha
+a fila e o álbum).
+
+Validação (Xvfb, cópia dos dados, BASS no dispositivo "sem som" num clone de
+teste, álbum "2022 - Eu Vou", 3 músicas):
+- Antes: faixa 2 com o áudio em 19,9 s e o slide em 1/37, `inicio = False`.
+- Depois: faixa 2 no slide 3/37 aos 43 s; faixa 3 no 3/37 aos 25 s; ao fim da
+  última a projeção fecha com o `tmrTempo` desligado e o canal parado. Fechar a
+  projeção no meio de uma música e reabrir o álbum recomeça da faixa 1, que
+  avança normalmente.
+- heaptrc rc=0 com 1989 blocos, antes e depois; build com os mesmos 60 avisos.
+- Conferido pelo usuário no KDE, com som: os slides da música seguinte
+  avançam. Não testados: a fila de coletânea personalizada (`acaoArquivo`,
+  mesma correção) e a troca de música pelas setas do operador.

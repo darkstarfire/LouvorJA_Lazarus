@@ -827,8 +827,8 @@ Classes: `TfMusica` (de `TForm`).
 
 | Rotina | Origem | O que faz e por quê | Onde é usada |
 |---|---|---|---|
-| `acaoAlbum` | D | Passa à música anterior ou seguinte do álbum, liberando o áudio atual. | `acaoSlide`, `tmrTempoTimer` |
-| `acaoArquivo` | D | Passa à apresentação anterior ou seguinte da fila, pulando as inválidas. | `acaoSlide`, `tmrTempoTimer` |
+| `acaoAlbum` | D | Passa à música anterior ou seguinte do álbum, liberando o áudio atual; mantém `inicio`, para o `tmrTempo` seguir avançando os slides. | `acaoSlide`, `tmrTempoTimer` |
+| `acaoArquivo` | D | Passa à apresentação anterior ou seguinte da fila, pulando as inválidas; mantém `inicio`, como `acaoAlbum`. | `acaoSlide`, `tmrTempoTimer` |
 | `acaoSlide` | D | Navega pelos slides; no começo ou no fim passa para outra música do álbum ou da fila. | `fmIniciando.Arranca`, `fmMenu.FormKeyUp`, `btProxGravaClick`, `carregaMusica` e mais 6 |
 | `AjustaRotuloQuebrado` | P | Aplica a quebra ao rótulo e acerta largura e altura. | `fmMenu.ajustaTexto`, `ajustaTexto` |
 | `ajustaTexto` | D | Dimensiona a letra na projeção, no operador e no retorno. | `fmMenu.abreLetraMusicaInterno`, `fmMenu.abreLetraMusicaAlbum`, `FormResize`, `slide` e mais 1 |

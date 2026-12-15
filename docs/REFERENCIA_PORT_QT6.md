@@ -163,6 +163,12 @@ pelos scripts de `devtools/` e depois corrigidos à mão.
 - Nenhuma tela chama `BASS_Free`: o BASS é um só para o programa inteiro, e
   liberá-lo numa janela derrubava o áudio das outras. O Editor de Slides só
   para o canal e libera a amostra (`LiberaAudio`).
+- O `fMusica` não é liberado ao fechar, só escondido. Por isso `inicio`
+  (abertura já feita) volta a `False` no `FormClose` e em quem abre a
+  projeção, e só ali. Na troca de música dentro da janela aberta
+  (`acaoAlbum`, `acaoArquivo`, "Reproduzir Todas") ele continua `True`, como
+  no Delphi: com `False`, o `tmrTempo` saía no começo de cada tique e a
+  música seguinte tocava parada no primeiro slide.
 
 ### 3.4 Projeções e janelas
 
