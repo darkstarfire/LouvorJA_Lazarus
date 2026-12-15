@@ -1,7 +1,7 @@
 # Rotinas do `fmMenu` (`TfmIndex`)
 
 O `fmMenu.pas` é a janela principal e concentra a maior parte da lógica vinda do
-Delphi: 809 rotinas com corpo. Aqui elas estão por assunto; a visão geral e as
+Delphi: 784 rotinas com corpo. Aqui elas estão por assunto; a visão geral e as
 demais units estão em [ARQUITETURA_E_ROTINAS.md](ARQUITETURA_E_ROTINAS.md).
 
 Colunas: `D` existe no fonte oficial (`39213cc`) com o mesmo nome e `P` só
@@ -11,21 +11,21 @@ aparece entre aspas.
 
 ## Sumário
 
-- [Janela, ribbon, abas e menu do programa](#janela-ribbon-abas-e-menu-do-programa) (128)
-- [Músicas, hinários, busca e coletâneas](#músicas-hinários-busca-e-coletâneas) (128)
-- [Projeção, slides e monitores](#projeção-slides-e-monitores) (48)
+- [Janela, ribbon, abas e menu do programa](#janela-ribbon-abas-e-menu-do-programa) (129)
+- [Músicas, hinários, busca e coletâneas](#músicas-hinários-busca-e-coletâneas) (130)
+- [Projeção, slides e monitores](#projeção-slides-e-monitores) (51)
 - [Player e áudio](#player-e-áudio) (20)
-- [Vídeos on-line e grade de vídeos](#vídeos-on-line-e-grade-de-vídeos) (47)
-- [Bíblia e Busca Bíblica](#bíblia-e-busca-bíblica) (64)
-- [Liturgia e guia Avulsa](#liturgia-e-guia-avulsa) (77)
-- [Itens Agendados](#itens-agendados) (22)
+- [Vídeos on-line e grade de vídeos](#vídeos-on-line-e-grade-de-vídeos) (46)
+- [Bíblia e Busca Bíblica](#bíblia-e-busca-bíblica) (63)
+- [Liturgia e guia Avulsa](#liturgia-e-guia-avulsa) (78)
+- [Itens Agendados](#itens-agendados) (21)
 - [Texto Interativo, Anotações e Painel Dinâmico](#texto-interativo-anotações-e-painel-dinâmico) (38)
-- [Sorteio](#sorteio) (26)
+- [Sorteio](#sorteio) (22)
 - [Cronômetro, Crono Culto e Relógio](#cronômetro-crono-culto-e-relógio) (34)
-- [Aparência, tema e layout](#aparência-tema-e-layout) (65)
-- [Configuração, arquivos, rede e sistema](#configuração-arquivos-rede-e-sistema) (58)
-- [Substitutos da WinAPI](#substitutos-da-winapi) (17)
-- [Modo desenvolvedor](#modo-desenvolvedor) (22)
+- [Aparência, tema e layout](#aparência-tema-e-layout) (67)
+- [Configuração, arquivos, rede e sistema](#configuração-arquivos-rede-e-sistema) (49)
+- [Substitutos da WinAPI](#substitutos-da-winapi) (12)
+- [Modo desenvolvedor](#modo-desenvolvedor) (24)
 
 Classes da unit:
 
@@ -77,7 +77,6 @@ A janela não tem borda do sistema: barra de título, arestas, abas e menu são 
 | `bsRibbon1Buttons3Click` | D | Abre o formulário de contato no navegador (botão do ribbon). | `btRibContato.OnClick` |
 | `bsRibbon1Buttons4Click` | D | Abre as Opções no menu do programa. | `btRibAppMenu.OnClick` |
 | `bsRibbon1Buttons5Click` | D | Abre a Ajuda no tópico da janela ou página ativa. | `FormKeyUp`; `btRibHelp.OnClick` |
-| `bsRibbon1ChangePage` | D | Troca de página do ribbon no componente do Delphi; no port a lógica está em `RibbonChange`. | sem uso atual |
 | `bsSkinSpeedButton23Click` | D | Abre o formulário de erros no navegador (botão "Reportar Erro"). | `bsSkinSpeedButton23N.OnClick`, `bsSkinSpeedButton23.OnClick` |
 | `bsSkinSpeedButton37Click` | D | Abre o formulário de erros no navegador (botão "Reportar Erro"). | `bsSkinSpeedButton37.OnClick` |
 | `bsSkinSpeedButton6NClick` | D | Repassa para `abreLetraMusicaAlbum(629,DM.qrHINOSN.FieldByName('ID').AsInteger)` (botão "Em Sequência"). | `bsSkinSpeedButton6N.OnClick` |
@@ -97,10 +96,11 @@ A janela não tem borda do sistema: barra de título, arestas, abas e menu são 
 | `btwsMinimizeClick` | D | Minimiza a janela; no Linux por `WindowState`. | `btwsMinimize.OnClick` |
 | `btwsMouseDown` | D | Imagem de botão pressionado na barra de título. | `btwsMinimize.OnMouseDown`, `btwsMaximized.OnMouseDown` e mais 2 |
 | `btwsMouseUp` | D | Volta à imagem de realce. | `btwsMinimize.OnMouseUp`, `btwsMaximized.OnMouseUp` e mais 2 |
-| `carregaFavoritos` | D | Carrega `favoritos.xml` e refaz a galeria e o menu de favoritos, sem duplicar itens de menu. | `fmFavoritos.Image1Click`, `fmFavoritos.imgFavBtDownClick`, `fmFavoritos.imgFavBtUpClick`, `ogFavoritosItemClick` e mais 6 |
+| `carregaFavoritos` | D | Lê o `favoritos.xml` uma vez (o DM já cria o dataset aberto) e refaz a galeria, com ícone, e o menu de favoritos, sem duplicar itens de menu. | `fmFavoritos.Image1Click`, `fmFavoritos.imgFavBtDownClick`, `fmFavoritos.imgFavBtUpClick`, `ogFavoritosItemClick` e mais 7 |
+| `bsFavoritosShow` | P | Carrega os favoritos ao abrir a aba Favoritos da faixa, como o `bsRibbon1ChangePage` do Delphi. | `bsFavoritos.OnShow` (ligado no `FormCreate`) |
 | `ckMesmaJanelaClick` | D | Grava na configuração `[Config] ckMesmaJanela`. | `ckMesmaJanela.OnClick` |
 | `CliqueIconeMenu` | P | Repassa o clique ao botão do menu. | `GarantePaineisMenu` |
-| `confereAbasAbertas` | D | Renumera o menu de abas e esconde a área quando não resta nenhuma. | `FormKeyUp`, `abrePagina`, `PageControl1Close`, `FechaAbaConteudo` e mais 2 |
+| `confereAbasAbertas` | D | Renumera o menu de abas e esconde a área quando não resta nenhuma. | `FormKeyUp`, `abrePagina`, `FechaAbaConteudo` e mais 2 |
 | `ConfigAresta` | P | Cria e posiciona uma aresta, com o cursor dela. | `CriaArestasRedimensionamento` |
 | `ControleLivre` | P | Campo com `Tag = 9999` fica com as setas. | `FormKeyUp` |
 | `CorBotaoMenu` | P | Cor do botão de menu ou voltar, com o mesmo realce das abas do ribbon. | `PintaIconeMenu`, `PintaSetaVoltar` |
@@ -132,12 +132,11 @@ A janela não tem borda do sistema: barra de título, arestas, abas e menu são 
 | `GaranteJanelaVisivel` | P | Reaplica visibilidade, geometria e frente depois do arranque. | `fmIniciando.Arranca`, `TimerJanelaTimer` |
 | `GaranteMaximizada` | P | Confirma a geometria maximizada depois do `Show`. | `fmIniciando.Arranca` |
 | `IniciaRedimensionamento` | P | Solta o tamanho fixo que o LCL Qt6 impõe ao form `bsNone` e pede ao gerenciador de janelas o redimensionamento pela aresta (`QWindow_startSystemResize`). | `ConfigAresta` |
-| `InstalaGanchoRoda` | D | Gancho de roda do Windows; vazio no Linux (`TODO UNIX`), porque o Qt já entrega a roda ao controle sob o mouse. | `FormCreate` |
+| `InstalaGanchoRoda` | D | Gancho de roda do Windows; vazio no Linux de propósito, porque o Qt já entrega a roda ao controle sob o mouse. | `FormCreate` |
 | `ItemIndexDaPaginaAtiva` | P | Item do menu correspondente à página aberta. | `MostraAppMenu` |
 | `JanelaExposta` | P | A janela nativa está mesmo na tela (`QWidget_windowHandle` + `isExposed`). | `TimerJanelaTimer` |
 | `LarguraAba` | P | Largura estimada da aba pelo texto (no LCL `TTabSheet.Width` é a do cliente). | `PaginaMenuAtiva` |
 | `LigaPaineisDaJuncao` | P | Liga `PainelDaJuncaoPaint` aos painéis das páginas (até 3 níveis). | `CriaAbasConteudo` |
-| `Link` | D | Abre o endereço da legenda do rótulo. | sem uso atual |
 | `marcaAbaAberta` | D | Atualiza título, menu de abas, galeria e botões de favoritos conforme a página ativa. | `tsHinarioNShow`, `tsHinarioShow`, `tsItensAgendadosShow`, `abrePagina` e mais 17 |
 | `MargemGruposKvantum` | P | 3 px de margem lateral nos grupos do ribbon, só no Kvantum; o grupo cresce os mesmos 6 px. | `FormCreate` |
 | `mnAbreFavoritoClick` | D | Seleciona na galeria o favorito do menu. | `carregaFavoritos` |
@@ -145,10 +144,10 @@ A janela não tem borda do sistema: barra de título, arestas, abas e menu são 
 | `mnFechaTodasAbasClick` | D | Fecha todas as abas e volta ao ribbon de Coletâneas. | `fmIniciando.Arranca`; `mnFechaTodasAbas.OnClick` |
 | `mnSelecionaAbaClick` | D | Ativa a aba escolhida no menu. | `abrePagina` |
 | `MostraAppMenu` | P | Abre o menu do programa por cima da janela. | `fmIniciando.Arranca`, `btAppMenuClick`, `bsRibbon1Buttons4Click` |
-| `MouseWheel` | D | Rola a área sob o mouse: posição do `TScrollBox` ou registro da grade de cartões, na janela ativa. | `fmListaMusica.FormMouseWheelDown`, `fmListaMusica.FormMouseWheelUp`, `FormMouseWheelDown`, `FormMouseWheelUp` e mais 2 |
+| `MouseWheel` | D | Rola a área sob o mouse: posição do `TScrollBox` ou registro da grade, na janela ativa; o passo vem de `SPI_GETWHEELSCROLLLINES` (`LCLIntf`, no Qt6 `QApplication.wheelScrollLines`). | `fmListaMusica.FormMouseWheelDown`, `fmListaMusica.FormMouseWheelUp`, `FormMouseWheelDown`, `FormMouseWheelUp` e mais 2 |
 | `ogFavoritosItemClick` | D | Abre a página escolhida na galeria de favoritos; ignora a lista sem seleção. | `ogFavoritos.OnClick` |
+| `ogFavoritosDrawItem` | P | Desenha cada favorito com o ícone (`DM.ico_16x16`) e o nome, como a galeria do Delphi. | `ogFavoritos.OnDrawItem` (ligado no `FormCreate`) |
 | `OrganizaAppMenu` | P | Mede os textos e posiciona itens e página do menu. | `MostraAppMenu`, `desenvolvedor`, `FormResize` |
-| `PageControl1Close` | D | Fechamento de aba do componente do Delphi. | sem uso atual |
 | `PageControl1MudouAba` | P | Agenda a volta da aba correta quando o LCL troca a página por conta própria. | `CriaAbasConteudo` |
 | `PaginaMenuAtiva` | D | Ativa a página do ribbon e a vinculada à aba, repinta a barra de abas e ajusta rótulos e subtítulo. | `fmIniciando.Arranca`, `tsHinarioNShow`, `tsHinarioShow`, `tsItensAgendadosShow` e mais 20 |
 | `PainelDaJuncaoPaint` | P | Cobre a linha de cima do relevo do painel encostado na faixa e repinta a faixa se a cor sob a aba ativa mudou. | `LigaPaineisDaJuncao` |
@@ -232,7 +231,7 @@ Listas do ribbon e das páginas de música, incluindo a barra de letras A–Z.
 | `ckMusicaOperadorClick` | D | Grava na configuração `[Musicas] ModoOperador`. | `ckMusicaOperador.OnClick` |
 | `ckMusicaRetornoClick` | D | Liga a tela de retorno e ajusta a altura do grupo. | `ckMusicaRetorno.OnClick` |
 | `ckMusicaTopoClick` | D | Grava na configuração `[Musicas] Topo`. | `ckMusicaTopo.OnClick` |
-| `corCampoBusca` | D | Campo de busca em vermelho quando não há resultado. | `fmBuscaMusica.txtBuscaChange`, `txtHinoChange`, `txtHinoNChange`, `carregaBiblia` e mais 2 |
+| `corCampoBusca` | D | Campo de busca em vermelho quando não há resultado (a barra de rolagem da grade, que o Delphi escondia, é automática no LCL). | `fmBuscaMusica.txtBuscaChange`, `txtHinoChange`, `txtHinoNChange`, `carregaBiblia` e mais 2 |
 | `CorContornoAba` | P | Cor do contorno das abas desenhadas, derivada da página para valer nos temas claro e escuro. | `LetrasPaint`, `MolduraLetrasPaint`, `AbaConteudoPaint` |
 | `corFundoMusicaChangeColor` | D | Grava `[Musicas] Cor Fundo`. | `corFundoMusica.OnChangeColor` |
 | `corTextoAuxMusicaChangeColor` | D | Grava `[Musicas] Cor Texto Aux`. | `corTextoAuxMusica.OnChangeColor` |
@@ -255,10 +254,10 @@ Listas do ribbon e das páginas de música, incluindo a barra de letras A–Z.
 | `Excluir3Click` | D | Remove o vídeo personalizado, com confirmação. | `btVidOnlPExcluir.OnClick`, `Excluir3.OnClick` |
 | `ExcluirTodas1Click` | D | Remove todas as coletâneas personalizadas; os arquivos ficam. | `ExcluirTodas1.OnClick` |
 | `fExibeColetaneas` | D | Monta os cartões de álbuns de um tipo na largura disponível. | `tsJAShow`, `tsDiversasShow` |
-| `fExibeColetaneasPerso` | D | Monta os cartões das Coletâneas Personalizadas, com capa e menu, na largura disponível. | `tsPersonalizadasShow` |
+| `fExibeColetaneasPerso` | D | Monta os cartões (`TCardAlbum`) das Coletâneas Personalizadas, com capa e menu, na largura disponível; capa ausente/inválida ou pasta não localizada aparecem no rodapé do cartão. | `tsPersonalizadasShow` |
 | `FiltraColetPerso` | P | Filtro das Coletâneas Personalizadas (o FPC não aceita `LIKE` em `Filter`). | `tsPersonalizadasShow`, `bsSkinButton1Click` |
-| `formataTexto` | D | Retira os colchetes do texto e guarda a posição dos trechos marcados, para destacá-los. | `fmLetra.abreLetra`, `txtHinoChange`, `txtHinoNChange`, `buscaMusicas` |
-| `gradeCartoesResize` | P | Calcula linhas e colunas das grades de Infantis e Doxologia. | `FormCreate` |
+| `formataTexto` | D | Retira os colchetes do texto e põe em negrito o trecho marcado (rótulo da letra auxiliar), pelo `uTextoRico`; posições contadas em caracteres (`UTF8Length`). | `fmLetra.abreLetra`, `txtHinoChange`, `txtHinoNChange`, `buscaMusicas` |
+| `gradeCartoesResize` | P | Calcula linhas e colunas das grades de Infantis e Doxologia (`ClientHeight/60`, `ClientWidth/350`, como o Delphi). | `FormCreate` |
 | `gridAlbAtDblClick` | D | Repassa para `MoveAlbunsSelecionados(gridAlbAt, True)`. | `bsSkinSpeedButton17.OnClick`, `gridAlbAt.OnDblClick` |
 | `gridAlbInatDblClick` | D | Repassa para `MoveAlbunsSelecionados(gridAlbInat, False)`. | `bsSkinSpeedButton21.OnClick`, `gridAlbInat.OnDblClick` |
 | `imgFundoMusicaEnter` | D | Mostra o caminho completo durante a edição. | `imgFundoMusica.OnEnter` |
@@ -275,14 +274,11 @@ Listas do ribbon e das páginas de música, incluindo a barra de letras A–Z.
 | `MolduraLetrasPaint` | P | Pinta o quadro da lista, com a linha de cima aberta sob a letra ativa. | `CriaBarraLetras` |
 | `MostraListaMusica` | P | Mostra a Lista de Músicas e espera o fechamento sem `ShowModal`, para a projeção continuar recebendo teclas no Linux. | `sbClick`, `btMusicaSlideMusicaClick`, `sbClickPerso` |
 | `MoveAlbunsSelecionados` | P | Ativa/desativa álbuns com `CommitRetaining` (a mudança se perdia ao fechar). | `gridAlbAtDblClick`, `gridAlbInatDblClick` |
-| `pnlAddColPersoClose` | D | Fechamento do painel "Adicionar" do Delphi. | sem uso atual |
-| `pnlAltColPersoClose` | D | Fechamento do painel "Alterar" do Delphi. | sem uso atual |
-| `pnlDoxologiaMusicasClose` | D | Fechamento do painel de músicas por categoria do Delphi. | sem uso atual |
 | `qtItens` | D | Texto da contagem de resultados (nenhum, singular ou plural). | `fmBuscaMusica.txtBuscaChange`, `txtHinoChange`, `txtHinoNChange`, `tsColetaneasOnlinePersoShow` e mais 4 |
 | `RemoveAcento` | D | Retira acentos; converte para UTF-16 porque em UTF-8 cada letra acentuada ocupa mais de um byte. | `termo_busca` |
 | `sbAlinhMusicaChange` | D | Repassa para `gravaParam('Musicas', 'Alinhamento', inttostr(sbAlinhMusica.ItemIndex))`. | `sbAlinhMusica.OnChange` |
 | `sbClick` | D | Abre o álbum clicado. | `fExibeColetaneas`; `bsButtonModel.OnClick` |
-| `sbClickPerso` | D | Abre a coletânea personalizada clicada: arquivo direto, ou a pasta na `fmListaMusica`. | `fExibeColetaneasPerso` |
+| `sbClickPerso` | D | Abre a coletânea personalizada clicada: arquivo direto, ou a pasta na `fmListaMusica`, levando a capa do cartão. | `fExibeColetaneasPerso` |
 | `sbMusicaAreaExtendidaChange` | D | Grava o monitor da projeção de músicas. | `sbMusicaAreaExtendida.OnChange` |
 | `sbMusicaOperadorAreaExtendidaChange` | D | Grava o monitor da Tela do Operador. | `sbMusicaOperadorAreaExtendida.OnChange` |
 | `sbMusicaRetornoAreaExtendidaChange` | D | Grava o monitor da Tela de Retorno. | `sbMusicaRetornoAreaExtendida.OnChange` |
@@ -297,7 +293,7 @@ Listas do ribbon e das páginas de música, incluindo a barra de letras A–Z.
 | `tsHinarioShow` | D | Abre o Hinário: ativa o ribbon, marca a aba, refaz a busca e põe o foco no campo. | `tsHinario.OnShow` |
 | `tsJAShow` | D | Abre Coletâneas e monta os cartões dos álbuns na primeira vez. | evento OnShow |
 | `tsMusicasInfantisShow` | D | Abre Músicas Infantis e carrega a lista. | evento OnShow |
-| `tsPersonalizadasShow` | D | Abre Coletâneas Personalizadas: carrega o XML do usuário e refaz os cartões. | `txtBuscaColetPesoChange`, `pnlAddColPersoClose`, `pnlAltColPersoClose`, `bsSkinButton1Click` e mais 6; evento OnShow |
+| `tsPersonalizadasShow` | D | Abre Coletâneas Personalizadas: lê o XML do usuário na 1ª vez (`CarregaXMLUsuario`) e refaz os cartões. | `txtBuscaColetPesoChange`, `bsSkinButton1Click` e mais 6; evento OnShow |
 | `txtAbrirColet2Enter` | D | Mostra o caminho completo enquanto o campo é editado (alterar coletânea). | `Modificar1Click`; `txtAbrirColet2.OnEnter` |
 | `txtAbrirColet2Exit` | D | Sugere o nome da coletânea pelo arquivo e volta o caminho à forma relativa. | `txtAbrirColet2.OnExit` |
 | `txtAbrirColetEnter` | D | Mostra o caminho completo enquanto o campo é editado (nova coletânea). | `txtAbrirColet.OnEnter` |
@@ -366,12 +362,11 @@ Abertura das janelas de projeção, escolha de monitor e conversão de slides.
 | `mmPopMonitorClick` | D | Grava o monitor escolhido no menu do botão de projetar. | `monitores`; `mmPopMonitor1.OnClick` |
 | `monitor_bt_label` | D | Legenda do botão de projetar com o monitor configurado. | `fmListaMusica.FormActivate`, `carregaConfiguracoes`, `mmPopMonitorClick` |
 | `monitor_tp_config` | D | Seção da configuração correspondente ao botão de projetar. | `mmPopMonitorClick`, `expandirArea`, `monitor_bt_label` |
-| `monitores` | D | Refaz os menus e combos de escolha de monitor. | `fmIniciando.Arranca`, `fmListaMusica.btExp_MenuMusicasContextPopup`, `ShowTrackMenu`, `identifica_monitores` |
+| `monitores` | D | Refaz os menus e combos de escolha de monitor. | `fmIniciando.Arranca`, `fmListaMusica.btExp_MenuMusicasContextPopup`, `identifica_monitores` |
 | `MonitorExiste` | P | Diz se o monitor configurado está ligado. | `expandirArea`, `IndiceMonitor` |
 | `monitorInfo` | D | Posição e tamanho de um monitor; índice inválido devolve a área de trabalho. | `abreLetraMusicaInterno`, `PreparaOperador`, `abreLetraMusicaAlbum`, `player` e mais 7 |
 | `preparaArquivoSlides` | D | Extrai o `.slja` para uma pasta temporária e devolve o `slides.lja`; vazio se não for apresentação. | `abreSlidesArquivo`, `abreSlidesPasta`, `processaArquivo`, `fmMusica.acaoArquivo` |
 | `PreparaOperador` | P | Tela do Operador maximizada com borda, como no Delphi: posiciona na área útil do monitor escolhido, mostra e então maximiza (o port antigo a abria em tela cheia sem borda). | `abreLetraMusicaInterno`, `abreLetraMusicaAlbum` |
-| `ShowTrackMenu` | D | Abria o menu de monitores pelo componente do Delphi. | sem uso atual |
 | `slidesTemAudio` | D | Diz se a apresentação tem áudio. | `fmListaMusica.FormActivate` |
 | `TelaAtivaMudou` | P | Confere contraste e largura dos campos numéricos ao trocar de janela. | `FormCreate` |
 
@@ -444,13 +439,12 @@ Catálogo, vídeos personalizados e abertura no `mpv`.
 | `IndicaAtualizacaoCatalogo` | P | Status discreto e botões desabilitados durante o download. | `atualiza_coletaneas_web`, `CatalogoBaixado` |
 | `lista_coletaneas_web` | D | Preenche canais, playlists ou vídeos a partir do banco, com as miniaturas; os vídeos vão para a `TGradeVideos`. | `tsColetaneasOnlineShow`, `CatalogoBaixado`, `bgOnlCanaisButtonClicked`, `bgOnlPlaylistsButtonClicked` |
 | `OrdenaNatural` | P | `CustomSort` com `ComparaNatural`. | `lista_coletaneas_web` |
-| `pnlOnlPlaylistsClose` | D | Fechamento do painel de playlists do Delphi. | sem uso atual |
-| `pnlOnlVideosClose` | D | Fechamento do painel de vídeos do Delphi. | sem uso atual |
 | `ppVideosOnPersoPopup` | D | Cancela o menu quando não há vídeo selecionado. | evento OnPopup |
 | `SaveBase64ImageToFile` | D | Decodifica a miniatura em base64 vinda do banco e grava em arquivo; usa a unit `base64` do FPC no lugar do `NetEncoding`. | `lista_coletaneas_web` |
 | `sbVideoOnAbreLiturgiaChange` | D | Grava como a liturgia abre os vídeos (`[Videos Online] Player Liturgia`). | `sbVideoOnAbreLiturgia.OnChange` |
 | `sbVideoOnAreaExtendidaChange` | D | Grava o monitor dos vídeos on-line. | `sbVideoOnAreaExtendida.OnChange` |
-| `tsColetaneasOnlinePersoShow` | D | Abre Vídeos Personalizados e carrega a lista do XML do usuário. | evento OnShow |
+| `tsColetaneasOnlinePersoShow` | D | Abre Vídeos Personalizados e carrega a lista do XML do usuário (`CarregaXMLUsuario`). | evento OnShow |
+| `CarregaXMLUsuario` | P | Lê `videosOnUsuario.xml` ou `coletaneasUsuario.xml` no dataset do DM (fecha antes, senão o `LoadFromFile` não lê nada). Arquivo com 0 byte começa vazio; ilegível guarda uma cópia `.corrompido` e avisa em PT-BR. | `tsColetaneasOnlinePersoShow`, `tsPersonalizadasShow` |
 | `tsColetaneasOnlineShow` | D | Abre Coletâneas On-line e lista os canais. | evento OnShow |
 | `txtUrlVideoOn2KeyUp` | D | Enter abre o vídeo digitado; mantém os atalhos comuns do campo. | `txtUrlVideoOn2.OnKeyUp` |
 | `txtUrlVideoOn3KeyUp` | D | Enter adiciona o vídeo aos Personalizados. | `txtUrlVideoOn3.OnKeyUp` |
@@ -464,7 +458,6 @@ Catálogo, vídeos personalizados e abertura no `mpv`.
 | `BibliaGradeResize` | P | Linhas e colunas das grades da Bíblia pelo tamanho atual, com as medidas do Delphi (livros 75×75, capítulos 40×40, versículos 80, histórico 90); completa a última linha só quando as colunas mudam e mantém o livro/capítulo atual. | `OnResize` das quatro grades, `AjustaGradeBiblia` |
 | `GridPanel74Resize` | P | Redistribui as grades quando a página da Bíblia muda de tamanho sem a janela mudar (faixa de abas que aparece ao abrir a primeira aba). | `GridPanel74.OnResize` |
 | `aSort` | D | Ordenação simples de vetor de inteiros. | `formataIntervaloNum` |
-| `bsRibbonGroup19DialogButtonClick` | D | Mostra ou esconde o filtro de livros. | sem uso atual |
 | `bsSkinButton20Click` | D | Exclui a passagem selecionada do histórico da Bíblia (botão "Excluir Selecionado"). | `bsSkinButton20.OnClick` |
 | `bsSkinSpeedButton10Click` | D | Abre a página `tsBuscaBiblica` (botão "Busca Bíblica"). | `bsSkinSpeedButton10.OnClick` |
 | `bsSkinSpeedButton9Click` | D | Abre a página `tsBiblia` (botão "Bíblia Sagrada"). | `bsSkinSpeedButton9.OnClick` |
@@ -511,14 +504,12 @@ Catálogo, vídeos personalizados e abertura no `mpv`.
 | `formataIntervaloNum` | D | Transforma uma lista de números em intervalos legíveis (`1-3, 5`). | `busBibliaVersiculoKeyPress` |
 | `GarantePreviaBiblia` | P | Cria os rótulos da prévia dentro do `pnlBiblia`. | `ajustaTexto` |
 | `geraIntervaloNum` | D | Expande `3-5,8` para a lista de números. | `carregaBiblia`, `busBibliaVersiculoKeyPress` |
-| `GetStrNumber` | D | Mantém só os dígitos do texto. | sem uso atual |
 | `GetStrNumber2` | D | Mantém dígitos, vírgula, ponto e vírgula e hífen, para intervalos de versículos. | `carregaBiblia`, `busBibliaVersiculoKeyPress` |
 | `inicializaBiblia` | D | Escolhe versão e livro iniciais e carrega as grades na primeira vez. | `tsBibliaShow`, `fmTransmitir.Executar` |
 | `livroEmBranco` | D | `registroEmBranco` aplicado à grade de livros. | `btBibVersAntClick`, `btBibVersSegClick`, `DBCtrlGridBibliaLivroClick` |
 | `maiorLista` | D | Maior número de uma lista separada por vírgula. | `btBibVersSegClick` |
 | `menorLista` | D | Menor número positivo de uma lista separada por vírgula. | `btBibVersAntClick` |
 | `pnlBibliaHistoricoClose` | D | "x" do título do Histórico: desmarca "Exibir Histórico" e esconde o painel. | `pnlBibliaHistorico.OnFechar` |
-| `pnLivrosClose` | D | Repassa para `ajustaTexto('BIBLIA_BUSCA')`. | sem uso atual |
 | `primeiroIntervaloNum` | D | Primeiro número de um intervalo já expandido. | `carregaBiblia`, `DBCtrlGridBibliaVersiculoClick` |
 | `registroEmBranco` | D | Diz se o registro atual é um dos vazios que completam a última linha da grade da Bíblia. | `capituloEmBranco`, `livroEmBranco` |
 | `termo_busca_biblia` | P | Busca sem acento na Bíblia (que não tem coluna sem acento) e apóstrofo dobrado no SQL. | `carregaBiblia` |
@@ -550,6 +541,8 @@ A semana mora em `liturgia.ja`/`liturgia.json`; a Avulsa, num pacote `.llja` pr�
 | `btExportaLiturgiaClick` | D | Repassa para `exportaLiturgiaLlja(diaLiturgiaAberto)`. | `btExportaLiturgia.OnClick` |
 | `btImportaLiturgiaClick` | D | Repassa para `importaLiturgiaLlja`. | `btImportaLiturgia.OnClick` |
 | `btLitClipBoardClick` | D | Cria itens da liturgia a partir da área de transferência. | `FormKeyUp`; `btLitClipBoard.OnClick` |
+| `FormDropFiles` | P | Arquivos arrastados do gerenciador de arquivos para a aba Liturgia (o `WMDropFiles` do Delphi): guarda a lista e abre depois do soltar. | `OnDropFiles` (ligado no `FormCreate`) |
+| `AbreArquivosSoltos` | P | Abre um "Adicionar Item" (`fLiturgia`) por arquivo solto, fora do evento de arraste. | `FormDropFiles` (`QueueAsyncCall`) |
 | `caminhoAbsolutoItemLiturgia` | D | Caminho absoluto do arquivo de um item, com o critério da reprodução. | `carregaPacoteAvulsa`, `sincronizaAvulsaNoPacote`, `exportaLiturgiaLlja` |
 | `caminhoLiturgia` | D | Caminho do arquivo de liturgia no formato antigo (`.ja`). | `garanteUtf8Liturgia`, `seloLiturgia`, `abreIniLiturgia`, `importaArquivoLiturgia` e mais 1 |
 | `caminhoLiturgiaJson` | D | Caminho do `liturgia.json` em `dir_dados`. | `leLiturgiaJson`, `gravaLiturgiaJson`, `seloLiturgia`, `importaArquivoLiturgia` e mais 1 |
@@ -572,7 +565,7 @@ A semana mora em `liturgia.ja`/`liturgia.json`; a Avulsa, num pacote `.llja` pr�
 | `garanteArquivosAvulsa` | D | Extrai o pacote da Avulsa uma vez por execução, ao abrir a guia. | `carregaLiturgia` |
 | `GarantePaineisMenu` | P | Cria os painéis que substituem os dois botões, cujo `TSpeedButton` mostrava um quadrado claro. | `AlinhaAtalhosRibbon` |
 | `garanteUtf8Liturgia` | D | Regrava o `.ja` antigo em UTF-8 quando ele não tem BOM e não é UTF-8 válido (ANSI do Delphi). | `carregaLiturgia`, `abreIniLiturgia`, `gravaParamLote` |
-| `getClipboard` | D | Copia o texto da área de transferência para a lista interna usada ao colar itens. | `FormKeyUp` |
+| `getClipboard` | D | Copia a área de transferência para a lista interna usada ao colar itens. Arquivos copiados no gerenciador de arquivos chegam como `text/uri-list` (o `CF_HDROP` do Windows) e viram caminhos; sem lista de arquivos, vale o texto. | `FormKeyUp` |
 | `gravaLiturgiaJson` | D | Grava a liturgia por temporário e troca, para não deixar arquivo pela metade; invalida o cache antes. | `gravaParamLote`, `carregaPacoteAvulsa` |
 | `importaArquivoLiturgia` | D | Importa a liturgia inteira de `.json` ou do `.ja` antigo, com confirmação. Valida o JSON antes de copiar; ao importar `.ja`, o `liturgia.json` existente é renomeado para `.sobreposto.<data>`. | `ImpExpClick` |
 | `importaLiturgiaLlja` | D | Importa um `.llja` para a guia Avulsa. | `btImportaLiturgiaClick` |
@@ -600,7 +593,6 @@ A semana mora em `liturgia.ja`/`liturgia.json`; a Avulsa, num pacote `.llja` pr�
 | `pastaLiturgiasLlja` | D | Pasta permanente dos pacotes importados, em `dir_dados`; o Delphi usava `config\`, que no Linux pode não ser gravável. | `arquivoFixo`, `caminhoLljaAvulsa` |
 | `pedeSincronizaAvulsa` | D | Agenda a regravação do pacote para depois da ação atual, que grava em etapas. | `gravaParamLote`, `apagaParam`, `garanteArquivosAvulsa` |
 | `pintaMarcacaoItemLiturgia` | D | Pinta a linha conforme o check, sem gravar nada; separada do clique para a montagem da lista não escrever no disco (oficial `a4e5e52`). | `carregaItemLiturgia`, `lit_modItem_checkbClick` |
-| `pnlAnotacoesLiturgiaClose` | D | Fechamento do painel de Anotações do Delphi. | sem uso atual |
 | `renomeiaPreservandoTexto` | D | Renomeia um componente sem perder o `Caption`, que o LCL troca quando é igual ao nome. | `fluxoDoModelo`, `CopyComponent` |
 | `salvaItensLiturgia` | D | Grava a ordem dos itens do dia num lote único. | `fmLiturgia.btAddClick`, `apagaItemLiturgia`, `move_MouseUp` |
 | `Secao` | D | Acrescenta uma seção à mensagem da exportação. | `confirmaExportacaoLlja` |
@@ -632,7 +624,6 @@ A semana mora em `liturgia.ja`/`liturgia.json`; a Avulsa, num pacote `.llja` pr�
 | `HojeAgendaClick` | P | Volta os calendários ao mês atual. | `CriaCalendariosAgenda` |
 | `itensAgendadosClick` | D | Abre o arquivo do item agendado selecionado; data sem item abre o editor. | `dbctrlItensAgendadosCellClick` |
 | `MonthCalendar1DblClick` | D | Cria ou edita o item agendado da data clicada. | `bsPngImageView11Click`, `itensAgendadosClick`, `dbctrlItensAgendadosCellClick`, `CriaCalendariosAgenda`; `MonthCalendar1.OnDblClick` |
-| `MonthCalendar1GetMonthInfo` | D | Marcava em negrito os dias com item; o `TCalendar` do LCL não tem esse recurso. | sem uso atual |
 | `refreshCalendar` | D | Corpo vazio; mantido porque o evento ou a interface o exige. | `categoriasItensAgendadosClick`, `MonthCalendar1DblClick` |
 | `removeItensAgendadosPassados` | D | Apaga os itens com data anterior a hoje; compara data a data, porque o `TBufDataset` não aceita o filtro que o Delphi usava. | `tsItensAgendadosShow`, `bsSkinSpeedButton8Click` |
 | `textoDoItemAgendado` | D | Subtítulo do item agendado: o arquivo que a data do dia resolve; o XML é lido uma vez por montagem da lista. | `carregaItemLiturgia` |
@@ -666,7 +657,7 @@ A semana mora em `liturgia.ja`/`liturgia.json`; a Avulsa, num pacote `.llja` pr�
 | `defineFonteCombo` | P | Enche o combo com `Screen.Fonts` e seleciona a fonte salva (o `TbsSkinFontComboBox` fazia isso sozinho). | `carregaConfiguracoes` |
 | `fcTxtIChange` | D | Aplica a fonte ao trecho selecionado, exceto quando a barra é que está sendo sincronizada. | `fcTxtI0.OnChange`, `fcTxtI1.OnChange` |
 | `mmPainelDKeyPress` | D | Enter exibe o texto do Painel Dinâmico; Ctrl+Enter quebra a linha. | `mmPainelD.OnKeyPress` |
-| `RE_SetSelBgColor` | D | Realce do texto no `TMemo` comum; sem efeito no Linux (`TODO UNIX`). Com editor rico vale o `TRAplicaRealce`. | `cbColorRTxtIChangeColor`, `bsSkinSpeedButton44Click` |
+| `RE_SetSelBgColor` | D | Realce do texto no `TMemo` comum; fora do Windows não há realce no `TMemo` puro (só na reserva sem `QTextEdit`). Com editor rico vale o `TRAplicaRealce`. | `cbColorRTxtIChangeColor`, `bsSkinSpeedButton44Click` |
 | `RichEdit1Exit` | D | Grava as Anotações do dia só quando mudaram; gravar sempre criava um arquivo vazio por dia. | `FormClose`, `FormDestroy`, `LiturgiaCalendarClick`; `RichEdit1.OnExit` |
 | `RichEdit1KeyUp` | P | Atualiza a barra de formatação e trata os atalhos depois da tecla. | `RichEdit0.OnKeyUp`, `RichEdit1.OnKeyUp` |
 | `RichEdit1MouseUp` | P | Atualiza a barra de formatação depois do clique. | `RichEdit0.OnMouseUp`, `RichEdit1.OnMouseUp` |
@@ -693,16 +684,12 @@ A semana mora em `liturgia.ja`/`liturgia.json`; a Avulsa, num pacote `.llja` pr�
 | `bsSkinButton9Click` | D | Apaga a lista de últimos sorteados, na tela e na projeção (botão "Apagar Histórico"). | `bsSkinButton9.OnClick` |
 | `bsSkinSpeedButton30Click` | D | Abre a página `tsSorteio`. | `bsSkinSpeedButton30.OnClick` |
 | `btAddSorteioClick` | D | Adiciona um número ou intervalo ao sorteio. | `opSort_IniKeyUp`, `btSortearClick`, `fmTransmitir.Executar`; `btAddSorteio.OnClick` |
-| `btAddSorteioNMClick` | D | Adiciona um nome ao sorteio, cortado por `UTF8Copy` para não partir uma letra acentuada. | `opSort_NmKeyUp`, `btImpSorteioNMClick`, `btSortearNMClick`, `fmTransmitir.Executar`; `btAddSorteioNM.OnClick` |
+| `btAddSorteioNMClick` | D | Adiciona um nome ao sorteio, cortado por `UTF8Copy` para não partir uma letra acentuada. | `opSort_NmKeyUp`, `btImpSorteioNMClick`, `fmTransmitir.Executar`; `btAddSorteioNM.OnClick` |
 | `btImpSorteioNMClick` | D | Importa nomes de um arquivo de texto, um por linha. | `btImpSorteioNM.OnClick` |
-| `btLimpaSorteioClick` | D | Reinicia o sorteio: devolve todos os itens ao bolo, com confirmação. | `btLimpaSorteioNMClick`; `btLimpaSorteio.OnClick` |
-| `btLimpaSorteioLimpaClick` | D | Apaga todos os itens do sorteio, com confirmação. | `btLimpaSorteioLimpaNMClick`; `btLimpaSorteioLimpa.OnClick` |
-| `btLimpaSorteioLimpaNMClick` | D | Repassa para `btLimpaSorteioLimpaClick(Sender)`. | sem uso atual |
-| `btLimpaSorteioNMClick` | D | Repassa para `btLimpaSorteioClick(Sender)`. | sem uso atual |
-| `btLimpaSorteioReiniciaClick` | D | Limpa só o resultado exibido. | `FormKeyUp`, `btLimpaSorteioReiniciaNMClick`; `btLimpaSorteioReinicia.OnClick` |
-| `btLimpaSorteioReiniciaNMClick` | D | Repassa para `btLimpaSorteioReiniciaClick(nil)`. | sem uso atual |
-| `btSortearClick` | D | Sorteia um item do bolo, com animação. | `FormKeyUp`, `btSortearNMClick`, `fmTransmitir.Executar`; `btSortear.OnClick` |
-| `btSortearNMClick` | P | Versão da aba de nomes do botão Sortear. | sem uso atual |
+| `btLimpaSorteioClick` | D | Reinicia o sorteio: devolve todos os itens ao bolo, com confirmação. | `btLimpaSorteio.OnClick` |
+| `btLimpaSorteioLimpaClick` | D | Apaga todos os itens do sorteio, com confirmação. | `btLimpaSorteioLimpa.OnClick` |
+| `btLimpaSorteioReiniciaClick` | D | Limpa só o resultado exibido. | `FormKeyUp`; `btLimpaSorteioReinicia.OnClick` |
+| `btSortearClick` | D | Sorteia um item do bolo, com animação. | `FormKeyUp`, `fmTransmitir.Executar`; `btSortear.OnClick` |
 | `ckSorteioExpClick` | D | Grava quais listas aparecem na projeção do Sorteio. | `ckSorteioExp.OnClick` |
 | `lbSorteioItemCheckClick` | D | Move o item entre disponíveis e sorteados. | `bsSkinButton3Click`, `bsSkinButton4Click`, `bsSkinButton6Click`, `btLimpaSorteioClick` e mais 1 |
 | `opSort_IniKeyUp` | D | Enter adiciona o intervalo de números. | `opSort_Ini.OnKeyUp`, `opSort_Fin.OnKeyUp` |
@@ -814,7 +801,7 @@ A semana mora em `liturgia.ja`/`liturgia.json`; a Avulsa, num pacote `.llja` pr�
 | `seTamanhoTextoChange` | D | Repassa para `gravaParam('Musicas', 'Tamanho Texto', TComboBox(Sender).Text)`. | `seTamanhoTexto.OnChange` |
 | `seTamanhoTextoRetornoChange` | D | Repassa para `gravaParam('Musicas', 'Tamanho Texto Retorno', TComboBox(Sender).Text)`. | `seTamanhoTextoRetorno.OnChange` |
 | `TBotaoJanela.Paint` | P | Desenha o botão da janela com realce; o de fechar fica vermelho. | LCL/FPC (redefinição de método herdado) |
-| `TCardAlbum.CarregaCapa` | P | Carrega a capa; imagem ausente ou inválida deixa o cartão sem capa. | `fExibeColetaneas` |
+| `TCardAlbum.CarregaCapa` | P | Carrega a capa e diz se conseguiu; imagem ausente ou inválida deixa o cartão sem capa. Guarda o caminho em `ArquivoCapa`. | `fExibeColetaneas`, `fExibeColetaneasPerso` |
 | `TCardAlbum.Paint` | P | Desenha o cartão do álbum. | LCL/FPC (redefinição de método herdado) |
 | `TfmColorButton.Click` | P | Abre o seletor de cor e avisa pelo `OnChangeColor`. | LCL/FPC (redefinição de método herdado) |
 | `TfmColorButton.Paint` | P | Desenha o botão e a faixa com a cor atual, como o `TbsSkinColorButton`. | LCL/FPC (redefinição de método herdado) |
@@ -837,22 +824,18 @@ A semana mora em `liturgia.ja`/`liturgia.json`; a Avulsa, num pacote `.llja` pr�
 | `arquivoFixo` | P | Dá cópia permanente ao arquivo de um item da Avulsa copiado para outro dia (o original está no `dir_temp`). | `btCopiaLitSelClick` |
 | `arquivosDaPasta` | P | `TDirectory.GetFiles` (só arquivos). | `carregaPacoteAvulsa`, `sincronizaAvulsaNoPacote` |
 | `bancoTemColunaDownload` | D | Verifica por consulta se `ARQUIVOS_SISTEMA` tem `URL_DOWNLOAD`; o Delphi usava `GetFieldNames` do ADO. | `verVersao` |
-| `BitmapFileToPNG` | D | Converte um BMP em PNG. | sem uso atual |
 | `bsSkinButton36Click` | D | Abre a verificação de arquivos em excesso (botão "Iniciar Verificação"). | `fmIniciando.Arranca`; `bsSkinButton36.OnClick` |
 | `bsSkinButton38Click` | D | Abre a verificação de arquivos em falta (botão "Iniciar Verificação"). | `bsSkinButton38.OnClick` |
 | `btOpcFileNameEditEnter` | D | Mostra o caminho completo da imagem durante a edição. | `tsBibliaImagem.OnEnter`, `tsBibliabImagem.OnEnter` e mais 5 |
 | `btOpcFileNameEditExit` | D | Grava a imagem de fundo da tela correspondente ao campo e recarrega. | `tsBibliaImagem.OnExit`, `tsBibliabImagem.OnExit` e mais 5 |
 | `carregaParams` | D | Baixa uma vez por dia os parâmetros da web (versão, endereços, textos) e guarda em `configweb.ja`; sem internet usa essa cópia. | `fmIniciando.Arranca`, `abreVideoOn`, `atualiza_coletaneas_web`, `bsAppMenu1Items7Click` |
-| `cds2texto` | D | Converte um campo do dataset em lista de textos. | sem uso atual |
 | `diretorio` | D | Remove barras duplicadas do caminho. | `openDialog`, `saveDialog`, `itensAgendadosClick` |
 | `DownloadArquivo` | D | Baixa uma URL para arquivo pelo Indy; falha vai para o log. | `fmNovaVersao.Timer1Timer` |
 | `EntraCampoArquivo` | P | Chama o `OnEnter` do campo antes do seletor, porque o botão do LCL não recebe foco. | `inputOpenDialog`, `inputOpenPictureDialog` |
 | `EsvaziaDataset` | P | `EmptyDataSet` do `TClientDataSet`: fecha e reabre o `TBufDataset`. | `Button1Click`, `carrega_monitores`, `ExcluirTodas1Click` |
-| `ExtraiTexto` | D | Trecho entre dois marcadores. | sem uso atual |
 | `FileSize` | D | Tamanho do arquivo, ou -1. | `fmAtualiza.baixaArquivo`, `bsSkinButton21Click`, `arquivoFixo` |
 | `ForceDirectoriesRecursive` | D | Cria a pasta do arquivo quando ela não existe. | `SaveBase64ImageToFile` |
 | `GetComputerNameFunc` | D | Nome do computador pelo ambiente, no lugar da API do Windows. | `fmIniciando.Arranca`, `carregaParams` |
-| `GetEnvVarValue` | D | Lê uma variável de ambiente. | sem uso atual |
 | `GetIP` | D | Endereço IP local. | `fmIniciando.Arranca`, `fmTransmitir.btIPRedeClick`, `fmTransmitir.btServidorClick` |
 | `gravaLog` | D | Acrescenta uma linha ao `louvorja.log` e ao painel do desenvolvedor; a cada 100 chamadas confere o tamanho e corta as linhas antigas. | `LouvorJA.OnException`, `fmAtualiza.bancoTemUrlDownload`, `fmAtualiza.http_baixa`, `fmAtualiza.baixaArquivo` e mais 28 |
 | `gravaParam` | D | Grava um parâmetro; é um lote de um item. | `dmComponentes.tmrVersaoTimer`, `fmIniciando.Arranca`, `sbAlinhMusicaChange`, `corCapaProgramaChangeColor` e mais 88 |
@@ -861,8 +844,6 @@ A semana mora em `liturgia.ja`/`liturgia.json`; a Avulsa, num pacote `.llja` pr�
 | `ImpExpClick` | D | Importa ou exporta o arquivo de dados indicado pela `Tag`; liturgia tem rotinas próprias. | `bsSkinButton17.OnClick`, `bsSkinButton18.OnClick` e mais 12 |
 | `inputOpenDialog` | D | Abre o seletor de arquivo do campo e devolve o foco a ele. | `txtAbrirColet2.OnButtonClick`, `txtAbrirColet.OnButtonClick` |
 | `inputOpenPictureDialog` | D | Abre o seletor de imagem do campo e devolve o foco a ele. | `txtCapaColet2.OnButtonClick`, `txtCapaColet.OnButtonClick` e mais 9 |
-| `isFolderEmpty` | D | Diz se a pasta está vazia. | sem uso atual |
-| `IsNumeric` | D | Testa se o texto é numérico. | sem uso atual |
 | `LerBytesArquivo` | P | Arquivo inteiro em bytes (substitui a leitura de entrada de zip do Delphi). | `leGeralSlides` |
 | `lerParam` | D | Lê um parâmetro de configuração; a liturgia é lida do cache, só na thread da interface. | `dmComponentes.tmrVersaoTimer`, `fmEditorSlides.tmrTempoTimer`, `fmIniciando.Arranca`, `fmLiturgia.FormActivate` e mais 54 |
 | `LjaEmUtf8` | P | Cópia UTF-8 do `slides.lja` gravado em cp1252, para o `TIniFile`. | `copiaArquivoParaSlides` |
@@ -872,12 +853,10 @@ A semana mora em `liturgia.ja`/`liturgia.json`; a Avulsa, num pacote `.llja` pr�
 | `ReabrePrograma` | P | Relança o programa (banco novo baixado) e encerra esta cópia. | `RestartApplication`, `verVersao`, `ImpExpClick` |
 | `RecursiveDelete` | D | Apaga o conteúdo de uma pasta; no Linux delega ao `ApagaConteudoPasta`, que não segue links. | `fmEditorSlides.LimpaExtracao`, `FormDestroy` |
 | `ReiniciaEstadoBotao` | P | Devolve o `TSpeedButton` ao estado normal quando o overlay do menu "roubou" o `MouseUp`. | `btAppMenuClick`, `btAppMenuVoltarClick` |
-| `RemoveTags` | D | Remove marcas HTML de um texto. | sem uso atual |
 | `removeTagsHTML` | D | Remove marcas HTML por expressão regular. | `busBibliaVersiculoKeyPress`, `DBCtrlGridBibliaVersiculoClick`, `fmTransmitir.Executar` |
 | `SaiCampoArquivo` | P | Chama o `OnExit` do campo depois do seletor. | `inputOpenDialog`, `inputOpenPictureDialog` |
 | `saveDialog` | D | Seletor de gravação por tipo, com filtros, última pasta e nome sugerido. | `fmEditorSlides.btSalvarComoClick`, `bsSkinSpeedButton43Click`, `ExportarMusica`, `exportaLiturgiaLlja` |
 | `SegundosToTime` | D | Formata segundos para exibição. | `fmEditorSlides.tmrTempoTimer`, `copiaSlidesParaArquivo`, `fmMusica.slide`, `fmMusica.tmrTempoTimer` |
-| `sListView1DblClick` | D | Abre o endereço do item clicado. | sem uso atual |
 | `SubstituiArquivo` | P | `MoveFileEx(REPLACE_EXISTING)`: `rename` atômico. | `gravaLiturgiaJson`, `gravaParamLote`, `sincronizaAvulsaNoPacote` |
 | `TFileNameEdit.RunDialog` | P | Não abre o diálogo padrão quando há `OnButtonClick` (usa o seletor do programa). | LCL/FPC (redefinição de método herdado) |
 | `verificaURL` | D | Converte o caminho entre a forma relativa gravada e a completa exibida; a lógica está em `verificaURLBase`, com uma sobrecarga por tipo de campo. | `fmItensAgendados.NormalizaArquivo`, `fmItensAgendados.txtArquivoEnter`, `fmLiturgia.edtDiretorioEnter`, `fmLiturgia.edtDiretorioExit` e mais 16 |
@@ -893,21 +872,16 @@ Só existem fora do Windows, com o nome da função original, para o corpo herda
 |---|---|---|---|
 | `AddFontResource` | P | Sem efeito: as fontes vêm do `fmFontes`. | `usaFontes` |
 | `CopyFile` | P | Cópia por `TFileStream` (também usada pelo `fmAtualiza`). | `arquivoFixo`, `carregaPacoteAvulsa`, `sincronizaAvulsaNoPacote`, `importaArquivoLiturgia` e mais 2 |
-| `DragAcceptFiles` | P | Sem efeito (`TODO UNIX`: usar `OnDropFiles`). | `FormCreate`, `FormDestroy` |
+| `DragAcceptFiles` | P | Sem efeito: no port os arquivos soltos chegam por `AllowDropFiles`/`OnDropFiles` (`FormDropFiles`). | `FormCreate`, `FormDestroy` |
 | `GetCommandLine` | P | Linha de comando montada com `ParamStr`. | `carregaParams`, `sTabSheet16Show` |
 | `GetCursorPos` | P | Repassa ao `LCLIntf` e converte o resultado para `Boolean`. | `MouseWheel` |
-| `GetFileVersionInfo` | P | Devolve `False`, pelo mesmo motivo. | sem uso atual |
-| `GetFileVersionInfoSize` | P | Devolve 0: o executável do Linux não tem recurso de versão. | sem uso atual |
 | `GetWindowLong` | P | Sem efeito fora do Windows; existe para o código herdado compilar. | `FormCreate` |
 | `GetWindowRect` | P | Repassa ao `LCLIntf` e converte o resultado para `Boolean`. | `MouseWheel` |
 | `HlinkNavigateString` | P | Abre a URL com `OpenURL`. | `AbrirnoNavegador1Click` |
 | `InternetGetConnectedState` | P | Teste real por `uRede.TemConexaoInternet`. | `abreVideoOn`, `atualiza_coletaneas_web`, `verVersao`, `Button2Click` e mais 2 |
-| `InternetOpen` | P | Devolve `nil` (não usada no fluxo do port). | sem uso atual |
 | `RemoveFontResource` | P | Sem efeito: as fontes vêm do `fmFontes`. | `usaFontes` |
 | `SetWindowLong` | P | Sem efeito fora do Windows; o estilo da janela é tratado pelo LCL/Qt. | `FormCreate` |
 | `ShellExecute` | P | Abre o arquivo ou URL com `OpenURL`; devolve 33 (sucesso da WinAPI). | `abrirArquivo`, `avisaCodecAusente`, `btInstalarCodecsClick`, `bsAppMenu1Items6Click` e mais 6 |
-| `SystemParametersInfo` | P | Devolve `True` sem consultar nada (`TODO UNIX`). | `MouseWheel` |
-| `VerQueryValue` | P | Devolve `False`, pelo mesmo motivo. | sem uso atual |
 
 ## Modo desenvolvedor
 
@@ -917,23 +891,25 @@ Telas e botões de manutenção do banco, visíveis só no modo desenvolvedor.
 |---|---|---|---|
 | `bsSkinButton15Click` | D | Repassa para `abrirArquivo(dir_config + 'BD.mdb')` (botão "Abrir Banco de Dados"). | `bsSkinButton15.OnClick` |
 | `bsSkinButton21Click` | D | Modo desenvolvedor: compara os arquivos locais com `ARQUIVOS_SISTEMA` (botão "Todos Arquivos"). | `bsSkinButton21.OnClick`, `bsSkinButton22.OnClick` e mais 2 |
-| `bsSkinButton34Click` | D | Repassa para `abrirArquivo(dir_dados + 'liturgia.ja')` (botão "Abrir Arquivo"). | `bsSkinButton34.OnClick` |
+| `bsSkinButton34Click` | D | Abre o `liturgia.ja` no programa padrão; se não existe, avisa (botão "Abrir Arquivo"). | `bsSkinButton34.OnClick` |
 | `bsSkinButton43Click` | D | Modo desenvolvedor: refaz no banco a tabela de arquivos da Ajuda (botão "Sincronizar Arquivos"). | `bsSkinButton43.OnClick` |
 | `bsSkinButton44Click` | D | Modo desenvolvedor: converte os tempos dos slides para segundos (botão "Ajustar Tempos para Segundo"). | `bsSkinButton44.OnClick` |
 | `bsSkinButton45Click` | D | Modo desenvolvedor: refaz a lista de álbuns ignorados (botão "Atualizar Albuns Ignorar"). | `bsSkinButton45.OnClick` |
 | `bsSkinTabSheet5Show` | D | Repassa para `AjustaLarguraCamposDBGrid(bsSkinDBGrid1)`. | `bsSkinTabSheet5.OnShow` |
 | `bsSkinTabSheet6Show` | D | Modo desenvolvedor: tabela de vídeos personalizados. | `bsSkinTabSheet6.OnShow` |
 | `bsSkinTabSheet7Show` | D | Modo desenvolvedor: tabela de favoritos. | `bsSkinTabSheet7.OnShow` |
-| `btExecSQLClick` | D | Modo desenvolvedor: executa o SQL digitado e mostra o resultado. | `mmBDKeyUp`, `slbTabelasListBoxClick`; `btExecSQL.OnClick` |
+| `btExecSQLClick` | D | Modo desenvolvedor: executa o SQL digitado e mostra o resultado. | `mmBDKeyUp`; `btExecSQL.OnClick` |
 | `Button1Click` | D | Modo desenvolvedor: importa apresentações `.slja`/`.lja` para o banco (botão "Abrir"). | `Button1.OnClick` |
 | `Button2Click` | D | Modo desenvolvedor: testa o download de um arquivo (botão "Baixa FTP"). | `Button2.OnClick` |
 | `desenvolvedor` | D | Liga ou desliga o modo desenvolvedor, com senha, mostrando as ferramentas internas. | `fmEditorSlides.FormActivate`, `fmIniciando.Arranca`, `FormKeyUp`, `fmMusica.FormActivate` |
 | `mmBDKeyUp` | D | F5 ou F9 executa o SQL do modo desenvolvedor. | `mmBD.OnKeyUp` |
-| `sButton10Click` | D | Repassa para `abrirArquivo(dir_dados + 'config.ja')` (botão "Abrir Arquivo"). | `sButton10.OnClick` |
-| `slbTabelasListBoxClick` | D | Monta o `SELECT` da tabela clicada. | sem uso atual |
+| `sButton10Click` | D | Abre o arquivo de configuração (`ArquivoConfigJA`) no programa padrão; se não existe, avisa (botão "Abrir Arquivo"). | `sButton10.OnClick` |
+| `ArquivoConfigJA` | P | Caminho do arquivo de configuração: `config<LANG>.ja` (o `fIniciando` renomeia o `config.ja`); o `config.ja` só se ainda existir. | `sButton10Click`, `sTabSheet13Show` |
+| `MostraArquivoDesenvolvedor` | P | Carrega um arquivo num quadro do modo desenvolvedor; ausente ou ilegível vira aviso em PT-BR, sem janela de erro. | `sTabSheet13Show`, `sTabSheet14Show` |
+| `AbreArquivoDesenvolvedor` | P | Abre o arquivo no programa padrão ou avisa que não existe. | `sButton10Click`, `bsSkinButton34Click` |
 | `sTabSheet12Show` | D | Modo desenvolvedor: tabela de coletâneas personalizadas. | `sTabSheet12.OnShow` |
-| `sTabSheet13Show` | D | Repassa para `mmConfigJA.Lines.LoadFromFile(dir_dados + 'config.ja')`. | `bsSkinButton45Click`; `sTabSheet13.OnShow`, `bsSkinButton14.OnClick` |
-| `sTabSheet14Show` | D | Repassa para `mmLiturgia.Lines.LoadFromFile(dir_dados + 'liturgia.ja')`. | `sTabSheet14.OnShow`, `bsSkinButton35.OnClick` |
+| `sTabSheet13Show` | D | Mostra o arquivo de configuração (`ArquivoConfigJA`) no quadro; ausente ou ilegível vira aviso no próprio quadro. | `bsSkinButton45Click`; `sTabSheet13.OnShow`, `bsSkinButton14.OnClick` |
+| `sTabSheet14Show` | D | Mostra o `liturgia.ja` no quadro; ausente ou ilegível vira aviso no próprio quadro. | `sTabSheet14.OnShow`, `bsSkinButton35.OnClick` |
 | `sTabSheet15Show` | D | Modo desenvolvedor: dados dos monitores. | `sTabSheet15.OnShow` |
 | `sTabSheet16Show` | D | Modo desenvolvedor: linha de comando. | `sTabSheet16.OnShow` |
 | `sTabSheet18Show` | D | Repassa para `DM.ADO.GetTableNames(slbTabelas.Items)`. | `sTabSheet18.OnShow` |

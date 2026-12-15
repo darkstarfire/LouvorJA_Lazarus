@@ -28,8 +28,9 @@
   [docs/PARIDADE.md](docs/PARIDADE.md#pendências-registradas)): testes
   manuais do Editor de Slides e troca de `.slja` com o Delphi no Windows;
   restante do roteiro de conferência visual no KDE real; "Atualizar
-  Coletânea" sem andamento; nova versão baixa o instalador do Windows; rotinas
-  sem uso herdadas. O editor de Itens
+  Coletânea" sem andamento; nova versão baixa o instalador do Windows. O
+  ciclo de limpeza de 15/12 (`TODO UNIX`, rotinas mortas, listas do usuário)
+  aguarda conferência no KDE. O editor de Itens
   Agendados e a consulta ao banco de Arquivos em excesso, antes
   simplificados, foram concluídos em `f48376a`/`bc704dc`.
 - Referência de memória: `heaptrc` na saída com 1990 blocos (1.212.433
@@ -2285,3 +2286,165 @@ Validação (KWin no Xvfb):
 
 Não há cantos: como no Delphi, cujo `WMNCHitTest` testa os lados antes dos
 cantos. Conferido pelo usuário no KDE.
+
+## 2026-12-15 10:33 — Limpeza: TODO UNIX, rotinas mortas, config.ja e listas do usuário
+
+Aguardando validação do usuário no KDE (roteiro no fim desta seção).
+
+**`TODO UNIX` do `fmMenu.pas`: 63 → 0.** Cada marcação foi comparada com o
+Delphi (`desktop/fmMenu.pas`):
+- Corrigidas (adaptação real que faltava):
+  - `SystemParametersInfo`: a imitação local devolvia `True` sem preencher o
+    valor, e o `MouseWheel` rolava com um `Delta` sem valor inicial. Agora vale
+    a do `LCLIntf` (no Qt6, `QApplication.wheelScrollLines`), com 3 linhas de
+    reserva.
+  - Arrastar arquivos para a Liturgia (`WMDropFiles` do Delphi):
+    `AllowDropFiles`/`OnDropFiles` (`FormDropFiles`). A janela "Adicionar Item"
+    abre depois do soltar (`QueueAsyncCall`), para não rodar o `ShowModal`
+    dentro do arraste.
+  - Ctrl+V na Liturgia/Personalizadas com arquivos copiados no gerenciador de
+    arquivos: `text/uri-list` vira caminho (era o `CF_HDROP`).
+  - `formataTexto`: o rótulo `[LETRA_AUX]` volta a ficar em negrito
+    (`TRDefineNegrito`, novo no `uTextoRico`), com posições em caracteres
+    (`UTF8Length`).
+  - Coletâneas Personalizadas com capa: os cartões passam a ser `TCardAlbum`,
+    como os dos álbuns. Capa inválida, ausente ou pasta não localizada
+    aparecem no rodapé do cartão, e a capa vai para a lista de músicas
+    (`fListaMusica.capaPerso`). Antes eram `TButton` sem imagem, e cada
+    recarga somava imagens no `DM.imCapas`.
+  - Favoritos com ícone (`ogFavoritosDrawItem`), como a galeria do Delphi.
+  - "Alterar" sem coletânea escolhida abre a lista (`DroppedDown`, o
+    `DropDown` do Delphi).
+  - Liturgia: categoria com 20 px acima (`BorderSpacing.Top`, o
+    `Margins.Top` do Delphi).
+- Resolvidas e só removidas: notas da formatação rica (no Qt6 os tratadores
+  saem pelo `uTextoRico` antes do caminho de reserva), capas de álbum (lidas
+  pelo `fmListaMusica`), `RowCount`/`ColCount` das grades Infantis/Doxologia
+  (`gradeCartoesResize`), ícones das listas de canais/playlists/categorias
+  (desenhadas pelo `bgOnlListaDrawItem`), `VScrollBar` (automática no LCL).
+- Mantidas como limitação, agora com nota `Port:` explicando o motivo:
+  estilo de janela (`SetWindowLong`), `AddFontResource` (fontes pelo
+  `fmFontes`), gancho de roda e `TAcessoGrade` (só Windows; o Qt entrega a
+  roda ao controle sob o mouse), separador `TbsRibbonDivider` da Liturgia,
+  atributos de arquivo do Windows, itens `TbsSkinOfficeItem`,
+  `QueryPerformanceCounter`, `RowCount` do menu de músicas na tela estendida
+  (linhas de altura fixa no `fMonitorMenuMusicas`) e `BoldDays` do
+  `TCalendar`.
+
+Ficam 3 `TODO UNIX` fora do `fmMenu` (`dmComponentes` 1, `fmArquivosFalta`
+1, `fmNovaVersao` 1), fora do escopo deste ciclo.
+
+**Senha do modo Desenvolvedor** (achado na conferência do usuário no KDE): o
+Ctrl+Shift+F2 não fazia nada no port. O `desenvolvedor` pede a senha pelo
+`DM.PasswordDialog`, e o substituto do `TbsSkinPasswordDialog` cancelava sem
+mostrar janela. Agora usa o `InputQuery` do LCL com texto mascarado, com
+título e pergunta do `.dfm` ("Modo Desenvolvedor" / "Digite a Senha do
+Desenvolvedor"; no `DM.pwd`, "Acesso Bloqueado" / "Digite a senha para
+continuar:"). Conferido no Xvfb: senha errada mostra "Senha incorreta!", a
+certa mostra "Modo 'Desenvolvedor' ativado!", e o menu do programa ganha o
+item DESENVOLVEDOR com a aba "Arquivo config.ja" mostrando o `configPT.ja`.
+Build `-B` com os mesmos 60 avisos.
+
+**Página DESENVOLVEDOR comparada com capturas do Delphi** (conferência no
+KDE):
+- Aberta logo depois de ligar o modo, a página aparecia deslocada (título em
+  x≈327 em vez de logo após a coluna) e cortada à direita, com a última
+  fileira de abas sumindo na borda. Causa: o `bsAppMenu1` vem do `.lfm` com
+  `Anchors = []`; ao redimensionar o `pnlAppMenu`, o LCL o deslocava em
+  proporção, para (327, 104) com 1395×850. Agora é ancorado em cima e à
+  esquerda (`FormCreate`), e o `OrganizaAppMenu` decide a posição.
+- As abas em várias fileiras (`TfmAbasPagina`, só usada nesta página) se
+  esticam até a largura toda, com ícone e texto centralizados, como no
+  Delphi. A fileira da aba ativa continua indo para junto da página.
+- O indicador vermelho "Modo Desenvolvedor" (133 px no `.dfm`) cortava o
+  texto em negrito do Qt; a largura agora acompanha o texto.
+- Diferença que fica: no Delphi sob o WINE, "Hinário Adventista" e "Localizar
+  Músicas" quebram em duas linhas (botões de 94 px); no port o texto cabe em
+  uma. Vem da medida da fonte, como os cortes observados no WINE.
+
+**Grades e cabeçalho comparados com capturas do Delphi** (Músicas Infantis e
+Doxologia; os cortes de texto das capturas vêm do WINE):
+- `TDBCardGrid.Paint` desenha a moldura cinza (`#ABABAB`) de cada célula,
+  cheia ou vazia, como o `TDBCtrlGrid`. Colunas e linhas já eram as do Delphi
+  (4 nas Infantis, 3 na Doxologia, ~60 px).
+- Cabeçalho da Doxologia: título centralizado na vertical e afastado 10 px da
+  imagem; o "Sugira uma Música" com as margens do Delphi (28 px em cima e
+  embaixo) e 150 px de largura, sem o texto cortado.
+
+**Rotinas mortas removidas** (sem chamada no código, no `.lfm`, por nome nem
+em `{$IFDEF MSWINDOWS}`):
+- `fmMenu` (27): `BitmapFileToPNG`, `bsRibbon1ChangePage`,
+  `bsRibbonGroup19DialogButtonClick`, `btLimpaSorteioLimpaNMClick`,
+  `btLimpaSorteioNMClick`, `btLimpaSorteioReiniciaNMClick`,
+  `btSortearNMClick`, `cds2texto`, `ExtraiTexto`, `GetEnvVarValue`,
+  `GetStrNumber`, `isFolderEmpty`, `IsNumeric`, `Link`,
+  `MonthCalendar1GetMonthInfo`, `PageControl1Close`, `pnlAddColPersoClose`,
+  `pnlAltColPersoClose`, `pnlAnotacoesLiturgiaClose`,
+  `pnlDoxologiaMusicasClose`, `pnLivrosClose`, `pnlOnlPlaylistsClose`,
+  `pnlOnlVideosClose`, `RemoveTags`, `ShowTrackMenu`,
+  `slbTabelasListBoxClick`, `sListView1DblClick`.
+- Imitações da WinAPI no `fmMenu` (5): `SystemParametersInfo`,
+  `InternetOpen`, `GetFileVersionInfoSize`, `GetFileVersionInfo`,
+  `VerQueryValue` (os únicos chamadores ficam em `{$IFDEF MSWINDOWS}`).
+- `fmMusica`: `AplicaIconeJanela`, `DBGrid1DrawColumnCell`, `IsNumeric`,
+  `MedeQuebraTexto`; `uLiturgia.comoIni`; `TDBCardGrid.ScrollChanged`;
+  `fmAtualiza.InternetGetConnectedState`.
+- Ficaram de propósito: declarações da `bass`, `RolaSozinho` (gancho do
+  Windows), `TfmIndexStub` e `TMediaPlayer.Resume` (ver ARQUITETURA, seção 7).
+
+**Casos conhecidos e o que apareceu ao investigá-los:**
+- Desenvolvedor > "Arquivo config.ja": o `fIniciando` renomeia o `config.ja`
+  para `config<LANG>.ja`, então o arquivo quase nunca existe. O quadro e o
+  "Abrir Arquivo" usam o `configPT.ja` (`ArquivoConfigJA`); ausente ou
+  ilegível vira aviso em PT-BR no quadro, e o botão avisa em vez de falhar. O
+  mesmo vale para o `liturgia.ja`.
+- Vídeos On-line Personalizados: a causa do arquivo com 0 byte era a
+  gravação. O `cdsVideosOnPerso` tinha `FieldDefs` e campos persistentes no
+  `.lfm`; o `CreateDataSet` do `TBufDataset` então só abre, sem ligar os
+  campos (`FieldNo` = 0), e o `SaveToFile` quebrava em
+  `TXMLDatapacketReader.StoreRecord` (`Access violation` no
+  `ClientDataSetSaveToFile` do `AfterPost`), depois de criar o arquivo vazio.
+  Correção: `FieldDefs = <>` (como o `cdsFavoritos`). A leitura passou para
+  `CarregaXMLUsuario`: fecha o dataset antes do `LoadFromFile` (aberto, ele
+  não lê nada); 0 byte começa vazio; XML ilegível guarda uma cópia
+  `.corrompido` e avisa em PT-BR, sem o texto técnico do leitor.
+- O mesmo `LoadFromFile` em dataset aberto impedia as Coletâneas
+  Personalizadas (`coletaneasUsuario.xml`) e os Favoritos (`favoritos.xml`) de
+  voltarem ao reiniciar. Nos Favoritos era pior: o 1º "Adicionar aos
+  Favoritos" depois de reiniciar gravava só o item novo por cima do arquivo.
+  As duas listas agora são lidas uma vez (flag) quando a página, o menu da
+  estrela ou a aba Favoritos (`bsFavoritosShow`, o `bsRibbon1ChangePage` do
+  Delphi) abrem.
+
+Validação (Xvfb 1600×900 com `kwin_x11`, cópia dos dados):
+- Build `-B --ws=qt6`: rc=0 e os mesmos 60 avisos (mesma divisão por arquivo
+  e por código).
+- Clone com `heaptrc` e gancho: Infantis 4 colunas × 11 linhas; 5 cartões
+  personalizados; 1 vídeo lido; `config` presente e ausente; `text/uri-list`
+  → caminho; negrito só no rótulo `Hino Ação` (com acento); arquivo solto
+  abre "Adicionar Item" com o caminho; 60 voltas por Infantis, Doxologia,
+  Personalizadas e Favoritos com o heap estável (40.425.088 → 40.426.688
+  bytes, a diferença é o log do próprio gancho). Saída: rc=0, **1989 blocos
+  (1.212.265 bytes)**, igual à base.
+- Pela interface: vídeo adicionado grava o XML e volta ao reiniciar; XML
+  malformado mostra o aviso e começa vazio; favoritos voltam ao reiniciar e o
+  2º acrescenta sem apagar o 1º; capa da personalizada chega à lista e a
+  seguinte, sem capa, não herda a anterior.
+
+Roteiro para o KDE:
+1. Coletâneas > Músicas Infantis e Doxologia: molduras das células vazias;
+   cabeçalho da Doxologia com o botão inteiro.
+2. Coletâneas Personalizadas: cartões com capa; abrir uma com capa e outra
+   sem; reiniciar e conferir que continuam lá.
+3. Favoritos: adicionar duas páginas, reiniciar, conferir os dois com ícone.
+4. Coletâneas On-line > Vídeos Personalizados: adicionar um link, reiniciar
+   e conferir.
+5. Liturgia: arrastar um arquivo do Dolphin para a lista; copiar um arquivo
+   no Dolphin e Ctrl+V na Liturgia (deve virar "Arquivo/Diretório").
+6. Roda do mouse nas listas (passo do sistema).
+7. Ctrl+Shift+F2 (solte o F2 antes do Ctrl e do Shift), digite a senha do
+   desenvolvedor e OK; depois, botão de grade no canto superior esquerdo >
+   DESENVOLVEDOR > aba "Arquivo config.ja".
+8. Localizar Músicas > buscar "Que Bom é Estar Aqui" > botão "Letra":
+   "Homens:" e "Mulheres:" em negrito, sem colchetes. (No Hinário Adventista
+   desta base nenhum hino tem letra auxiliar.)

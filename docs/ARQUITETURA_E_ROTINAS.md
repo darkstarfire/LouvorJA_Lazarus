@@ -338,7 +338,7 @@ o que falta em relação ao oficial está nas
 
 ## 6. Inventário por unit
 
-São 1887 rotinas com corpo: 1078 nas units abaixo e 809 no
+São 1856 rotinas com corpo: 1072 nas units abaixo e 784 no
 [`fmMenu`](ROTINAS_FMMENU.md).
 
 **Como ler as tabelas.**
@@ -426,7 +426,7 @@ Classes: `TPasswordDialogStub` (de `TComponent`), `TSkinStub` (de `TPersistent`)
 | `tmrSortearTimer` | D | Encerra a animação do sorteio, registra o sorteado e reabilita os botões. | `tmrSortear.OnTimer` |
 | `tmrSorteioTimer` | D | Troca o item exibido durante a animação do sorteio. | `tmrSorteio.OnTimer` |
 | `tmrVersaoTimer` | D | Tarefas depois da abertura: verifica nova versão e, quando a versão mudou, atualiza os álbuns, confere arquivos em falta e abre a Ajuda. | `tmrVersao.OnTimer` |
-| `TPasswordDialogStub.Execute` | P | Devolve `False`: o diálogo de senha do skin não existe no port (`TODO UNIX`) e o `fmMenu` trata como cancelado. | `fmMenu.desenvolvedor` |
+| `TPasswordDialogStub.Execute` | P | Pede a senha com o `InputQuery` do LCL (texto mascarado; título e pergunta do `.dfm`). Cancelar deixa a senha vazia. | `fmMenu.desenvolvedor`, bloqueio por senha da formatação no `fmMenu` |
 | `TProgressDialogStub.Close` | P | Vazio, par do `Execute`. | `fmMenu.bsAppMenu1Items7Click` |
 | `TProgressDialogStub.Execute` | P | Vazio: a janela de progresso do skin não foi portada (`TODO UNIX`), então a busca de atualizações roda sem indicação na tela. | `fmMenu.bsAppMenu1Items7Click` |
 | `TSkinCollectionStub.Destroy` | P | Libera o esboço de skin. | LCL/FPC (redefinição de método herdado) |
@@ -649,8 +649,8 @@ Classes: `TGroupBox` (de `StdCtrls.TGroupBox`), `TRadioGroup` (de `ExtCtrls.TRad
 | `TfmAbasPagina.MouseLeave` | P | Tira o realce. | LCL/FPC (redefinição de método herdado) |
 | `TfmAbasPagina.MouseMove` | P | Realce da aba sob o mouse. | LCL/FPC (redefinição de método herdado) |
 | `TfmAbasPagina.Mudou` | P | Repinta a faixa quando a página muda. | `Liga` |
-| `TfmAbasPagina.Organiza` | P | Calcula as abas em fileiras, com a da ativa embaixo; só refaz se a largura ou a aba mudou. | `Resize`, `Paint` |
-| `TfmAbasPagina.Paint` | P | Desenha as abas, com a ativa aberta para a página. | LCL/FPC (redefinição de método herdado) |
+| `TfmAbasPagina.Organiza` | P | Calcula as abas em fileiras, com a da ativa embaixo; com mais de uma fileira, cada uma se estica até a largura toda (como no Windows e no Delphi); só refaz se a largura ou a aba mudou. | `Resize`, `Paint` |
+| `TfmAbasPagina.Paint` | P | Desenha as abas, com a ativa aberta para a página; ícone e texto centralizados na aba. | LCL/FPC (redefinição de método herdado) |
 | `TfmAbasPagina.Resize` | P | Refaz as fileiras na largura nova. | LCL/FPC (redefinição de método herdado) |
 | `TfmFaixaAbas.AbaEm` | P | Página sob o mouse. | `MouseDown`, `MouseMove` |
 | `TfmFaixaAbas.Cores` | P | Cores da faixa de abas, com contraste mínimo na aba ativa. | `fmEditorSlides.FormCreate`, `fmMenu.AplicaTemaJanela` |
@@ -777,13 +777,12 @@ Classes: `TLabelAcesso` (de `TCustomLabel`), `TCardDataLink` (de `TDataLink`), `
 | `Loaded` | P | Esconde o painel-modelo (só a grade desenha). | LCL/FPC (redefinição de método herdado) |
 | `MouseDown` | P | Seleciona o cartão clicado e dispara o clique do controle que está sob o mouse dentro dele. | LCL/FPC (redefinição de método herdado) |
 | `MoverPara` | P | Posiciona o dataset no registro. | `KeyDown` |
-| `Paint` | P | Percorre os registros visíveis e desenha cada cartão; chama `OnPaintPanel`. | LCL/FPC (redefinição de método herdado) |
+| `Paint` | P | Percorre as células visíveis: moldura cinza em todas (cheias ou vazias, como o `TDBCtrlGrid` do Delphi) e o cartão de cada registro; chama `OnPaintPanel`. | LCL/FPC (redefinição de método herdado) |
 | `QuebraLinhas` | P | Quebra por palavras pela largura medida. | `DesenhaControle` |
 | `Resize` | P | Recalcula a barra. | LCL/FPC (redefinição de método herdado) |
 | `RodaParaOPai` | P | Roda do mouse sobre grade que não rola: move a barra da área rolável acima, para a página não travar com o mouse sobre os cartões. | `DoMouseWheel` |
 | `RowCountEfetivo` | P | Linhas em uso: o valor fixo ou quantas cabem pela altura do cartão. | `LinhasVisiveis` |
 | `ScrollBy` | P | Rola por linhas. | `DoMouseWheel`, `fmIniciando.Arranca`, `fmMenu.carregaBiblia`, `fmMenu.dblBibVersao2Change` |
-| `ScrollChanged` | P | Mantido para compatibilidade; não é ligado. | sem uso atual |
 | `SetColCount` | P | Número fixo de colunas; 0 deixa a largura do cartão decidir. | propriedade `ColCount` |
 | `SetDataSource` | P | Troca a origem de dados da grade. | propriedade `DataSource` |
 | `SetPanelHeight` | P | Altura do cartão (mínimo 1), como no `TDBCtrlGrid`. | propriedade `PanelHeight` |
@@ -832,7 +831,6 @@ Classes: `TfMusica` (de `TForm`).
 | `acaoSlide` | D | Navega pelos slides; no começo ou no fim passa para outra música do álbum ou da fila. | `fmIniciando.Arranca`, `fmMenu.FormKeyUp`, `btProxGravaClick`, `carregaMusica` e mais 6 |
 | `AjustaRotuloQuebrado` | P | Aplica a quebra ao rótulo e acerta largura e altura. | `fmMenu.ajustaTexto`, `ajustaTexto` |
 | `ajustaTexto` | D | Dimensiona a letra na projeção, no operador e no retorno. | `fmMenu.abreLetraMusicaInterno`, `fmMenu.abreLetraMusicaAlbum`, `FormResize`, `slide` e mais 1 |
-| `AplicaIconeJanela` | P | Repassa ao `fmMenu.AplicaIconeJanela`. | sem uso atual |
 | `atualizaTemposEditor` | P | Recarrega a lista de tempos mantendo a posição. | `btGravaRClick`, `btGravaAClick` |
 | `BaseAlturaTexto` | P | Altura usada para calcular o tamanho da letra. | `ajustaTexto` |
 | `btGravaAClick` | D | Modo desenvolvedor: grava o tempo atual no slide. | `fmMenu.FormKeyUp`; `btGravaA.OnClick` |
@@ -854,7 +852,6 @@ Classes: `TfMusica` (de `TForm`).
 | `converteTempos` | D | Converte os tempos para a unidade do canal do BASS. | `carregaMusica` |
 | `CreateParams` | D | Com a opção "mesma janela" desligada, cria a janela sem dona, para aparecer sozinha na barra de tarefas. | LCL/FPC (redefinição de método herdado) |
 | `cursor` | D | Corpo vazio; mantido porque o evento ou a interface o exige. | `slide`, `tmrTempoTimer` |
-| `DBGrid1DrawColumnCell` | P | Desenho da lista de slides (usado também pelo operador). | sem uso atual |
 | `dbGridDrawColumnCell` | D | Repassa para `fmIndex.DBGridDrawColumnCell(Sender, Rect, DataCol, Column, State)`. | `dbGrid.OnDrawColumnCell` |
 | `defineFila` | D | Recebe uma cópia da fila de apresentações de uma pasta. | `fmMenu.abreSlidesPasta` |
 | `Error` | D | Mensagem de erro do BASS com o código. | `carregaMusica` |
@@ -865,9 +862,7 @@ Classes: `TfMusica` (de `TForm`).
 | `GetMonitor` | P | Monitor da projeção; propriedade, porque o nome colide com `TCustomForm.Monitor`. | propriedade `monitor` |
 | `gravaTempoSlide` | P | Grava no banco o tempo do slide (modo de gravação). | `acaoSlide`, `btGravaRClick`, `btGravaAClick` |
 | `irSlide` | D | Mostra o slide selecionado no dataset. | `fmMusicaOperador.DBGrid1CellClick` |
-| `IsNumeric` | D | Testa se o texto é numérico. | sem uso atual |
 | `limpaSlides` | P | Esvazia a lista de slides em memória. | `carregaSlides` |
-| `MedeQuebraTexto` | P | Mede quantas linhas o texto ocupa na largura dada. | sem uso atual |
 | `ParaAudio` | P | Para o áudio e libera o canal desta projeção, sem desligar o BASS. | `ParaOutrasProjecoes`, `FormClose` |
 | `ParaOutrasProjecoes` | P | Para o áudio das outras projeções, para só uma música tocar. | `carregaMusica` |
 | `pauseplay` | D | Pausa ou retoma o áudio e troca o ícone no operador. | `fmMenu.FormKeyUp`, `Button1Click`, `fmMusicaOperador.btPausePlayClick` |
@@ -936,7 +931,7 @@ Classes: `TfListaMusica` (de `TForm`).
 | `DBCtrlGridCellClick` | P | Executa o botão clicado. | `DBCtrlGrid.OnCellClick` |
 | `DBCtrlGridDrawColumnCell` | P | Desenha o nome da música e os ícones de ação, no lugar dos controles do `TDBCtrlGrid`. | `DBCtrlGrid.OnDrawColumnCell` |
 | `DBCtrlGridMouseDown` | P | Guarda a posição do clique. | `DBCtrlGrid.OnMouseDown` |
-| `FormActivate` | D | Monta título, botões e lista do álbum ou da pasta na primeira vez, e atualiza a projeção do menu. | `fmIniciando.Arranca`, `fmMenu.MostraListaMusica`; evento OnActivate |
+| `FormActivate` | D | Monta título, botões e lista do álbum ou da pasta na primeira vez, e atualiza a projeção do menu. A capa vem do álbum (`LISTA_COLETANEAS.IMAGEM`) ou, na coletânea personalizada, de `capaPerso`. | `fmIniciando.Arranca`, `fmMenu.MostraListaMusica`; evento OnActivate |
 | `FormClose` | D | Sem ação, como no Delphi. | evento OnClose |
 | `FormKeyUp` | D | Repassa a tecla ao tratamento global de `TfmIndex.FormKeyUp`. | evento OnKeyUp |
 | `FormMouseWheelDown` | D | Repassa para `fmIndex.MouseWheel('Down', Sender, Shift, MousePos, Handled)`. | evento OnMouseWheelDown |
@@ -1302,7 +1297,6 @@ Classes: `TLiturgiaArq` (de `TMemIniFile`).
 | `carregaJson` | D | Lê o formato de troca e distribui os itens pelos dias. | `carregaTexto` |
 | `carregaSecoesSoltas` | D | Recupera itens que ainda não pertencem a dia nenhum. | `carregaJson` |
 | `carregaTexto` | D | Carrega JSON ou INI conforme o conteúdo. | `fmMenu.leLiturgiaJson` |
-| `comoIni` | D | Conteúdo no formato antigo. | sem uso atual |
 | `comoJson` | D | Conteúdo no formato de troca. | `gravaEm` |
 | `copiaDe` | D | Copia todas as seções de outro documento. | `fmMenu.exportaArquivoLiturgia` |
 | `criaPara` | D | Cria um documento vazio associado a um arquivo, sem carregá-lo. | `fmMenu.leLiturgiaJson`, `fmMenu.exportaArquivoLiturgia` |
@@ -1468,6 +1462,7 @@ RTF compatível com o RichEdit do Windows nos editores Qt6. Converte RTF em HTML
 | `TLeitorRtf.TextoDeTabela` | P | Lê as tabelas de fontes e de cores. | `Caractere`, `Le` |
 | `TRAlinha` | P | Alinhamento do parágrafo. | `fmMenu.RichEditKeyDown`, `fmMenu.bttaLeftJustifyClick`, `fmMenu.bttaRightJustifyClick`, `fmMenu.bttaCenterClick` |
 | `TRAlternaEstilo` | P | Liga/desliga negrito, itálico, sublinhado ou riscado. | `fmMenu.RichEditKeyDown`, `fmMenu.btfsBoldClick`, `fmMenu.btfsItalicClick`, `fmMenu.btfsStrikeOutClick` e mais 1 |
+| `TRDefineNegrito` | P | Liga ou desliga o negrito da seleção sem alternar (o `SelAttributes.Style := [fsBold]` do Delphi). | `fmMenu.formataTexto` |
 | `TRApagaTudo` | P | Apaga como edição do usuário (entra no desfazer e marca modificado), para a anotação apagada ser gravada. | `fmMenu.bsSkinSpeedButton45Click` |
 | `TRAplicaCor` | P | Aplica a cor do texto à seleção. | `fmMenu.cbColorTxtIChangeColor` |
 | `TRAplicaFonte` | P | Aplica a fonte à seleção. | `fmMenu.fcTxtIChange` |
@@ -1875,7 +1870,6 @@ Classes: `TfAtualiza` (de `TForm`).
 | `httpPump` | P | Evento do cliente HTTP; chama `BombaUI` a cada bloco recebido. | `getParametros` |
 | `httpWork` | D | Atualiza a barra de progresso e mantém a tela viva durante o download. | `baixaArquivo` |
 | `IniciaDownload` | P | Prepara a tela, busca os parâmetros e chama `http_baixa`; entra pela fila para não disparar ao fechar uma caixa de mensagem. | `FormActivate` |
-| `InternetGetConnectedState` | P | Devolve `True` (`TODO UNIX`); o download acusa a falha. | sem uso atual |
 | `tmrFechaTimer` | D | Repassa para `fAtualiza.Close`. | `tmrFecha.OnTimer` |
 | `urlParaCaminhoLocal` | D | Traduz o caminho local pedido para a URL de download; o banco tem endereço próprio. | `http_baixa` |
 
@@ -1988,19 +1982,23 @@ Apaga uma pasta sem seguir links simbólicos. Evita apagar arquivos do usuário 
 
 ## 7. Rotinas sem uso atual
 
-Nada no código as chama hoje. Ficaram por virem do Delphi ou da fase inicial do
-port. Não afetam o programa; removê-las é limpeza futura, com teste.
+Em 15/12/2026 as rotinas mortas herdadas do Delphi saíram do código (27 do
+`fmMenu`, as imitações `GetFileVersionInfoSize`, `GetFileVersionInfo`,
+`VerQueryValue`, `InternetOpen` e `SystemParametersInfo`, e mais
+`fmMusica.AplicaIconeJanela`, `DBGrid1DrawColumnCell`, `IsNumeric`,
+`MedeQuebraTexto`, `uLiturgia.comoIni`, `TDBCardGrid.ScrollChanged` e
+`fmAtualiza.InternetGetConnectedState`). Antes de cada remoção foi confirmado
+que nada as chama, nem no `.lfm`, nem por nome (RTTI), nem em bloco
+`{$IFDEF MSWINDOWS}`.
 
-| Unit | Rotinas |
-|---|---|
-| `bass` | `BASS_MusicLoad`, `BASS_SPEAKER_N`, `BASS_StreamCreateURL` |
-| `dbcardgrid` | `ScrollChanged` |
-| `fmAtualiza` | `InternetGetConnectedState` |
-| `fmMenu` | `BitmapFileToPNG`, `bsRibbon1ChangePage`, `bsRibbonGroup19DialogButtonClick`, `btLimpaSorteioLimpaNMClick`, `btLimpaSorteioNMClick`, `btLimpaSorteioReiniciaNMClick`, `btSortearNMClick`, `cds2texto`, `ExtraiTexto`, `GetEnvVarValue`, `GetFileVersionInfo`, `GetFileVersionInfoSize`, `GetStrNumber`, `InternetOpen`, `isFolderEmpty`, `IsNumeric`, `Link`, `MonthCalendar1GetMonthInfo`, `PageControl1Close`, `pnlAddColPersoClose`, `pnlAltColPersoClose`, `pnlAnotacoesLiturgiaClose`, `pnlDoxologiaMusicasClose`, `pnLivrosClose`, `pnlOnlPlaylistsClose`, `pnlOnlVideosClose`, `RemoveTags`, `RolaSozinho`, `ShowTrackMenu`, `slbTabelasListBoxClick`, `sListView1DblClick`, `VerQueryValue` |
-| `fmMusica` | `AplicaIconeJanela`, `DBGrid1DrawColumnCell`, `IsNumeric`, `MedeQuebraTexto` |
-| `fmStubs` | todos os métodos de `TfmIndexStub`, exceto a criação |
-| `uLiturgia` | `comoIni` |
-| `uMediaPlayer` | `Resume` |
+Ficaram, de propósito:
+
+| Unit | Rotinas | Por que ficam |
+|---|---|---|
+| `bass` | `BASS_MusicLoad`, `BASS_SPEAKER_N`, `BASS_StreamCreateURL` | Declarações da biblioteca BASS: a unit espelha a API, não é código do programa. |
+| `fmMenu` | `RolaSozinho` | Só o gancho de roda do Windows (`{$IFDEF MSWINDOWS}`) a usa. |
+| `fmStubs` | todos os métodos de `TfmIndexStub`, exceto a criação | O `fmIndex` substituto ainda é criado e usado por outras units; mexer nisso vai além da limpeza. |
+| `uMediaPlayer` | `Resume` | Faz parte da API pública do `TMediaPlayer` (como no VCL). |
 
 ## 8. Como manter este documento
 

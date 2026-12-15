@@ -43,6 +43,9 @@ type
 function TextoRicoDisponivel(m: TCustomMemo): Boolean;
 
 procedure TRAlternaEstilo(m: TCustomMemo; estilo: TFontStyle);
+//Negrito ligado ou desligado na selecao, sem alternar (SelAttributes.Style
+//:= [fsBold] do Delphi)
+procedure TRDefineNegrito(m: TCustomMemo; ligado: Boolean);
 procedure TRAplicaFonte(m: TCustomMemo; const nome: string);
 procedure TRAplicaTamanho(m: TCustomMemo; tamanho: Integer);
 procedure TRAplicaCor(m: TCustomMemo; cor: TColor);
@@ -1101,6 +1104,23 @@ begin
         end;
       end;
   end;
+end;
+{$ELSE}
+begin
+end;
+{$ENDIF}
+
+procedure TRDefineNegrito(m: TCustomMemo; ligado: Boolean);
+{$IFDEF LCLQt6}
+var
+  te: QTextEditH;
+begin
+  te := Editor(m);
+  if te = nil then
+    Exit;
+  if ligado
+    then QTextEdit_setFontWeight(te, 700)
+    else QTextEdit_setFontWeight(te, 400);
 end;
 {$ELSE}
 begin

@@ -73,6 +73,8 @@ type
     id_album: integer;
     dir: string;
     inicio: Boolean;
+    { capa da Coletanea Personalizada (arquivo), mostrada no lugar da do album }
+    capaPerso: string;
   end;
 
 var
@@ -150,6 +152,12 @@ begin
     else
     begin
       imgCapa.Picture.Clear;
+      if (capaPerso <> '') and FileExists(capaPerso) then
+      try
+        imgCapa.Picture.LoadFromFile(capaPerso);
+      except
+        imgCapa.Picture.Clear;
+      end;
       DBCtrlGrid.Visible := False;
       if not DM.cdsArquivos.Active then
         DM.cdsArquivos.CreateDataSet;

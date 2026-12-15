@@ -396,27 +396,7 @@ object DM: TDM
     top = 184
   end
   object cdsVideosOnPerso: TBufDataset
-    FieldDefs = <
-      item
-        Name = 'ID'
-        DataType = ftString
-        Size = 20
-      end
-      item
-        Name = 'NOME'
-        DataType = ftString
-        Size = 200
-      end
-      item
-        Name = 'URL'
-        DataType = ftString
-        Size = 200
-      end
-      item
-        Name = 'VIDEOID'
-        DataType = ftString
-        Size = 100
-      end>
+    FieldDefs = <>
     AfterPost = ClientDataSetSaveToFile
     AfterDelete = ClientDataSetSaveToFile
     Left = 88

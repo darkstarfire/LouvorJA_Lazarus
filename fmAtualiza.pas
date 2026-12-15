@@ -62,13 +62,6 @@ uses
   SQLdb, SQLite3Conn, StrUtils, LCLType, DB, uArquivosWeb, fmMenu, dmComponentes,
   fmIniciando, fmStubs;
 
-{$IFNDEF MSWINDOWS}
-function InternetGetConnectedState(lpdwFlags: Pointer;
-  dwReserved: Cardinal): Boolean;
-begin
-  Result := True;
-end;
-{$ENDIF}
 
 { Espera com paint/message loop (Sleep puro bloqueia o LCL). }
 procedure EsperaComUI(ms: Cardinal);

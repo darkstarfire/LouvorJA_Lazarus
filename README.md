@@ -87,12 +87,11 @@ A lista completa, em ordem de impacto, está em
 - "Atualizar Coletânea" procura sem mostrar andamento, e a janela de nova
   versão baixa o instalador do Windows; no Linux, atualize pelo pacote do
   `install.sh`.
-- Restam rotinas sem uso herdadas do Delphi e da fase inicial do port
-  ([lista](docs/ARQUITETURA_E_ROTINAS.md#7-rotinas-sem-uso-atual)); não
-  afetam o programa.
-- O `fmMenu.pas` ainda tem 63 marcações `TODO UNIX`. Algumas já estão
-  superadas, como a formatação rica, que hoje é feita pelo `uTextoRico`, e
-  precisam ser revisadas.
+- As rotinas sem uso herdadas do Delphi saíram em 2026-12-15; as poucas que
+  ficaram têm o motivo [registrado](docs/ARQUITETURA_E_ROTINAS.md#7-rotinas-sem-uso-atual).
+- O `fmMenu.pas` não tem mais `TODO UNIX`: o que é limitação de plataforma
+  está explicado em notas `{ Port: ... }`. Restam 3 marcações em outras units
+  ([lista](docs/REFERENCIA_PORT_QT6.md#92-pontos-em-aberto-todo-unix)).
 
 ## Peculiaridades do port
 

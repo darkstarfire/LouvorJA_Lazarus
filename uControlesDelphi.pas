@@ -798,7 +798,7 @@ procedure TfmAbasPagina.Organiza;
 const
   ALTURA = 26;
 var
-  i, w, x, fileiras, baixo: Integer;
+  i, w, x, fileiras, baixo, f, n, k, sobra: Integer;
   linha: array of Integer;
 begin
   if (FLargura = Width) and (FAtiva = FPaginas.ActivePageIndex) then
@@ -825,6 +825,36 @@ begin
     FAbas[i] := Rect(x, 0, x + w, ALTURA);
     x := x + w;
   end;
+  { Com mais de uma fileira, cada uma se estica ate a largura toda, como as
+    abas em varias linhas do Windows (sem TCS_RAGGEDRIGHT) e o
+    TbsSkinPageControl do Delphi: a sobra e repartida entre as abas. }
+  if fileiras > 0 then
+    for f := 0 to fileiras do
+    begin
+      n := 0;
+      x := 0;
+      for i := 0 to High(FAbas) do
+        if linha[i] = f then
+        begin
+          Inc(n);
+          x := x + FAbas[i].Width;
+        end;
+      if n = 0 then
+        Continue;
+      sobra := Width - x;
+      if sobra <= 0 then
+        Continue;
+      x := 0;
+      k := 0;
+      for i := 0 to High(FAbas) do
+        if linha[i] = f then
+        begin
+          w := FAbas[i].Width + sobra div n + Ord(k < sobra mod n);
+          FAbas[i] := Rect(x, 0, x + w, ALTURA);
+          x := x + w;
+          Inc(k);
+        end;
+    end;
   if FAtiva >= 0 then
     baixo := linha[FAtiva]
   else
@@ -850,7 +880,7 @@ end;
 
 procedure TfmAbasPagina.Paint;
 var
-  i, x, base: Integer;
+  i, x, w, base: Integer;
   r: TRect;
   fundo, cor: TColor;
   txt: string;
@@ -889,7 +919,13 @@ begin
       Canvas.FillRect(r.Left, r.Top + 2, r.Right, r.Bottom - 1);
     end;
     r := FAbas[i];
-    x := r.Left + 10;
+    { icone e texto centralizados na aba (esticada nas varias fileiras);
+      sem sobra, sao os mesmos 10 px de margem }
+    txt := FPaginas.Pages[i].Caption;
+    w := Canvas.TextWidth(txt);
+    if (FPaginas.Images <> nil) and (FPaginas.Pages[i].ImageIndex >= 0) then
+      w := w + FPaginas.Images.Width + 4;
+    x := r.Left + Max(10, (r.Right - r.Left - w) div 2);
     if (FPaginas.Images <> nil) and (FPaginas.Pages[i].ImageIndex >= 0) then
     begin
       FPaginas.Images.Draw(Canvas, x, r.Top + (r.Bottom - r.Top - FPaginas.Images.Height) div 2 + 1,

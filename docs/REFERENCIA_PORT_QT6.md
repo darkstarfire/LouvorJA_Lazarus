@@ -519,7 +519,6 @@ são pintados com os dados do registro, e não são controles vivos.
 | `TDBCardGrid.Create`, `Destroy` | construtor/destrutor | Linux/Qt6, Correção | sem `csClickEvents`: o `OnClick` disparava duas vezes por clique | `fmMenu` (`.lfm`: Bíblia, Infantis, Doxologia...) |
 | `GetDataSource`, `SetDataSource`, `SetPanelWidth`, `SetPanelHeight`, `SetColCount`, `SetRowCount` | métodos de propriedade | Paridade | mesmas propriedades do `TDBCtrlGrid` | `.lfm` e `fmMenu` |
 | `SetVScrollBar(AValue)` | método de propriedade | Linux/Qt6, Correção | liga uma barra externa só como indicador. Sem `OnChange`, porque os eventos atrasados do Qt faziam a lista voltar ao topo | `TfmIndex.CriaBarraGrade` |
-| `ScrollChanged(Sender)` | método | Linux/Qt6 | mantido para compatibilidade; não é ligado | — |
 | `BarraScroll(Sender, ScrollCode, ScrollPos)` | evento | Linux/Qt6 | arraste da barra (setas, pista, polegar) | `OnScroll` da barra |
 | `Template: TPanel` | função | Linux/Qt6 | o painel-modelo | `Paint`, `Loaded` |
 | `ColCountEfetivo`, `RowCountEfetivo`, `ColunasVisiveis`, `LinhasVisiveis`, `CelulaLargura`, `CelulaAltura` | funções | Paridade | geometria das células como no `TDBCtrlGrid` (por `ColCount`/`RowCount` ou por `PanelWidth`/`PanelHeight`) | interna; `ColCountEfetivo` também em `fmMenu` |
@@ -722,16 +721,15 @@ assinatura, para o corpo das rotinas do Delphi não mudar):
 | Rotina | Tipo | Motivo | O que faz no Linux | Onde é usada |
 |---|---|---|---|---|
 | `ShellExecute(...)` | função | Linux/Qt6 | abre o arquivo ou URL com `OpenURL`; devolve 33 (sucesso da WinAPI) | `abrirArquivo`, `RestartApplication`, `btRestaurarCapaProgramaClick`, `ReabrePrograma` |
-| `SystemParametersInfo(...)` | função | Linux/Qt6 | devolve `True` sem consultar nada (`TODO UNIX`) | `MouseWheel`, `WMGetMinmaxInfo` |
 | `InternetGetConnectedState(...)` | função | Linux/Qt6 | teste real por `uRede.TemConexaoInternet` | `abreVideoOn`, `atualiza_coletaneas_web`, `verVersao`, `Button2Click`, `bsAppMenu1Items7Click` |
-| `InternetOpen(...)` | função | Linux/Qt6 | devolve `nil` (não usada no fluxo do port) | — |
 | `SetWindowLong`, `GetWindowLong` | funções | Linux/Qt6 | sem efeito; o estilo da janela é tratado pelo LCL/Qt | `FormCreate`, `btwsMaximizedClick` |
 | `GetWindowRect`, `GetCursorPos` | funções | Linux/Qt6 | repassam ao `LCLIntf` (que devolve `Integer`, convertido para `Boolean`) | `MouseWheel` |
 | `GetCommandLine: string` | função | Linux/Qt6 | linha de comando montada com `ParamStr` | `carregaParams`, `sTabSheet16Show` |
 | `CopyFile(origem, destino, bFailIfExists)` | função | Linux/Qt6 | cópia por `TFileStream` (também usada pelo `fmAtualiza`) | `arquivoFixo`, `carregaPacoteAvulsa`, `sincronizaAvulsaNoPacote`, `importaArquivoLiturgia` |
-| `AddFontResource`, `RemoveFontResource` | funções | Linux/Qt6 | sem efeito: as fontes vêm do `fmFontes` | — |
-| `GetFileVersionInfoSize`, `GetFileVersionInfo`, `VerQueryValue` | funções | Linux/Qt6 | sem recurso de versão no ELF: devolvem 0/`False` | — |
-| `DragAcceptFiles(...)` | procedimento | Linux/Qt6 | sem efeito (`TODO UNIX`: usar `OnDropFiles`) | `FormCreate`, `FormDestroy` |
+| `AddFontResource`, `RemoveFontResource` | funções | Linux/Qt6 | sem efeito: as fontes vêm do `fmFontes` | `usaFontes` |
+
+`SystemParametersInfo` não é imitada: vale a do `LCLIntf`, que no Qt6 lê `QApplication.wheelScrollLines` (`SPI_GETWHEELSCROLLLINES`) e a área útil da tela (`SPI_GETWORKAREA`). As imitações `InternetOpen`, `GetFileVersionInfoSize`, `GetFileVersionInfo` e `VerQueryValue` saíram em 15/12/2026: os únicos chamadores ficam em `{$IFDEF MSWINDOWS}`, onde vale a API real.
+| `DragAcceptFiles(...)` | procedimento | Linux/Qt6 | sem efeito: os arquivos soltos chegam por `AllowDropFiles`/`OnDropFiles` (`FormDropFiles`) | `FormCreate`, `FormDestroy` |
 | `HlinkNavigateString(...)` | função | Linux/Qt6 | abre a URL com `OpenURL` | — |
 
 **Utilitários de unit:**
@@ -997,7 +995,7 @@ do `mpv` e do `yt-dlp`, mantendo os nomes públicos que o `fmMenu` chama.
 |---|---|---|---|---|---|
 | `GetMonitor`, `SetMonitor` | `fmMusica` | métodos | Linux/Qt6 | o campo `monitor` do Delphi virou propriedade (o nome colide com `TCustomForm.Monitor` no LCL) | `fmMenu` (`abreLetraMusicaInterno`, `abreLetraMusicaAlbum`) |
 | `CarregaFaixaLetra(img)` | `fmMusica` | procedimento | Paridade | faixa escura semitransparente atrás da letra | `FormActivate` |
-| `MedeQuebraTexto`, `QuebraTextoEmLinhas`, `AjustaRotuloQuebrado`, `BaseAlturaTexto` | `fmMusica` | funções | Paridade | quebra e tamanho da letra como o `AutoSize`+`WordWrap` do VCL | `ajustaTexto` (`fmMusica` e `fmMenu`) |
+| `QuebraTextoEmLinhas`, `AjustaRotuloQuebrado`, `BaseAlturaTexto` | `fmMusica` | funções | Paridade | quebra e tamanho da letra como o `AutoSize`+`WordWrap` do VCL | `ajustaTexto` (`fmMusica` e `fmMenu`) |
 | `gravaTempoSlide`, `atualizaTemposEditor` | `fmMusica` | métodos | Paridade | grava o tempo do slide e atualiza o editor | `acaoSlide`, `btGravaRClick`, `btGravaAClick` |
 | `ReajustaFundoOperador` | `fmMusica` | método | Linux/Qt6 | fundo da Tela do Operador depois do redimensionamento | `fmMenu.abreLetraMusica*`, `TfMusicaOperador.FormResize` |
 | `limpaSlides`, `caminhoArquivo(arq)` | `fmMusica` | métodos | Paridade | esvazia os slides; `*` → pasta do programa | `carregaSlides`, `carregaMusica` |
@@ -1013,7 +1011,7 @@ do `mpv` e do `yt-dlp`, mantendo os nomes públicos que o `fmMenu` chama.
 |---|---|---|---|---|---|
 | `pnlTopoMouseDown(...)` | `fmArquivosExcesso`, `fmArquivosFalta` | evento | Linux/Qt6 | arrasta a janela sem borda (`QWindow_startSystemMove`) | `.lfm` |
 | `QWidget_windowHandle`, `QWindow_startSystemMove` | `fmArquivosFalta` | funções externas | Linux/Qt6 | acesso direto à `libQt6Gui` (também usadas pelo `fmMenu`) | arraste e redimensionamento |
-| `InternetGetConnectedState` | `fmArquivosFalta`, `fmAtualiza`, `fmNovaVersao` | função | Linux/Qt6 | devolve `True` (`TODO UNIX`); o download acusa a falha | botões de download |
+| `InternetGetConnectedState` | `fmArquivosFalta`, `fmNovaVersao` | função | Linux/Qt6 | devolve `True` (`TODO UNIX`); o download acusa a falha | botões de download |
 | `FormShow`, `FormDestroy`, `Raiz`, `Respira`, `carregaReferenciados(ref)` | `fmArquivosExcesso` | métodos | Paridade, Correção | varre uma vez por abertura; consulta `qrVERIFICA` (arquivos que o banco conhece); `ProcessMessages` a cada 200 passos | `.lfm`, `verificaArquivos` |
 | `ArquivoProtegido(nome)` | `fmArquivosExcesso` | função | Segurança | nunca oferece o banco (`database.db`, `-journal`...) nem o `file.ja` da transmissão | `listaArquivos`, `btApagaClick` |
 | `btFecharClick`, `btMarcarTodosClick`, `btDesmarcarTodosClick`, `btInverterClick` | `fmArquivosExcesso`, `fmArquivosFalta` | eventos | Paridade | fechar (interrompe a varredura com segurança) e marcação | `.lfm` |
@@ -1034,7 +1032,7 @@ do `mpv` e do `yt-dlp`, mantendo os nomes públicos que o `fmMenu` chama.
 | `CaminhoSocket`, `AvisaOutraInstancia(enviandoArquivo)` | `uInstanciaUnica` | funções | Linux/Qt6 | socket Unix (`.louvorja.sock`) para a segunda cópia pedir "RESTAURA" ou abrir um arquivo na primeira (o Delphi usa *mutex* e mensagem de janela) | `IniciaInstanciaUnica` |
 | `caminhoDoSistema(rel)` | `uArquivosWeb` | função | Linux/Qt6 | caminho do banco (com `\`) para o separador local | `fmMenu`, `fmAtualiza` |
 | `TbsPngBinary.ReadData`/`WriteData`/`DefineProperties`, `TbsPngImageItem.Create`/`Destroy`/`CarregaPng`, `TbsPngImages.Create`/`GetItem`/`SetItem`, `TbsPngImageList.Create`/`Destroy`/`SetPngWidth`/`SetPngHeight` | `dmComponentes` | classes | Linux/Qt6 | lê as listas de PNG do skin gravadas em binário no `.lfm` e as converte em imagens do LCL | `.lfm` do DM e do `fmMenu` |
-| `TProgressDialogStub.Execute`/`Close`, `TPasswordDialogStub.Execute`, `TSkinCollectionStub.GetSkin`/`Destroy`, `TbsSkinDataStub.Create`/`Destroy` | `dmComponentes` | classes | Linux/Qt6 | esboços dos componentes do skin (`TODO UNIX`); a senha cancela, caminho já tratado pelo `fmMenu` | `fmArquivosExcesso`, `fmArquivosFalta`, `fmAtualiza` |
+| `TProgressDialogStub.Execute`/`Close`, `TPasswordDialogStub.Execute`, `TSkinCollectionStub.GetSkin`/`Destroy`, `TbsSkinDataStub.Create`/`Destroy` | `dmComponentes` | classes | Linux/Qt6 | esboços dos componentes do skin (`TODO UNIX`); a senha usa o `InputQuery` do LCL com texto mascarado | `fmArquivosExcesso`, `fmArquivosFalta`, `fmAtualiza` |
 | `CriaDataSet(cds)` | `dmComponentes` | método | Linux/Qt6 | abre o `TBufDataset` em memória | `DataModuleCreate`, `fmMenu.carregaFavoritos` |
 | `DataModuleCreate` | `dmComponentes` | evento | Linux/Qt6 | cria os esboços e os datasets | `.lfm` |
 | `ItensAgendadosAfterOpen`, `CategoriasAgendadosAfterOpen` | `dmComponentes` | eventos | Paridade | data `dd/mm/aaaa` na grade; esconde o ID das categorias a cada reabertura | `DataModuleCreate` |
@@ -1252,16 +1250,17 @@ com cópia dos dados) e não fazem nada se não estiverem definidas.
 
 ### 9.2 Pontos em aberto (`TODO UNIX`)
 
-O `fmMenu.pas` tem 63 marcações `TODO UNIX`, o `dmComponentes` tem 2, e o
-`fmArquivosFalta` e o `fmNovaVersao` têm 1 cada. As principais:
+O `fmMenu.pas` não tem mais marcações `TODO UNIX`: em 2026-12-15 cada uma foi
+corrigida, removida por já estar resolvida, ou trocada por uma nota
+`{ Port: ... }` com o motivo da limitação (estilo de janela, fontes do
+sistema, gancho de roda, atributos de arquivo do Windows, itens do skin,
+`BoldDays`). Restam 1 no `dmComponentes` e 1 em cada um de `fmArquivosFalta` e
+`fmNovaVersao`:
 
 | Ponto | Situação |
 |---|---|
-| `SystemParametersInfo` | devolve `True` sem consultar a área de trabalho nem a rolagem da roda (a área útil vem de `uAreaUtil`) |
-| `InternetGetConnectedState` de `fmArquivosFalta`, `fmAtualiza`, `fmNovaVersao` | sempre "conectado"; só o `fmMenu` faz o teste real |
-| `DragAcceptFiles` | arrastar arquivos para a janela não está ligado (`OnDropFiles`) |
-| Esboços de skin no `dmComponentes` | diálogo de progresso e de senha do skin não portados |
-| Marcações superadas | parte das marcações (ex.: `SelAttributes`/`Paragraph`) já foi resolvida pelo `uTextoRico` e precisa ser revisada |
+| `InternetGetConnectedState` de `fmArquivosFalta` e `fmNovaVersao` | sempre "conectado"; só o `fmMenu` faz o teste real (a do `fmAtualiza` não era chamada e saiu) |
+| Esboços de skin no `dmComponentes` | diálogo de progresso do skin não portado (o de senha virou `InputQuery` em 2026-12-15) |
 
 ### 9.3 Recomendações para manutenção
 

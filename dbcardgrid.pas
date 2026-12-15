@@ -72,7 +72,6 @@ type
     procedure SetColCount(AValue: Integer);
     procedure SetRowCount(AValue: Integer);
     procedure SetVScrollBar(AValue: TScrollBar);
-    procedure ScrollChanged(Sender: TObject);
     procedure BarraScroll(Sender: TObject; ScrollCode: TScrollCode; var ScrollPos: Integer);
     function Template: TPanel;
     function ColunasVisiveis: Integer;
@@ -269,16 +268,6 @@ begin
   if Assigned(FVScrollBar) then
     FVScrollBar.OnScroll := @BarraScroll;
   AtualizaScroll;
-end;
-
-procedure TDBCardGrid.ScrollChanged(Sender: TObject);
-begin
-  if FAtualizandoScroll then Exit;
-  if Assigned(FVScrollBar) and (FVScrollBar.Position <> FTopRow) then
-  begin
-    FTopRow := FVScrollBar.Position;
-    Invalidate;
-  end;
 end;
 
 { Arraste da barra (setas, pista e polegar). OnScroll so dispara com acao do
@@ -753,10 +742,14 @@ begin
       for c := 0 to cols - 1 do
       begin
         rec := (FTopRow + r) * cols + c + 1;
-        if rec > ds.RecordCount then Continue;
         { margem superior de 8 px: o primeiro cartao nao encosta na barra de cima }
         Cartao := Rect(c * CelulaLargura, MargemTopo + r * CelulaAltura,
                        c * CelulaLargura + CelulaLargura, MargemTopo + r * CelulaAltura + CelulaAltura);
+        { moldura cinza de cada celula, cheia ou vazia, como o DBCtrlGrid do
+          Delphi (as celulas sem musica continuam desenhadas ate o fim da grade) }
+        Canvas.Brush.Color := TColor($ABABAB);
+        Canvas.FrameRect(Cartao);
+        if rec > ds.RecordCount then Continue;
         ds.RecNo := rec;
         FCelula := Cartao;
         if Assigned(FOnPaintPanel) then

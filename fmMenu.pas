@@ -71,12 +71,14 @@ type
     FTitulo: string;
     FSubtitulo: string;
     FCapa: TPicture;
+    FArquivoCapa: string;
   protected
     procedure Paint; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
-    procedure CarregaCapa(const arquivo: string);
+    function CarregaCapa(const arquivo: string): Boolean;
+    property ArquivoCapa: string read FArquivoCapa;
     property Titulo: string read FTitulo write FTitulo;
     property Subtitulo: string read FSubtitulo write FSubtitulo;
   end;
@@ -1689,8 +1691,6 @@ TfmIndex = class(TForm)
     procedure txtBuscaKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
     procedure SorteioContador();
-    function isFolderEmpty(szPath: string): Boolean;
-    function IsNumeric(S: string): boolean;
     function verVersao(checaAtualizacoes: Boolean = True):Boolean;
     function bancoTemColunaDownload: Boolean;
     //Abre uma nova copia do programa (relancamento apos baixar o banco).
@@ -1716,7 +1716,6 @@ TfmIndex = class(TForm)
     procedure Button7Click(Sender: TObject);
     procedure Button8Click(Sender: TObject);
     procedure Button9Click(Sender: TObject);
-    procedure Link(Sender: TObject);
     procedure tsPersonalizadasShow(Sender: TObject);
     procedure btOuvirClick(Sender: TObject);
     procedure btLigarClick(Sender: TObject);
@@ -1729,17 +1728,14 @@ TfmIndex = class(TForm)
     procedure FormResize(Sender: TObject);
     procedure tsBibliaShow(Sender: TObject);
     procedure inicializaBiblia;
-    function ExtraiTexto(const Str, Str1, Str2: string): string;
     procedure carregaParams();
     function GetComputerNameFunc: string;
-    procedure BitmapFileToPNG(const Source, Dest: string);
     procedure LiturgiaCalendarClick(Sender: TObject);
     procedure btImportaLiturgiaClick(Sender: TObject);
     procedure btExportaLiturgiaClick(Sender: TObject);
     procedure GridPanel23Resize(Sender: TObject);
     function verificaURL(url: string; input: TCustomEdit; reverso: Boolean = False): string; overload;
     function verificaURL(url: string; input: TCustomAbstractGroupedEdit; reverso: Boolean = False): string; overload;
-    procedure sListView1DblClick(Sender: TObject);
     procedure expandirArea(Sender: TObject);
     procedure copiaDadosTelaExtendida();
     procedure fcOpcFonteChange(Sender: TObject);
@@ -1770,13 +1766,9 @@ TfmIndex = class(TForm)
     procedure bsSkinSpeedButton13Click(Sender: TObject);
     procedure bsSkinSpeedButton12Click(Sender: TObject);
     procedure bsSkinSpeedButton14Click(Sender: TObject);
-    procedure PageControl1Close(Sender: TObject; var CanClose: Boolean);
     procedure bsSkinSpeedButton9Click(Sender: TObject);
-    procedure ShowTrackMenu(Sender: TObject);
-    function RemoveTags(const s: string): string;
     procedure carregaConfiguracoes(pagina: string);
     procedure bsSkinSpeedButton10Click(Sender: TObject);
-    procedure bsRibbonGroup19DialogButtonClick(Sender: TObject);
     procedure ckLivrosClickCheck(Sender: TObject);
     procedure ckLivros2ClickCheck(Sender: TObject);
     procedure bsSkinSpeedButton20Click(Sender: TObject);
@@ -1799,8 +1791,6 @@ TfmIndex = class(TForm)
     procedure bsSkinSpeedButton24Click(Sender: TObject);
     procedure bsSkinSpeedButton26Click(Sender: TObject);
     procedure cbMarcarConcClick(Sender: TObject);
-    procedure pnlAddColPersoClose(Sender: TObject);
-    procedure pnlAltColPersoClose(Sender: TObject);
     procedure bsSkinSpeedButton25Click(Sender: TObject);
     procedure ckMonitorJanelaClick(Sender: TObject);
     procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -1825,10 +1815,6 @@ TfmIndex = class(TForm)
     procedure opSort_NmKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure btAddSorteioNMClick(Sender: TObject);
     procedure btImpSorteioNMClick(Sender: TObject);
-    procedure btSortearNMClick(Sender: TObject);
-    procedure btLimpaSorteioLimpaNMClick(Sender: TObject);
-    procedure btLimpaSorteioReiniciaNMClick(Sender: TObject);
-    procedure btLimpaSorteioNMClick(Sender: TObject);
     procedure cbCronoElClick(Sender: TObject);
     procedure bsSkinSpeedButton29Click(Sender: TObject);
     procedure bsSkinButton13Click(Sender: TObject);
@@ -1865,13 +1851,11 @@ TfmIndex = class(TForm)
     procedure bttaCenterClick(Sender: TObject);
     procedure FormClose(Sender: TObject; var aAction: TCloseAction);
     procedure mmPainelDKeyPress(Sender: TObject; var Key: Char);
-    function GetEnvVarValue(const VarName: string): string;
     procedure bsAppMenu1Items6Click(Sender: TObject);
     procedure bsSkinSpeedButton23Click(Sender: TObject);
     procedure bsSkinSpeedButton37Click(Sender: TObject);
     procedure sTabSheet12Show(Sender: TObject);
     procedure sTabSheet14Show(Sender: TObject);
-    procedure slbTabelasListBoxClick(Sender: TObject);
     procedure bsSkinButton15Click(Sender: TObject);
     procedure DBGridDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure AjustaLarguraCamposDBGrid(aGrade: TDBGrid);
@@ -1906,10 +1890,9 @@ TfmIndex = class(TForm)
     function DownloadArquivo(const Origem, Destino: string): Boolean;
     procedure bgOnlCanaisButtonClicked(Sender: TObject; Index: Integer);
     procedure bgOnlListaDrawItem(Control: TWinControl; Index: Integer; ARect: TRect; State: TOwnerDrawState);
-    procedure pnlOnlPlaylistsClose(Sender: TObject);
+    procedure ogFavoritosDrawItem(Control: TWinControl; Index: Integer; ARect: TRect; State: TOwnerDrawState);
     procedure bsSkinButton24Click(Sender: TObject);
     procedure bgOnlPlaylistsButtonClicked(Sender: TObject; Index: Integer);
-    procedure pnlOnlVideosClose(Sender: TObject);
     procedure bsSkinButton26Click(Sender: TObject);
     procedure bgOnlVideosButtonClicked(Sender: TObject; Index: Integer);
     procedure abreVideoOn(videoID: string; videoTITULO: string = '');
@@ -2010,7 +1993,6 @@ TfmIndex = class(TForm)
     procedure pnlTitFormResize(Sender: TObject);
     procedure focoAplicacao(acao: Boolean);
     procedure btwsDownloadClick(Sender: TObject);
-    procedure bsRibbon1ChangePage(Sender: TObject);
     procedure carregaFavoritos();
     procedure btAddFavClick(Sender: TObject);
     procedure bsSkinTabSheet7Show(Sender: TObject);
@@ -2045,7 +2027,6 @@ TfmIndex = class(TForm)
     procedure bsSkinSpeedButton16Click(Sender: TObject);
     procedure tsDoxologiaShow(Sender: TObject);
     procedure bgDoxologiaCateButtonClicked(Sender: TObject; Index: Integer);
-    procedure pnlDoxologiaMusicasClose(Sender: TObject);
     procedure btErroClick(Sender: TObject);
     procedure move_MouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
@@ -2097,8 +2078,6 @@ TfmIndex = class(TForm)
     function RemoveAcento(Str: string): string;
     procedure tsItensAgendadosShow(Sender: TObject);
     procedure bsSkinSpeedButton5Click(Sender: TObject);
-    procedure MonthCalendar1GetMonthInfo(Sender: TObject; Month: Cardinal;
-      var MonthBoldInfo: Cardinal);
     procedure btAddCategoriaAgendadosClick(Sender: TObject);
     procedure bsPngImageView13Click(Sender: TObject);
     procedure categoriasItensAgendadosClick(Sender: TObject);
@@ -2121,10 +2100,8 @@ TfmIndex = class(TForm)
     procedure copiaTextoParaSlides(texto: string; cds: TBufDataset);
     procedure copiaArquivoParaSlides(url: string; cds: TBufDataset; fechaerro: boolean = true; ListBox: TListBox = nil; editor: boolean = false);
     procedure copiaSlidesParaArquivo(url: string; cds: TBufDataset);
-    function cds2texto(cds: TBufDataset;campo: string): TStringList;
     function HtmlToColor(aColor: string): String;
     procedure cbAnotacoesLiturgiaClick(Sender: TObject);
-    procedure pnlAnotacoesLiturgiaClose(Sender: TObject);
     procedure RichEdit1Exit(Sender: TObject);
     procedure RichEdit1KeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure RichEdit1MouseUp(Sender: TObject; Button: TMouseButton;
@@ -2152,7 +2129,6 @@ TfmIndex = class(TForm)
     procedure DBCtrlGridBibliaCapituloClick(Sender: TObject);
     procedure DBCtrlGridBibliaVersiculoClick(Sender: TObject);
     procedure busBibliaVersiculoChange(Sender: TObject);
-    function GetStrNumber(const S: string): string;
     function GetStrNumber2(const S: string): string;
     function primeiroIntervaloNum(S: string): string;
     function geraIntervaloNum(S: string): string;
@@ -2181,7 +2157,6 @@ TfmIndex = class(TForm)
     procedure btLimparBBuscaClick(Sender: TObject);
     procedure btBibBusVersSegClick(Sender: TObject);
     procedure btBibBusVersAntClick(Sender: TObject);
-    procedure pnLivrosClose(Sender: TObject);
     procedure ckgFiltrosClick(Sender: TObject);
     procedure aSort(var Vetor: Array of Integer);
     procedure atualizaIgnoreAlbum();
@@ -2445,7 +2420,15 @@ TfmIndex = class(TForm)
     //Aceita arquivos arrastados do Windows Explorer (drop na aba Liturgia)
     {$IFDEF MSWINDOWS}
     procedure WMDropFiles(var Msg: TWMDropFiles); message WM_DROPFILES;
+    {$ELSE}
+    procedure FormDropFiles(Sender: TObject; const FileNames: array of string);
+    procedure AbreArquivosSoltos(Data: PtrInt);
     {$ENDIF}
+    function ArquivoConfigJA: string;
+    procedure MostraArquivoDesenvolvedor(memo: TMemo; const arquivo: string);
+    procedure AbreArquivoDesenvolvedor(const arquivo: string);
+    procedure CarregaXMLUsuario(ds: TBufDataset; const nomeArq, descricao, indice: string);
+    procedure bsFavoritosShow(Sender: TObject);
 
 
     //Atende o pedido de outra instância para trazer esta janela para frente
@@ -2638,6 +2621,9 @@ TfmIndex = class(TForm)
     TITULO: PChar;
     arq_liturgia: string;
     FLitClipboard: TStringList;
+    FArquivosSoltos: TStringList; { arquivos soltos na Liturgia, abertos por AbreArquivosSoltos }
+    FPersoCarregadas: Boolean;    { coletaneasUsuario.xml ja lido (CarregaXMLUsuario) }
+    FFavoritosCarregados: Boolean; { favoritos.xml ja lido (carregaFavoritos) }
     FLitClipboardSemana: Integer;
     senha_bd: string;
 
@@ -2724,7 +2710,7 @@ implementation
 
 uses
   StrUtils, Math, LCLType, LazUTF8, LConvEncoding, uApagaPasta, WSComCtrls, RegExpr, Process, uTema, uHttpClient, uMensagens, uArquivosWeb, uContraste, uCamposEstilo, uRibbonRolagem,
-  fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando, uTextoRico,
+  fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando, uTextoRico, URIParser,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
   fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
   fmHelp, fmVideoOn, fmPlayer, uXMLClientDataSet, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmIdentificaMonitores, fmLiturgia, fmItensAgendados, fmArquivosExcesso, fmEditorSlides, fmCopiaLiturgiaDia;
@@ -2791,7 +2777,10 @@ var
 {$IFNDEF MSWINDOWS}
 { Compat: shims da API Win usada pelo form. Verificado no port:
   - ShellExecute abre URL via OpenURL (browser);
-  - o resto e no-op/True e esta listado no relatorio do port como TODO. }
+  - SystemParametersInfo nao e imitado: vale o do LCLIntf (roda e area util
+    reais no Qt6);
+  - o resto e no-op de proposito: estilo de janela (a janela e bsNone),
+    versao de arquivo e fontes (fmFontes) nao tem uso fora do Windows. }
 const
   SW_SHOWNORMAL = 1;
   SW_MAXIMIZE = 3;
@@ -2816,12 +2805,6 @@ begin
     Result := 33; { WinAPI: >= 32 = sucesso }
 end;
 
-function SystemParametersInfo(uiAction: Cardinal; uiParam: Integer;
-  pvParam: Pointer; fWinIni: Cardinal): Boolean;
-begin
-  Result := True; { TODO UNIX: SPI_GETWORKAREA/WHEELSCROLLLINES reais }
-end;
-
 function InternetGetConnectedState(lpdwFlags: Pointer;
   dwReserved: Cardinal): Boolean;
 begin
@@ -2829,16 +2812,12 @@ begin
   Result := TemConexaoInternet;
 end;
 
-function InternetOpen(lpszAgent: PChar; dwAccessType: Cardinal;
-  lpszProxyName, lpszProxyBypass: PChar; dwFlags: Cardinal): Pointer;
-begin
-  Result := nil;
-end;
-
 function SetWindowLong(hWnd: THandle; nIndex: Integer;
   dwNewLong: PtrInt): PtrInt;
 begin
-  Result := 0; { TODO UNIX: estilo/classe de janela }
+  { Port: estilo de janela do Windows (tirar WS_CAPTION). Aqui a janela ja
+    e bsNone no LFM e desenha os proprios botoes; nada a fazer. }
+  Result := 0;
 end;
 
 function GetWindowLong(hWnd: THandle; nIndex: Integer): PtrInt;
@@ -2903,7 +2882,10 @@ end;
 
 function AddFontResource(p0: PChar): Integer;
 begin
-  Result := 0; { TODO UNIX: carregar din-condensed-bold.ttf via Fonts }
+  { Port: a fonte condensada (D-DIN Condensed, pasta fontes/) e carregada
+    por fmFontes.CarregaFontesEmbutidas e trocada no lugar de 'DIN Condensed'
+    por SubstituiFontesAusentes; o usaFontes do Delphi nao tem o que fazer. }
+  Result := 0;
 end;
 
 function RemoveFontResource(p0: PChar): Boolean;
@@ -2911,27 +2893,10 @@ begin
   Result := True;
 end;
 
-function GetFileVersionInfoSize(lptstrFilename: PChar;
-  var lpdwHandle: Cardinal): Cardinal;
-begin
-  Result := 0;
-end;
-
-function GetFileVersionInfo(lptstrFilename: PChar; dwHandle,
-  dwLen: Cardinal; lpData: Pointer): Boolean;
-begin
-  Result := False;
-end;
-
-function VerQueryValue(pBlock: Pointer; lpSubBlock: PChar;
-  var lplpBuffer: Pointer; var puLen: Cardinal): Boolean;
-begin
-  Result := False;
-end;
-
 procedure DragAcceptFiles(hWnd: THandle; Accept: Boolean);
 begin
-  { TODO UNIX: LCL nao tem DragAcceptFiles; usar OnDropFiles/AllowDropFiles }
+  { No port, os arquivos soltos chegam por AllowDropFiles/OnDropFiles
+    (FormDropFiles), ligados no FormCreate. }
 end;
 
 function HlinkNavigateString(punk: Pointer; wzTarget: PChar): Integer;
@@ -3467,6 +3432,10 @@ begin
   {$ENDIF}
 
   DragAcceptFiles(Self.Handle, True);
+  {$IFNDEF MSWINDOWS}
+  AllowDropFiles := True;
+  OnDropFiles := @FormDropFiles;
+  {$ENDIF}
   FLitClipboard := TStringList.Create;
   FLitClipboardSemana := 0;
   FPaineisApagados := TStringList.Create;
@@ -3485,11 +3454,20 @@ begin
   FAbasDesenv := TfmAbasPagina.Create(Self);
   FAbasDesenv.Liga(PageControl5);
   bsAppMenu1.Parent := pnlAppMenu;
+  { no .lfm as paginas tem Anchors = [] (estavam guardadas fora da vista);
+    sem ancora o LCL desloca o controle em proporcao quando o pnlAppMenu muda
+    de tamanho, e a pagina aberta logo ao ligar o modo desenvolvedor ia para
+    (327, 104), cortada a direita. As posicoes vem do OrganizaAppMenu. }
+  bsAppMenu1.Anchors := [akLeft, akTop];
   bsAppMenu1.Visible := True;
   CriaAppMenuItens;
   AjustaPaginaSobre;
   CriaGlyphMenuApp;
   dbctrlMusicasInfantis.OnResize := @gradeCartoesResize;
+  ogFavoritos.Style := lbOwnerDrawFixed;
+  ogFavoritos.ItemHeight := 25;
+  ogFavoritos.OnDrawItem := @ogFavoritosDrawItem;
+  bsFavoritos.OnShow := @bsFavoritosShow;
   dbctrlDoxologiaMusicas.OnResize := @gradeCartoesResize;
   CriaAbasRibbon;
   { titulo dos grupos da aba Coletaneas embaixo dos botoes, centralizado }
@@ -3537,6 +3515,7 @@ begin
 
   RecursiveDelete(dir_temp);
   FreeAndNil(FLitClipboard);
+  FreeAndNil(FArquivosSoltos);
   FreeAndNil(FPaineisApagados);
 
   //Libera o documento em cache da liturgia e os modelos serializados
@@ -3889,13 +3868,17 @@ begin
   inherited Destroy;
 end;
 
-procedure TCardAlbum.CarregaCapa(const arquivo: string);
+function TCardAlbum.CarregaCapa(const arquivo: string): Boolean;
 begin
+  Result := False;
   if FileExists(arquivo) then
   try
     FCapa.LoadFromFile(arquivo);
+    FArquivoCapa := arquivo;
+    Result := True;
   except
     { imagem invalida: o cartao fica sem capa, como um erro silencioso no Delphi }
+    FCapa.Clear;
   end;
 end;
 
@@ -4115,7 +4098,6 @@ begin
   fListaMusica.dir := '';
   fListaMusica.DBCtrlGrid.DataSource := DM.dsMUSICAS;
   fListaMusica.pnlBotoes.Visible := True;
-    { TODO UNIX: TButton sem ImageList/ImageIndex; capa nao copiada }
   MostraListaMusica;
 end;
 
@@ -4416,16 +4398,11 @@ end;
 
 procedure TfmIndex.corCampoBusca(Query: TDataSet; Campo: TEdit; aGrade: TDBGrid);
 begin
-  if aGrade <> nil then
-    { TODO UNIX: TGrid do LCL nao expoes VScrollBar }
-    ;
-
+  { Port: o Delphi escondia/mostrava a VScrollBar da grade com skin; no LCL a
+    barra da TDBGrid aparece sozinha quando ha linhas a rolar. }
   if (Query.Active = false) or (Query.RecordCount > 0) then
   begin
     Campo.Font.Color := CorOu(layoutValue.Strings.Values['cor_texto_input'], clWindowText);
-    if (aGrade <> nil) and (Query.RecordCount > 1) then
-      { TODO UNIX: TGrid do LCL nao expoes VScrollBar }
-      ;
   end
   else
   begin
@@ -5515,9 +5492,43 @@ begin
     DM.qrMUSICAS_INFANTIS.Close;
     DM.qrMUSICAS_INFANTIS.Open;
   end;
-    { TODO UNIX: RowCount/ColCount do TDBCtrlGrid (TDBGrid nao tem) }
+  { RowCount/ColCount da grade (ClientHeight/60, ClientWidth/350, como o
+    Delphi) sao recalculados em gradeCartoesResize }
 
   carrega_opc := False;
+end;
+
+{ Listas do usuario em XML (videosOnUsuario.xml, coletaneasUsuario.xml).
+  Como o cdsFavoritos: o DM ja deixa o TBufDataset aberto (CriaDataSet) e o
+  LoadFromFile de um dataset aberto nao le nada, entao fecha antes. Arquivo
+  com 0 byte (o que a gravacao quebrada do cdsVideosOnPerso deixava) ou
+  ilegivel: a lista comeca vazia; se havia conteudo, uma copia .corrompido
+  fica guardada antes de a proxima gravacao sobrescrever o arquivo. }
+procedure TfmIndex.CarregaXMLUsuario(ds: TBufDataset; const nomeArq, descricao, indice: string);
+var
+  arq, copia: string;
+begin
+  arq := dir_dados + nomeArq;
+  ds.Close;
+  if FileSize(arq) > 0 then
+  try
+    ds.LoadFromFile(arq);
+  except
+    on E: Exception do
+    begin
+      ds.Close;
+      copia := arq + '.corrompido';
+      CopyFile(PChar(arq), PChar(copia), False);
+      gravaLog(Format('%s: %s ilegivel (%s); copia em %s', [nomeArq, arq, E.Message, copia]));
+      application.messagebox(PChar(Format('O arquivo da lista de %s está danificado ' +
+        'e não pôde ser lido. A lista começa vazia; o arquivo original foi ' +
+        'guardado em:%s%s', [descricao, LineEnding, copia])), TITULO, MB_OK + MB_ICONWARNING);
+    end;
+  end;
+  if not ds.Active then
+    ds.CreateDataSet;
+  ds.IndexName := '';
+  ds.IndexFieldNames := indice;
 end;
 
 procedure TfmIndex.tsColetaneasOnlinePersoShow(Sender: TObject);
@@ -5533,16 +5544,7 @@ begin
   begin
     loadCol.Strings.Values['COLETANEAS_PERSO_ONL'] := 'okf';
 
-    if not DM.cdsVideosOnPerso.Active then
-    begin
-      DM.cdsVideosOnPerso.CreateDataSet;
-      DM.cdsVideosOnPerso.IndexName := '';
-      DM.cdsVideosOnPerso.IndexFieldNames := 'NOME';
-    end;
-
-    if (FileExists(dir_dados + 'videosOnUsuario.xml')) then
-      DM.cdsVideosOnPerso.LoadFromFile(dir_dados + 'videosOnUsuario.xml');
-    DM.cdsVideosOnPerso.Open;
+    CarregaXMLUsuario(DM.cdsVideosOnPerso, 'videosOnUsuario.xml', 'vídeos personalizados', 'NOME');
 
     btVidOnlPExcluir.Enabled := ((DM.cdsVideosOnPerso.Active = true) and (DM.cdsVideosOnPerso.RecordCount > 0));
     btVidOnlPCopiarLink.Enabled := ((DM.cdsVideosOnPerso.Active = true) and (DM.cdsVideosOnPerso.RecordCount > 0));
@@ -5637,16 +5639,12 @@ begin
       DM.ico_doxologia.Add(bmp, nil);
       bmp.Free;  { Add copia a imagem para a lista }
       Jpg.Free;
-      { TODO UNIX: TListBox sem ImageIndex por item }
 
       DM.qrDOXOLOGIA_CATE.Next;
     end;
   end;
 
-  if (loadCol.Strings.Values['DOXOLOGIA_MUSICAS'] <> 'ok') then
-  begin
-    { TODO UNIX: RowCount/ColCount do TDBCtrlGrid (TDBGrid nao tem) }
-  end;
+  { RowCount/ColCount de dbctrlDoxologiaMusicas: gradeCartoesResize }
   carrega_opc := False;
 end;
 
@@ -5679,7 +5677,9 @@ end;
 
 //Row, TopRow e VisibleRowCount são protegidos no grid com skin. Esta classe de
 //acesso (TAcessoGrade, no Delphi) permitia lê-los sem alterar a biblioteca.
-//TODO UNIX: TAcessoGrade (TbsSkinCustomGrid) nao portado; sem Row/TopRow/VisibleRowCount
+//Port (Windows): TAcessoGrade (TbsSkinCustomGrid) nao existe no LCL; so o
+//gancho do Windows usa RolaSozinho. No Qt a roda vai direto ao controle sob o
+//cursor e cada grade rola sozinha.
 
 {
   O VCL entrega a roda do mouse ao controle que está com FOCO, não ao que está
@@ -5740,7 +5740,8 @@ end;
 {$ELSE}
 procedure TfmIndex.InstalaGanchoRoda;
 begin
-  { TODO UNIX: gancho de mensagens da roda (SetWindowsHookEx) }
+  { Port: sem gancho de mensagens (SetWindowsHookEx e do Windows). O Qt ja
+    entrega a roda ao controle sob o cursor, que era o motivo do gancho. }
 end;
 
 procedure TfmIndex.RemoveGanchoRoda;
@@ -5843,9 +5844,9 @@ begin
       fonte := TDBGrid(ctl).DataSource;
       if Assigned(fonte) and Assigned(fonte.DataSet) and fonte.DataSet.Active then
       begin
-        visiveis := 1; { TODO UNIX: TAcessoGrade }
+        visiveis := 1; { Port (Windows): sem TAcessoGrade, ver acima }
         //Posição da linha atual dentro da parte visível
-        indice := 0; { TODO UNIX: TAcessoGrade }
+        indice := 0;
 
         if (visiveis < 1) then
           visiveis := 1;
@@ -6245,6 +6246,33 @@ end;
 
 { Item da lista de canais/listas: miniatura (ImageList do DM) + nome, como no
   botao com imagem do Delphi. Selecionado em cinza claro. }
+{ Favoritos: icone (DM.ico_16x16, indice no Objects do item) e nome, como os
+  itens da galeria do Delphi (ItemHeight 25). }
+procedure TfmIndex.ogFavoritosDrawItem(Control: TWinControl; Index: Integer; ARect: TRect; State: TOwnerDrawState);
+var
+  lb: TListBox;
+  img, x: Integer;
+begin
+  lb := TListBox(Control);
+  lb.Canvas.Brush.Style := bsSolid;
+  if odSelected in State then
+    lb.Canvas.Brush.Color := RGB($C4, $C4, $C4)
+  else
+    lb.Canvas.Brush.Color := lb.Color;
+  lb.Canvas.FillRect(ARect);
+  if (Index < 0) or (Index >= lb.Items.Count) then
+    Exit;
+  x := ARect.Left + 4;
+  img := PtrInt(lb.Items.Objects[Index]);
+  if (img >= 0) and (img < DM.ico_16x16.Count) then
+    DM.ico_16x16.Draw(lb.Canvas, x, ARect.Top + (ARect.Height - DM.ico_16x16.Height) div 2, img);
+  Inc(x, DM.ico_16x16.Width + 6);
+  lb.Canvas.Brush.Style := bsClear;
+  lb.Canvas.Font.Color := RGB($1F, $1F, $1F);
+  lb.Canvas.TextOut(x, ARect.Top + (ARect.Height - lb.Canvas.TextHeight('Ag')) div 2,
+    lb.Items[Index]);
+end;
+
 procedure TfmIndex.bgOnlListaDrawItem(Control: TWinControl; Index: Integer; ARect: TRect; State: TOwnerDrawState);
 var
   lb: TListBox;
@@ -6782,24 +6810,6 @@ begin
       IntToStr(BASS_ErrorGetCode) + '). Arquivos .opus nao serao reproduzidos.');
 end;
 
-function TfmIndex.RemoveTags(const s: string): string;
-var
-  i: Integer;
-  InTag: Boolean;
-begin
-  Result := '';
-  InTag := False;
-  for i := 1 to Length(s) do
-  begin
-    if s[i] = '<' then
-      InTag := True
-    else if s[i] = '>' then
-      InTag := False
-    else if not InTag then
-      Result := Result + s[i];
-  end;
-end;
-
 function TfmIndex.removeTagsHTML(texto: string): string;
 var
   r: TRegExpr;
@@ -6851,36 +6861,32 @@ begin
     Exit;
   end;
 
+  { Port: daqui para baixo e a reserva para widgetset sem QTextEdit (o Qt6
+    sai acima, pelo uTextoRico): os botoes nao refletem a formatacao. }
   fcTxtI := TComboBox(FindComponent('fcTxtI'+inttostr(atag)));
-  { TODO UNIX: SelAttributes (TMemo nao tem rich text) }
   if (Assigned(fcTxtI)) then ;
 
   seTxtITamanho := TComboBox(FindComponent('seTxtITamanho'+inttostr(atag)));
-  { TODO UNIX: SelAttributes.Size }
   if (Assigned(seTxtITamanho)) then ;
 
   btfsBold := TSpeedButton(FindComponent('btfsBold'+inttostr(atag)));
   if (Assigned(btfsBold)) then
   begin
-    { TODO UNIX: SelAttributes.Style }
   end;
 
   btfsItalic := TSpeedButton(FindComponent('btfsItalic'+inttostr(atag)));
   if (Assigned(btfsItalic)) then
   begin
-    { TODO UNIX: SelAttributes.Style }
   end;
 
   btfsUnderline := TSpeedButton(FindComponent('btfsUnderline'+inttostr(atag)));
   if (Assigned(btfsUnderline)) then
   begin
-    { TODO UNIX: SelAttributes.Style }
   end;
 
   btfsStrikeOut := TSpeedButton(FindComponent('btfsStrikeOut'+inttostr(atag)));
   if (Assigned(btfsStrikeOut)) then
   begin
-    { TODO UNIX: SelAttributes.Style }
   end;
 
   cbColorFTxtI := TfmColorButton(FindComponent('cbColorFTxtI'+inttostr(atag)));
@@ -6890,25 +6896,21 @@ begin
   cbColorTxtI := TfmColorButton(FindComponent('cbColorTxtI'+inttostr(atag)));
   if (Assigned(cbColorTxtI)) then
   begin
-    { TODO UNIX: SelAttributes.Color }
   end;
 
   bttaLeftJustify := TSpeedButton(FindComponent('bttaLeftJustify'+inttostr(atag)));
   if (Assigned(bttaLeftJustify)) then
   begin
-    { TODO UNIX: Paragraph.Alignment }
   end;
 
   bttaCenter := TSpeedButton(FindComponent('bttaCenter'+inttostr(atag)));
   if (Assigned(bttaCenter)) then
   begin
-    { TODO UNIX: Paragraph.Alignment }
   end;
 
   bttaRightJustify := TSpeedButton(FindComponent('bttaRightJustify'+inttostr(atag)));
   if (Assigned(bttaRightJustify)) then
   begin
-    { TODO UNIX: Paragraph.Alignment }
   end;
 
 end;
@@ -7154,7 +7156,7 @@ begin
 end;
 {$ELSE}
 begin
-  { TODO UNIX: fundo de selecao (CHARFORMAT2) nao portado }
+  { Port: realce de selecao vem do uTextoRico (TRAplicaRealce); TMemo puro nao tem }
 end;
 {$ENDIF}
 
@@ -7929,16 +7931,6 @@ begin
     btAddSorteioNMClick(nil);
 end;
 
-procedure TfmIndex.PageControl1Close(Sender: TObject; var CanClose: Boolean);
-var
-  t: integer;
-begin
-  t := TTabSheet(Sender).Tag;
-  PageControl1.Pages[TTabSheet(Sender).PageIndex].TabVisible := False;
-  bsPopupMenuRibon.Items.Delete(t);
-  confereAbasAbertas();
-end;
-
 //Largura renderizada da aba: no VCL TbsTab.Width e a largura do rotulo; no LCL
 //TTabSheet.Width e a do cliente, entao estima pelo caption (TabWidth do
 //TPageControl so vale quando as abas tem largura fixa).
@@ -8137,15 +8129,6 @@ procedure TfmIndex.pnlfmSubTituloRibMouseMove(Sender: TObject;
 begin
   pnlfmSubTituloRib.Color := CorOu(layoutValue.Strings.Values['cor_sel'], clNavy);
   pnlfmSubTituloRib.Font.Color := CorOu(layoutValue.Strings.Values['cor_texto_sel'], clWindowText);
-end;
-
-function TfmIndex.isFolderEmpty(szPath: string): Boolean;
-var
-  res: TSearchRec;
-begin
-  szPath := IncludeTrailingPathDelimiter(szPath);
-  Result := (FindFirst(szPath + '*.*', faAnyFile - faDirectory, res) <> 0);
-  FindClose(res);
 end;
 
 procedure TfmIndex.carregaBiblia(tipo: string);
@@ -8673,6 +8656,14 @@ begin
   carrega_opc := False;
 end;
 
+{ Aba Favoritos da faixa: o bsRibbon1ChangePage do Delphi carregava os
+  favoritos ao abri-la pela 1a vez }
+procedure TfmIndex.bsFavoritosShow(Sender: TObject);
+begin
+  if not FFavoritosCarregados then
+    carregaFavoritos;
+end;
+
 procedure TfmIndex.carregaFavoritos();
 var
   itemNome: string;
@@ -8692,8 +8683,13 @@ begin
     com 0 registros). TBufDataset exige Close antes do LoadFromFile (senao
     carrega 0 linhas em silencio); xmldatapacketreader le o DATAPACKET do
     ClientDataSet original. }
-  if (DM.cdsFavoritos.RecordCount = 0) then
+  { o arquivo e lido uma vez: antes o teste era RecordCount = 0, e os
+    chamadores so vinham com o dataset fechado, o que nunca acontecia (o DM o
+    cria aberto); o favoritos.xml nao era lido e o 1o "Adicionar aos
+    Favoritos" gravava so o item novo por cima dele }
+  if not FFavoritosCarregados then
   begin
+    FFavoritosCarregados := True;
     if (FileExists(dir_dados + 'favoritos.xml')) then
     begin
       DM.cdsFavoritos.Close;
@@ -8731,8 +8727,9 @@ begin
   begin
     itemNome := DM.cdsFavoritos.FieldByName('NOME').AsString;
     itemImg := DM.cdsFavoritos.FieldByName('IMAGEM').AsInteger;
-    { TODO UNIX: TListBox nao tem ImageIndex por item (era TbsSkinOfficeGallery) }
-    ogFavoritos.Items.Add(itemNome);
+    { o indice do icone (DM.ico_16x16) vai no Objects do item: a galeria do
+      Delphi (TbsSkinOfficeGallery) mostrava o icone de cada favorito }
+    ogFavoritos.Items.AddObject(itemNome, TObject(PtrInt(itemImg)));
 
     itemMenu := TMenuItem.Create(bsPopupMenuFavoritos);
     itemMenu.Caption := itemNome;
@@ -8838,8 +8835,8 @@ begin
     image := TImage(CopyComponent(lit_modItem_btedit,panel,item+'_btedit'));
     image.OnClick := lit_modItem_btedit.OnClick;
     image.Visible := not cbBloqItens.Checked;
-    //TODO UNIX: lit_modItem_divider (TbsRibbonDivider) ficou de fora da
-    //conversao do DFM e nao existe equivalente no LCL: separador omitido.
+    //Port: lit_modItem_divider (TbsRibbonDivider, separador do bsSkin) nao
+    //tem equivalente no LCL; o item fica sem o separador.
   end;
 
   if (tipo <> 'categoria') then
@@ -8880,9 +8877,9 @@ begin
     checkbox.OnClick := lit_modItem_checkb.OnClick;
     if checkbox.Checked then
       pintaMarcacaoItemLiturgia(panel, slabel, lblSubtitulo, True);
-    //TODO UNIX: LCL nao tem AlignWithMargins/Margins (propriedades ignoradas
-    //pelo streaming do VCL): o recuo de 20px acima da categoria nao aplicado.
-    //panel.AlignWithMargins := false;
+    //AlignWithMargins/Margins do Delphi = BorderSpacing do LCL: item comum
+    //sem recuo; a categoria (abaixo) tem 20 px acima
+    panel.BorderSpacing.Top := 0;
     panel.Height := 56;
   end
   else
@@ -8893,11 +8890,7 @@ begin
     pnl2.Align := alClient;
 //    panel.Color := StringToColor(lerParam(item, 'cor', '$004F0000', arq_liturgia));
     panel.Height := 36;
-    //panel.AlignWithMargins := True;   // TODO UNIX: ver nota acima (sem Margins)
-    //panel.Margins.Top := 20;
-    //panel.Margins.Left := 0;
-    //panel.Margins.Right := 0;
-    //panel.Margins.Bottom := 0;
+    panel.BorderSpacing.Top := 20; { Margins.Top := 20 do Delphi }
     //panel3 := TPanel(CopyComponent(lit_modItem_texto,pnl2,item+'_texto'));
     //panel3.OnClick := lit_modItem_texto.OnClick;
     slabel := TLabel(CopyComponent(lit_modItem_titulo,pnl2,item+'_titulo'));
@@ -9117,13 +9110,6 @@ begin
     if Assigned(subtitulo) then subtitulo.Font.Style := [];
     panel.Color := clWhite;
   end;
-end;
-
-function TfmIndex.IsNumeric(S: string): boolean;
-var
-  i: integer;
-begin
-  Result := TryStrToInt(S, i);
 end;
 
 procedure TfmIndex.btRestaurarCapaProgramaClick(Sender: TObject);
@@ -10180,8 +10166,8 @@ begin
   else if (alvo > 255) then
     alvo := 255;
 
-  { TODO UNIX: QueryPerformanceFrequency/Counter nao existem fora do WinAPI;
-    GetTickCount64 (ms) e suficiente para o fade de `fade_ms` milissegundos. }
+  { Port: QueryPerformanceFrequency/Counter sao do Windows; GetTickCount64
+    (ms) e suficiente para o fade de `fade_ms` milissegundos. }
   if (not ckFadeForm.Checked) or (fade_ms <= 0) then
   begin
     Janela.AlphaBlendValue := alvo;
@@ -10632,31 +10618,6 @@ begin
     gravaParam('Itens Agendados', 'RemovePassados', '0');
 end;
 
-function TfmIndex.cds2texto(cds: TBufDataset; campo: string): TStringList;
-var
-  texto: TStringList;
-  linha: string;
-  pos: Integer;
-begin
-  if not cds.Active then
-  begin
-    cds.CreateDataSet;
-  end;
-
-  texto := TStringList.Create;
-  pos := cds.RecNo;
-  cds.First;
-  while not cds.Eof do
-  begin
-    linha := cds.FieldByName(campo).AsString;
-    linha := StringReplace(linha, #13#10, '|', [rfIgnoreCase, rfReplaceAll]);
-    texto.Add(linha);
-    cds.Next;
-  end;
-  cds.RecNo := pos;
-  Result := texto;
-end;
-
 function TfmIndex.tocaAudioES: Boolean;
 begin
   Result := False;
@@ -10768,7 +10729,7 @@ begin
   begin
     bsPopupMenuRibon.Items[TabSheet.Tag].Checked := True;
 
-    if not DM.cdsFavoritos.Active then
+    if not FFavoritosCarregados then
       carregaFavoritos;
 
     carrega_opc := True;
@@ -11408,11 +11369,42 @@ begin
   end;
 end;
 {$ELSE}
+{ Arquivos copiados no gerenciador de arquivos (Dolphin, Nautilus...) chegam
+  como text/uri-list, o CF_HDROP do Windows: cada file:// vira um caminho, e o
+  colar da Liturgia/Personalizadas os trata como arquivo. Sem lista de
+  arquivos, vale o texto. }
 procedure TfmIndex.getClipboard();
+var
+  fmt: TClipboardFormat;
+  ms: TStringStream;
+  linhas: TStringList;
+  i: Integer;
+  arquivo: string;
 begin
   cboard.Items.Clear;
-  cboard.Items.Add(Clipboard.AsText);
-  { TODO UNIX: trazer arquivos do clipboard (CF_HDROP) }
+  fmt := 0;
+  if Clipboard.HasFormatName('text/uri-list') then
+    fmt := Clipboard.FindFormatID('text/uri-list');
+  if fmt <> 0 then
+  begin
+    ms := TStringStream.Create('');
+    linhas := TStringList.Create;
+    try
+      if Clipboard.GetFormat(fmt, ms) then
+      begin
+        linhas.Text := ms.DataString;
+        for i := 0 to linhas.Count - 1 do
+          if (Trim(linhas[i]) <> '') and (Copy(linhas[i], 1, 1) <> '#') and
+             URIToFilename(Trim(linhas[i]), arquivo) then
+            cboard.Items.Add(arquivo);
+      end;
+    finally
+      linhas.Free;
+      ms.Free;
+    end;
+  end;
+  if cboard.Items.Count = 0 then
+    cboard.Items.Add(Clipboard.AsText);
 end;
 {$ENDIF}
 
@@ -11468,14 +11460,6 @@ begin
   begin
     ckLivros.Checked[i] := not ckLivros.Checked[i];
     ckLivros2.Checked[i] := ckLivros.Checked[i];
-  end;
-end;
-
-procedure TfmIndex.Link(Sender: TObject);
-begin
-  try
-    abrirArquivo(TLabel(Sender).Caption);
-  except
   end;
 end;
 
@@ -11546,7 +11530,6 @@ begin
       DM.ico_on_canais.Add(bmp, nil);
       bmp.Free;  { Add copia a imagem para a lista }
       Jpg.Free;
-      { TODO UNIX: TListBox sem ImageIndex por item }
 
       DM.qrONL_CANAIS.Next;
     end;
@@ -11615,7 +11598,6 @@ begin
       DM.ico_on_playlists.Add(bmp, nil);
       bmp.Free;  { Add copia a imagem para a lista }
       Jpg.Free;
-      { TODO UNIX: TListBox sem ImageIndex por item }
     end;
     finally
       ordem.Free;
@@ -11714,16 +11696,13 @@ begin
   begin
     loadCol.Strings.Values['PERSO'] := 'ok';
 
-    if not DM.cdsCOLETANEAS_PERSO.Active then
+    { so na 1a vez: depois o dataset em memoria ja tem o que foi gravado }
+    if not FPersoCarregadas then
     begin
-      DM.cdsCOLETANEAS_PERSO.CreateDataSet;
-      DM.cdsCOLETANEAS_PERSO.IndexName := '';
-      DM.cdsCOLETANEAS_PERSO.IndexFieldNames := 'NOME';
+      FPersoCarregadas := True;
+      CarregaXMLUsuario(DM.cdsCOLETANEAS_PERSO, 'coletaneasUsuario.xml',
+        'coletâneas personalizadas', 'NOME');
     end;
-
-    if (FileExists(dir_dados + 'coletaneasUsuario.xml')) then
-      DM.cdsCOLETANEAS_PERSO.LoadFromFile(dir_dados + 'coletaneasUsuario.xml');
-    DM.cdsCOLETANEAS_PERSO.Open;
 
     for i := sbColPERSO.ComponentCount - 1 downto 0 do
       sbColPERSO.Components[i].Free;
@@ -11774,14 +11753,12 @@ end;
 
 procedure TfmIndex.fExibeColetaneasPerso(ScrollBox: TScrollBox);
 var
-  Button: TButton;
+  Button: TCardAlbum;
   gLeft, gTop, gWidth, gHeight: Integer;
   mLeft: integer;
   dirIMG: string;
   id: string;
   formWidth: Integer;
-  bitmap: TBitmap;
-  idimg: integer;
 const
   Tipo = 'PERSO';
 begin
@@ -11793,8 +11770,6 @@ begin
   gWidth := 165;
   gHeight := 190;
 
-  bitmap := nil;
-
   while ((gLeft + gWidth + 10 + gWidth + 20) < formWidth) do
     gLeft := gLeft + gWidth + 10;
   mLeft := trunc((formWidth - (gLeft + gWidth + 10)) / 2);
@@ -11805,77 +11780,38 @@ begin
   begin
     id := DM.cdsCOLETANEAS_PERSO.FieldByName('ID').Value;
 
-    Button := TButton(FindComponent('gbPerso_' + id));
+    { recria o cartao: nome, capa ou caminho podem ter mudado (o Delphi
+      tambem liberava o botao e voltava ao mesmo registro) }
+    Button := TCardAlbum(FindComponent('gbPerso_' + id));
     Button.Free;
     if Assigned(Button) then
       continue;
 
-    try
-      Button := TButton.Create(ScrollBox);
-      Button.Visible := False;
+    { Cartao com capa, como os albuns (fExibeColetaneas): no Delphi era um
+      TbsSkinButtonEx com a capa na ImageList; aqui o TCardAlbum le o arquivo. }
+    Button := TCardAlbum.Create(ScrollBox);
+    Button.Visible := False;
+    Button.Parent := ScrollBox;
+    Button.Name := 'gbPerso_' + id;
+    Button.Titulo := DM.cdsCOLETANEAS_PERSO.FieldByName('NOME').AsString;
+    Button.OnClick := @sbClickPerso;
+    Button.PopupMenu := ppColetaneasPerso;
 
-      with Button do
-      begin
-        Parent := ScrollBox;
-        Name := 'gbPerso_' + id;
-        Caption := '';
-//        Tag := DM.cdsCOLETANEAS_PERSO.FieldByName('ID').Value;
-
-        { TODO UNIX: Layout/SkinData/ImageList do TbsSkinButtonEx }
-        OnClick := @sbClickPerso;
-        PopupMenu := ppColetaneasPerso;
-
-        dirIMG := DM.cdsCOLETANEAS_PERSO.FieldByName('IMAGEM').Value;
-        if (trim(dirIMG) <> '') and (DM.cdsCOLETANEAS_PERSO.FieldByName('IMAGEM_INFO').Value = 'I') then
-          dirIMG := ExtractFilePath(Application.ExeName) + dirIMG;
-        try
-          if (Trim(dirIMG) = '') then
-          begin
-            { TODO UNIX: ImageIndex }
-          end
-          else if (fileexists(dirIMG)) then
-          begin
-            bitmap := TBitmap.Create;
-            bitmap.LoadFromFile(dirIMG);
-            bitmap.TransparentColor := clFuchsia;
-            bitmap.Transparent := false;
-            idimg := DM.imCapas.Add(bitmap, bitmap);
-            { TODO UNIX: ImageIndex nao existe em TButton; capa nao exibida }
-            bitmap.Free;
-          end
-          else
-          begin
-            Caption := 'Imagem de capa não localizada!';
-            { TODO UNIX: ImageIndex };
-          end;
-        except
-          Caption := 'Tamanho ou formato de imagem inválido!';
-          { TODO UNIX: ImageIndex };
-          bitmap.Free;
-        end;
-
-        Caption := ' ' + DM.cdsCOLETANEAS_PERSO.FieldByName('NOME').AsString + ' ';
-
-        if ((not FileExists(DM.cdsCOLETANEAS_PERSO.FieldByName('URL').AsString)) and
-           (not DirectoryExists(DM.cdsCOLETANEAS_PERSO.FieldByName('URL').AsString))) then
-        begin
-          Caption := 'Coletânea não localizada! Clique para corrigir.';
-        end;
-
-        Width := gWidth;
-        Height := gHeight;
-        Left := gLeft;
-        Top := gTop;
-      end;
-    except
-      with Button do
-      begin
-        Width := gWidth;
-        Height := gHeight;
-        Left := gLeft;
-        Top := gTop;
-      end;
+    dirIMG := DM.cdsCOLETANEAS_PERSO.FieldByName('IMAGEM').AsString;
+    if (trim(dirIMG) <> '') and (DM.cdsCOLETANEAS_PERSO.FieldByName('IMAGEM_INFO').AsString = 'I') then
+      dirIMG := ExtractFilePath(Application.ExeName) + dirIMG;
+    if (Trim(dirIMG) <> '') and not Button.CarregaCapa(dirIMG) then
+    begin
+      if FileExists(dirIMG)
+        then Button.Subtitulo := 'Imagem de capa inválida!'
+        else Button.Subtitulo := 'Capa não localizada!';
     end;
+
+    if ((not FileExists(DM.cdsCOLETANEAS_PERSO.FieldByName('URL').AsString)) and
+       (not DirectoryExists(DM.cdsCOLETANEAS_PERSO.FieldByName('URL').AsString))) then
+      Button.Subtitulo := 'Não localizada! Clique.';
+
+    Button.SetBounds(gLeft, gTop, gWidth, gHeight);
     Button.Visible := True;
 
     if ((gLeft + gWidth + 10 + gWidth + 20) >= formWidth) then
@@ -11897,7 +11833,7 @@ function TfmIndex.FileSize(const FileName: string): Int64;
 var
   sr: TSearchRec;
 begin
-  { TODO UNIX: GetFileAttributesEx (WinAPI) substituido por FindFirst }
+  { Port: FindFirst no lugar do GetFileAttributesEx do Windows }
   if FindFirst(FileName, faAnyFile, sr) = 0 then
   begin
     Result := Int64(sr.Size);
@@ -11943,13 +11879,14 @@ begin
     fIniciando.AppCreateForm(TfListaMusica, fListaMusica);
     fListaMusica.id_album := 0;
     fListaMusica.inicio := false;
-    fListaMusica.Caption := TButton(Sender).Caption;
-    fListaMusica.lblTitulo.Caption := TButton(Sender).Caption;
+    fListaMusica.Caption := TCardAlbum(Sender).Titulo;
+    fListaMusica.lblTitulo.Caption := TCardAlbum(Sender).Titulo;
     fListaMusica.lblSubtitulo.Caption := '';
     fListaMusica.dir := URL;
     fListaMusica.DBCtrlGrid.DataSource := DM.dsArquivos;
     fListaMusica.pnlBotoes.Visible := False;
-    { TODO UNIX: TButton sem ImageList/ImageIndex; capa nao copiada }
+    { a capa do cartao vai para a lista (o Delphi copiava o bitmap da ImageList) }
+    fListaMusica.capaPerso := TCardAlbum(Sender).ArquivoCapa;
     MostraListaMusica;
   end
   else
@@ -11965,7 +11902,43 @@ end;
 
 procedure TfmIndex.sButton10Click(Sender: TObject);
 begin
-  abrirArquivo(dir_dados + 'config.ja');
+  AbreArquivoDesenvolvedor(ArquivoConfigJA);
+end;
+
+{ Desenvolvedor > Arquivo config.ja: ao iniciar, o fIniciando renomeia o
+  config.ja para config<LANG>.ja (configPT.ja), entao o config.ja quase nunca
+  existe. Vale o do idioma; o config.ja so se ainda estiver la. }
+function TfmIndex.ArquivoConfigJA: string;
+begin
+  Result := dir_dados + 'config' + fIniciando.LANG + '.ja';
+  if (not FileExists(Result)) and FileExists(dir_dados + 'config.ja') then
+    Result := dir_dados + 'config.ja';
+end;
+
+{ Abas do Desenvolvedor: arquivo ausente ou ilegivel vira um aviso no proprio
+  quadro, sem a janela de erro do LoadFromFile. }
+procedure TfmIndex.MostraArquivoDesenvolvedor(memo: TMemo; const arquivo: string);
+begin
+  if not FileExists(arquivo) then
+  begin
+    memo.Lines.Text := Format('Arquivo não encontrado: %s', [arquivo]);
+    Exit;
+  end;
+  try
+    memo.Lines.LoadFromFile(arquivo);
+  except
+    on E: Exception do
+      memo.Lines.Text := Format('Não foi possível ler o arquivo %s: %s', [arquivo, E.Message]);
+  end;
+end;
+
+procedure TfmIndex.AbreArquivoDesenvolvedor(const arquivo: string);
+begin
+  if FileExists(arquivo) then
+    abrirArquivo(arquivo)
+  else
+    application.messagebox(PChar(Format('Arquivo não encontrado:%s%s', [LineEnding, arquivo])),
+      TITULO, MB_OK + MB_ICONWARNING);
 end;
 
 procedure TfmIndex.sbVideoOnAbreLiturgiaChange(Sender: TObject);
@@ -12736,25 +12709,6 @@ begin
   end;
 end;
 
-procedure TfmIndex.pnlAddColPersoClose(Sender: TObject);
-begin
-  btAddColPerso.Down := False;
-  loadCol.Strings.Values['PERSO'] := '';
-  tsPersonalizadasShow(Sender);
-end;
-
-procedure TfmIndex.pnlAltColPersoClose(Sender: TObject);
-begin
-  btAltColPerso.Down := False;
-  loadCol.Strings.Values['PERSO'] := '';
-  tsPersonalizadasShow(Sender);
-end;
-
-procedure TfmIndex.pnlDoxologiaMusicasClose(Sender: TObject);
-begin
-  bgDoxologiaCate.ItemIndex := -1;
-end;
-
 procedure TfmIndex.pnlFormatClose(Sender: TObject);
 var
   ntag: integer;
@@ -12805,24 +12759,6 @@ begin
     pnlFormatRelogio.Visible := False;
     btFormatRelogio.Down := pnlFormatRelogio.Visible;
   end;
-end;
-
-procedure TfmIndex.pnLivrosClose(Sender: TObject);
-begin
-  ajustaTexto('BIBLIA_BUSCA');
-end;
-
-procedure TfmIndex.pnlOnlPlaylistsClose(Sender: TObject);
-begin
-  bgOnlCanais.ItemIndex := -1;
-  pnlOnlVideos.Visible := False;
-  imgYoutubeCapa.Visible := not pnlOnlVideos.Visible;
-end;
-
-procedure TfmIndex.pnlOnlVideosClose(Sender: TObject);
-begin
-  bgOnlPlaylists.ItemIndex := -1;
-  imgYoutubeCapa.Visible := True;
 end;
 
 procedure TfmIndex.posicaoFundoClick(Sender: TObject);
@@ -13863,7 +13799,7 @@ end;
 
 procedure TfmIndex.bsPopupMenuFavoritosPopup(Sender: TObject);
 begin
-  if not DM.cdsFavoritos.Active then
+  if not FFavoritosCarregados then
     fmIndex.carregaFavoritos;
 end;
 
@@ -13932,29 +13868,6 @@ begin
   bsPopupMenuFavoritos.PopUp;
 end;
 
-procedure TfmIndex.bsRibbon1ChangePage(Sender: TObject);
-begin
-  if (bsRibbon1.ActivePage.Tag = 0) and (pnlfmSubTituloRib.Tag = 1) then
-    pnlfmSubTituloRib.Visible := True
-  else
-    pnlfmSubTituloRib.Visible := False;
-
-  if bsRibbon1.ActivePage = bsFavoritos then
-  begin
-    if (loadCol.Strings.Values['RIBP_FAVORITOS'] <> 'okf') then
-    begin
-      loadCol.Strings.Values['RIBP_FAVORITOS'] := 'okf';
-      carregaFavoritos();
-    end;
-  end;
-end;
-
-procedure TfmIndex.bsRibbonGroup19DialogButtonClick(Sender: TObject);
-begin
-  pnLivros.Visible := not pnLivros.Visible;
-  ajustaTexto('BIBLIA_BUSCA');
-end;
-
 procedure TfmIndex.bsSkinButton13Click(Sender: TObject);
 begin
   lbCrono.Items.Clear;
@@ -13981,8 +13894,7 @@ begin
   begin
     application.messagebox('Escolha uma coletânea para aterar!', TITULO, MB_OK + mb_iconexclamation);
     cbColetaneasPerso.SetFocus;
-    //TODO UNIX: TDBLookupComboBox do LCL nao expoe DropDown; a lista abre
-    //quando o controle ganha foco
+    cbColetaneasPerso.DroppedDown := True; { DropDown do Delphi }
     exit;
   end;
 
@@ -14222,7 +14134,7 @@ end;
 
 procedure TfmIndex.bsSkinButton34Click(Sender: TObject);
 begin
-  abrirArquivo(dir_dados + 'liturgia.ja');
+  AbreArquivoDesenvolvedor(dir_dados + 'liturgia.ja');
 end;
 
 procedure TfmIndex.bsSkinButton36Click(Sender: TObject);
@@ -14918,15 +14830,10 @@ begin
 
 
     DBCtrlGridBibliaVersiculo.Refresh;
-    { TODO UNIX: TDBCtrlGrid.ClientWidth/PanelHeight nao existe em TDBGrid:
-      usa a area cliente do proprio grid. }
+    { Port: a area cliente da propria grade faz o papel do
+      ClientWidth/PanelHeight do TDBCtrlGrid }
     DBCtrlGridBibliaVersiculoPaintPanel(DBCtrlGridBibliaVersiculo,0,nil,Rect(1, 1, DBCtrlGridBibliaVersiculo.ClientWidth-2, DBCtrlGridBibliaVersiculo.ClientHeight-2));
   end;
-end;
-
-procedure TfmIndex.pnlAnotacoesLiturgiaClose(Sender: TObject);
-begin
-  cbAnotacoesLiturgia.Checked := False;
 end;
 
 procedure TfmIndex.pnlBibliaHistoricoClose(Sender: TObject);
@@ -15244,7 +15151,7 @@ begin
 
   ntag := TfmColorButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
-  { TODO UNIX: SelAttributes.Color }
+  { Port: reserva para widgetset sem QTextEdit; no Qt6 o AnotacaoRica acima ja aplicou a formatacao pelo uTextoRico }
 end;
 
 procedure TfmIndex.cbFormatoChange(Sender: TObject);
@@ -16209,7 +16116,7 @@ begin
           SetFileAttributes(PWideChar(FullPath + sr.Name), 0);
         DeleteFile(PWideChar(FullPath + sr.Name));
         {$ELSE}
-        { TODO UNIX: sem SetFileAttributes/GetFileAttributes; remove o arquivo }
+        { Port: atributo somente-leitura do Windows nao se aplica; so remove }
         DeleteFile(FullPath + sr.Name);
         {$ENDIF}
       end;
@@ -16855,13 +16762,6 @@ begin
   end;
 end;
 
-procedure TfmIndex.btSortearNMClick(Sender: TObject);
-begin
-  if (Trim(opSort_NM.Text) <> '') then
-    btAddSorteioNMClick(nil);
-  btSortearClick(nil);
-end;
-
 procedure TfmIndex.btFormatClick(Sender: TObject);
 var
   ntag: integer;
@@ -16977,11 +16877,6 @@ begin
     fMonitorSorteio.lmdSorteio.Caption := lmdSorteio.Caption;
 end;
 
-procedure TfmIndex.btLimpaSorteioReiniciaNMClick(Sender: TObject);
-begin
-  btLimpaSorteioReiniciaClick(nil);
-end;
-
 procedure TfmIndex.btLitClipBoardClick(Sender: TObject);
 var
   i: Integer;
@@ -17087,16 +16982,6 @@ begin
   SorteioContador();
 end;
 
-procedure TfmIndex.btLimpaSorteioLimpaNMClick(Sender: TObject);
-begin
-  btLimpaSorteioLimpaClick(Sender);
-end;
-
-procedure TfmIndex.btLimpaSorteioNMClick(Sender: TObject);
-begin
-  btLimpaSorteioClick(Sender);
-end;
-
 procedure TfmIndex.btAddSorteioClick(Sender: TObject);
 var
   i, ini, fin, linha: integer;
@@ -17147,7 +17032,7 @@ begin
     end
     else
     begin
-      { TODO UNIX: era TbsSkinOfficeItem (Caption/Index) do bsSkin; no
+      { Port: era TbsSkinOfficeItem (Caption/Index) do bsSkin; no
         TCheckListBox do LCL o item e so o texto e o indice e Count-1. }
       lbSorteio.Items.Add(Numero);
       vlSorteio.Strings.Values[Numero] := IntToStr(lbSorteio.Items.Count - 1);
@@ -17199,7 +17084,7 @@ begin
   end
   else
   begin
-    { TODO UNIX: era TbsSkinOfficeItem (Caption/Index) do bsSkin }
+    { Port: item da lista e so o texto (era TbsSkinOfficeItem do bsSkin) }
     lbSorteio.Items.Add(nome);
     vlSorteio.Strings.Values[nome] := IntToStr(lbSorteio.Items.Count - 1);
   end;
@@ -17229,7 +17114,7 @@ begin
 
   ntag := TSpeedButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
-  { TODO UNIX: SelAttributes.Style fsBold }
+  { Port: reserva para widgetset sem QTextEdit; no Qt6 o AnotacaoRica acima ja aplicou a formatacao pelo uTextoRico }
 end;
 
 procedure TfmIndex.btfsItalicClick(Sender: TObject);
@@ -17246,7 +17131,7 @@ begin
 
   ntag := TSpeedButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
-  { TODO UNIX: SelAttributes.Style fsItalic }
+  { Port: reserva para widgetset sem QTextEdit; no Qt6 o AnotacaoRica acima ja aplicou a formatacao pelo uTextoRico }
 end;
 
 procedure TfmIndex.btfsStrikeOutClick(Sender: TObject);
@@ -17263,7 +17148,7 @@ begin
 
   ntag := TSpeedButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
-  { TODO UNIX: SelAttributes.Style fsStrikeOut }
+  { Port: reserva para widgetset sem QTextEdit; no Qt6 o AnotacaoRica acima ja aplicou a formatacao pelo uTextoRico }
 end;
 
 procedure TfmIndex.btfsUnderlineClick(Sender: TObject);
@@ -17280,7 +17165,7 @@ begin
 
   ntag := TSpeedButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
-  { TODO UNIX: SelAttributes.Style fsUnderline }
+  { Port: reserva para widgetset sem QTextEdit; no Qt6 o AnotacaoRica acima ja aplicou a formatacao pelo uTextoRico }
 end;
 
 procedure TfmIndex.bsSkinSpeedButton41Click(Sender: TObject);
@@ -17336,10 +17221,7 @@ begin
   RichEdit.SelText := paramtemp.Text;
   RichEdit.SelStart := SelStart;
   RichEdit.SelLength := SelLength;
-  { TODO UNIX: SelAttributes }
-  { TODO UNIX: SelAttributes }
-  { TODO UNIX: SelAttributes }
-  { TODO UNIX: SelAttributes }
+  { Port: reserva sem QTextEdit; reescrever o SelText ja tira a formatacao }
   RE_SetSelBgColor(RichEdit, clWhite);
 end;
 
@@ -17382,7 +17264,7 @@ begin
 
   ntag := TSpeedButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
-  { TODO UNIX: Paragraph.Alignment }
+  { Port: reserva para widgetset sem QTextEdit; no Qt6 o AnotacaoRica acima ja aplicou a formatacao pelo uTextoRico }
 end;
 
 procedure TfmIndex.bttaRightJustifyClick(Sender: TObject);
@@ -17399,7 +17281,7 @@ begin
 
   ntag := TSpeedButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
-  { TODO UNIX: Paragraph.Alignment }
+  { Port: reserva para widgetset sem QTextEdit; no Qt6 o AnotacaoRica acima ja aplicou a formatacao pelo uTextoRico }
 end;
 
 procedure TfmIndex.bttaCenterClick(Sender: TObject);
@@ -17416,7 +17298,7 @@ begin
 
   ntag := TSpeedButton(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
-  { TODO UNIX: Paragraph.Alignment }
+  { Port: reserva para widgetset sem QTextEdit; no Qt6 o AnotacaoRica acima ja aplicou a formatacao pelo uTextoRico }
 end;
 
 procedure TfmIndex.bsSkinSpeedButton4Click(Sender: TObject);
@@ -17766,7 +17648,7 @@ var
   id,nome,nome_aba: string;
   imagem,ordem: Integer;
 begin
-  if not DM.cdsFavoritos.Active then
+  if not FFavoritosCarregados then
     carregaFavoritos;
 
 
@@ -18259,6 +18141,41 @@ begin
     Msg.Result := 0;
   end;
 end;
+{$ELSE}
+{ Arquivos arrastados do gerenciador de arquivos (Dolphin, Nautilus...) para a
+  aba Liturgia: o mesmo do WMDropFiles do Delphi, um "Adicionar Item" por
+  arquivo. A janela abre depois do evento de soltar (QueueAsyncCall), para o
+  ShowModal nao rodar dentro do arraste, que ainda prende o programa de origem. }
+procedure TfmIndex.FormDropFiles(Sender: TObject; const FileNames: array of string);
+var
+  i: Integer;
+begin
+  if not ((PageControl1.Visible) and (PageControl1.ActivePage = tsLiturgia)) then
+    Exit;
+  if FArquivosSoltos = nil then
+    FArquivosSoltos := TStringList.Create;
+  for i := 0 to High(FileNames) do
+    if FileExists(FileNames[i]) then
+      FArquivosSoltos.Add(FileNames[i]);
+  if FArquivosSoltos.Count > 0 then
+    Application.QueueAsyncCall(@AbreArquivosSoltos, 0);
+end;
+
+procedure TfmIndex.AbreArquivosSoltos(Data: PtrInt);
+var
+  arquivo: string;
+begin
+  while (FArquivosSoltos <> nil) and (FArquivosSoltos.Count > 0) do
+  begin
+    arquivo := FArquivosSoltos[0];
+    FArquivosSoltos.Delete(0);
+    fIniciando.AppCreateForm(TfLiturgia, fLiturgia);
+    fLiturgia.Caption := 'Adicionar Item';
+    fLiturgia.id := '';
+    fLiturgia.arquivoInicial := arquivo;
+    fLiturgia.ShowModal;
+  end;
+end;
 {$ENDIF}
 
 procedure TfmIndex.bsSkinSpeedButton8Click(Sender: TObject);
@@ -18364,7 +18281,7 @@ begin
 
   tempo := lmdCrono.Caption;
 
-  { TODO UNIX: era TbsSkinOfficeItem (Caption/Index) do bsSkin }
+  { Port: item da lista e so o texto (era TbsSkinOfficeItem do bsSkin) }
   lbCrono.Items.Add(formatfloat('00', i) + ' - ' + tempo);
   lbCrono.ItemIndex := lbCrono.Items.Count - 1;
   if (fMonitorCronometro <> nil) then
@@ -18426,6 +18343,10 @@ begin
       FAppMenuItens[0].Visible := ativo;
       OrganizaAppMenu;
     end;
+  { 133 px do .dfm: no Qt o texto em negrito e mais largo e saia cortado dos
+    dois lados; a caixa cresce para caber, com folga de 8 px de cada lado }
+  if ativo then
+    pnlModDes.Width := Max(133, pnlModDes.Canvas.TextWidth(pnlModDes.Caption) + 16);
   pnlModDes.Visible := ativo;
   txtIDMusica.Visible := ativo;
   gpLiturgiaDes.Visible := ativo;
@@ -18790,10 +18711,16 @@ var
   iPosINI, iPosTAM: integer;
   txt_pre, txt, txt_pos: string;
   i: integer;
+  rico: Boolean;
 begin
+  { Qt6: SelStart/SelLength contam caracteres (UTF8Length), nao bytes; e o
+    rotulo [LETRA_AUX] vai em negrito pelo uTextoRico, como o SelAttributes
+    do Delphi. Sem o widget criado, so tira os colchetes. }
+  rico := TextoRicoDisponivel(RichEdit);
   RichEdit.SelStart := 0;
-  RichEdit.SelLength := Length(RichEdit.text);
-  { TODO UNIX: SelAttributes.Style }
+  RichEdit.SelLength := UTF8Length(RichEdit.text);
+  if rico then
+    TRLimpaFormatacao(RichEdit);
 
   paramtemp.lines.Clear;
 
@@ -18809,7 +18736,7 @@ begin
     RichEdit.text := txt_pre + txt + txt_pos;
     if iPosTAM > 0 then
     begin
-      paramtemp.Lines.Add(IntToStr(Length(StringReplace(txt_pre, #13#10, ' ', [rfIgnoreCase, rfReplaceAll]))) + ',' + IntToStr(Length(StringReplace(txt, #13#10, ' ', [rfIgnoreCase, rfReplaceAll]))));
+      paramtemp.Lines.Add(IntToStr(UTF8Length(StringReplace(txt_pre, #13#10, ' ', [rfIgnoreCase, rfReplaceAll]))) + ',' + IntToStr(UTF8Length(StringReplace(txt, #13#10, ' ', [rfIgnoreCase, rfReplaceAll]))));
 
     end;
   end;
@@ -18820,7 +18747,8 @@ begin
     iPosTAM := StrToInt(Copy(paramtemp.Lines[i], Pos(',', paramtemp.Lines[i]) + 1, Length(paramtemp.Lines[i])));
     RichEdit.SelStart := iPosINI;
     RichEdit.SelLength := iPosTAM;
-    { TODO UNIX: SelAttributes.Style [fsBold] }
+    if rico then
+      TRDefineNegrito(RichEdit, True);
 //    Application.Processmessages;
   end;
 
@@ -19201,19 +19129,6 @@ begin
     Result := Base64String;
 end;
 
-function TfmIndex.ExtraiTexto(const Str, Str1, Str2: string): string;
-var
-  Inicio, Fim: string;
-begin
-  Inicio := Copy(Str, Pos(Str1, Str) + Length(Str1), Length(Str));
-
-  // Pega o Texto Restante, iniciando ao final da variavel Str1;
-  Fim := Copy(Inicio, 0, Pos(Str2, Inicio) - 1);
-
-  // Copia o Texto da posição inicial '0' até o Final, que é determinado pela posição inicial da variavel str2 menos '1' para corrigir;
-  Result := Fim;
-end;
-
 procedure TfmIndex.carregaParams;
 var
   LinkPag: string;
@@ -19436,12 +19351,6 @@ begin
     Result := 'desconhecido';
 end;
 
-function TfmIndex.GetEnvVarValue(const VarName: string): string;
-begin
-  { Port: GetEnvironmentVariable(name, buf, size) (WinAPI) -> SysUtils }
-  Result := GetEnvironmentVariable(VarName);
-end;
-
 function TfmIndex.GetIP: string;
 begin
   TIdStack.IncUsage;
@@ -19449,26 +19358,6 @@ begin
     Result := GStack.LocalAddress;
   finally
     TIdStack.DecUsage;
-  end;
-end;
-
-function TfmIndex.GetStrNumber(const S: string): string;
-var
-  vText : PChar;
-begin
-  vText := PChar(S);
-  Result := '';
-
-  while (vText^ <> #0) do
-  begin
-    {$IFDEF UNICODE}
-    if CharInSet(vText^, ['0'..'9']) then
-    {$ELSE}
-    if vText^ in ['0'..'9'] then
-    {$ENDIF}
-      Result := Result + vText^;
-
-    Inc(vText);
   end;
 end;
 
@@ -19490,24 +19379,6 @@ begin
 
     Inc(vText);
   end;
-end;
-
-procedure TfmIndex.BitmapFileToPNG(const Source, Dest: string);
-var
-  Bitmap: TBitmap;
-  PNG: TPortableNetworkGraphic;
-begin
-  Bitmap := TBitmap.Create;
-  PNG := TPortableNetworkGraphic.Create;
-  {In case something goes wrong, free booth Bitmap and PNG}
-  try
-    Bitmap.LoadFromFile(Source);
-    PNG.Assign(Bitmap);    //Convert data into png
-    PNG.SaveToFile(Dest);
-  finally
-    Bitmap.Free;
-    PNG.Free;
-  end
 end;
 
 procedure TfmIndex.LiturgiaCalendarClick(Sender: TObject);
@@ -19567,12 +19438,12 @@ end;
 
 procedure TfmIndex.sTabSheet13Show(Sender: TObject);
 begin
-  mmConfigJA.Lines.LoadFromFile(dir_dados + 'config.ja');
+  MostraArquivoDesenvolvedor(mmConfigJA, ArquivoConfigJA);
 end;
 
 procedure TfmIndex.sTabSheet14Show(Sender: TObject);
 begin
-  mmLiturgia.Lines.LoadFromFile(dir_dados + 'liturgia.ja');
+  MostraArquivoDesenvolvedor(mmLiturgia, dir_dados + 'liturgia.ja');
 end;
 
 procedure TfmIndex.sTabSheet15Show(Sender: TObject);
@@ -19668,22 +19539,6 @@ begin
   flag := input.Text;
   Result := verificaURLBase(url, flag, reverso);
   input.Text := flag;
-end;
-
-procedure TfmIndex.sListView1DblClick(Sender: TObject);
-var
-  item: Integer;
-  URL: string;
-begin
-  item := TListView(Sender).ItemIndex;
-  if (item < 0) then
-    Exit;
-
-  URL := TListView(Sender).Items[item].SubItems[1];
-  if (trim(URL) = '') then
-    Exit;
-
-  abrirArquivo(URL);
 end;
 
 procedure TfmIndex.lbSorteioItemCheckClick(Sender: TObject);
@@ -20261,13 +20116,6 @@ begin
   cbColetaneasPersoChange(Sender);
   cbColetaneasPerso.Enabled := False;
   txtAbrirColet2Enter(Sender);
-end;
-
-procedure TfmIndex.slbTabelasListBoxClick(Sender: TObject);
-begin
-  mmBD.Lines.Clear;
-  mmBD.Lines.Add('SELECT * FROM '+slbTabelas.Items[slbTabelas.ItemIndex]);
-  btExecSQLClick(Sender);
 end;
 
 procedure TfmIndex.sbMusicaAreaExtendidaChange(Sender: TObject);
@@ -21025,7 +20873,8 @@ begin
     fMonitorMenuMusicas.lblTitulo.Caption := fListaMusica.lblTitulo.Caption;
     fMonitorMenuMusicas.lblSubtitulo.Caption := fListaMusica.lblSubtitulo.Caption;
     fMonitorMenuMusicas.imgCapa.Picture := fListaMusica.imgCapa.Picture;
-    { TODO UNIX: DBCtrlGrid.RowCount (TDBGrid nao tem) }
+    { Port: o Delphi fazia RowCount := ClientHeight/80 no TDBCtrlGrid; a
+      grade do fMonitorMenuMusicas (TDBGrid) tem linhas de altura fixa }
   end;
 
 
@@ -21964,35 +21813,6 @@ begin
   loadCol.Strings.Values['LITURGIA'] := '';
 end;
 
-procedure TfmIndex.MonthCalendar1GetMonthInfo(Sender: TObject; Month: Cardinal;
-  var MonthBoldInfo: Cardinal);
-var
-  dia: Integer;
-  dias: array of cardinal;
-begin
-  SetLength(dias, 0);
-
-  DM.cdsItensAgendadosClone.Filtered := True;
-  DM.cdsItensAgendadosClone.Filter := 'CATEGORIA = '''+txtCategoria.Text+''' AND MONTH(DATA) = '+inttostr(Month)+' AND YEAR(DATA) = '+IntToStr(YearOf(MonthCalendar1.DateTime));
-//  DM.cdsItensAgendadosClone.Filter := 'CATEGORIA = '''+txtCategoria.Text+''' AND MONTH(DATA) = '+inttostr(Month)+' AND YEAR(DATA) = '+IntToStr(YearOf(now()));
-  if DM.cdsItensAgendadosClone.RecordCount > 0 then
-  begin
-    DM.cdsItensAgendadosClone.First;
-    while not DM.cdsItensAgendadosClone.Eof do
-    begin
-      dia := StrToInt(FormatDateTime('dd',DM.cdsItensAgendadosClone.FieldByName('DATA').AsDateTime));
-
-      SetLength(dias, Length(dias)+1);
-      dias[High(dias)] := dia;
-
-      DM.cdsItensAgendadosClone.Next;
-    end;
-
-    { TODO UNIX: TCalendar (LCL) nao tem BoldDays; dias com eventos em negrito }
-    //MonthCalendar1.BoldDays(dias, MonthBoldInfo);
-  end;
-end;
-
 procedure TfmIndex.MouseWheel(Direction: string; Sender: TObject; Shift: TShiftState; MousePos: TPoint; var Handled: Boolean);
 var
   Pt: TPoint;
@@ -22020,8 +21840,10 @@ begin
         GetWindowRect(ScrollBox.Handle, Rct);
         if (PtInRect(Rct, Pt)) and (ScrollBox.Parent.Visible) then
         begin
-          //Passo conforme a configuração do Windows, e não um valor fixo:
-          //o valor antigo (10 pixels) era o motivo de rolar tão devagar
+          //Passo conforme a configuração do sistema (no port, o
+          //LCLIntf.SystemParametersInfo lê QApplication.wheelScrollLines),
+          //e não um valor fixo: 10 pixels rolavam devagar demais
+          Delta := 3;
           if not SystemParametersInfo(SPI_GETWHEELSCROLLLINES, 0, @Delta, 0) then
             Delta := 3;
           if (Delta <= 0) then
@@ -22044,7 +21866,10 @@ begin
         GetWindowRect(DBCtrlGrid.Handle, Rct);
         if (PtInRect(Rct, Pt)) and (DBCtrlGrid.Parent.Visible) then
         begin
-          SystemParametersInfo(SPI_GETWHEELSCROLLLINES, 0,@Delta, 0);
+          { linhas por passo da roda: LCLIntf.SystemParametersInfo (no Qt6,
+            QApplication.wheelScrollLines); 3 se nao vier valor valido }
+          if not SystemParametersInfo(SPI_GETWHEELSCROLLLINES, 0, @Delta, 0) or (Delta <= 0) then
+            Delta := 3;
           if not(PtInRect(DBCtrlGrid.ClientRect, DBCtrlGrid.ScreenToClient(MousePos)))
             then Exit;
           if not Assigned(DBCtrlGrid.DataSource)
@@ -22850,7 +22675,7 @@ begin
 
   ntag := TComboBox(Sender).Tag;
   RichEdit := TMemo(FindComponent('RichEdit'+inttostr(ntag)));
-  { TODO UNIX: SelAttributes.Name }
+  { Port: reserva para widgetset sem QTextEdit; no Qt6 o AnotacaoRica acima ja aplicou a formatacao pelo uTextoRico }
 end;
 
 procedure TfmIndex.seOpcTamanhoChange(Sender: TObject);
@@ -22949,15 +22774,6 @@ begin
     Exit;
 
   RichEdit.Font.Size := StrToInt(TComboBox(Sender).Text);
-end;
-
-procedure TfmIndex.ShowTrackMenu(Sender: TObject);
-var
-  ntag: integer;
-begin
-  botao_trmenu := TSpeedButton(Sender);
-  ntag := botao_trmenu.tag;
-  monitores(ntag);
 end;
 
 function TfmIndex.ColorToHtml(DColor: TColor): string;

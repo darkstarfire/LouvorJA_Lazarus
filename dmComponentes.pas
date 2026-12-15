@@ -16,6 +16,8 @@ type
   private
     FPassword: string;
   public
+    Caption: string;
+    PasswordCaption: string;
     function Execute: Boolean;
     property Password: string read FPassword write FPassword;
   end;
@@ -471,10 +473,18 @@ begin
 end;
 
 function TPasswordDialogStub.Execute: Boolean;
+var
+  s: string;
 begin
-  { TODO UNIX: dialog de senha do skin nao portado: cancela (senha fica vazia
-    e o fmMenu aborta o acesso, caminho ja tratado). }
-  Result := False;
+  { Port: o TbsSkinPasswordDialog vira o InputQuery do LCL com o texto
+    mascarado (botoes em PT-BR pelo uTraducaoLCL). Cancelar deixa a senha
+    vazia, que o fmMenu trata como desistencia (sem "Senha incorreta"). }
+  s := '';
+  Result := InputQuery(Caption, PasswordCaption, True, s);
+  if Result then
+    FPassword := s
+  else
+    FPassword := '';
 end;
 
 function TSkinCollectionStub.GetSkin(Index: Integer): TSkinStub;
@@ -560,7 +570,11 @@ begin
   SavePictureDialog := TSavePictureDialog.Create(Self);
   SaveTextFileDialog := TSaveDialog.Create(Self);
   PasswordDialog := TPasswordDialogStub.Create(Self);
+  PasswordDialog.Caption := 'Modo Desenvolvedor';
+  PasswordDialog.PasswordCaption := 'Digite a Senha do Desenvolvedor';
   pwd := TPasswordDialogStub.Create(Self);
+  pwd.Caption := 'Acesso Bloqueado';
+  pwd.PasswordCaption := 'Digite a senha para continuar:';
   IdHTTP1 := TIdHTTP.Create(Self);
   IdSSLIOHandlerSocketOpenSSL1 := TIdSSLIOHandlerSocketOpenSSL.Create(Self);
   IdHTTP1.IOHandler := IdSSLIOHandlerSocketOpenSSL1;

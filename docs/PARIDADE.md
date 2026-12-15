@@ -40,7 +40,7 @@ diferença está escrita na linha do módulo.
 | Coletâneas, Hinário, Hinário 1996, Músicas por Categorias | em paridade | `06ac12a`, `8b5663e`, `98742cc` | barra de rolagem duplicada removida; ESC durante a projeção; listas dos Hinários como no Delphi (sem moldura, seleção cinza, roda do mouse rola a lista); "Reproduzir Todas" avança os slides da 2ª música em diante (`98742cc`, conferido pelo usuário no KDE) |
 | Localizar Músicas e Busca Rápida | em paridade | `06ac12a`, `8b5663e` | buscas com acento ("ção", "CORAÇÃO"); vazamento do ícone PB corrigido; setas ↑/↓ no campo percorrem os resultados (oficial `acfca25`) |
 | Arquivos em falta ao abrir uma música | em paridade | `8b5663e` | uma pergunta por abertura: "Verificar tudo", "Baixar esta" ou "Não baixar" (oficial `9335e55`); pela API, `open-song` responde `UI_BUSY` enquanto o operador não decide |
-| Coletâneas Personalizadas | em paridade | `06ac12a` | filtros do `TBufDataset` refeitos com `OnFilterRecord` (o FPC não aceita `LIKE`) |
+| Coletâneas Personalizadas | em paridade | `06ac12a`; 2026-12-15 (aguarda KDE) | filtros do `TBufDataset` refeitos com `OnFilterRecord` (o FPC não aceita `LIKE`); cartões com capa (`TCardAlbum`) e capa na lista de músicas; a lista gravada volta ao reiniciar (antes o `LoadFromFile` do dataset aberto não lia nada) |
 | Projeção de música, Tela do Operador, tela de Retorno | em paridade | `fb75802` | memória estável em 12 ciclos de abrir/fechar (antes, 120 → 300 MB) |
 | Bíblia e Busca Bíblica | em paridade | `06ac12a`, `8444e85`, `70a23cf` | livros, capítulos e versículos no tamanho do Delphi em qualquer largura; títulos Livros, Capítulos, Versículos e Histórico, com o "x" do Histórico; busca com acento e apóstrofo ("d'água"); a troca de versão vale para a busca (ACF/NTLH/ARIB conferidas); campo "Localizar Palavra" sem corte no Kvantum e no Breeze. Pendência de memória: ver [Pendências](#pendências-registradas) |
 | Liturgia semanal e Avulsa | em paridade | `095f94a`, `b15ebf0`; correções do pacote avulso do oficial de 2026-12 | Copiar Selecionados; Anotações em RTF compatível com o Windows; pacotes `.llja` sem perda de arquivo (repor, edição ao fechar, criação, aviso de falha); janela de progresso a partir de 50 MB (`uProgressoLongo`); troca de dia ~8× mais rápida, sem gravar ao montar (`a4e5e52`) |
@@ -53,10 +53,10 @@ diferença está escrita na linha do módulo.
 | Player de arquivos: áudio | em paridade | `a50378b` | BASS; sem o `Access violation` ao tocar MP3 sem ter aberto vídeo antes |
 | Player de arquivos: vídeo local | outro motor | `a50378b` | `mpv` em tela cheia no monitor configurado (inclui `.webm`); o Delphi usa o MCI e o K-Lite Codec Pack |
 | Vídeos On-line | outro motor | `9cd6220`, `c46426c`, `a50378b`, `2de25ff`, `6be79d5` | `mpv` + `yt-dlp`, até 1080p por https (prefere H.264, depois VP9), pré-carregamento e cache do link; ao fechar não sobra processo, socket nem thread. Exclusivo do port: tempo "transcorrido / total" no painel; em transmissão ao vivo mostra "Ao vivo", barra cheia e clique sem efeito |
-| Coletâneas On-line (canais, listas, Personalizados) | em paridade | `b15ebf0` | grade sem barra duplicada; Copiar Link validado pelo usuário |
+| Coletâneas On-line (canais, listas, Personalizados) | em paridade | `b15ebf0`; 2026-12-15 (aguarda KDE) | grade sem barra duplicada; Copiar Link validado pelo usuário; Vídeos Personalizados voltam a gravar (o `Access violation` ao adicionar deixava o `videosOnUsuario.xml` com 0 byte) e a ler; XML ilegível vira aviso com cópia `.corrompido` |
 | Suporte ao YouTube (`yt-dlp`) | exclusivo do port | `b6525a4` | Opções baixa o `yt-dlp` oficial para `~/.local/share/LouvorJA/bin`, sem sudo |
 | Transmitir e controle remoto | em paridade | `fb75802`; API do oficial até `37022fa` | parar/avançar/voltar; API v1 na thread da interface; bloqueio de `..` nos caminhos; UTF-8 correto, inclusive nos parâmetros da URL; páginas do servidor versionadas em `server/` |
-| Favoritos | em paridade | `b15ebf0` | adicionar/remover habilitados conforme a página, como no Delphi; mensagens com o texto inteiro |
+| Favoritos | em paridade | `b15ebf0`; 2026-12-15 (aguarda KDE) | adicionar/remover habilitados conforme a página, como no Delphi; mensagens com o texto inteiro; ícone de cada favorito; o `favoritos.xml` volta ao reiniciar (antes não era lido, e o 1º favorito novo gravava por cima dos antigos) |
 | Configurações (Opções) | em paridade | `b15ebf0` | 42 opções gravam e são relidas; os 24 botões de cor abrem o seletor; textos restaurados do `.dfm` |
 | Monitores e Identificar Monitores | em paridade | `29e26de`, `b15ebf0` | lista refeita ao conectar ou desconectar; `mpv` pelo nome da saída (HDMI-1...); XWayland no Wayland |
 | Menu do programa (Sobre, Sincronizar, Ativar Álbuns, Doação) | em paridade | `f5c4368`, `b15ebf0` | — |
@@ -95,7 +95,8 @@ referência na máquina de testes, porque ela usa swap.
 | Vídeo no `mpv`: abrir, tocar e fechar | ~4 kB por ciclo no heap em uso | não acumula (ver abaixo); heaptrc igual | `6be79d5` |
 | Alternar Bíblia ↔ Busca Bíblica, 30 trocas, sem redimensionar | — | 0 kB (o crescimento não vinha da troca de página) | 2026-12-15 |
 | Bíblia aberta, 30 arrastes reais da borda no KWin (900 ↔ 1200 px) | — | 0 kB; heaptrc 1989 blocos, rc=0 | 2026-12-15 |
-| Alternar Bíblia ↔ Busca Bíblica redimensionando a janela, 30 trocas | +452 kB (15 kB por troca, linear) | 0 kB em 30 e em 120 trocas; heaptrc igual (1989 blocos) | 2026-12-15, `completaColunasGrade` |
+| Alternar Bíblia ↔ Busca Bíblica redimensionando a janela, 30 trocas | +452 kB (15 kB por troca, linear) | 0 kB em 30 e em 120 trocas; heaptrc igual (1989 blocos) | 2026-12-15, `completaColunasGrade`
+| Infantis, Doxologia, Personalizadas (cartões refeitos) e Favoritos, 60 voltas | — | estável (+1,6 kB, o log do gancho); heaptrc 1989 blocos, rc=0 | 2026-12-15, ciclo de limpeza | |
 
 A referência do `heaptrc` na saída do programa é **1990 blocos**
 (1.212.433 bytes), no ambiente de teste usado até `07afd83`. Até a fase de
@@ -140,28 +141,23 @@ Em ordem de impacto para o usuário:
 4. Calendário da Liturgia sem os dias com eventos em negrito (o `TCalendar`
    do LCL não tem `BoldDays`).
 5. `install.sh`: registrar o tipo `.llja` (MIME e abrir com o LouvorJA).
-6. Revisar as 63 marcações `TODO UNIX` do `fmMenu.pas`. Parte delas está
-   superada, por exemplo as de `SelAttributes`/`Paragraph`, que hoje passam
-   pelo `uTextoRico`.
-7. Progresso e senha do skin: os diálogos `progressDialog` e `PasswordDialog`
-   do `dmComponentes` são vazios. "Atualizar Coletânea" procura sem mostrar
-   andamento.
-8. Verificação de nova versão: o `fmNovaVersao` monta o caminho do instalador
+6. Progresso do skin: o `progressDialog` do `dmComponentes` é vazio.
+   "Atualizar Coletânea" procura sem mostrar andamento. (A senha, que também
+   era vazia e deixava o Ctrl+Shift+F2 sem efeito, foi portada em 2026-12-15.)
+7. Verificação de nova versão: o `fmNovaVersao` monta o caminho do instalador
    com `\` e baixa o instalador do Windows (`setup_name`). Não há instalador
    para Linux nesse fluxo; no Linux, atualize pelo pacote do `install.sh`.
-9. Rotinas sem uso atual, vindas do Delphi ou da fase inicial do port
-   ([ARQUITETURA, seção 7](ARQUITETURA_E_ROTINAS.md#7-rotinas-sem-uso-atual)).
-   Não afetam o programa; removê-las é limpeza, com teste.
-10. Observados e não alterados (já eram assim): Desenvolvedor > "Arquivo
-    config.ja" dá erro sem `config.ja` na pasta de dados (o arquivo em uso é
-    o `configPT.ja`); Vídeos On-line Personalizados dá erro ao abrir com o
-    `videosOnUsuario.xml` vazio (0 byte).
-11. "Reproduzir Todas" (`98742cc`): sem teste a fila de coletânea
-    personalizada (`acaoArquivo`, mesma correção) e a troca de música pelas
-    setas do operador.
-12. Abas unificadas (`8b5663e`): o Kvantum não foi conferido no Xvfb (o
+8. Ciclo de limpeza de 2026-12-15 (sem commit até a conferência no KDE):
+   `TODO UNIX` do `fmMenu` zerados, rotinas mortas removidas, `config.ja`,
+   listas do usuário (vídeos, personalizadas, favoritos), arrastar e colar
+   arquivos na Liturgia, molduras das grades e cabeçalho da Doxologia. Roteiro
+   no [ANDAMENTO](../ANDAMENTO.md).
+9. "Reproduzir Todas" (`98742cc`): sem teste a fila de coletânea
+   personalizada (`acaoArquivo`, mesma correção) e a troca de música pelas
+   setas do operador.
+10. Abas unificadas (`8b5663e`): o Kvantum não foi conferido no Xvfb (o
     plugin não está na máquina de testes).
-13. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
+11. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
     testado nessa plataforma.
 
 ## Estilos Fusion, Kvantum e Breeze (2026-12-07 e 08)

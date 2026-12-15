@@ -59,7 +59,6 @@ type
     procedure UpdateFile; override;
 
     function comoJson: string;
-    function comoIni: string;
   end;
 
 //Qual formato o texto tem, olhando o primeiro caractere que nao e espaco.
@@ -365,19 +364,6 @@ begin
     Result := col.comoJson(secoesSoltasJson);
   finally
     col.Free;
-  end;
-end;
-
-function TLiturgiaArq.comoIni: string;
-var
-  linhas: TStringList;
-begin
-  linhas := TStringList.Create;
-  try
-    GetStrings(linhas);
-    Result := linhas.Text;
-  finally
-    linhas.Free;
   end;
 end;
 

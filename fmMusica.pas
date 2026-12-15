@@ -70,8 +70,6 @@ type
     procedure tmrTempoTimer(Sender: TObject);
     procedure pauseplay();
     procedure btProxGravaClick(Sender: TObject);
-    procedure DBGrid1DrawColumnCell(Sender: TObject; const Rect: TRect;
-      DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure dbGridDrawColumnCell(Sender: TObject; const Rect: TRect;
       DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure btGravaAClick(Sender: TObject);
@@ -88,8 +86,6 @@ type
     procedure converteTempos();
     procedure slideInfo(p: string);
     procedure cursor();
-    function IsNumeric(const str: string): Boolean;
-    procedure AplicaIconeJanela(AForm: TCustomForm);
   private
     bass_musica: HSAMPLE;
     bass_channel: HCHANNEL;
@@ -152,9 +148,6 @@ var
 { Faixa escura semitransparente atras da letra (ver CarregaFaixaLetra). }
 procedure CarregaFaixaLetra(img: TImage);
 
-{ Medicao de rotulos com quebra de linha (usado tambem pela Biblia). }
-procedure MedeQuebraTexto(cv: TCanvas; const txt: string; largura: Integer;
-  out maxLinha, nLinhas: Integer);
 function AjustaRotuloQuebrado(lbl: TLabel; largura: Integer; encolhe: Boolean;
   out maxLinhaOut: Integer): Integer;
 
@@ -345,56 +338,6 @@ begin
     end;
 end;
 
-{ Quebra o texto em palavras dentro de 'largura' usando TextWidth do canvas.
-  O DrawText/CALCRECT do Qt6 devolve sempre a largura inteira, por isso a
-  quebra e feita aqui. Devolve a largura da linha mais longa e o numero de
-  linhas. }
-procedure MedeQuebraTexto(cv: TCanvas; const txt: string; largura: Integer;
-  out maxLinha, nLinhas: Integer);
-var
-  palavras: TStringList;
-  i: Integer;
-  atual, cand: string;
-begin
-  maxLinha := 0;
-  nLinhas := 0;
-  if Trim(txt) = '' then Exit;
-  { Margem de seguranca: o Qt desenha o texto alguns pixels mais largo que o
-    TextWidth; sem a margem a linha longa ultrapassa a janela e sai cortada. }
-  largura := largura - largura div 12;
-  palavras := TStringList.Create;
-  try
-    palavras.Delimiter := ' ';
-    palavras.StrictDelimiter := True;
-    palavras.QuoteChar := #0; { aspas no texto (ex.: versiculo) nao agrupam palavras }
-    palavras.DelimitedText := Trim(txt);
-    atual := '';
-    for i := 0 to palavras.Count - 1 do
-    begin
-      if palavras[i] = '' then Continue;
-      if atual = '' then
-        cand := palavras[i]
-      else
-        cand := atual + ' ' + palavras[i];
-      if (atual = '') or (cv.TextWidth(cand) <= largura) then
-        atual := cand
-      else
-      begin
-        if cv.TextWidth(atual) > maxLinha then maxLinha := cv.TextWidth(atual);
-        Inc(nLinhas);
-        atual := palavras[i];
-      end;
-    end;
-    if atual <> '' then
-    begin
-      if cv.TextWidth(atual) > maxLinha then maxLinha := cv.TextWidth(atual);
-      Inc(nLinhas);
-    end;
-  finally
-    palavras.Free;
-  end;
-end;
-
 { Quebra o texto em linhas que cabem em 'largura' e devolve o texto ja com as
   quebras de linha (LineEnding). Respeita as quebras que vem do slide (cada
   linha do slide e um paragrafo) e quebra cada paragrafo por palavras. O Qt
@@ -413,7 +356,8 @@ begin
   nLinhas := 0;
   Result := '';
   if Trim(txt) = '' then Exit;
-  { mesma margem de seguranca de MedeQuebraTexto }
+  { Margem de seguranca: o Qt desenha o texto alguns pixels mais largo que o
+    TextWidth; sem ela a linha longa ultrapassa a janela e sai cortada. }
   lw := largura - largura div 12;
   s := StringReplace(txt, #13#10, #10, [rfReplaceAll]);
   s := StringReplace(s, #13, #10, [rfReplaceAll]);
@@ -1365,12 +1309,6 @@ begin
   // sem efeito no port ate o reposicionamento da janela ser revisto.
 end;
 
-procedure TfMusica.DBGrid1DrawColumnCell(Sender: TObject; const Rect: TRect;
-  DataCol: Integer; Column: TColumn; State: TGridDrawState);
-begin
-  fmIndex.DBGridDrawColumnCell(Sender, Rect, DataCol, Column, State);
-end;
-
 procedure TfMusica.dbGridDrawColumnCell(Sender: TObject; const Rect: TRect;
   DataCol: Integer; Column: TColumn; State: TGridDrawState);
 begin
@@ -1584,13 +1522,6 @@ procedure TfMusica.irSlide(num: integer);
 begin
   nslide := DM.cdsSLIDE_MUSICA.RecNo;
   slide();
-end;
-
-function TfMusica.IsNumeric(const str: string): Boolean;
-var
-  tempValue: Double;
-begin
-  Result := TryStrToFloat(str, tempValue);
 end;
 
 procedure TfMusica.pauseplay;
@@ -2007,11 +1938,6 @@ begin
   end;
 
   cursor();
-end;
-
-procedure TfMusica.AplicaIconeJanela(AForm: TCustomForm);
-begin
-  fmMenu.AplicaIconeJanela(AForm);
 end;
 
 end.

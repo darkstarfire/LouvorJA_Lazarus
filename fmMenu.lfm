@@ -21250,7 +21250,9 @@ object fmIndex: TfmIndex
             Height = 82
             Transparent = False
             Align = alClient
+            BorderSpacing.Left = 10
             Caption = '...'
+            Layout = tlCenter
             AutoSize = False
           end
           object btErro: TButton
@@ -21258,12 +21260,15 @@ object fmIndex: TfmIndex
             ImageIndex = 33
             Left = 982
             Top = 28
-            Width = 131
+            Width = 150
             Height = 32
             TabOrder = 1
             TabStop = True
             Caption = ' Sugira uma M'#250'sica'
             Align = alRight
+            BorderSpacing.Top = 28
+            BorderSpacing.Right = 3
+            BorderSpacing.Bottom = 28
             OnClick = btErroClick
           end
         end
