@@ -309,6 +309,8 @@ begin
 
   //**ATIVANDO PROGRAMA*********************************************************
   AppCreateForm(TfmIndex, fmMenu.fmIndex);
+  //Depois da traducao do AppCreateForm, que procura pela legenda inteira
+  fmMenu.fmIndex.QuebraLegendasRibbon;
 
   fmMenu.fmIndex.paramexec.Strings.Text := paramexec.Strings.Text;
   DM.PasswordDialog.Password := paramexec.Strings.Values['pwd'];

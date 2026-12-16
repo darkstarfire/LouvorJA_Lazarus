@@ -6,7 +6,8 @@ interface
 
 uses
   SysUtils, Classes, Controls, DB, BufDataset, sqldb, sqlite3conn, ExtCtrls,
-  Forms, Dialogs, extdlgs, LCLType, LCLIntf, IdHTTP, IdCoderMIME,
+  Forms, Dialogs, extdlgs, LCLType, LCLIntf, IdHTTP, IdCoderMIME, StdCtrls,
+  ComCtrls,
   IdSSLOpenSSL, IdComponent,
   Graphics, ImgList;
 
@@ -46,22 +47,51 @@ type
     destructor Destroy; override;
   end;
 
-  { Stub do TntProgressDialog do Delphi (progresso de downloads).
-    Era modal (Execute); no fmMenu o codigo continua no mesmo metodo apos
-    Execute e chama Close depois, entao o stub so guarda estado. }
+  { Janela de andamento no lugar do TbsSkinProgressDialog (DM.progressDialog
+    do Delphi: nao modal, "manter acima", rotulo e barra com porcentagem, sem
+    Cancelar nem fechar). Era um stub vazio: "Atualizar Coletanea" procurava
+    sem mostrar nada.
+    - Execute mostra; Close fecha e libera. Value/MaxValue sem janela so
+      guardam o valor (o carregaParams do arranque mexe neles sem Execute).
+    - Enquanto aberta, liga o uHttpClient.HttpEsperando: HttpGet/HttpPostForm
+      da thread principal vao para uma thread auxiliar e a principal fica
+      atendendo a pintura, sem entrada do usuario (clique e tecla ficam na
+      fila para depois, como no uProgressoLongo) -- a janela anda e o
+      programa nao fica "sem resposta". Os bytes recebidos chegam pelo
+      OnRecebendo (DM.HttpRecebendo, que faz o papel do IdHTTP1Work).
+    - Aguarda substitui o Sleep do Delphi: espera sem congelar a pintura. }
+  TRecebendoEvent = procedure(const recebido, total: Int64) of object;
+
   TProgressDialogStub = class(TComponent)
   private
     FCaption: string;
     FLabelCaption: string;
     FValue: Integer;
     FMaxValue: Integer;
+    FJanela: TForm;
+    FRotulo: TLabel;
+    FBarra: TProgressBar;
+    FFechando: Boolean;
+    FRecebido, FTotal: Int64;
+    FOnRecebendo: TRecebendoEvent;
+    procedure SetCaption(const AValue: string);
+    procedure SetLabelCaption(const AValue: string);
+    procedure SetValue(AValue: Integer);
+    procedure SetMaxValue(AValue: Integer);
+    procedure AtualizaBarra;
+    procedure Bombeia;
+    procedure Esperando(const recebido, total: Int64);
+    procedure JanelaCloseQuery(Sender: TObject; var CanClose: Boolean);
   public
+    destructor Destroy; override;
     procedure Execute;
     procedure Close;
-    property Caption: string read FCaption write FCaption;
-    property LabelCaption: string read FLabelCaption write FLabelCaption;
-    property Value: Integer read FValue write FValue;
-    property MaxValue: Integer read FMaxValue write FMaxValue;
+    procedure Aguarda(ms: Integer);
+    property Caption: string read FCaption write SetCaption;
+    property LabelCaption: string read FLabelCaption write SetLabelCaption;
+    property Value: Integer read FValue write SetValue;
+    property MaxValue: Integer read FMaxValue write SetMaxValue;
+    property OnRecebendo: TRecebendoEvent read FOnRecebendo write FOnRecebendo;
   end;
 
   { TbsPngImageList do AlphaSkins: TImageList cujos PNGs vem do DFM na
@@ -310,6 +340,7 @@ type
     procedure tmrVersaoTimer(Sender: TObject);
     procedure IdHTTP1Work(ASender: TObject; AWorkMode: TWorkMode;
       AWorkCount: Int64);
+    procedure HttpRecebendo(const recebido, total: Int64);
     procedure IdHTTP1WorkBegin(ASender: TObject; AWorkMode: TWorkMode;
       AWorkCountMax: Int64);
     procedure DataModuleCreate(Sender: TObject);
@@ -329,6 +360,7 @@ implementation
   Com isso os timers do DM acionam o fmIndex REAL (fmMenu.fmIndex), nao o
   TfmIndexStub do fmStubs (este continua para fMonitor*/...). }
 uses
+  uHttpClient, uCamposEstilo{$IFNDEF MSWINDOWS}, qt6, qtwidgets{$ENDIF},
   fmStubs, fmMenu, fmIniciando, fmTransmitir, xmldatapacketreader, uXMLClientDataSet,
   fmArquivosFalta, fmAtualiza, fmHelp, fmVideoOn, fmMonitorSorteio, fmMonitorRelogio, fmMonitorTextoInterativo, fmMonitorPainelDinamico, fmMonitorCronometro, fmMonitorCronometroCulto, fmMonitorBiblia, fmMonitorBibliaBusca, fmMonitorMenuMusicas, fmLiturgia, fmItensAgendados, fmArquivosExcesso, fmEditorSlides;
 
@@ -463,13 +495,185 @@ begin
     cds.CreateDataSet;
 end;
 
-procedure TProgressDialogStub.Execute;
+destructor TProgressDialogStub.Destroy;
 begin
-  { TODO UNIX: dialog de progresso real nao portado (ver classe). }
+  Close;
+  inherited Destroy;
+end;
+
+procedure TProgressDialogStub.SetCaption(const AValue: string);
+begin
+  FCaption := AValue;
+  if Assigned(FJanela) then
+    FJanela.Caption := AValue;
+end;
+
+procedure TProgressDialogStub.SetLabelCaption(const AValue: string);
+begin
+  FLabelCaption := AValue;
+  if Assigned(FRotulo) then
+    FRotulo.Caption := AValue;
+end;
+
+procedure TProgressDialogStub.SetValue(AValue: Integer);
+begin
+  FValue := AValue;
+  AtualizaBarra;
+end;
+
+procedure TProgressDialogStub.SetMaxValue(AValue: Integer);
+begin
+  FMaxValue := AValue;
+  AtualizaBarra;
+end;
+
+procedure TProgressDialogStub.AtualizaBarra;
+var
+  maximo, posicao: Integer;
+begin
+  if not Assigned(FBarra) then
+    Exit;
+  maximo := FMaxValue;
+  if (maximo < 1) then
+    maximo := 1;
+  posicao := FValue;
+  if (posicao > maximo) then
+    posicao := maximo;
+  if (posicao < 0) then
+    posicao := 0;
+  { so marca para pintar: a pintura sai no Bombeia ou no ProcessMessages de
+    quem chamou, uma vez so, por mais avisos de bytes que cheguem }
+  if (FBarra.Max <> maximo) then
+    FBarra.Max := maximo;
+  if (FBarra.Position <> posicao) then
+    FBarra.Position := posicao;
+end;
+
+{ Atende a fila do Qt SEM entrada do usuario: pintura, exposicao e
+  temporizadores andam; clique, tecla e o fechar da janela (o Qt trata o
+  fechar como entrada) ficam guardados. A fila do QueueAsyncCall do LCL nao
+  roda aqui. }
+procedure TProgressDialogStub.Bombeia;
+begin
+{$IFNDEF MSWINDOWS}
+  QCoreApplication_processEvents(QEventLoopExcludeUserInputEvents);
+{$ELSE}
+  if Assigned(FJanela) then
+    FJanela.Repaint;
+{$ENDIF}
+end;
+
+procedure TProgressDialogStub.Esperando(const recebido, total: Int64);
+begin
+  if ((recebido <> FRecebido) or (total <> FTotal)) then
+  begin
+    FRecebido := recebido;
+    FTotal := total;
+    if Assigned(FOnRecebendo) then
+      FOnRecebendo(recebido, total);
+  end;
+  Bombeia;
+end;
+
+procedure TProgressDialogStub.Aguarda(ms: Integer);
+var
+  limite: QWord;
+begin
+  limite := GetTickCount64 + QWord(ms);
+  repeat
+    Bombeia;
+    Sleep(15);
+  until (GetTickCount64 >= limite);
+end;
+
+procedure TProgressDialogStub.JanelaCloseQuery(Sender: TObject;
+  var CanClose: Boolean);
+begin
+  { sem botao de fechar, como no Delphi (ShowCloseButton = False): Alt+F4
+    num ProcessMessages do meio do caminho nao some com ela antes do fim }
+  CanClose := FFechando;
+end;
+
+procedure TProgressDialogStub.Execute;
+{$IFNDEF MSWINDOWS}
+var
+  limite: QWord;
+  janela: QWindowH;
+{$ENDIF}
+begin
+  if Assigned(FJanela) then
+    Exit;
+
+  FFechando := False;
+  FRecebido := 0;
+  FTotal := -1;
+
+  FJanela := TForm.CreateNew(nil);
+  FJanela.BorderStyle := bsDialog;
+  FJanela.BorderIcons := [];
+  { centro da janela principal: com a projecao em outro monitor, aparece
+    onde o operador esta }
+  FJanela.Position := poMainFormCenter;
+  FJanela.FormStyle := fsStayOnTop;
+  FJanela.ClientWidth := 400;
+  FJanela.ClientHeight := 92;
+  FJanela.Caption := FCaption;
+  FJanela.OnCloseQuery := @JanelaCloseQuery;
+  { DefaultLabelFont do .dfm (Tahoma, 13 px de celula); sem isto o
+    CreateNew deixava a fonte padrao do Qt, monoespacada }
+  FJanela.Font.Name := 'Tahoma';
+  FJanela.Font.Height := -11;
+
+  FRotulo := TLabel.Create(FJanela);
+  FRotulo.AutoSize := False;
+  FRotulo.SetBounds(16, 16, FJanela.ClientWidth - 32, 20);
+  FRotulo.Caption := FLabelCaption;
+  FRotulo.Parent := FJanela;
+
+  FBarra := TProgressBar.Create(FJanela);
+  FBarra.SetBounds(16, 48, FJanela.ClientWidth - 32, 24);
+  FBarra.Min := 0;
+  FBarra.Smooth := True;
+  FBarra.BarShowText := True;    { ShowPercent do Delphi }
+  FBarra.Parent := FJanela;
+{$IFNDEF MSWINDOWS}
+  { porcentagem no meio da barra, como no Delphi (o Fusion poe a esquerda) }
+  QProgressBar_setAlignment(QProgressBarH(TQtProgressBar(FBarra.Handle).Widget),
+    QtAlignCenter);
+{$ENDIF}
+  AtualizaBarra;
+
+  FJanela.Show;
+  BarrasDeProgressoVerdes(FJanela);
+
+  { o Qt so pinta depois da exposicao pelo servidor X (limite de meio
+    segundo), mesmo esquema do uProgressoLongo }
+{$IFNDEF MSWINDOWS}
+  limite := GetTickCount64 + 500;
+  repeat
+    Bombeia;
+    janela := QWidget_windowHandle(TQtWidget(FJanela.Handle).Widget);
+    if (janela <> nil) and QWindow_isExposed(janela) then
+      Break;
+    Sleep(5);
+  until (GetTickCount64 > limite);
+{$ENDIF}
+  FJanela.Repaint;
+
+  HttpEsperando := @Esperando;
 end;
 
 procedure TProgressDialogStub.Close;
 begin
+  if (TMethod(HttpEsperando).Data = Pointer(Self)) then
+    HttpEsperando := nil;
+  if not Assigned(FJanela) then
+    Exit;
+  FFechando := True;
+  FJanela.Hide;
+  FRotulo := nil;
+  FBarra := nil;
+  FreeAndNil(FJanela);
 end;
 
 function TPasswordDialogStub.Execute: Boolean;
@@ -563,6 +767,7 @@ end;
 procedure TDM.DataModuleCreate(Sender: TObject);
 begin
   progressDialog := TProgressDialogStub.Create(Self);
+  progressDialog.OnRecebendo := @HttpRecebendo;
   ColorDialog := TColorDialog.Create(Self);
   DirectoryDialog := TSelectDirectoryDialog.Create(Self);
   OpenDialog := TOpenDialog.Create(Self);
@@ -677,6 +882,18 @@ begin
 
   progressDialog.Value := AWorkCount;
   fmMenu.fmIndex.buffer := AWorkCount;
+end;
+
+{ Bytes da requisicao feita com a janela aberta (uHttpClient numa thread
+  auxiliar): mesmo efeito do OnWorkBegin/OnWork do IdHTTP1 no Delphi -- barra
+  pelos bytes e fmIndex.buffer, que o carregaParams grava como estimativa do
+  tamanho para a proxima vez. }
+procedure TDM.HttpRecebendo(const recebido, total: Int64);
+begin
+  if (total > 0) then
+    IdHTTP1WorkBegin(nil, wmRead, total);
+  if (recebido > 0) then
+    IdHTTP1Work(nil, wmRead, recebido);
 end;
 
 procedure TDM.IdHTTP1WorkBegin(ASender: TObject; AWorkMode: TWorkMode;

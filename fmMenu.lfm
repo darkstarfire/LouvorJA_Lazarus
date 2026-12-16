@@ -9160,7 +9160,12 @@ object fmIndex: TfmIndex
       Caption = 'Busca B'#237'blica'
       ImageIndex = 29
       OnShow = tsBuscaBiblicaShow
-      object pnLivros: TPanel
+      object pnLivros: TfmPainelFormatar
+        BevelOuter = bvNone
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        ParentFont = False
+        OnFechar = pnLivrosClose
         Left = 1135
         Top = 0
         Width = 233
@@ -15804,7 +15809,7 @@ object fmIndex: TfmIndex
                         Style = csDropDownList
                         DropDownCount = 8
                         Font.Charset = DEFAULT_CHARSET
-                        Font.Height = 13
+                        Font.Height = -11
                         Font.Name = 'Tahoma'
                         Font.Style = []
                         OnClick = posicaoFundoClick

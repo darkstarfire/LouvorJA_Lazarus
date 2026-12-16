@@ -41,8 +41,17 @@ type
     so abre o seletor do LCL quando o campo nao tem OnButtonClick, como o
     TbsSkinFileEdit do Delphi. }
   TFileNameEdit = class(editbtn.TFileNameEdit)
+  private
+    FBotaoDentro: Boolean;
   protected
     procedure RunDialog; override;
+    procedure Paint; override;
+  public
+    { Botao dentro da caixa, como o TbsSkinFileEdit do Delphi: o campo perde
+      a moldura propria e este controle (que contem campo e botao) pinta o
+      fundo e o contorno em volta dos dois, com um filete antes do botao.
+      Por ora so no campo "Imagem" das Opcoes. }
+    procedure BotaoDentroDaCaixa;
   end;
   { Botoes da barra de titulo (download, minimizar, maximizar/restaurar,
     fechar). Como TSpeedButton plano, o estilo do Qt pintava o realce do mouse
@@ -215,7 +224,7 @@ TfmIndex = class(TForm)
     bsRibbonGroup25: TGroupBox;
     bsRibbonGroup27: TGroupBox;
     cbMarcarConc: TCheckBox;
-    pnLivros: TPanel;
+    pnLivros: TfmPainelFormatar;
     GridPanel15: TPanel;
     Button5: TButton;
     Button6: TButton;
@@ -1772,6 +1781,8 @@ TfmIndex = class(TForm)
     procedure carregaConfiguracoes(pagina: string);
     procedure bsSkinSpeedButton10Click(Sender: TObject);
     procedure ckLivrosClickCheck(Sender: TObject);
+    procedure bsRibbonGroup19DialogButtonClick(Sender: TObject);
+    procedure pnLivrosClose(Sender: TObject);
     procedure ckLivros2ClickCheck(Sender: TObject);
     procedure bsSkinSpeedButton20Click(Sender: TObject);
     procedure txtAbrirColetExit(Sender: TObject);
@@ -2212,6 +2223,7 @@ TfmIndex = class(TForm)
     procedure CriaGlyphMenuApp;
     procedure CriaAbasRibbon;
     procedure AjustaTextosCortados;
+    procedure QuebraLegendasRibbon;
     procedure AplicaGradesDelphi;
     procedure AjustaPaineisFormatar;
     procedure AlinhaAtalhosRibbon;
@@ -3480,6 +3492,8 @@ begin
   CriaAbasRibbon;
   { titulo dos grupos da aba Coletaneas embaixo dos botoes, centralizado }
   RotulosDosGrupos(bsRibbon1);
+  { icone de abrir no canto do "Filtros de Busca" (Busca Biblica) }
+  BotaoDialogoGrupo(bsRibbonGroup19, @bsRibbonGroup19DialogButtonClick);
   RibbonRolagemAtualiza(bsRibbon1);
   AjustaTextosCortados;
   AplicaGradesDelphi;
@@ -9223,7 +9237,12 @@ begin
   DM.qrVERSAO.Close;
   DM.qrVERSAO.Open;
 
+  { Port: as duas listas eram criadas e nunca liberadas (10 blocos a cada
+    "Procurar Atualizacoes", tambem no arranque, no heaptrc). O finally cobre
+    todos os Exit abaixo. }
+  versao_new := nil;
   versao_atu := TStringList.Create;
+  try
   versao_atu.Delimiter := '.';
   versao_atu.DelimitedText := VersaoExe;
 
@@ -9406,6 +9425,10 @@ begin
 
 
   Result := achouApp;
+  finally
+    versao_new.Free;
+    versao_atu.Free;
+  end;
 end;
 
 procedure TfmIndex.tsSorteioShow(Sender: TObject);
@@ -11418,6 +11441,23 @@ begin
 end;
 {$ENDIF}
 
+{ Busca Biblica, grupo "Filtros de Busca": o botao de dialogo do grupo
+  (ShowDialogButton do TbsRibbonGroup) abre e fecha o painel de livros ao lado
+  do texto, como no Delphi }
+procedure TfmIndex.bsRibbonGroup19DialogButtonClick(Sender: TObject);
+begin
+  pnLivros.Visible := not pnLivros.Visible;
+  ajustaTexto('BIBLIA_BUSCA');
+end;
+
+{ "x" do painel (no Delphi o TbsSkinExPanel se escondia sozinho e chamava o
+  OnClose) }
+procedure TfmIndex.pnLivrosClose(Sender: TObject);
+begin
+  pnLivros.Visible := False;
+  ajustaTexto('BIBLIA_BUSCA');
+end;
+
 procedure TfmIndex.Button5Click(Sender: TObject);
 var
   i: integer;
@@ -13267,28 +13307,37 @@ begin
     Exit;
   end;
 
+  { Port: o progressDialog agora e uma janela de verdade (era vazio).
+    - Aguarda no lugar de Sleep + ProcessMessages: a janela pinta e anda,
+      sem atender clique nem tecla no meio (sem reentrar neste menu).
+    - A busca na rede (carregaParams) roda com a janela aberta, numa thread
+      auxiliar do uHttpClient; a barra segue os bytes, como no OnWork do
+      Indy no Delphi.
+    - A janela fecha ANTES do verVersao: ele pode abrir "Nova Versao" e
+      perguntas modais, e uma janela "manter acima" ficaria por cima delas.
+      O try/finally garante o fechamento mesmo com erro no meio. }
   DM.progressDialog.Caption := 'Coletânea JA';
   DM.progressDialog.LabelCaption := 'Procurando atualizações... aguarde...';
   DM.progressDialog.Value := 0;
   DM.progressDialog.MaxValue := 2;
   DM.progressDialog.Execute;
-  application.ProcessMessages;
-  Sleep(1000);
+  try
+    DM.progressDialog.Aguarda(1000);
 
-  DM.progressDialog.Value := 1;
-  application.ProcessMessages;
+    DM.progressDialog.Value := 1;
 
-  gravaParam('Config', 'UltimaConexao', '-');
-  carregaParams;
-  if verVersao() = false then
-  begin
-    Sleep(1000);
-    application.messagebox(PChar('Não foram encontradas novas versões do programa!'), fmIndex.TITULO, MB_OK + mb_iconinformation);
-    application.ProcessMessages;
+    gravaParam('Config', 'UltimaConexao', '-');
+    carregaParams;
+
+    DM.progressDialog.MaxValue := 1;
+    DM.progressDialog.Value := DM.progressDialog.MaxValue;
+    DM.progressDialog.Aguarda(300);
+  finally
+    DM.progressDialog.Close;
   end;
-  DM.progressDialog.MaxValue := 1;
-  DM.progressDialog.Value := DM.progressDialog.MaxValue;
-  DM.progressDialog.Close;
+
+  if verVersao() = false then
+    application.messagebox(PChar('Não foram encontradas novas versões do programa!'), fmIndex.TITULO, MB_OK + mb_iconinformation);
 
 
 end;
@@ -13454,6 +13503,9 @@ begin
     bsAppMenu1ChangePage(bsAppMenu1);
   { campos numericos das Opcoes na largura do layout (Kvantum) }
   SpinsNaLarguraDoLayout(pnlAppMenu);
+  { Opcoes > Fundo personalizado > Posicao: icones 92 a 100 da lista, como no
+    ItemsEx do .dfm (so com o combo ja criado; ver ckSlideImgFormatPersoClick) }
+  IconesPosicaoImagem(pnlAppMenu, DM.ico_16x16, 92);
 end;
 
 function TfmIndex.ItemIndexDaPaginaAtiva: Integer;
@@ -15405,6 +15457,37 @@ end;
 { Faixa de abas da ribbon desenhada pelo programa (como o Delphi). O Qt6
   nao permite pintar as abas do TPageControl, entao escondemos a faixa
   nativa (ShowTabs) e desenhamos as abas num TPaintBox acima da ribbon. }
+{ Botoes grandes do ribbon que o Delphi mostra em duas linhas (conferido no
+  WINE em 2026-12-16): o skin quebrava a legenda que nao cabia na largura do
+  botao. No Qt a fonte mede menos e tudo cabia numa linha so. A quebra vai na
+  ultima palavra, como no Delphi ("Cronometro de / Culto", "Adicionar aos /
+  Favoritos"), e e feita DEPOIS da traducao (fIniciando chama logo apos criar
+  o form): a traducao procura pelo texto inteiro da legenda. A largura dos
+  botoes e dos grupos nao muda; o TSpeedButton do LCL ja desenha as duas
+  linhas e centraliza icone e texto na altura. }
+procedure TfmIndex.QuebraLegendasRibbon;
+const
+  BOTOES: array[0..8] of string = ('btAbreHinos', 'bsSkinSpeedButton14',
+    'bsSkinSpeedButton59', 'btColetaneasOnlinePerso', 'bsSkinSpeedButton25',
+    'btAddFav', 'bsSkinSpeedButton6', 'bsSkinSpeedButton6N', 'btApagaLitSel');
+var
+  i, p: Integer;
+  c: TComponent;
+  s: string;
+begin
+  for i := 0 to High(BOTOES) do
+  begin
+    c := FindComponent(BOTOES[i]);
+    if not (c is Buttons.TSpeedButton) then
+      Continue;
+    s := Buttons.TSpeedButton(c).Caption;
+    p := LastDelimiter(' ', s);
+    if (p > 1) and (Pos(#10, s) = 0) then
+      Buttons.TSpeedButton(c).Caption := Copy(s, 1, p - 1) + LineEnding +
+        Copy(s, p + 1, MaxInt);
+  end;
+end;
+
 { Caixas de marcar dos grupos do ribbon e botoes estreitos: no Delphi o skin
   usava Tahoma 8; com a fonte do sistema no Qt o texto saia cortado a direita
   ("Nome da Mús", "Personalizad") e a ultima caixa cortada embaixo. Cada grupo
@@ -15545,6 +15628,8 @@ begin
   IconeCampoArquivo(txtCapaColet2, DM.ico_16x16, 0);
   IconeCampoArquivo(imgCapaPrograma, DM.ico_16x16, 0);
   IconeCampoArquivo(imgFundoMusica, DM.ico_16x16, 0);
+  { Opcoes > Fundo personalizado: botao dentro da caixa, como no Delphi }
+  imgFundoMusica.BotaoDentroDaCaixa;
 end;
 
 { Campo numerico (TSpinEdit) mais largo do que o layout pede: o Kvantum fixa
@@ -16203,6 +16288,9 @@ begin
     then AjustaLinhaFundo
     else AlturaLinhaOpcoes(bsFormatSlImgPerso, 24);
   bsFormatSlideImgPerso.Visible := ckSlideImgFormatPerso.Checked;
+  { a linha pode ter acabado de criar o combo Posicao: icones dele }
+  if ckSlideImgFormatPerso.Checked and pnlAppMenu.Visible then
+    IconesPosicaoImagem(bsFormatSlideImgPerso, DM.ico_16x16, 92);
   if ckSlideImgFormatPerso.Checked then
     gravaParam('Musicas', 'FundoPersonalizado', '1')
   else
@@ -24799,6 +24887,51 @@ begin
   if Assigned(OnButtonClick) then
     Exit;
   inherited RunDialog;
+end;
+
+procedure TFileNameEdit.BotaoDentroDaCaixa;
+begin
+  FBotaoDentro := True;
+  AutoSize := False;
+  BaseEditor.BorderStyle := bsNone;
+  { 1 px do contorno em volta; o texto afasta 3 px da borda, como no Delphi }
+  BaseEditor.BorderSpacing.Left := 3;
+  BaseEditor.BorderSpacing.Top := 1;
+  BaseEditor.BorderSpacing.Bottom := 1;
+  Buddy.BorderSpacing.Top := 1;
+  Buddy.BorderSpacing.Bottom := 1;
+  Buddy.BorderSpacing.Right := 1;
+  { espaco do filete entre o campo e o botao }
+  Spacing := 1;
+  Invalidate;
+end;
+
+procedure TFileNameEdit.Paint;
+var
+  fundo, contorno, externo: TColor;
+begin
+  inherited Paint;
+  if not FBotaoDentro then
+    Exit;
+  fundo := BaseEditor.Color;
+  if (fundo = clDefault) then
+    fundo := clWindow;
+  fundo := ColorToRGB(fundo);
+  externo := clBtnFace;
+  if Assigned(Parent) and (Parent.Color <> clDefault) then
+    externo := Parent.Color;
+  contorno := CorContorno(ColorToRGB(externo));
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := fundo;
+  Canvas.FillRect(ClientRect);
+  Canvas.Brush.Color := contorno;
+  Canvas.FrameRect(ClientRect);
+  { filete antes do botao }
+  if Buddy.Visible then
+  begin
+    Canvas.Pen.Color := MisturaCor(fundo, contorno, 50);
+    Canvas.Line(Buddy.Left - 1, 1, Buddy.Left - 1, Height - 1);
+  end;
 end;
 
 procedure TfmIndex.usaFontes(usar: boolean);

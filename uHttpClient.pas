@@ -11,6 +11,19 @@ interface
 uses
   Classes, SysUtils;
 
+type
+  { Chamado pela thread principal enquanto a requisicao anda numa thread
+    auxiliar: recebido/total em bytes (total = -1 se o servidor nao informou).
+    Quem liga e a janela de progresso (DM.progressDialog): ela atualiza a
+    barra e atende a pintura, sem entrada do usuario. }
+  THttpEsperando = procedure(const recebido, total: Int64) of object;
+
+var
+  { nil (padrao): requisicao sincrona, como sempre foi. Ligado: so as
+    chamadas feitas na thread principal passam a rodar numa thread auxiliar
+    (as do uBaixaCatalogo, que ja estao numa thread, nao mudam). }
+  HttpEsperando: THttpEsperando = nil;
+
 function HttpGet(const url: string; const apiToken: string = '';
   tentativas: Integer = 2): string;
 function HttpPostForm(const url: string; formData: TStrings;
@@ -29,62 +42,68 @@ begin
   http.AllowRedirect := True;
 end;
 
-function HttpGet(const url: string; const apiToken: string;
-  tentativas: Integer): string;
-var
-  http: TFPHTTPClient;
-  i: Integer;
-begin
-  Result := '';
-  if (tentativas < 1) then
-    tentativas := 1;
-  http := TFPHTTPClient.Create(nil);
-  try
-    AplicaToken(http, apiToken);
-    for i := 1 to tentativas do
-    begin
-      try
-        Result := http.Get(url);
-        Exit;
-      except
-        on E: Exception do
-        begin
-          if (i = tentativas) then
-            raise;
-          Sleep(2000);
-        end;
-      end;
-    end;
-  finally
-    http.Free;
+type
+  { Uma requisicao (GET ou POST de formulario) com as tentativas. Roda direto
+    (Executa) ou numa thread (TRequisicaoThread). }
+  TRequisicao = class
+  public
+    Url, Token: string;
+    Form: TStrings;
+    Tentativas: Integer;
+    Resposta: string;
+    Erro: string;
+    Falhou: Boolean;
+    { Escritos pela thread auxiliar, lidos pela principal so para a barra:
+      um valor velho por uma volta do laco nao faz mal. }
+    Recebido, Total: Int64;
+    procedure Recebendo(Sender: TObject; const ContentLength,
+      CurrentPos: Int64);
+    procedure Executa;
   end;
+
+  TRequisicaoThread = class(TThread)
+  private
+    FReq: TRequisicao;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(req: TRequisicao);
+  end;
+
+procedure TRequisicao.Recebendo(Sender: TObject; const ContentLength,
+  CurrentPos: Int64);
+begin
+  Total := ContentLength;
+  Recebido := CurrentPos;
 end;
 
-function HttpPostForm(const url: string; formData: TStrings;
-  const apiToken: string; tentativas: Integer): string;
+procedure TRequisicao.Executa;
 var
   http: TFPHTTPClient;
-  i: Integer;
   resp: TStringStream;
+  i: Integer;
 begin
-  Result := '';
-  if (tentativas < 1) then
-    tentativas := 1;
+  if (Tentativas < 1) then
+    Tentativas := 1;
   http := TFPHTTPClient.Create(nil);
   resp := TStringStream.Create('');
   try
-    AplicaToken(http, apiToken);
-    for i := 1 to tentativas do
+    AplicaToken(http, Token);
+    http.OnDataReceived := @Recebendo;
+    for i := 1 to Tentativas do
     begin
       try
         resp.Clear;
-        http.FormPost(url, formData, resp);
-        Result := resp.DataString;
+        if Assigned(Form) then
+          http.FormPost(Url, Form, resp)
+        else
+          http.Get(Url, resp);
+        Resposta := resp.DataString;
         Exit;
       except
         on E: Exception do
         begin
-          if (i = tentativas) then
+          if (i = Tentativas) then
             raise;
           Sleep(2000);
         end;
@@ -94,6 +113,82 @@ begin
     resp.Free;
     http.Free;
   end;
+end;
+
+constructor TRequisicaoThread.Create(req: TRequisicao);
+begin
+  FReq := req;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+procedure TRequisicaoThread.Execute;
+begin
+  try
+    FReq.Executa;
+  except
+    on E: Exception do
+    begin
+      FReq.Falhou := True;
+      FReq.Erro := E.Message;
+    end;
+  end;
+end;
+
+{ Com a janela de progresso aberta, a rede vai para uma thread auxiliar e a
+  principal fica chamando HttpEsperando (barra, pintura e temporizadores) ate
+  ela terminar. O erro volta como excecao na thread principal, com a mesma
+  mensagem, para os "except" de quem chamou continuarem iguais. }
+function Requisita(const url, apiToken: string; formData: TStrings;
+  tentativas: Integer): string;
+var
+  req: TRequisicao;
+  th: TRequisicaoThread;
+begin
+  req := TRequisicao.Create;
+  try
+    req.Url := url;
+    req.Token := apiToken;
+    req.Form := formData;
+    req.Tentativas := tentativas;
+    req.Total := -1;
+
+    if Assigned(HttpEsperando) and (GetCurrentThreadId = MainThreadID) then
+    begin
+      th := TRequisicaoThread.Create(req);
+      try
+        while not th.Finished do
+        begin
+          HttpEsperando(req.Recebido, req.Total);
+          Sleep(15);
+        end;
+        th.WaitFor;
+      finally
+        th.Free;
+      end;
+      HttpEsperando(req.Recebido, req.Total);
+      if req.Falhou then
+        raise Exception.Create(req.Erro);
+    end
+    else
+      req.Executa;
+
+    Result := req.Resposta;
+  finally
+    req.Free;
+  end;
+end;
+
+function HttpGet(const url: string; const apiToken: string;
+  tentativas: Integer): string;
+begin
+  Result := Requisita(url, apiToken, nil, tentativas);
+end;
+
+function HttpPostForm(const url: string; formData: TStrings;
+  const apiToken: string; tentativas: Integer): string;
+begin
+  Result := Requisita(url, apiToken, formData, tentativas);
 end;
 
 end.

@@ -138,6 +138,19 @@ type
   { titulo do grupo, embaixo dos botoes }
   TRotuloGrupo = class(TLabel);
 
+  { Botao de dialogo do grupo do ribbon (ShowDialogButton/OnDialogButtonClick
+    do TbsRibbonGroup): o iconezinho no canto de baixo, a direita do titulo.
+    O desenho (cantoneira e seta, 7x7) foi copiado pixel a pixel do skin do
+    Delphi; a cor e a do titulo do grupo, entao acompanha o tema. }
+  TBotaoDialogoGrupo = class(TGraphicControl)
+  private
+    FSobre: Boolean;
+  protected
+    procedure Paint; override;
+    procedure MouseEnter; override;
+    procedure MouseLeave; override;
+  end;
+
   TfmFaixaAbas = class(TGraphicControl)
   private
     FPaginas: TPageControl;
@@ -205,6 +218,8 @@ procedure RibbonDelphi(pc: TPageControl);
 procedure SeparadorAntes(c: TControl);
 { Cor dos titulos dos grupos conforme o fundo }
 procedure CorRotulosGrupos(pai: TWinControl; fundo: TColor);
+{ Botao de dialogo no canto do grupo (chamar depois de RotulosDosGrupos) }
+function BotaoDialogoGrupo(g: TGroupBox; aoClicar: TNotifyEvent): TControl;
 { Linha fina embaixo do ribbon }
 function LinhaRibbon(pc: TPageControl): TShape;
 
@@ -1069,6 +1084,80 @@ begin
     if c is TWinControl then
       RotulosDosGrupos(TWinControl(c));
   end;
+end;
+
+{ TBotaoDialogoGrupo }
+
+procedure TBotaoDialogoGrupo.Paint;
+const
+  //Linhas do desenho do skin do Delphi (X = ponto)
+  DESENHO: array[0..6] of string = (
+    'XXXXXX.',
+    'X......',
+    'X......',
+    'X..X..X',
+    'X...XXX',
+    'X...XXX',
+    '...XXXX');
+var
+  i, x, y, ox, oy: Integer;
+  cor: TColor;
+begin
+  cor := clGrayText;
+  if Assigned(Parent) then
+    for i := 0 to Parent.ControlCount - 1 do
+      if Parent.Controls[i] is TRotuloGrupo then
+      begin
+        cor := TRotuloGrupo(Parent.Controls[i]).Font.Color;
+        Break;
+      end;
+  if FSobre then
+  begin
+    Canvas.Pen.Color := cor;
+    Canvas.Brush.Style := bsClear;
+    Canvas.Rectangle(0, 0, Width, Height);
+  end;
+  ox := (Width - 7) div 2;
+  oy := (Height - 7) div 2;
+  for y := 0 to 6 do
+    for x := 1 to 7 do
+      if DESENHO[y][x] = 'X' then
+        Canvas.Pixels[ox + x - 1, oy + y] := cor;
+end;
+
+procedure TBotaoDialogoGrupo.MouseEnter;
+begin
+  inherited MouseEnter;
+  FSobre := True;
+  Invalidate;
+end;
+
+procedure TBotaoDialogoGrupo.MouseLeave;
+begin
+  inherited MouseLeave;
+  FSobre := False;
+  Invalidate;
+end;
+
+function BotaoDialogoGrupo(g: TGroupBox; aoClicar: TNotifyEvent): TControl;
+var
+  b: TBotaoDialogoGrupo;
+begin
+  b := TBotaoDialogoGrupo.Create(g);
+  b.SetBounds(0, 0, 13, 13);
+  b.Parent := g;
+  //Preso ao canto de baixo a direita: acompanha o grupo quando ele cresce ou
+  //e rearranjado (uRibbonRolagem); fica na faixa do titulo (16 px)
+  b.AnchorSideRight.Control := g;
+  b.AnchorSideRight.Side := asrRight;
+  b.AnchorSideBottom.Control := g;
+  b.AnchorSideBottom.Side := asrBottom;
+  b.BorderSpacing.Right := 1;
+  b.BorderSpacing.Bottom := 2;
+  b.Anchors := [akRight, akBottom];
+  b.OnClick := aoClicar;
+  b.BringToFront;
+  Result := b;
 end;
 
 procedure CorRotulosGrupos(pai: TWinControl; fundo: TColor);

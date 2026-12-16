@@ -19,6 +19,10 @@
     repintura (Doxologia volta a trocar a grade);
   - `9dbfb51`: aba contextual guardada em `docs/patches/` (não aplicada);
   - e esta revisão da documentação.
+- Commit de 2026-12-16 12:25, liberado pelo usuário (seção de 2026-12-16
+  12:15 no fim): "Procurar Atualizações" com janela de andamento, botões grandes do
+  ribbon em duas linhas, "Imagem" e "Posição" das Opções e o ícone do
+  "Filtros de Busca".
 - Versão 27.2.0.0 (`VersaoExe`; pacote do `install.sh` 27.2.188); acompanha o
   oficial até `39213cc` (tag `v27.2`), sem commits por portar: o
   `origin/main` do oficial continuava em `39213cc` em 16/12.
@@ -38,14 +42,15 @@
 - Principais pendências (lista completa em
   [docs/PARIDADE.md](docs/PARIDADE.md#pendências-registradas)): testes
   manuais do Editor de Slides e troca de `.slja` com o Delphi no Windows;
-  restante do roteiro de conferência visual no KDE real; "Atualizar
-  Coletânea" sem andamento; nova versão baixa o instalador do Windows;
-  diferenças visuais pequenas (botões grandes do ribbon, detalhes das
-  Opções); aba contextual adiada por decisão do usuário.
+  restante do roteiro de conferência visual no KDE real; conferir no KDE a
+  etapa de 16/12 à tarde (roteiro na seção dela); nova versão baixa o instalador do Windows;
+  diferenças visuais pequenas (textos longos das Opções numa linha, ícone
+  do grupo Favoritos); aba contextual adiada por decisão do usuário.
 - Referência de memória: `heaptrc` na saída com 1990 blocos (1.212.433
   bytes) no ambiente de teste antigo; na cópia de dados usada desde
   2026-12-14, 1984 blocos, ou 1989 com o gancho de navegação dos testes
-  (igual em todas as etapas até `07a87b1`)
+  (igual em todas as etapas até `07a87b1`); na cópia de 16/12, 1989 blocos
+  com `3574910` e 1983 com a etapa da tarde (o `verVersao` deixou de vazar)
   (detalhes em [docs/PARIDADE.md](docs/PARIDADE.md#métricas-de-memória-e-processos)).
 
 ---
@@ -2858,3 +2863,92 @@ Revisão dos `.md` com o código em `9dbfb51`, sem mexer em código:
   total); descrições de `AbaConteudoPaint`, `PainelDaJuncaoPaint`,
   `CriaBarraGrade`, `tsBuscaBiblicaShow`, `tmrRelogioTimer` e `Arranca`.
 - Oficial conferido: `origin/main` em `39213cc`, nada por portar.
+
+## 2026-12-16 12:15 — "Procurar Atualizações" com andamento e três detalhes visuais
+
+Commit liberado pelo usuário às 12:25. Referências do Delphi:
+o próprio LouvorJA 27.2.188 do WINE, aberto numa tela virtual e comparado
+tela a tela (ribbon de todas as abas, Opções e Busca Bíblica).
+
+**"Procurar Atualizações" ("Atualizar Coletânea", `bsAppMenu1Items7Click`).**
+No Delphi o `progressDialog` (`TbsSkinProgressDialog`, não modal, "manter
+acima", rótulo e barra com porcentagem) aparecia e o `OnWork` do Indy andava
+com a barra pelos bytes. No port era um stub vazio: nada na tela, e a
+interface parada durante o download dos parâmetros.
+- `dmComponentes.pas`: `TProgressDialogStub` virou uma janela de verdade
+  (mesmo nome, para não mexer em quem usa). `Execute` mostra (Tahoma como o
+  `DefaultLabelFont`, porcentagem no meio, sem fechar pelo Alt+F4),
+  `Close` fecha e libera; `Value`/`MaxValue` sem janela só guardam o valor
+  (o `carregaParams` do arranque mexe neles). `Aguarda(ms)` substitui o
+  `Sleep` do Delphi sem congelar a pintura.
+- `uHttpClient.pas`: com a janela aberta (`HttpEsperando` ligado), o
+  `HttpGet`/`HttpPostForm` chamados na thread principal rodam numa thread
+  auxiliar; a principal fica atendendo a fila do Qt **sem entrada do
+  usuário** (`QEventLoopExcludeUserInputEvents`: pintura e temporizadores
+  andam, clique e tecla ficam para depois, nada reentra no menu) e repassa os
+  bytes ao `DM.HttpRecebendo`, que chama o `IdHTTP1WorkBegin`/`IdHTTP1Work`
+  de sempre (barra e `buffer`). O erro volta como exceção na thread
+  principal, com a mesma mensagem. Sem a janela, nada muda (o
+  `uBaixaCatalogo`, que já roda em thread, também não).
+- `fmMenu.pas`: a janela fecha num `finally` **antes** do `verVersao`, que
+  pode abrir "Nova Versão" e perguntas modais (uma janela "manter acima"
+  ficaria por cima delas). O `verVersao` criava `versao_atu`/`versao_new` e
+  nunca liberava: 10 blocos por busca e 6 no arranque; agora `try/finally`.
+
+**Botões grandes do ribbon em duas linhas.** No Delphi (WINE) quebram:
+"Hinário Adventista", "Localizar Músicas" (Coletâneas e Coletâneas
+On-line), "Vídeos Personalizados", "Cronômetro de Culto", "Adicionar aos
+Favoritos", "Em Sequência" (Hinário e Hinário 1996) e "Apagar
+Selecionados"; "Copiar Selecionados", "Coletâneas Diversas" e os demais não.
+A conta pela fonte não serve (o skin muda a largura em tempo de execução),
+então a lista é a das capturas. `TfmIndex.QuebraLegendasRibbon` troca o
+último espaço por quebra de linha, chamada pelo `fIniciando` logo depois de
+criar o form (a tradução procura pela legenda inteira). Largura dos botões e
+dos grupos inalterada; o `TSpeedButton` do LCL já desenha as duas linhas e o
+ícone sobe um pouco, como no Delphi.
+
+**Opções > Fundo personalizado.**
+- "Imagem": `TFileNameEdit.BotaoDentroDaCaixa` (só neste campo): o campo
+  perde a moldura e o controle pinta fundo e contorno em volta do campo e do
+  botão, com o filete antes do botão; cores do tema.
+- "Posição": ícones 92 a 100 da lista (`IconesPosicaoImagem`, a mesma dos
+  painéis Formatar) ao mostrar o menu e ao marcar a opção; fonte do skin
+  (`Font.Height` 13 → −11 no `.lfm`), como os rótulos da linha.
+
+**Busca Bíblica, "Filtros de Busca".** O grupo tinha `ShowDialogButton` no
+Delphi, e o painel `pnLivros` (Todos, Nenhum, Inverter, AT, NT e a lista)
+existia no port mas nunca aparecia. `TBotaoDialogoGrupo`
+(`uControlesDelphi`): o ícone 7×7 copiado pixel a pixel do skin, na cor do
+título do grupo, preso ao canto de baixo à direita, com realce ao passar o
+mouse. `bsRibbonGroup19DialogButtonClick` e `pnLivrosClose` portados do
+Delphi; o `pnLivros` virou `TfmPainelFormatar` (título "Filtros de Busca" e
+o "x", como o `TbsSkinExPanel`).
+
+Validação (Xvfb 1600×900 com `kwin_x11`, clone com `heaptrc`, cópia dos
+dados; Fusion e, no ribbon e nas Opções, Breeze com o esquema escuro):
+- `lazbuild -B --ws=qt6`: rc=0, os mesmos 60 avisos (mesma lista).
+- Servidor local lento (120 kB em 5 s): barra 4% → 49% → 82%, fecha e mostra
+  "Não foram encontradas novas versões" em 6,5 s; servidor fora do ar: fecha
+  em 3,9 s. Na base, nenhuma janela.
+- Ribbon das 5 abas e das contextuais do Hinário e da Liturgia iguais às
+  capturas do Delphi; ícone abre e fecha o painel de livros, o "x" fecha;
+  campo "Imagem" aceita digitação; lista "Posição" com os 9 ícones.
+- heaptrc, mesmo cenário (abrir e fechar pela janela): base 1989 blocos,
+  novo 1983; com a busca: base 1999, novo 1983 (com e sem erro de rede);
+  depois de ribbon, Busca Bíblica e Opções: 1989 (build anterior à correção
+  do `verVersao`). Sem processo nem arquivo residual.
+- Visto e não alterado: o grupo Favoritos também tem o ícone de abrir no
+  Delphi (pendência na PARIDADE); o cabeçalho "Livros" da Busca Bíblica já
+  existia.
+
+Roteiro para o KDE:
+1. Menu do programa > Procurar Atualizações: janela "Coletânea JA" com a
+   barra; ela fecha antes da mensagem final; durante a busca a janela
+   principal continua pintando.
+2. Coletâneas, Coletâneas On-line, Utilitários e Favoritos: os botões
+   listados acima em duas linhas, sem corte embaixo nem no ícone; Hinário e
+   Liturgia: "Em Sequência" e "Apagar Selecionados".
+3. Opções > Slides de Músicas > Fundo personalizado: botão da "Imagem"
+   dentro da caixa; "Posição" com ícone e letra menor; abrir a lista.
+4. Busca Bíblica: ícone no canto do "Filtros de Busca"; clicar abre o painel
+   à direita; "x" e novo clique fecham.
