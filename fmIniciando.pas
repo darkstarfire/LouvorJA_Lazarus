@@ -607,8 +607,11 @@ begin
     fmMenu.fmIndex.paramtemp.Lines.Clear;
     fmMenu.fmIndex.paramtemp.Text := fmMenu.fmIndex.GetComputerNameFunc;
     if fmMenu.fmIndex.paramtemp.Lines.Count > 0 then
+      { como o GetComputerName do Windows: so o nome curto, em maiusculas
+        ("MEDUSA", nao "medusa.pmp.intra") }
       fmMenu.fmIndex.spNomePC.Caption :=
-        ' ' + Trim(fmMenu.fmIndex.paramtemp.Lines[0]);
+        ' ' + UpperCase(Copy(Trim(fmMenu.fmIndex.paramtemp.Lines[0]), 1,
+          Pos('.', Trim(fmMenu.fmIndex.paramtemp.Lines[0]) + '.') - 1));
 
     //**ATUALIZA BD COM COLETANEAS ATIVAS/INATIVAS******************************
     { Port: sincroniza a tabela _ALBUM_IGNORAR com a lista salva no config

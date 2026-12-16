@@ -15768,7 +15768,10 @@ begin
     c := c.Parent;
   end;
   if c = nil then Exit;
-  cor := CorSobAAba(TTabSheet(c), FMeioAbaAtiva, Color);
+  if c = tsBuscaBiblica then
+    cor := ColorToRGB(Color) { mesma regra do AbaConteudoPaint }
+  else
+    cor := CorSobAAba(TTabSheet(c), FMeioAbaAtiva, Color);
   if (c = PageControl1.ActivePage) and (FCorAbaAtiva <> clNone) and (cor <> FCorAbaAtiva) then
     FAbaConteudo.Invalidate;
   if p.BevelOuter <> bvNone then
@@ -15938,7 +15941,12 @@ begin
       aEsq := r.Left;
       aDir := r.Right - 1;
       FMeioAbaAtiva := x + w div 2;
-      FCorAbaAtiva := CorSobAAba(pg, FMeioAbaAtiva, cPag);
+      { na Busca Biblica o topo da pagina e a area preta da projecao, e o
+        Delphi mantem a aba na cor da faixa }
+      if pg = tsBuscaBiblica then
+        FCorAbaAtiva := cPag
+      else
+        FCorAbaAtiva := CorSobAAba(pg, FMeioAbaAtiva, cPag);
       c.Brush.Color := FCorAbaAtiva;
     end
     else if pg = FHoverAba then

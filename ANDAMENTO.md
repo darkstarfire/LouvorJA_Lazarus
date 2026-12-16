@@ -2692,3 +2692,60 @@ Roteiro para o KDE:
    marcadas mostram o sinal.
 3. Volte a "Padrão do LouvorJA" > reiniciar: visual de antes.
 
+
+## 2026-12-15 18:10 — Ribbon e barras de status como no Delphi (pendência 9)
+
+Comparação com 29 capturas do Delphi (WINE) de quase todas as abas e janelas.
+Só mudou o que estava diferente:
+
+- `fmMenu.lfm`: `Alignment = taLeftJustify` nos 22 botões pequenos do ribbon
+  com `Margin = 5` (Hinário e Hinário 1996, Coletâneas, Favoritos, Sorteio,
+  Liturgia, Texto Interativo). No Delphi o skin põe o texto logo depois do
+  ícone; no LCL, com `Alignment` centralizado, o texto ia para o meio do
+  espaço que sobra. Mesma correção já feita nos Vídeos Personalizados.
+- Barra de status principal: painéis sem moldura (`BevelOuter = bvNone`),
+  nome do computador à esquerda, curto e em maiúsculas (`fmIniciando`; o
+  `GetComputerName` do Windows dá `MEDUSA`, o `HOSTNAME` do Linux dá
+  `medusa.pmp.intra`) e data `15/12/2026` (`dmComponentes`: as barras entre
+  aspas, senão o FPC as troca pelo separador dele, `-`). O nome enviado ao
+  servidor no registro de acesso não mudou.
+- Painéis de status das páginas (Hinários, Coletâneas Personalizadas,
+  Vídeos Personalizados, Localizar Músicas): sem moldura e sem a divisória
+  do meio; os que o `.dfm` não alinha (padrão do skin: à esquerda) deixam de
+  sair centralizados.
+- Não mudou: a quebra em duas linhas dos botões grandes de texto longo
+  (alteraria a largura dos grupos do ribbon). Fica em PARIDADE.
+
+Atenção ao testar: depois de mudar só o `.lfm`, o `lazbuild` sem `-B` não
+reembute o formulário; foi preciso o build limpo para ver o efeito.
+
+Validação (Xvfb 1600x900, capturas lado a lado com as do Delphi):
+- `lazbuild -B --ws=qt6` rc=0 com 60 avisos.
+- Ribbons de Hinos, Liturgia, Sorteio, Texto Interativo, Favoritos e
+  Cronômetro de Culto: botões pequenos iguais aos do Delphi.
+- Barra de status principal igual à do Delphi.
+
+Roteiro para o KDE:
+1. Hinário Adventista: em "Configurar Hinos", "Playback", "Sem Áudio",
+   "Cantado" e "Playback" logo depois do ícone.
+2. Utilitários > Liturgia, Sorteio e Texto Interativo: "Marcar Todos",
+   "Limpar Tela", "Recortar" etc. logo depois do ícone.
+3. Favoritos: "Remover dos Favoritos" e "Alterar Ordem" à esquerda.
+4. Barra de status: nome curto em maiúsculas à esquerda, data com "/",
+   sem molduras; no rodapé do Hinário, sem a divisória do meio.
+
+## 2026-12-16 09:35 — Busca Bíblica: aba ativa preta sobre a área de projeção
+
+Com várias abas abertas, a aba "Busca Bíblica" ativa caía em cima da área
+preta da projeção e ficava preta: a aba ativa pega a cor do topo da página
+(`CorSobAAba`, para emendar com o branco das Coletâneas, a cor do Relógio
+etc.). No Delphi essa aba continua na cor da faixa. Só nessa página:
+`AbaConteudoPaint` usa a cor da faixa e `PainelDaJuncaoPaint` aplica a mesma
+regra (sem ela, veria a diferença de cor e repintaria a faixa sem parar).
+
+Validação (Xvfb): Hinário, Bíblia e Liturgia abertos, Busca Bíblica sobre a
+área preta: aba clara; ocioso 0,19 s de CPU em 5 s; heaptrc rc=0 com 1989
+blocos (mesma base do roteiro); `lazbuild -B --ws=qt6` rc=0 com 60 avisos.
+
+Roteiro para o KDE: abra algumas abas e depois a Busca Bíblica, de modo que
+a aba dela fique sobre a área preta; ela deve continuar clara.

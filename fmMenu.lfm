@@ -1537,6 +1537,7 @@ object fmIndex: TfmIndex
             Enabled = False
             OnClick = btDelFavClick
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
           object btOrdFav: TSpeedButton
@@ -1555,6 +1556,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = btOrdFavClick
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
         end
@@ -2623,6 +2625,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = btMusicaSlideMusicaClick
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
           object btMusicaSlideMusicaSA: TSpeedButton
@@ -2642,6 +2645,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = btMusicaSlideMusicaClick
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
         end
@@ -2679,6 +2683,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = btMusicaAudioMusicaClick
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
           object btMusicaAudioMusica: TSpeedButton
@@ -2698,6 +2703,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = btMusicaAudioMusicaClick
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
         end
@@ -2842,6 +2848,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = btHinoSlideMusicaNClick
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
           object btHinoSlideMusicaSAN: TSpeedButton
@@ -2861,6 +2868,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = btHinoSlideMusicaNClick
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
         end
@@ -2898,6 +2906,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = bsSkinSpeedButton13NClick
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
           object bsSkinSpeedButton3N: TSpeedButton
@@ -2917,6 +2926,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = bsSkinSpeedButton3NClick
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
         end
@@ -3175,6 +3185,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = btHinoSlideMusicaClick
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
           object btHinoSlideMusicaSA: TSpeedButton
@@ -3194,6 +3205,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = btHinoSlideMusicaClick
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
         end
@@ -3231,6 +3243,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = bsSkinSpeedButton13Click
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
           object bsSkinSpeedButton3: TSpeedButton
@@ -3250,6 +3263,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = bsSkinSpeedButton13Click
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
         end
@@ -3928,6 +3942,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = bsSkinSpeedButton39Click
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_16x16
           end
           object bsSkinSpeedButton41: TSpeedButton
@@ -3946,6 +3961,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = bsSkinSpeedButton41Click
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_16x16
           end
           object bsSkinSpeedButton42: TSpeedButton
@@ -3964,6 +3980,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = bsSkinSpeedButton42Click
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_16x16
           end
         end
@@ -4573,6 +4590,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = btLimpaSorteioReiniciaClick
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
           object btLimpaSorteioLimpa: TSpeedButton
@@ -4591,6 +4609,7 @@ object fmIndex: TfmIndex
             Spacing = 1
             OnClick = btLimpaSorteioLimpaClick
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_24x24
           end
         end
@@ -5671,6 +5690,7 @@ object fmIndex: TfmIndex
             Spacing = 4
             OnClick = bsSkinSpeedButton53Click
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_16x16
           end
           object bsSkinSpeedButton54: TSpeedButton
@@ -5689,6 +5709,7 @@ object fmIndex: TfmIndex
             Spacing = 4
             OnClick = bsSkinSpeedButton54Click
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_16x16
           end
           object bsSkinSpeedButton55: TSpeedButton
@@ -5707,6 +5728,7 @@ object fmIndex: TfmIndex
             Spacing = 4
             OnClick = bsSkinSpeedButton55Click
             Margin = 5
+            Alignment = taLeftJustify
             Images = DM.ico_16x16
           end
         end
@@ -7286,7 +7308,8 @@ object fmIndex: TfmIndex
           Width = 998
           Height = 21
           TabOrder = 0
-          BevelOuter = bvRaised
+          BevelOuter = bvNone
+          Alignment = taLeftJustify
           Align = alClient
           AutoSize = False
         end
@@ -7296,7 +7319,7 @@ object fmIndex: TfmIndex
           Width = 370
           Height = 21
           TabOrder = 1
-          BevelOuter = bvRaised
+          BevelOuter = bvNone
           Alignment = taRightJustify
           Align = alRight
           AutoSize = False
@@ -7485,7 +7508,8 @@ object fmIndex: TfmIndex
             Width = 998
             Height = 21
             TabOrder = 0
-            BevelOuter = bvRaised
+            BevelOuter = bvNone
+            Alignment = taLeftJustify
             Align = alClient
             AutoSize = False
           end
@@ -7495,7 +7519,7 @@ object fmIndex: TfmIndex
             Width = 370
             Height = 21
             TabOrder = 1
-            BevelOuter = bvRaised
+            BevelOuter = bvNone
             Alignment = taRightJustify
             Align = alRight
             AutoSize = False
@@ -8037,7 +8061,8 @@ object fmIndex: TfmIndex
             Width = 524
             Height = 19
             TabOrder = 0
-            BevelOuter = bvRaised
+            BevelOuter = bvNone
+            Alignment = taLeftJustify
             Align = alClient
             AutoSize = False
           end
@@ -8047,7 +8072,8 @@ object fmIndex: TfmIndex
             Width = 298
             Height = 19
             TabOrder = 1
-            BevelOuter = bvRaised
+            BevelOuter = bvNone
+            Alignment = taLeftJustify
             Align = alRight
             AutoSize = False
           end
@@ -21300,7 +21326,7 @@ object fmIndex: TfmIndex
           Width = 479
           Height = 19
           TabOrder = 0
-          BevelOuter = bvRaised
+          BevelOuter = bvNone
           Alignment = taLeftJustify
           Align = alRight
           AutoSize = False
@@ -22956,7 +22982,8 @@ object fmIndex: TfmIndex
           Width = 998
           Height = 21
           TabOrder = 0
-          BevelOuter = bvRaised
+          BevelOuter = bvNone
+          Alignment = taLeftJustify
           Align = alClient
           AutoSize = False
         end
@@ -22966,7 +22993,7 @@ object fmIndex: TfmIndex
           Width = 370
           Height = 21
           TabOrder = 1
-          BevelOuter = bvRaised
+          BevelOuter = bvNone
           Alignment = taRightJustify
           Align = alRight
           AutoSize = False
@@ -23372,7 +23399,7 @@ object fmIndex: TfmIndex
       Width = 150
       Height = 21
       TabOrder = 3
-      BevelOuter = bvRaised
+      BevelOuter = bvNone
       Alignment = taRightJustify
       Align = alRight
       AutoSize = False
@@ -23383,7 +23410,7 @@ object fmIndex: TfmIndex
       Width = 70
       Height = 21
       TabOrder = 2
-      BevelOuter = bvRaised
+      BevelOuter = bvNone
       Alignment = taCenter
       Align = alRight
       AutoSize = False
@@ -23394,7 +23421,7 @@ object fmIndex: TfmIndex
       Width = 70
       Height = 21
       TabOrder = 1
-      BevelOuter = bvRaised
+      BevelOuter = bvNone
       Alignment = taCenter
       Align = alRight
       AutoSize = False
@@ -23405,7 +23432,8 @@ object fmIndex: TfmIndex
       Width = 787
       Height = 21
       TabOrder = 0
-      BevelOuter = bvRaised
+      BevelOuter = bvNone
+      Alignment = taLeftJustify
       Align = alClient
       AutoSize = False
     end
@@ -23416,7 +23444,7 @@ object fmIndex: TfmIndex
       Height = 21
       Cursor = crHandPoint
       TabOrder = 4
-      BevelOuter = bvRaised
+      BevelOuter = bvNone
       Alignment = taCenter
       Align = alRight
       AutoSize = False

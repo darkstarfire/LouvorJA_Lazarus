@@ -147,19 +147,21 @@ Em ordem de impacto para o usuário:
 7. Verificação de nova versão: o `fmNovaVersao` monta o caminho do instalador
    com `\` e baixa o instalador do Windows (`setup_name`). Não há instalador
    para Linux nesse fluxo; no Linux, atualize pelo pacote do `install.sh`.
-8. Ciclo de limpeza de 2026-12-15 (sem commit até a conferência no KDE):
-   `TODO UNIX` do `fmMenu` zerados, rotinas mortas removidas, `config.ja`,
-   listas do usuário (vídeos, personalizadas, favoritos), arrastar e colar
-   arquivos na Liturgia, molduras das grades e cabeçalho da Doxologia. Roteiro
-   no [ANDAMENTO](../ANDAMENTO.md).
-9. Alinhamento herdado do skin do Delphi, visto na comparação dos Vídeos
-   Personalizados (2026-12-15) e corrigido só nessa aba: os outros 22 botões
-   pequenos do ribbon com `Margin = 5` (Hinários, Favoritos, Sorteio...)
-   mostram o texto centralizado, e o Delphi o põe logo depois do ícone; os
-   painéis de status `stHinos0`, `stColetPerso_0` e `pnlStatusBuscaMusicas0`
-   provavelmente também são à esquerda no Delphi (conferir com captura). Na
-   barra de status principal, a data sai `15-12-2026` (Delphi no WINE:
-   `15/12/2026`) e os painéis têm moldura em relevo.
+8. Ciclo de limpeza de 2026-12-15 (`7e978ce`, conferido no KDE): `TODO UNIX`
+   do `fmMenu` zerados, rotinas mortas removidas, `config.ja`, listas do
+   usuário (vídeos, personalizadas, favoritos), arrastar e colar arquivos na
+   Liturgia, molduras das grades e cabeçalho da Doxologia. Roteiro no
+   [ANDAMENTO](../ANDAMENTO.md).
+9. Alinhamento herdado do skin do Delphi: resolvido em 2026-12-15 (aguarda
+   KDE) com capturas do Delphi. Os 22 botões pequenos do ribbon com
+   `Margin = 5` põem o texto logo depois do ícone; os painéis de status das
+   páginas e a barra principal ficam sem moldura, com o texto à esquerda onde
+   o `.dfm` não define alinhamento; a data sai `15/12/2026` e o nome do
+   computador sai curto e em maiúsculas (`MEDUSA`), como o `GetComputerName`
+   do Windows. Fica a diferença: no Delphi os botões grandes com texto longo
+   ("Em Sequência", "Apagar Selecionados", "Hinário Adventista") quebram em
+   duas linhas; no port cabem em uma, e mudar isso alargaria ou estreitaria
+   os grupos do ribbon.
 10. Opções, diferenças pequenas que ficam (2026-12-15): o campo "Imagem" tem o
     botão do arquivo fora da caixa (no Delphi, dentro); "Posição" não mostra
     o ícone de cada posição e usa fonte maior que a do Delphi; os textos
@@ -175,7 +177,7 @@ Em ordem de impacto para o usuário:
 
 ## Estilos Fusion, Kvantum e Breeze (2026-12-07 e 08)
 
-Em 2026-12-15 (aguarda KDE) entrou a opção "Tema do sistema" em Opções > Tema da interface: o Qt usa o estilo e as cores do desktop. Conferido no Xvfb com o Breeze claro e com o esquema escuro do usuário (Glove-modern-dark). Com o esquema escuro, a aparência do programa "Escuro" fica coerente; com "Claro", campos e listas seguem escuros sobre páginas claras (mistura esperada), e o sinal de marcado das caixas, que sumia, recebe a cor do texto (`uContraste.AjustaSinalMarcado`).
+Em 2026-12-15 (`934faa2`, conferido no KDE) entrou a opção "Tema do sistema" em Opções > Tema da interface: o Qt usa o estilo e as cores do desktop. Conferido no Xvfb com o Breeze claro e com o esquema escuro do usuário (Glove-modern-dark). Com o esquema escuro, a aparência do programa "Escuro" fica coerente; com "Claro", campos e listas seguem escuros sobre páginas claras (mistura esperada), e o sinal de marcado das caixas, que sumia, recebe a cor do texto (`uContraste.AjustaSinalMarcado`).
 
 O LouvorJA usa o Fusion com paleta própria (padrão) ou o Kvantum (Opções >
 "Tema da interface"). O Breeze entra nos testes porque é o estilo do KDE e

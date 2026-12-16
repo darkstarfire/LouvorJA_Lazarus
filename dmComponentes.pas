@@ -517,7 +517,9 @@ procedure TDM.tmrRelogioTimer(Sender: TObject);
 begin
   with fmMenu.fmIndex do
   begin
-    spData.Caption := formatdatetime('dd/mm/yyyy', now());
+    { barras entre aspas: sem elas o FPC no Linux troca '/' pelo separador
+      padrao dele ('-'), e o Delphi mostra 15/12/2026 }
+    spData.Caption := formatdatetime('dd"/"mm"/"yyyy', now());
     spRelogio.Caption := formatdatetime('hh:mm:ss', now());
     if (PageControl1.ActivePage = tsRelogio) or (fMonitorRelogio <> nil) then
     begin
