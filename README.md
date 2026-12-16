@@ -12,9 +12,8 @@ auditada tela a tela contra os `.dfm` (2026-12-07) e ajustada para os
 estilos Fusion, Kvantum e Breeze (2026-12-08). A versão acompanhada do
 oficial é a 27.2.0.0 (`39213cc`, dezembro de 2026), sem commits do oficial
 por portar; o pacote do `install.sh` sai como 27.2.188 (número do banco).
-Documentação conferida com o código em 2026-12-15 (commit `98742cc`). O que
-ainda difere ou
-precisa de conferência no ambiente real está em
+Documentação conferida com o código em 2026-12-16 (commit `9dbfb51`). O que
+ainda difere ou precisa de conferência no ambiente real está em
 [Limitações conhecidas](#limitações-conhecidas). Só o Linux x86_64 com o
 widgetset Qt6 é testado. O código para Windows existe, mas não é validado.
 
@@ -27,6 +26,7 @@ widgetset Qt6 é testado. O código para Windows existe, mas não é validado.
 | [docs/REFERENCIA_PORT_QT6.md](docs/REFERENCIA_PORT_QT6.md) | por que o port difere do Delphi: motivo de cada adaptação, fluxos críticos e armadilhas do Qt6/Linux |
 | [ANDAMENTO.md](ANDAMENTO.md) | diário do port: decisões, armadilhas do FPC/LCL e histórico por etapa |
 | [devtools/README.md](devtools/README.md) | ferramentas de conversão `.dfm` → `.lfm` |
+| [docs/patches/](docs/patches/) | alterações testadas e guardadas sem aplicar (ex.: aba contextual na barra de título) |
 
 ## Módulos
 
@@ -34,18 +34,18 @@ widgetset Qt6 é testado. O código para Windows existe, mas não é validado.
 |---|---|
 | Coletâneas, Hinário, Músicas por Categorias, Localizar Músicas, Busca Rápida | em paridade; "Reproduzir Todas" avança os slides em todas as músicas do álbum (2026-12-15) |
 | Projeção de músicas: slides, Tela do Operador, tela de Retorno, playback, áudio (BASS) | em paridade |
-| Bíblia e Busca Bíblica: projeção, busca com acentos, troca de versão | em paridade; blocos de livros, capítulos e versículos no tamanho do Delphi e títulos dos painéis (2026-12-15) |
+| Bíblia e Busca Bíblica: projeção, busca com acentos, troca de versão | em paridade; blocos de livros, capítulos e versículos no tamanho do Delphi e títulos dos painéis (2026-12-15); Busca Bíblica abre como no Delphi e sem gasto de CPU depois de uma busca (2026-12-16) |
 | Liturgia semanal e Avulsa: marcação do dia, Copiar Selecionados, Anotações em RTF, pacotes `.llja` | em paridade |
 | Utilitários: cronômetros, relógio, sorteio, painel dinâmico, Texto Interativo com formatação | em paridade |
 | Player de arquivos (áudio no BASS; vídeo local e `.webm` no `mpv`, em tela cheia no monitor escolhido) | funcionando, com outro motor (o Delphi usa o MCI do Windows) |
 | Vídeos On-line e Coletâneas On-line (`mpv` + `yt-dlp`, com pré-carregamento) | funcionando, com outro motor; a mais que o Delphi, mostra o tempo do vídeo e trata transmissões ao vivo |
 | Transmitir e controle remoto (servidor HTTP/WebSocket via Indy, API v1/v2) | em paridade |
-| Favoritos, Configurações (Opções), Identificar Monitores, vários monitores | em paridade |
+| Favoritos, Configurações (Opções), Identificar Monitores, vários monitores | em paridade; Opções com o layout do Delphi e a escolha "Tema do sistema" (estilo e cores do desktop, 2026-12-15) |
 | Editor de Slides (criar/editar slides de músicas) | portado por completo (edição, formatação, áudio com gravação dos tempos, importar texto, `.slja` compatível com o Delphi, projeção); teste prático e troca de `.slja` com o Delphi no Windows pendentes |
 | Itens Agendados (lista e editor) | em paridade: salvar, excluir, seletor de arquivo, XML compatível com o Delphi e calendários como no original |
 | Verificar arquivos em excesso / em falta | em paridade: consulta o banco (`qrVERIFICA`), com proteções extras para não apagar o banco |
-| Interface (layout e textos) | auditada contra os `.dfm`: faixas de botões como os `TGridPanel` do Delphi, textos e acentos restaurados; sem corte nem sobreposição no Fusion, Kvantum e Breeze; abas unidas ao conteúdo em todas as telas (2026-12-15) |
-| Barra de título | em paridade, com uma diferença deliberada: o título fica sempre no meio da janela e o rótulo de aba contextual do Delphi não é exibido (o nome da aba já está no título) |
+| Interface (layout e textos) | auditada contra os `.dfm`: faixas de botões como os `TGridPanel` do Delphi, textos e acentos restaurados; sem corte nem sobreposição no Fusion, Kvantum e Breeze; abas unidas ao conteúdo em todas as telas (2026-12-15); botões pequenos do ribbon e barras de status como no Delphi (2026-12-16) |
+| Barra de título | em paridade, com uma diferença deliberada: o título fica sempre no meio da janela e o rótulo de aba contextual do Delphi não é exibido (o nome da aba já está no título; a implementação ficou guardada em [`docs/patches/`](docs/patches/aba_contextual.patch)) |
 
 "Em paridade" quer dizer que o módulo foi comparado rotina a rotina com o
 Delphi e testado no programa. O detalhamento, com a data e o commit de cada
@@ -84,6 +84,9 @@ A lista completa, em ordem de impacto, está em
 - O calendário da Liturgia não mostra em negrito os dias com eventos (o
   `TCalendar` do LCL não tem `BoldDays`).
 - O `install.sh` não registra o tipo de arquivo `.llja` no sistema.
+- Diferenças visuais pequenas: botões grandes do ribbon com texto longo não
+  quebram em duas linhas e detalhes das Opções
+  ([lista](docs/PARIDADE.md#pendências-registradas)).
 - "Atualizar Coletânea" procura sem mostrar andamento, e a janela de nova
   versão baixa o instalador do Windows; no Linux, atualize pelo pacote do
   `install.sh`.
@@ -103,8 +106,9 @@ O detalhamento, com o motivo de cada adaptação, está em
   32 px no Breeze. Os painéis que eram de posição fixa recalculam o layout no
   redimensionamento (`uGradeDelphi`, `OrganizaLinhas`). Toda mudança de
   interface é testada nos três estilos.
-- **Tema:** o programa ignora o tema do desktop e usa o Fusion com paleta
-  própria, ou o Kvantum, escolhido em Opções (vale ao reiniciar).
+- **Tema:** por padrão o programa usa o Fusion com paleta própria; em
+  Opções dá para escolher o Kvantum ou o "Tema do sistema" (estilo e cores
+  do desktop). Vale ao reiniciar.
 - **Barra de título própria:** a janela não tem borda do sistema; a barra,
   os botões e o título são desenhados pelo programa.
 - **Vídeo no `mpv`** no lugar do MCI do Windows, controlado por socket IPC
@@ -148,7 +152,7 @@ unit do original.
 | `dbcardgrid` | `TDBCardGrid`, substituto do `TDBCtrlGrid` (grade de cartões) |
 | `uMediaPlayer`, `bass.pas` | substituto do `TMediaPlayer` (MCI) sobre o BASS |
 | `uMensagens`, `uTraducaoLCL` | perguntas Sim/Não e textos do LCL/Qt em português |
-| `uTema`, `uContraste`, `uCamposEstilo` | tema fixo ou Kvantum, contraste dos textos e campos na medida do layout em qualquer estilo |
+| `uTema`, `uContraste`, `uCamposEstilo` | tema padrão, Kvantum ou do sistema, contraste dos textos e campos na medida do layout em qualquer estilo |
 | `uControlesDelphi`, `uRibbonRolagem`, `uPainelFormatar` | ribbon, setas de rolagem e painéis "Formatar..." com o desenho do Delphi |
 | `uAbasSemJanela` | evita a janela provisória que o LCL abria ao medir as abas |
 | `uProgressoLongo` | janela de andamento dos pacotes `.llja` grandes |

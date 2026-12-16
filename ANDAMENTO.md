@@ -1,16 +1,27 @@
 # Diário do port LouvorJA (Lazarus/LCL Qt6)
 
-## Situação atual (2026-12-15)
+## Situação atual (2026-12-16)
 
 - Situação por módulo, métricas de memória e pendências: [docs/PARIDADE.md](docs/PARIDADE.md).
 - Compilação, dependências e avisos conhecidos: [docs/COMPILACAO.md](docs/COMPILACAO.md).
-- `HEAD` em `98742cc`, igual ao `origin/main`. Desde `6c8c4b4` (documentação
-  de 2026-12-14): `8b5663e` (arquivos em falta e setas do oficial, abas
-  unificadas, listas dos Hinários), `70a23cf` (Bíblia) e `98742cc`
-  ("Reproduzir Todas"), todos conferidos pelo usuário no KDE.
+- `HEAD` igual ao `origin/main`. Desde a documentação de 15/12 (`838aea9`),
+  todos conferidos pelo usuário no KDE antes do envio:
+  - `e9e1937`: Bíblia sem crescer memória ao redimensionar;
+  - `701e21f`: redimensionar a janela principal pela borda;
+  - `7e978ce`: limpeza (`TODO UNIX`, rotinas mortas, `config.ja`, listas do
+    usuário);
+  - `2465973`: Vídeos On-line Personalizados como no Delphi;
+  - `934faa2`: Opções com o layout do Delphi, volta do menu para
+    Coletâneas e "Tema do sistema";
+  - `6211ccf`: botões pequenos do ribbon, barras de status e aba da Busca
+    Bíblica;
+  - `07a87b1`: Busca Bíblica como no Delphi e grades de cartões sem laço de
+    repintura (Doxologia volta a trocar a grade);
+  - `9dbfb51`: aba contextual guardada em `docs/patches/` (não aplicada);
+  - e esta revisão da documentação.
 - Versão 27.2.0.0 (`VersaoExe`; pacote do `install.sh` 27.2.188); acompanha o
-  oficial até `39213cc`, sem commits por portar (`9335e55` e `acfca25`
-  entraram em `8b5663e`).
+  oficial até `39213cc` (tag `v27.2`), sem commits por portar: o
+  `origin/main` do oficial continuava em `39213cc` em 16/12.
 - Arquitetura, units e todas as rotinas:
   [docs/ARQUITETURA_E_ROTINAS.md](docs/ARQUITETURA_E_ROTINAS.md) e
   [docs/ROTINAS_FMMENU.md](docs/ROTINAS_FMMENU.md).
@@ -28,14 +39,13 @@
   [docs/PARIDADE.md](docs/PARIDADE.md#pendências-registradas)): testes
   manuais do Editor de Slides e troca de `.slja` com o Delphi no Windows;
   restante do roteiro de conferência visual no KDE real; "Atualizar
-  Coletânea" sem andamento; nova versão baixa o instalador do Windows. O
-  ciclo de limpeza de 15/12 (`TODO UNIX`, rotinas mortas, listas do usuário)
-  aguarda conferência no KDE. O editor de Itens
-  Agendados e a consulta ao banco de Arquivos em excesso, antes
-  simplificados, foram concluídos em `f48376a`/`bc704dc`.
+  Coletânea" sem andamento; nova versão baixa o instalador do Windows;
+  diferenças visuais pequenas (botões grandes do ribbon, detalhes das
+  Opções); aba contextual adiada por decisão do usuário.
 - Referência de memória: `heaptrc` na saída com 1990 blocos (1.212.433
   bytes) no ambiente de teste antigo; na cópia de dados usada desde
   2026-12-14, 1984 blocos, ou 1989 com o gancho de navegação dos testes
+  (igual em todas as etapas até `07a87b1`)
   (detalhes em [docs/PARIDADE.md](docs/PARIDADE.md#métricas-de-memória-e-processos)).
 
 ---
@@ -2827,3 +2837,24 @@ A implementação fica em `docs/patches/aba_contextual.patch` (só
 avisos. Pendente se um dia for aplicada: com outra aba do ribbon na frente
 (ex.: Coletâneas), a aba "Configurar..." some no port e o bloco ficaria
 sozinho; no Delphi a aba contextual continua visível.
+
+## 2026-12-16 11:30 — Documentação: estado do port em 16/12
+
+Revisão dos `.md` com o código em `9dbfb51`, sem mexer em código:
+- README, PARIDADE, REFERENCIA, COMPILACAO e ARQUITETURA passam a citar
+  16/12 e `9dbfb51`; "Situação atual" acima com os commits desde `838aea9`.
+- PARIDADE: as linhas "aguarda KDE" levam os commits em que foram
+  conferidas; métrica nova (CPU da Busca Bíblica, `07a87b1`); pendências
+  resolvidas (limpeza, alinhamento do skin, Busca Bíblica) saem da lista, e
+  ficam as diferenças visuais pequenas, a aba contextual adiada e a
+  conferência das grades de Monitores.
+- Tema: README, REFERENCIA (`uTema`, `uContraste`, constantes) e
+  COMPILACAO (`LOUVORJA_TEMA`) com o "Tema do sistema".
+- REFERENCIA 3.11: decisões de 15 e 16/12 (rolagem das Opções no Qt,
+  `Margin = 5` do ribbon, datas com `/`, grades de cartões, aba da Busca
+  Bíblica, aba contextual).
+- Inventários: contagem do `fmMenu` conferida (sem rotina nova desde
+  `934faa2`, 788); `dbcardgrid` com as duas rotinas de `07a87b1` (1864 no
+  total); descrições de `AbaConteudoPaint`, `PainelDaJuncaoPaint`,
+  `CriaBarraGrade`, `tsBuscaBiblicaShow`, `tmrRelogioTimer` e `Arranca`.
+- Oficial conferido: `origin/main` em `39213cc`, nada por portar.

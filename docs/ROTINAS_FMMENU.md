@@ -51,7 +51,7 @@ A janela não tem borda do sistema: barra de título, arestas, abas e menu são 
 | `AbaConteudoMouseMove` | P | Atualiza o realce das abas de conteúdo. | `CriaAbasConteudo` |
 | `AbaConteudoMouseUp` | P | Fecha a aba ao soltar sobre o "x"; arrastar para fora desiste. | `CriaAbasConteudo` |
 | `AbaConteudoNoPonto` | P | Aba de conteúdo sob o mouse, indicando se é no "x". | `AbaConteudoMouseDown`, `AbaConteudoMouseMove`, `AbaConteudoMouseUp` |
-| `AbaConteudoPaint` | P | Desenha abas, ícone, texto e "x", com o realce; a ativa na cor do conteúdo. | `CriaAbasConteudo` |
+| `AbaConteudoPaint` | P | Desenha abas, ícone, texto e "x", com o realce; a ativa na cor do conteúdo (na Busca Bíblica, na cor da faixa, como no Delphi). | `CriaAbasConteudo` |
 | `AbaLinhasShow` | P | Agenda o ajuste ao mostrar a aba, porque campos ocultos só ganham altura depois. | `RegistraLinhas` |
 | `abrePagina` | D | Torna a aba visível e a ativa, incluindo-a no menu de abas abertas; ponto único de abertura de páginas. | `LouvorJA.OnTabTimer`, `dmComponentes.tmrCronoTimer`, `fmIniciando.Arranca`, `ogFavoritosItemClick` e mais 26 |
 | `AjustaPaginaSobre` | P | Monta as duas colunas da página Sobre. | `FormCreate`, `bsAppMenu1Items1Click` |
@@ -108,7 +108,7 @@ A janela não tem borda do sistema: barra de título, arestas, abas e menu são 
 | `CriaAbasRibbon` | P | Cria a faixa azul (`TfmFaixaAbas`), a linha de base, os separadores e a rolagem do ribbon. | `FormCreate` |
 | `CriaAppMenuItens` | P | Cria os 11 itens do menu do programa, no lugar do `TbsAppMenu` do skin. | `FormCreate` |
 | `CriaArestasRedimensionamento` | P | Cria quatro arestas invisíveis para redimensionar a janela sem borda. | `FormCreate` |
-| `CriaBarraGrade` | P | Cria a barra de rolagem de uma grade da Bíblia. | `AjustaGradeBiblia` |
+| `CriaBarraGrade` | P | Cria a barra de rolagem de uma grade da Bíblia ou da Busca Bíblica. | `AjustaGradeBiblia`, `tsBuscaBiblicaShow` |
 | `CriaGlyphMenuApp` | P | Ícone de grade 3×3 do botão do menu. | `FormCreate` |
 | `DefineTituloBarra` | P | Troca o título e só repinta se ele mudou. | `fmIniciando.Arranca`, `marcaAbaAberta`, `confereAbasAbertas` |
 | `DesenhaGlyphJanela` | P | Desenha o ícone de minimizar/maximizar/restaurar/fechar. | `FormCreate`, `btwsMaximizedClick` |
@@ -150,7 +150,7 @@ A janela não tem borda do sistema: barra de título, arestas, abas e menu são 
 | `OrganizaAppMenu` | P | Mede os textos e posiciona itens e página do menu; item oculto não ocupa lugar, como no `TbsAppMenu`. | `MostraAppMenu`, `desenvolvedor`, `FormResize` |
 | `PageControl1MudouAba` | P | Agenda a volta da aba correta quando o LCL troca a página por conta própria. | `CriaAbasConteudo` |
 | `PaginaMenuAtiva` | D | Ativa a página do ribbon e a vinculada à aba, repinta a barra de abas e ajusta rótulos e subtítulo. | `fmIniciando.Arranca`, `tsHinarioNShow`, `tsHinarioShow`, `tsItensAgendadosShow` e mais 20 |
-| `PainelDaJuncaoPaint` | P | Cobre a linha de cima do relevo do painel encostado na faixa e repinta a faixa se a cor sob a aba ativa mudou. | `LigaPaineisDaJuncao` |
+| `PainelDaJuncaoPaint` | P | Cobre a linha de cima do relevo do painel encostado na faixa e repinta a faixa se a cor sob a aba ativa mudou (mesma exceção da Busca Bíblica do `AbaConteudoPaint`). | `LigaPaineisDaJuncao` |
 | `PintaIconeMenu` | P | Desenha o ícone do botão do menu. | `GarantePaineisMenu` |
 | `pnlfmBarraTituloFormDblClick` | D | Duplo clique na barra de título maximiza ou restaura. | evento OnDblClick, `pnlfmTituloRib.OnDblClick` e mais 3 |
 | `pnlfmBarraTituloFormMouseDown` | D | Arrasta a janela pela barra de título; no Linux por `NCLBUTTONDOWN_Title`. | evento OnMouseDown, `pnlfmTituloRib.OnMouseDown` e mais 3 |
@@ -514,7 +514,7 @@ Catálogo, vídeos personalizados e abertura no `mpv`.
 | `registroEmBranco` | D | Diz se o registro atual é um dos vazios que completam a última linha da grade da Bíblia. | `capituloEmBranco`, `livroEmBranco` |
 | `termo_busca_biblia` | P | Busca sem acento na Bíblia (que não tem coluna sem acento) e apóstrofo dobrado no SQL. | `carregaBiblia` |
 | `tsBibliaShow` | D | Abre a Bíblia, ajusta a grade e inicializa versão, livro e capítulo. | `fmIniciando.Arranca`; evento OnShow |
-| `tsBuscaBiblicaShow` | D | Abre a Busca Bíblica: monta a lista de livros e a versão na primeira vez. | evento OnShow |
+| `tsBuscaBiblicaShow` | D | Abre a Busca Bíblica: monta a lista de livros e a versão na primeira vez e liga a barra de rolagem da grade. | evento OnShow |
 | `txtBibLocalizaKeyPress` | D | Enter dispara a busca bíblica. | `txtBibLocaliza.OnKeyPress` |
 | `txtBibLocalizaResize` | P | Aumenta o painel da Busca Bíblica quando o campo do estilo é mais alto. | `txtBibLocaliza.OnResize` |
 

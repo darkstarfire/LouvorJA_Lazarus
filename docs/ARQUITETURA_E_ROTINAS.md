@@ -2,7 +2,7 @@
 
 Referência de consulta do código atual: como o programa é organizado, o papel
 de cada unit e, para cada rotina, **o que faz, por que existe e quem a usa**.
-Situação do código: 2026-12-15, commit `98742cc` (versão 27.2.0.0).
+Situação do código: 2026-12-16, commit `9dbfb51` (versão 27.2.0.0).
 
 | Para saber... | Veja |
 |---|---|
@@ -377,7 +377,7 @@ Classes: `TfIniciando` (de `TForm`).
 | Rotina | Origem | O que faz e por quê | Onde é usada |
 |---|---|---|---|
 | `AppCreateForm` | D | Cria um formulário só se ainda não existir, ajusta combos e barras de progresso ao estilo e traduz; ponto único de criação. | `dmComponentes.tmrVersaoTimer`, `fmArquivosFalta.btBaixaClick`, `Arranca`, `fmLiturgia.btBuscaMusicaClick` e mais 29 |
-| `Arranca` | P | Corpo do `Timer1Timer` do Delphi, protegido por `try/except` (mensagem em PT-BR, log, `ExitCode 1`). No Linux pula a ida e volta `bsSizeable`/`bsNone`. Contém os ganchos `LOUVORJA_OPEN` e as pastas `dir_dados`/`dir_temp`. | `Timer1Timer` |
+| `Arranca` | P | Corpo do `Timer1Timer` do Delphi, protegido por `try/except` (mensagem em PT-BR, log, `ExitCode 1`). No Linux pula a ida e volta `bsSizeable`/`bsNone`. Mostra no rodapé o nome curto do computador em maiúsculas, como o `GetComputerName` do Windows. Contém os ganchos `LOUVORJA_OPEN` e as pastas `dir_dados`/`dir_temp`. | `Timer1Timer` |
 | `ConectadoInternet` | P | No Linux assume conectado e deixa o download acusar a falha. | `Arranca` |
 | `CorDe` | P | Cor do parâmetro, tolerante a valor inválido. | `Arranca` |
 | `FormCreate` | D | Libera o arranque só depois de o LCL terminar de criar a janela; no Qt6 o temporizador disparava no meio da criação. | evento OnCreate |
@@ -421,7 +421,7 @@ Classes: `TPasswordDialogStub` (de `TComponent`), `TSkinStub` (de `TPersistent`)
 | `tmrCronoTimer` | D | Avança o Cronômetro, crescente ou decrescente, na tela e na projeção. | `tmrCrono.OnTimer` |
 | `tmrMediaPlayerTimer` | D | Detecta o fim do áudio da Escola Sabatina e volta o botão a "Ouvir". | `tmrMediaPlayer.OnTimer` |
 | `tmrPlayerTimer` | D | Atualiza tempo e barra do player e fecha no fim: estado do `mpv` para vídeo, posição do canal para áudio. | evento OnTimer |
-| `tmrRelogioTimer` | D | A cada segundo atualiza data e hora do rodapé, o Relógio e o Crono Culto, na tela e na projeção. | `fmMenu.tsCronoCultoShow`, `fmMenu.tsRelogioShow`, `fmMenu.btLigarClick`, `fmMenu.bsAddTClick`; `tmrRelogio.OnTimer` |
+| `tmrRelogioTimer` | D | A cada segundo atualiza data (`dd/mm/aaaa`, com as barras entre aspas no formato) e hora do rodapé, o Relógio e o Crono Culto, na tela e na projeção. | `fmMenu.tsCronoCultoShow`, `fmMenu.tsRelogioShow`, `fmMenu.btLigarClick`, `fmMenu.bsAddTClick`; `tmrRelogio.OnTimer` |
 | `tmrSairTimer` | D | Encerra o programa. | `tmrSair.OnTimer` |
 | `tmrSortearTimer` | D | Encerra a animação do sorteio, registra o sorteado e reabilita os botões. | `tmrSortear.OnTimer` |
 | `tmrSorteioTimer` | D | Troca o item exibido durante a animação do sorteio. | `tmrSorteio.OnTimer` |

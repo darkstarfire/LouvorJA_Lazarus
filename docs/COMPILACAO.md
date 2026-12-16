@@ -3,8 +3,9 @@
 Este guia leva de uma máquina sem nada até o executável `LouvorJA` rodando.
 Ele foi conferido no ambiente de desenvolvimento do port (Linux x86_64,
 Slackware 15.0+/current, Qt 6.11, X11 e Wayland via XWayland), por último em
-2026-12-15 (commit `98742cc`, build completo com os mesmos 60 avisos). Em outras distribuições os nomes dos pacotes de sistema mudam,
-mas os passos são os mesmos.
+2026-12-16 (commit `9dbfb51`, build completo com os mesmos 60 avisos). Em
+outras distribuições os nomes dos pacotes de sistema mudam, mas os passos são
+os mesmos.
 
 ## 1. O que é necessário
 
@@ -182,7 +183,7 @@ manualmente: `QT_QPA_PLATFORM=xcb ./LouvorJA` (X11/XWayland) ou
 | `LOUVORJA_DIR_CONFIG` | usa outra pasta no lugar de `config/` |
 | `LOUVORJA_DIR_DADOS` | usa outra pasta de dados do usuário (bom para testar sem mexer na sua configuração) |
 | `LOUVORJA_DIR_TEMP` | pasta temporária |
-| `LOUVORJA_TEMA=sistema` | segue o tema do desktop em vez do tema fixo do LouvorJA |
+| `LOUVORJA_TEMA=sistema` | segue o tema do desktop (o mesmo que "Tema do sistema" em Opções), com prioridade sobre o `interface.ja`; aceita também `padrao`, `kvantum` e `escuro` (Fusion com paleta escura, só para testes) |
 | `LOUVORJA_OPEN=<tela>` | ganchos de teste: abre uma tela direto ao iniciar (ver `fmIniciando.pas`) |
 
 ## 6. Gerar o pacote para distribuir

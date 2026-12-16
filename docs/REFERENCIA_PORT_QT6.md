@@ -20,7 +20,7 @@ Os outros documentos tratam de outros assuntos:
 | [COMPILACAO.md](COMPILACAO.md) | dependências, compilação, avisos conhecidos e empacotamento |
 | [../ANDAMENTO.md](../ANDAMENTO.md) | diário do port, decisões e armadilhas, em ordem cronológica |
 
-Situação conferida em 2026-12-15 (depois do commit `98742cc`). As tabelas das
+Situação conferida em 2026-12-16 (commit `9dbfb51`). As tabelas das
 seções 4 e 5 são de 2026-12-08; as rotinas e units posteriores estão na
 ARQUITETURA, e as decisões delas, na seção 3.11.
 
@@ -88,7 +88,7 @@ LouvorJA.lpr ─ ordem de arranque, tradução, fontes, tema, instância única
 | `uPlataformaQt` | define `QT_QPA_PLATFORM=xcb` numa sessão Wayland com XWayland | — (o Windows posiciona as janelas livremente) |
 | `uTraducaoLCL` | textos do LCL e dos diálogos do Qt em PT-BR | os textos em português do VCL |
 | `fmFontes` | registra as fontes D-DIN embutidas e substitui a "DIN Condensed" | fonte instalada no Windows |
-| `uTema` | tema fixo (Fusion e paleta própria) ou Kvantum | skin bsSkin |
+| `uTema` | tema padrão (Fusion e paleta própria), Kvantum ou o do sistema | skin bsSkin |
 | `uContraste` | garante contraste entre texto e fundo quando o tema do sistema muda a paleta | skin bsSkin |
 | `uGradeDelphi` | emula o `TGridPanel` | `TGridPanel` (não existe no LCL) |
 | `dbcardgrid` | `TDBCardGrid`, grade de cartões ligada a dataset | `TDBCtrlGrid` |
@@ -404,6 +404,33 @@ ficou igual. A tabela da seção 5.1 diz o que cada um faz no Linux.
 - **API** (`v2Param`, `itemSorteioValido`): no FPC o `URLDecode` precisa da
   codificação de destino, senão os acentos somem; a validação dos itens do
   sorteio é por ponto de código UTF-8.
+- **Tema do sistema** (`TEMA_SISTEMA`, 2026-12-15): não aplica estilo nem
+  paleta, e o Qt segue o desktop. Caixas cujo sinal de marcado sumiria
+  recebem uma folha de estilo só com a cor (`AjustaSinalMarcado`).
+- **Rolagem das Opções** (`AlturaLinhaOpcoes`): no Qt6 o `TScrollBox` rola
+  movendo os filhos, e o `SetBounds` do LCL não desconta essa rolagem (a
+  barra do Qt fica em 0). Uma linha que muda de altura com a página rolada
+  faz o `move` do Qt de cada filho para `Top - posição`; sem isso a seção se
+  embaralhava.
+- **Botões pequenos do ribbon** (`Margin = 5` no `.dfm`): no skin do Delphi o
+  texto vem logo depois do ícone; no LCL precisa de
+  `Alignment = taLeftJustify` (centralizado, o texto ia para o meio do espaço
+  que sobra). Painéis de status: sem moldura e à esquerda quando o `.dfm` não
+  define alinhamento.
+- **Datas com `/` no texto** (`'dd"/"mm"/"yyyy'`): sem `clocale`, o FPC no
+  Linux troca a barra pelo separador dele (`-`).
+- **Grades de cartões** (`TDBCardGrid`, 2026-12-16): o `Paint` move o
+  `RecNo` para desenhar cada cartão e devolve o original ainda com
+  `FPintando` ligado; devolvê-lo depois disparava `DataChanged` →
+  `Invalidate` e a grade se repintava sem parar (~92% de CPU na Busca
+  Bíblica). `TCardDataLink.ActiveChanged` avisa a grade quando o dataset é
+  fechado e reaberto (troca de categoria da Doxologia). `MoldurasSemDados`
+  desenha as células vazias antes da primeira busca, como o `TDBCtrlGrid`.
+- **Aba ativa da Busca Bíblica**: fica na cor da faixa, e não na do topo da
+  página (`CorSobAAba` daria o preto da projeção), como no Delphi.
+- **Aba contextual na barra de título**: não exibida, por decisão do
+  usuário; a implementação testada está em
+  [`patches/aba_contextual.patch`](patches/aba_contextual.patch).
 
 ---
 
@@ -462,8 +489,9 @@ Sem interface pública: a lógica está na seção `initialization`. Se
 
 ### 4.5 `uTema`
 
-Constantes: `TEMA_PADRAO = 'padrao'`, `TEMA_KVANTUM = 'kvantum'`. A escolha
-fica em `interface.ja`, na pasta de dados.
+Constantes: `TEMA_PADRAO = 'padrao'`, `TEMA_KVANTUM = 'kvantum'`,
+`TEMA_SISTEMA = 'sistema'`. A escolha fica em `interface.ja`, na pasta de
+dados (`[Interface] Tema=`).
 
 | Rotina | Tipo | Motivo | O que faz | Onde é usada |
 |---|---|---|---|---|
@@ -472,11 +500,12 @@ fica em `interface.ja`, na pasta de dados.
 | `LeTemaSalvo: string` | função | Linux/Qt6 | tema gravado (padrão se não houver) | `AplicaTemaInicial`; `fmMenu`: `CriaOpcaoTema`, `CbTemaChange` |
 | `GravaTema(tema)` | procedimento | Linux/Qt6 | grava a escolha | `fmMenu.CbTemaChange` |
 | `KvantumDisponivel: Boolean` | função | Linux/Qt6 | o plugin de estilo "kvantum" está instalado no Qt | `AplicaKvantum`; `fmMenu`: `CriaOpcaoTema`, `CbTemaChange` |
+| `EstiloKvantumEmUso: Boolean` | função | Linux/Qt6 | o estilo em uso é o Kvantum (escolhido no programa ou vindo do tema do sistema), pelo nome do estilo do Qt | `fmMenu.MargemGruposKvantum` |
 | `AplicaKvantum: Boolean` | função | Linux/Qt6 | ativa o estilo Kvantum | `AplicaTemaInicial` |
 | `AplicaPaleta(escuro)` | procedimento | Linux/Qt6 | aplica o estilo Fusion com a paleta fixa do programa | `AplicaTemaInicial` |
 | `Cor(r, g, b): TQColor` | aninhada | Linux/Qt6 | monta uma cor do Qt | `AplicaPaleta` |
 | `Define(role, r, g, b)` | aninhada | Linux/Qt6 | define uma cor da paleta | `AplicaPaleta` |
-| `AplicaTemaInicial` | procedimento | Linux/Qt6 | aplica o tema salvo (ou o de `LOUVORJA_TEMA`: `sistema`, `padrao`, `kvantum`); sem Kvantum volta ao padrão. Assim o visual não depende do tema do desktop | `LouvorJA.lpr` |
+| `AplicaTemaInicial` | procedimento | Linux/Qt6 | aplica o tema salvo (ou o de `LOUVORJA_TEMA`: `sistema`, `padrao`, `kvantum`, `escuro`); sem Kvantum volta ao padrão. Com `sistema` não aplica estilo nem paleta: o Qt usa os do desktop | `LouvorJA.lpr` |
 
 ### 4.6 `uContraste`
 
@@ -488,7 +517,8 @@ fica em `interface.ja`, na pasta de dados.
 | `FundoReal(c): TColor` | função | Linux/Qt6 | cor que fica atrás do controle (a do pai, nos controles transparentes) | `AjustaCorTexto` |
 | `CorTexto(c): TColor` | função | Linux/Qt6 | cor da fonte do controle | `AjustaCorTexto` |
 | `AjustaCorTexto(c)` | procedimento | Linux/Qt6 | com contraste insuficiente, troca o texto por preto ou branco (o que contrastar mais) | `PercorreControles` |
-| `PercorreControles(C)` | procedimento | Linux/Qt6 | aplica `AjustaCorTexto` em todos os filhos, recursivamente | `GarantirContrasteForm` |
+| `AjustaSinalMarcado(c)` | procedimento | Linux/Qt6 | só no tema do sistema: se o sinal de marcado (papel `Text` da paleta) não contrasta com o fundo, a caixa recebe uma folha de estilo com a cor da fonte (a paleta própria seria desfeita pelo LCL) | `PercorreControles` |
+| `PercorreControles(C)` | procedimento | Linux/Qt6 | aplica `AjustaCorTexto` em todos os filhos, recursivamente (e `AjustaSinalMarcado` nas caixas de marcar e de opção) | `GarantirContrasteForm` |
 | `GarantirContrasteForm(F)` | procedimento | Linux/Qt6 | corrige o contraste de um form inteiro | `fmMenu`: `FormCreate`, `TimerContrasteTick`, `TelaAtivaMudou` |
 
 ### 4.7 `uGradeDelphi`
@@ -1050,7 +1080,7 @@ no `.lfm` e em trechos `{$IFDEF}`/`Port:` dentro das rotinas do Delphi.
 
 | Constante | Unit | Valor | Uso |
 |---|---|---|---|
-| `TEMA_PADRAO`, `TEMA_KVANTUM` | `uTema` | `'padrao'`, `'kvantum'` | tema gravado no `interface.ja` |
+| `TEMA_PADRAO`, `TEMA_KVANTUM`, `TEMA_SISTEMA` | `uTema` | `'padrao'`, `'kvantum'`, `'sistema'` | tema gravado no `interface.ja` |
 | `VALIDADE_CACHE_MS` | `uRede` | 10000 | tempo em que o resultado do teste de conexão vale |
 | `DESTINOS` | `uRede` | `1.1.1.1`, `8.8.8.8`, `9.9.9.9` | alvos do teste TCP (porta 443, sem DNS) |
 | `MCIERR_OUT_OF_MEMORY`, `MCIERR_FILE_NOT_FOUND`, `MCIERR_INTERNAL`, `MCIERR_INVALID_FILE` | `uMediaPlayer` | 264, 275, 277, 296 | códigos de erro do MCI que o `fmMenu` classifica |
