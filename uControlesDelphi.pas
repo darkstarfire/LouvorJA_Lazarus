@@ -206,6 +206,13 @@ type
   Padrao = cor da pagina, quando nada a cobre ali (ou ha uma imagem). }
 function CorSobAAba(pagina: TWinControl; X: Integer; padrao: TColor): TColor;
 
+{ Abas em varias fileiras (MultiLine do Delphi). Na entrada, abas[i] tem a
+  largura natural de cada aba (0 = escondida); na saida, o retangulo dela.
+  Quebrando, as abas sao repartidas entre as fileiras, cada uma se estica ate
+  a largura e a da aba ativa vai para baixo, junto da pagina. Devolve o numero de fileiras (1 ou mais). }
+function QuebraEmFileiras(var abas: array of TRect; largura, altura,
+  ativa: Integer): Integer;
+
 const
   { altura da faixa: 29 px das abas + a linha que a separa do ribbon }
   ALT_FAIXA = 30;
@@ -763,6 +770,110 @@ begin
   until False;
 end;
 
+function QuebraEmFileiras(var abas: array of TRect; largura, altura,
+  ativa: Integer): Integer;
+var
+  i, w, x, y, ultima, baixo, f, n, k, sobra, limite, menor, meio, total: Integer;
+  linha: array of Integer;
+
+  { fileiras necessarias enchendo cada uma ate lim }
+  function Fileiras(lim: Integer): Integer;
+  var
+    j, lw, lx: Integer;
+  begin
+    Result := 1;
+    lx := 0;
+    for j := 0 to High(abas) do
+    begin
+      lw := abas[j].Right - abas[j].Left;
+      if (lw > 0) and (lx > 0) and (lx + lw > lim) then
+      begin
+        lx := 0;
+        Inc(Result);
+      end;
+      lx := lx + lw;
+    end;
+  end;
+
+begin
+  SetLength(linha, Length(abas));
+  { Reparte as abas entre as fileiras, como o Windows: o mesmo numero de
+    fileiras que a largura toda daria, com o menor limite que ainda o mantem
+    (senao a ultima ficava com uma ou duas abas enormes). }
+  limite := largura;
+  total := Fileiras(largura);
+  if total > 1 then
+  begin
+    menor := 0;
+    for i := 0 to High(abas) do
+      if abas[i].Right - abas[i].Left > menor then
+        menor := abas[i].Right - abas[i].Left;
+    while menor < limite do
+    begin
+      meio := (menor + limite) div 2;
+      if Fileiras(meio) <= total then
+        limite := meio
+      else
+        menor := meio + 1;
+    end;
+  end;
+  x := 0;
+  ultima := 0;
+  for i := 0 to High(abas) do
+  begin
+    w := abas[i].Right - abas[i].Left;
+    if (w > 0) and (x > 0) and (x + w > limite) then
+    begin
+      x := 0;
+      Inc(ultima);
+    end;
+    linha[i] := ultima;
+    abas[i] := Rect(x, 0, x + w, altura);
+    x := x + w;
+  end;
+  { Com mais de uma fileira, cada uma se estica ate a largura toda, como as
+    abas em varias linhas do Windows (sem TCS_RAGGEDRIGHT) e o
+    TbsSkinPageControl do Delphi: a sobra e repartida entre as abas. }
+  if ultima > 0 then
+    for f := 0 to ultima do
+    begin
+      n := 0;
+      x := 0;
+      for i := 0 to High(abas) do
+        if (linha[i] = f) and (abas[i].Right > abas[i].Left) then
+        begin
+          Inc(n);
+          x := x + abas[i].Right - abas[i].Left;
+        end;
+      sobra := largura - x;
+      if (n = 0) or (sobra <= 0) then
+        Continue;
+      x := 0;
+      k := 0;
+      for i := 0 to High(abas) do
+        if (linha[i] = f) and (abas[i].Right > abas[i].Left) then
+        begin
+          w := abas[i].Right - abas[i].Left + sobra div n + Ord(k < sobra mod n);
+          abas[i] := Rect(x, 0, x + w, altura);
+          x := x + w;
+          Inc(k);
+        end;
+    end;
+  if (ativa >= 0) and (ativa <= High(abas)) then
+    baixo := linha[ativa]
+  else
+    baixo := ultima;
+  for i := 0 to High(abas) do
+  begin
+    if linha[i] = baixo then
+      y := ultima
+    else
+      y := linha[i] - Ord(linha[i] > baixo);
+    Types.OffsetRect(abas[i], 0, y * altura);
+  end;
+  Result := ultima + 1;
+end;
+
 { TfmAbasPagina }
 
 type
@@ -813,8 +924,7 @@ procedure TfmAbasPagina.Organiza;
 const
   ALTURA = 26;
 var
-  i, w, x, fileiras, baixo, f, n, k, sobra: Integer;
-  linha: array of Integer;
+  i, w: Integer;
 begin
   if (FLargura = Width) and (FAtiva = FPaginas.ActivePageIndex) then
     Exit;
@@ -823,66 +933,14 @@ begin
   Canvas.Font.Name := 'Tahoma';
   Canvas.Font.Size := 9;
   SetLength(FAbas, FPaginas.PageCount);
-  SetLength(linha, FPaginas.PageCount);
-  x := 0;
-  fileiras := 0;
   for i := 0 to High(FAbas) do
   begin
     w := Canvas.TextWidth(FPaginas.Pages[i].Caption) + 20;
     if (FPaginas.Images <> nil) and (FPaginas.Pages[i].ImageIndex >= 0) then
       w := w + FPaginas.Images.Width + 4;
-    if (x > 0) and (x + w > Width) then
-    begin
-      x := 0;
-      Inc(fileiras);
-    end;
-    linha[i] := fileiras;
-    FAbas[i] := Rect(x, 0, x + w, ALTURA);
-    x := x + w;
+    FAbas[i] := Rect(0, 0, w, ALTURA);
   end;
-  { Com mais de uma fileira, cada uma se estica ate a largura toda, como as
-    abas em varias linhas do Windows (sem TCS_RAGGEDRIGHT) e o
-    TbsSkinPageControl do Delphi: a sobra e repartida entre as abas. }
-  if fileiras > 0 then
-    for f := 0 to fileiras do
-    begin
-      n := 0;
-      x := 0;
-      for i := 0 to High(FAbas) do
-        if linha[i] = f then
-        begin
-          Inc(n);
-          x := x + FAbas[i].Width;
-        end;
-      if n = 0 then
-        Continue;
-      sobra := Width - x;
-      if sobra <= 0 then
-        Continue;
-      x := 0;
-      k := 0;
-      for i := 0 to High(FAbas) do
-        if linha[i] = f then
-        begin
-          w := FAbas[i].Width + sobra div n + Ord(k < sobra mod n);
-          FAbas[i] := Rect(x, 0, x + w, ALTURA);
-          x := x + w;
-          Inc(k);
-        end;
-    end;
-  if FAtiva >= 0 then
-    baixo := linha[FAtiva]
-  else
-    baixo := fileiras;
-  for i := 0 to High(FAbas) do
-  begin
-    if linha[i] = baixo then
-      x := fileiras
-    else
-      x := linha[i] - Ord(linha[i] > baixo);
-    Types.OffsetRect(FAbas[i], 0, x * ALTURA);
-  end;
-  Height := (fileiras + 1) * ALTURA;
+  Height := QuebraEmFileiras(FAbas, Width, ALTURA, FAtiva) * ALTURA;
 end;
 
 function TfmAbasPagina.AbaEm(MX, MY: Integer): Integer;

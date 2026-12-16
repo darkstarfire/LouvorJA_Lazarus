@@ -23,6 +23,8 @@
   12:15 no fim): "Procurar Atualizações" com janela de andamento, botões grandes do
   ribbon em duas linhas, "Imagem" e "Posição" das Opções e o ícone do
   "Filtros de Busca".
+- Commit de 2026-12-16 16:41, conferido pelo usuário no KDE: abas de conteúdo
+  em fileiras e correções de fechamento (seção de 2026-12-16 15:45 no fim).
 - Versão 27.2.0.0 (`VersaoExe`; pacote do `install.sh` 27.2.188); acompanha o
   oficial até `39213cc` (tag `v27.2`), sem commits por portar: o
   `origin/main` do oficial continuava em `39213cc` em 16/12.
@@ -2952,3 +2954,59 @@ Roteiro para o KDE:
    dentro da caixa; "Posição" com ícone e letra menor; abrir a lista.
 4. Busca Bíblica: ícone no canto do "Filtros de Busca"; clicar abre o painel
    à direita; "x" e novo clique fecham.
+
+## 2026-12-16 15:45 — Abas de conteúdo em fileiras; fechar aba sem trocar o conteúdo
+
+Conferido pelo usuário no KDE, com o ajuste das 16:30; commit das 16:41.
+
+Prints (`/home/logan/Pictures/Screenshots`): `..._14-34-45.png` é o Delphi
+(13 abas em duas fileiras, a da ativa embaixo, cada fileira esticada até a
+largura) e `..._14-35-26.png` é o port (uma linha; as abas além da décima
+ficavam fora da janela).
+
+Causa: a faixa de abas do conteúdo é desenhada pelo port (`FAbaConteudo`,
+`fmMenu.pas`), tinha 28 px fixos e somava as abas numa linha só.
+
+- A conta de fileiras que já existia nas abas do Desenvolvedor virou
+  `QuebraEmFileiras` (`uControlesDelphi`), usada pelas duas faixas.
+- A faixa ganha 28 px por fileira e volta a uma linha quando cabe. A altura
+  só muda ao abrir ou fechar aba e ao redimensionar. Com uma linha o desenho
+  é o mesmo de antes. A fileira do Delphi tem cerca de 22 px; foi mantida a
+  de 28 do port.
+
+Defeitos anteriores, achados no teste e reproduzidos no `HEAD`:
+
+- Conteúdo de outra página (ou em branco) sob o nome da aba depois de fechar
+  abas. O `MovePage` do widgetset Qt6 usa como origem o `PageIndex`, que
+  conta as abas escondidas; ao abrir uma aba, que vai para o fim, a ordem do
+  Qt divergia e o fechamento removia a página errada. Corrigido em
+  `uAbasSemJanela` (mesma classe que já substituía a do widgetset).
+- "Fechar aba atual" (menu "Abas") e Ctrl+W escondiam a aba ativa por um
+  caminho próprio; agora fazem o mesmo que o "x" (`FechaAbaConteudo`). Ao
+  fechar a última por eles, volta a Coletâneas, como pelo "x".
+
+Validação (Xvfb 1600×900 com `kwin_x11`, clones com `-gh`, cópia dos dados):
+
+- `lazbuild -B --ws=qt6`: rc=0 e 60 avisos.
+- 13 abas em duas fileiras; troca entre fileiras; "x" em aba inativa e ativa;
+  menu "Abas", "Fechar aba atual", Ctrl+W e "Fechar todas"; janela estreita;
+  título, ribbon, faixa e conteúdo da mesma aba nas capturas.
+- heaptrc rc=0, 1983 blocos (1.211.952 bytes), iguais no `HEAD` e no novo.
+- CPU em 10 s parados, igual à do `HEAD`: 4 ticks sem aba e cerca de 40 com
+  um Hinário aberto. RSS parado em 24 e 48 cliques alternando posições das
+  fileiras.
+
+Ajuste (16:30), após a conferência no KDE, com o roteiro acima validado: a
+primeira fileira enchia e a segunda ficava com uma ou duas abas enormes. O
+Delphi reparte as abas entre as fileiras (13 abas: 7 + 6, prints
+`..._16-27-31.png` do port e `..._16-28-33.png` do Delphi).
+`QuebraEmFileiras` mantém o número de fileiras e usa o menor limite de largura
+que ainda o permite. Vale também para as abas do Desenvolvedor.
+
+Roteiro para o KDE:
+1. Abrir abas até passar da largura: segunda fileira, lista logo abaixo.
+2. Clicar numa aba de cima: a fileira dela desce.
+3. Com uma aba na frente, fechar outra pelo "x": a da frente continua, com o
+   conteúdo dela.
+4. Fechar até caber numa linha; redimensionar pela borda e maximizar.
+5. Menu "Abas": escolher uma, "Fechar aba atual", Ctrl+W, "Fechar todas".

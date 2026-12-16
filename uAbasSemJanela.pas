@@ -14,6 +14,13 @@ unit uAbasSemJanela;
   Mesma medição, com WA_DontShowOnScreen: o Qt faz o layout como se o widget
   estivesse visível, sem mapear janela nenhuma. Os demais casos seguem o LCL.
 
+  A mesma classe corrige a troca de posição de uma aba (MovePage). O LCL do
+  Qt6 usa como origem o PageIndex, que conta as abas escondidas
+  (TabVisible = False) e não vale no QTabWidget: ao abrir uma aba, que vai
+  para o fim, a ordem do Qt ficava diferente da do programa, e fechar uma aba
+  removia do Qt a página de outra (conteúdo trocado ou em branco). A origem
+  passa a ser a posição que a página ocupa no QTabWidget.
+
   Só depende do LCL e vem logo depois de Interfaces no LouvorJA.lpr: precisa
   valer antes do primeiro TPageControl (o fmStubs cria um na inicialização)
   sem mudar a ordem das units do projeto. }
@@ -35,6 +42,8 @@ type
     class function GetDefaultClientRect(const AWinControl: TWinControl;
       const aLeft, aTop, aWidth, aHeight: integer; var aClientRect: TRect
       ): boolean; override;
+    class procedure MovePage(const ATabControl: TCustomTabControl;
+      const AChild: TCustomPage; const NewIndex: integer); override;
   end;
 
 function MedeAreaUtilAbas(AWinControl: TWinControl): TRect;
@@ -93,6 +102,26 @@ begin
   end;
   Result := inherited GetDefaultClientRect(AWinControl, aLeft, aTop, aWidth,
     aHeight, aClientRect);
+end;
+
+class procedure TQtWSAbasSemJanela.MovePage(
+  const ATabControl: TCustomTabControl; const AChild: TCustomPage;
+  const NewIndex: integer);
+var
+  abas: TQtTabWidget;
+  origem: Integer;
+begin
+  AChild.HandleNeeded;
+  abas := TQtTabWidget(ATabControl.Handle);
+  origem := QTabWidget_indexOf(QTabWidgetH(abas.Widget),
+    TQtWidget(AChild.Handle).Widget);
+  if (origem < 0) or (origem = NewIndex) then
+    Exit;
+  abas.BeginUpdate;
+  abas.setUpdatesEnabled(False);
+  QTabBar_moveTab(QTabBarH(abas.TabBar.Widget), origem, NewIndex);
+  abas.setUpdatesEnabled(True);
+  abas.EndUpdate;
 end;
 
 procedure TrocaMedicaoDasAbas;

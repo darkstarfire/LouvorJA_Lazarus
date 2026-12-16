@@ -2239,7 +2239,7 @@ TfmIndex = class(TForm)
     procedure AbaConteudoMouseMove(Sender: TObject; Shift: TShiftState; MX, MY: Integer);
     procedure AbaConteudoMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; MX, MY: Integer);
     procedure AbaConteudoMouseLeave(Sender: TObject);
-    function AbaConteudoNoPonto(MX: Integer; out noX: Boolean): TTabSheet;
+    function AbaConteudoNoPonto(MX, MY: Integer; out noX: Boolean): TTabSheet;
     procedure RealcaAbaConteudo(pg: TTabSheet; noX: Boolean);
     procedure CriaBarraLetras;
     procedure LetrasPaint(Sender: TObject);
@@ -2252,6 +2252,9 @@ TfmIndex = class(TForm)
     function CorContornoAba(cPag: TColor): TColor;
     procedure EstilizaBotoesOnline;
     function AbaConteudoLargura(pg: TTabSheet): Integer;
+    procedure OrganizaAbasConteudo;
+    procedure AjustaAlturaAbas;
+    procedure AbaConteudoResize(Sender: TObject);
     procedure FechaAbaConteudo(pg: TTabSheet);
     procedure AjustaPaginaSobre;
     procedure gpSobreResize(Sender: TObject);
@@ -2777,6 +2780,8 @@ var
   FAbaRibbonAntesMenu: TTabSheet;   { aba do ribbon ao abrir o menu do programa }
   FLinhaFundoNaFila: Boolean;       { AjustaLinhaFundoAsync ja enfileirado }
   FAbaConteudo: TPaintBox;
+  FRetAbas: array of TRect;      { retangulo de cada aba (por pagina) }
+  FFileirasAbas: Integer = 1;
   FCorAbaAtiva: TColor = clNone; { cor com que a aba ativa foi pintada }
   FMeioAbaAtiva: Integer;        { e a coluna do meio dela }
   FAbasDesenv: TfmAbasPagina;    { abas da pagina DESENVOLVEDOR }
@@ -3622,8 +3627,6 @@ begin
 end;
 
 procedure TfmIndex.FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
-var
-  t: integer;
 begin
   if (Key = VK_ESCAPE) and FEscDaPergunta and (FFormaRemota = nil) then
   begin
@@ -3694,10 +3697,7 @@ begin
   begin
     if ((FormAtiva.Name = 'fmIndex') and (PageControl1.Visible = True)) then
     begin
-      t := TTabSheet(PageControl1.ActivePage).Tag;
-      PageControl1.ActivePage.TabVisible := False;
-      bsPopupMenuRibon.Items.Delete(t);
-      confereAbasAbertas();
+      mnFechaAbaClick(Sender);
     end;
   end
   else if (((Chr(Key) = 'F') or (Chr(Key) = 'f')) and (Shift = [ssCtrl])) then
@@ -5260,6 +5260,7 @@ begin
   if FAbaConteudo <> nil then
   begin
     FAbaConteudo.Visible := True;
+    AjustaAlturaAbas;
     FAbaConteudo.Invalidate;
   end;
   {$IFNDEF MSWINDOWS}
@@ -15772,6 +15773,9 @@ begin
   btAppMenu.BringToFront;
 end;
 
+const
+  ALT_ABA_CONTEUDO = 28; { altura de cada fileira das abas do conteudo }
+
 { Faixa de abas do CONTEUDO (Coletaneas, Sorteio, Biblia...). As abas nativas
   do Qt nao avisam o LCL quando o usuario clica nelas (ActivePage nao muda e o
   conteudo fica vazio). Escondemos a faixa nativa e desenhamos a faixa aqui,
@@ -15789,7 +15793,8 @@ begin
   FAbaConteudo := TPaintBox.Create(Self);
   FAbaConteudo.Parent := PageControl1.Parent;
   FAbaConteudo.Align := alTop;
-  FAbaConteudo.Height := 28;
+  FAbaConteudo.Height := ALT_ABA_CONTEUDO;
+  FAbaConteudo.OnResize := @AbaConteudoResize;
   FAbaConteudo.OnPaint := @AbaConteudoPaint;
   FAbaConteudo.OnMouseDown := @AbaConteudoMouseDown;
   FAbaConteudo.OnMouseMove := @AbaConteudoMouseMove;
@@ -15918,6 +15923,49 @@ begin
     Result := Result + PageControl1.Images.Width + 4;
 end;
 
+{ Retangulo de cada aba: numa linha enquanto couber; senao, em fileiras como
+  no Delphi (ver QuebraEmFileiras), com a da aba ativa junto da pagina. }
+procedure TfmIndex.OrganizaAbasConteudo;
+var
+  i, w: Integer;
+begin
+  FAbaConteudo.Canvas.Font.Name := 'Tahoma';
+  FAbaConteudo.Canvas.Font.Size := 9;
+  SetLength(FRetAbas, PageControl1.PageCount);
+  for i := 0 to High(FRetAbas) do
+  begin
+    w := 0;
+    if PageControl1.Pages[i].TabVisible then
+      w := AbaConteudoLargura(PageControl1.Pages[i]);
+    FRetAbas[i] := Rect(0, 0, w, ALT_ABA_CONTEUDO);
+  end;
+  FFileirasAbas := QuebraEmFileiras(FRetAbas, FAbaConteudo.Width,
+    ALT_ABA_CONTEUDO, PageControl1.ActivePageIndex);
+end;
+
+{ Chamado quando muda o conjunto de abas ou a largura, nunca na pintura. A
+  troca de aba so muda as fileiras de lugar, sem mudar a altura. }
+procedure TfmIndex.AjustaAlturaAbas;
+var
+  h: Integer;
+begin
+  if (FAbaConteudo = nil) or not FAbaConteudo.Visible or
+     not FAbaConteudo.Parent.HandleAllocated then
+    Exit;
+  OrganizaAbasConteudo;
+  h := FFileirasAbas * ALT_ABA_CONTEUDO;
+  if FAbaConteudo.Height <> h then
+  begin
+    FAbaConteudo.Height := h;
+    FAbaConteudo.Invalidate;
+  end;
+end;
+
+procedure TfmIndex.AbaConteudoResize(Sender: TObject);
+begin
+  AjustaAlturaAbas;
+end;
+
 { Fecha a aba como o "x" do Delphi (PageControl1Close): esconde, tira o item do
   menu de abas e seleciona outra aba visivel; sem abas, esconde o conteudo.
 
@@ -15992,9 +16040,9 @@ end;
 procedure TfmIndex.AbaConteudoPaint(Sender: TObject);
 var
   c: TCanvas;
-  i, x, w, ic, d, d2, aEsq, aDir, hB: Integer;
+  i, ic, d, d2, aEsq, aDir, hB: Integer;
   pg: TTabSheet;
-  r: TRect;
+  r, ra: TRect;
   txt: string;
   cPag, cFaixa, cTxt, cLinha: TColor;
 begin
@@ -16011,23 +16059,21 @@ begin
   c.Brush.Style := bsSolid;
   c.Brush.Color := cFaixa;
   c.FillRect(0, 0, FAbaConteudo.Width, FAbaConteudo.Height);
-  c.Font.Name := 'Tahoma';
-  c.Font.Size := 9;
-  x := 0;
+  OrganizaAbasConteudo;
   for i := 0 to PageControl1.PageCount - 1 do
   begin
     pg := PageControl1.Pages[i];
     if not pg.TabVisible then Continue;
     txt := pg.Caption;
-    w := AbaConteudoLargura(pg);
-    r := Rect(x, 0, x + w, FAbaConteudo.Height);
+    ra := FRetAbas[i];
+    r := ra;
     if pg = PageControl1.ActivePage then
     begin
       { a aba ativa comeca 2 px abaixo, como no Delphi, com a linha de cima }
-      r.Top := 2;
+      r.Top := r.Top + 2;
       aEsq := r.Left;
       aDir := r.Right - 1;
-      FMeioAbaAtiva := x + w div 2;
+      FMeioAbaAtiva := (ra.Left + ra.Right) div 2;
       { na Busca Biblica o topo da pagina e a area preta da projecao, e o
         Delphi mantem a aba na cor da faixa }
       if pg = tsBuscaBiblica then
@@ -16045,17 +16091,18 @@ begin
     c.Font.Color := cTxt;
     c.FillRect(r);
     c.Brush.Style := bsClear;
-    ic := x + 10;
+    { esticada (varias fileiras): icone e texto no meio, como no Delphi }
+    ic := ra.Left + 10 + (ra.Right - ra.Left - AbaConteudoLargura(pg)) div 2;
+    d2 := (ra.Top + ra.Bottom) div 2;
     if (PageControl1.Images <> nil) and (pg.ImageIndex >= 0) then
     begin
-      PageControl1.Images.Draw(c, ic, (FAbaConteudo.Height - PageControl1.Images.Height) div 2, pg.ImageIndex);
+      PageControl1.Images.Draw(c, ic, d2 - PageControl1.Images.Height div 2, pg.ImageIndex);
       ic := ic + PageControl1.Images.Width + 4;
     end;
-    c.TextOut(ic, (FAbaConteudo.Height - c.TextHeight(txt)) div 2, txt);
+    c.TextOut(ic, d2 - c.TextHeight(txt) div 2, txt);
     { "x" de fechar em todas as abas, para fechar sem trocar de aba; sob o
       mouse ganha um fundo vermelho (mais escuro enquanto apertado) }
     ic := r.Right - 11;
-    d2 := FAbaConteudo.Height div 2;
     if (pg = FHoverAba) and FHoverFechar then
     begin
       c.Brush.Style := bsSolid;
@@ -16070,13 +16117,7 @@ begin
     c.Line(ic - 3, d2 - 3, ic + 4, d2 + 4);
     c.Line(ic + 3, d2 - 3, ic - 4, d2 + 4);
     c.Brush.Style := bsSolid;
-    x := x + w;
   end;
-  { o restante da faixa, depois da ultima aba ate a borda direita, fica no tom
-    da faixa; a faixa so aparece com alguma aba aberta }
-  c.Brush.Style := bsSolid;
-  c.Brush.Color := cFaixa;
-  c.FillRect(x, 0, FAbaConteudo.Width, FAbaConteudo.Height);
   { contorno da aba ativa (em cima e nas laterais, aberto embaixo para emendar
     na pagina) e a linha de base da faixa, fora dela, ate a borda direita }
   hB := FAbaConteudo.Height - 1;
@@ -16084,9 +16125,11 @@ begin
   c.Pen.Width := 1;
   if aEsq >= 0 then
   begin
-    c.Line(aEsq, hB, aEsq, 2);
-    c.Line(aEsq, 2, aDir, 2);
-    c.Line(aDir, 2, aDir, hB + 1);
+    { a ativa esta sempre na fileira de baixo }
+    d2 := FAbaConteudo.Height - ALT_ABA_CONTEUDO + 2;
+    c.Line(aEsq, hB, aEsq, d2);
+    c.Line(aEsq, d2, aDir, d2);
+    c.Line(aDir, d2, aDir, hB + 1);
     if aEsq > 0 then
       c.Line(0, hB, aEsq, hB);
     c.Line(aDir, hB, FAbaConteudo.Width, hB);
@@ -16095,27 +16138,20 @@ begin
     c.Line(0, hB, FAbaConteudo.Width, hB);
 end;
 
-{ aba sob a coluna MX (nil depois da ultima); noX = nos 20 px do "x" }
-function TfmIndex.AbaConteudoNoPonto(MX: Integer; out noX: Boolean): TTabSheet;
+{ aba sob o ponto (nil fora delas); noX = nos 20 px do "x" }
+function TfmIndex.AbaConteudoNoPonto(MX, MY: Integer; out noX: Boolean): TTabSheet;
 var
-  i, x, w: Integer;
-  pg: TTabSheet;
+  i: Integer;
 begin
   Result := nil;
   noX := False;
-  x := 0;
-  for i := 0 to PageControl1.PageCount - 1 do
-  begin
-    pg := PageControl1.Pages[i];
-    if not pg.TabVisible then Continue;
-    w := AbaConteudoLargura(pg);
-    if (MX >= x) and (MX < x + w) then
+  OrganizaAbasConteudo;
+  for i := 0 to High(FRetAbas) do
+    if PtInRect(FRetAbas[i], Point(MX, MY)) then
     begin
-      noX := MX >= x + w - 20;
-      Exit(pg);
+      noX := MX >= FRetAbas[i].Right - 20;
+      Exit(PageControl1.Pages[i]);
     end;
-    x := x + w;
-  end;
 end;
 
 procedure TfmIndex.RealcaAbaConteudo(pg: TTabSheet; noX: Boolean);
@@ -16132,7 +16168,7 @@ var
   noX: Boolean;
 begin
   if Button <> mbLeft then Exit;
-  pg := AbaConteudoNoPonto(MX, noX);
+  pg := AbaConteudoNoPonto(MX, MY, noX);
   if pg = nil then Exit;
   if noX then
   begin
@@ -16143,6 +16179,8 @@ begin
   else
   begin
     abrePagina(pg);
+    { as fileiras trocam de lugar: o realce antigo nao vale mais }
+    if FFileirasAbas > 1 then FHoverAba := nil;
     FAbaConteudo.Invalidate;
   end;
 end;
@@ -16152,8 +16190,7 @@ var
   pg: TTabSheet;
   noX: Boolean;
 begin
-  if (MY < 0) or (MY >= FAbaConteudo.Height) then pg := nil
-  else pg := AbaConteudoNoPonto(MX, noX);
+  pg := AbaConteudoNoPonto(MX, MY, noX);
   RealcaAbaConteudo(pg, (pg <> nil) and noX);
 end;
 
@@ -16164,8 +16201,8 @@ var
   noX: Boolean;
 begin
   if (Button <> mbLeft) or (FFecharApertado = nil) then Exit;
-  pg := AbaConteudoNoPonto(MX, noX);
-  if (pg = FFecharApertado) and noX and (MY >= 0) and (MY < FAbaConteudo.Height) then
+  pg := AbaConteudoNoPonto(MX, MY, noX);
+  if (pg = FFecharApertado) and noX then
   begin
     FFecharApertado := nil;
     FHoverAba := nil;
@@ -20193,13 +20230,10 @@ begin
 end;
 
 procedure TfmIndex.mnFechaAbaClick(Sender: TObject);
-var
-  t: integer;
 begin
-  t := PageControl1.Pages[PageControl1.ActivePageIndex].Tag;
-  PageControl1.Pages[PageControl1.ActivePageIndex].TabVisible := False;
-  bsPopupMenuRibon.Items.Delete(t);
-  confereAbasAbertas();
+  { mesmo caminho do "x" da aba: escolhe a proxima antes de esconder }
+  if PageControl1.ActivePage <> nil then
+    FechaAbaConteudo(PageControl1.ActivePage);
 end;
 
 procedure TfmIndex.mnFechaTodasAbasClick(Sender: TObject);
@@ -20800,6 +20834,8 @@ begin
       t := t + 1;
     end;
   end;
+
+  AjustaAlturaAbas; { fechou aba: a faixa pode voltar a uma fileira }
 
   if mnFechaAba.Enabled = False then
   begin
