@@ -9775,7 +9775,11 @@ object fmIndex: TfmIndex
           end
         end
       end
-      object bsSkinExPanel9: TPanel
+      object bsSkinExPanel9: TfmPainelFormatar
+        BevelOuter = bvNone
+        Font.Height = -11
+        Font.Name = 'Tahoma'
+        ParentFont = False
         Left = 236
         Top = 0
         Width = 309
@@ -9841,6 +9845,7 @@ object fmIndex: TfmIndex
           Align = alClient
           Color = clBtnFace
           DataSource = DM.dsBIBLIA_BUSCA
+          MoldurasSemDados = True
           ParentColor = False
           TabOrder = 1
           OnClick = DBCtrlGridBibliaBuscaClick

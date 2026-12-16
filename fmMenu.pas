@@ -1091,7 +1091,7 @@ TfmIndex = class(TForm)
     btBibVersAnt: TSpeedButton;
     btBibVersSeg: TSpeedButton;
     bsRibbonGroup79: TGroupBox;
-    bsSkinExPanel9: TPanel;
+    bsSkinExPanel9: TfmPainelFormatar;
     GridPanel12: TPanel;
     bsSkinStdLabel20: TLabel;
     btBibLocaliza: TBitBtn;
@@ -10860,6 +10860,8 @@ begin
   begin
     DBCtrlGridBibliaBusca.RowCount := Trunc(DBCtrlGridBibliaBusca.ClientHeight / 75);
     DBCtrlGridBibliaBusca.ColCount := 1;
+    { barra de rolagem a direita da grade, como no Delphi (ver CriaBarraGrade) }
+    CriaBarraGrade(DBCtrlGridBibliaBusca);
 
     loadCol.Strings.Values['BIBLIA_BUSCA'] := 'ok';
     loadCol.Strings.Values['BIBLIA_BUSCA_IMG'] := '|';

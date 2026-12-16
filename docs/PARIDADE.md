@@ -152,8 +152,8 @@ Em ordem de impacto para o usuário:
    usuário (vídeos, personalizadas, favoritos), arrastar e colar arquivos na
    Liturgia, molduras das grades e cabeçalho da Doxologia. Roteiro no
    [ANDAMENTO](../ANDAMENTO.md).
-9. Alinhamento herdado do skin do Delphi: resolvido em 2026-12-15 (aguarda
-   KDE) com capturas do Delphi. Os 22 botões pequenos do ribbon com
+9. Alinhamento herdado do skin do Delphi: resolvido em 2026-12-15
+   (`6211ccf`, conferido no KDE) com capturas do Delphi. Os 22 botões pequenos do ribbon com
    `Margin = 5` põem o texto logo depois do ícone; os painéis de status das
    páginas e a barra principal ficam sem moldura, com o texto à esquerda onde
    o `.dfm` não define alinhamento; a data sai `15/12/2026` e o nome do
@@ -162,17 +162,27 @@ Em ordem de impacto para o usuário:
    ("Em Sequência", "Apagar Selecionados", "Hinário Adventista") quebram em
    duas linhas; no port cabem em uma, e mudar isso alargaria ou estreitaria
    os grupos do ribbon.
-10. Opções, diferenças pequenas que ficam (2026-12-15): o campo "Imagem" tem o
+10. Busca Bíblica, painel da esquerda (2026-12-16, aguarda KDE): como no
+    Delphi, abre com a barra "Livros" (o painel virou `TfmPainelFormatar`,
+    como os da Bíblia), as molduras vazias da grade de resultados
+    (`TDBCardGrid.MoldurasSemDados`) e a barra de rolagem
+    (`CriaBarraGrade`). Na mesma conferência: depois de uma busca, a grade
+    de cartões se repintava sem parar (CPU em ~90%); corrigido no
+    `TDBCardGrid.Paint`, o que vale para todas as grades de cartões. O laço
+    escondia outro defeito: a grade não era avisada quando o dataset era
+    fechado e reaberto (Doxologia: a grade não mudava ao trocar de
+    categoria); corrigido com `TCardDataLink.ActiveChanged`.
+11. Opções, diferenças pequenas que ficam (2026-12-15): o campo "Imagem" tem o
     botão do arquivo fora da caixa (no Delphi, dentro); "Posição" não mostra
     o ícone de cada posição e usa fonte maior que a do Delphi; os textos
     longos ("Abrir Tela do Operador | Abrir no monitor:") cabem numa linha,
     enquanto no WINE quebram em duas.
-11. "Reproduzir Todas" (`98742cc`): sem teste a fila de coletânea
+12. "Reproduzir Todas" (`98742cc`): sem teste a fila de coletânea
    personalizada (`acaoArquivo`, mesma correção) e a troca de música pelas
    setas do operador.
-12. Abas unificadas (`8b5663e`): o Kvantum não foi conferido no Xvfb (o
+13. Abas unificadas (`8b5663e`): o Kvantum não foi conferido no Xvfb (o
     plugin não está na máquina de testes).
-13. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
+14. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
     testado nessa plataforma.
 
 ## Estilos Fusion, Kvantum e Breeze (2026-12-07 e 08)

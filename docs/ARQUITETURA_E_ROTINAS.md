@@ -338,7 +338,7 @@ o que falta em relação ao oficial está nas
 
 ## 6. Inventário por unit
 
-São 1862 rotinas com corpo: 1074 nas units abaixo e 788 no
+São 1864 rotinas com corpo: 1076 nas units abaixo e 788 no
 [`fmMenu`](ROTINAS_FMMENU.md).
 
 **Como ler as tabelas.**
@@ -767,6 +767,7 @@ Classes: `TLabelAcesso` (de `TCustomLabel`), `TCardDataLink` (de `TDataLink`), `
 | `Create` | P | Cria a grade sem `csClickEvents`, porque o `OnClick` disparava duas vezes por clique. | LCL/FPC (redefinição de método herdado) |
 | `DataChanged` | P | Reage a mudanças do dataset, ignorando as provocadas pela própria pintura (evita volta ao topo e laço de repintura). | `DataSetChanged`, `DataSetScrolled`, `LayoutChanged` |
 | `DataSetAtivo` | P | Dataset ligado e aberto. | `BarraScroll`, `AtualizaScroll`, `GarantirVisivel`, `DataChanged` e mais 5 |
+| `DesenhaMoldurasVazias` | P | Molduras das células sem registros (com `MoldurasSemDados`), como o `TDBCtrlGrid` do Delphi na Busca Bíblica antes da primeira busca. | `Paint` |
 | `DesenhaControle` | P | Desenha um rótulo, imagem ou forma do modelo com os dados do registro. | `DesenhaModelo`, `DesenhaPainelInterno` |
 | `DesenhaModelo` | P | Posiciona os filhos pelo `Align` dentro do cartão, como o `TDBCtrlGrid`. | `Paint`, `MouseDown` |
 | `DesenhaPainelInterno` | P | Painel dentro do modelo (no Delphi, `TGridPanel` com colunas em porcentagem). | `DesenhaModelo` |
@@ -779,7 +780,7 @@ Classes: `TLabelAcesso` (de `TCustomLabel`), `TCardDataLink` (de `TDataLink`), `
 | `Loaded` | P | Esconde o painel-modelo (só a grade desenha). | LCL/FPC (redefinição de método herdado) |
 | `MouseDown` | P | Seleciona o cartão clicado e dispara o clique do controle que está sob o mouse dentro dele. | LCL/FPC (redefinição de método herdado) |
 | `MoverPara` | P | Posiciona o dataset no registro. | `KeyDown` |
-| `Paint` | P | Percorre as células visíveis: moldura cinza em todas (cheias ou vazias, como o `TDBCtrlGrid` do Delphi) e o cartão de cada registro; chama `OnPaintPanel`. | LCL/FPC (redefinição de método herdado) |
+| `Paint` | P | Percorre as células visíveis: moldura cinza em todas (cheias ou vazias, como o `TDBCtrlGrid` do Delphi) e o cartão de cada registro; chama `OnPaintPanel`. Devolve o registro original ainda com `FPintando` ligado (depois dele, o aviso de dados pedia nova pintura e a grade se repintava sem parar). | LCL/FPC (redefinição de método herdado) |
 | `QuebraLinhas` | P | Quebra por palavras pela largura medida. | `DesenhaControle` |
 | `Resize` | P | Recalcula a barra. | LCL/FPC (redefinição de método herdado) |
 | `RodaParaOPai` | P | Roda do mouse sobre grade que não rola: move a barra da área rolável acima, para a página não travar com o mouse sobre os cartões. | `DoMouseWheel` |
@@ -791,6 +792,7 @@ Classes: `TLabelAcesso` (de `TCustomLabel`), `TCardDataLink` (de `TDataLink`), `
 | `SetPanelWidth` | P | Largura do cartão (mínimo 1), como no `TDBCtrlGrid`. | propriedade `PanelWidth` |
 | `SetRowCount` | P | Número fixo de linhas; 0 deixa a altura do cartão decidir. | propriedade `RowCount` |
 | `SetVScrollBar` | P | Liga uma barra externa só como indicador. Sem `OnChange`, porque os eventos atrasados do Qt faziam a lista voltar ao topo. | propriedade `VScrollBar` |
+| `TCardDataLink.ActiveChanged` | P | Avisa a grade que o dataset foi aberto ou fechado (Doxologia: troca de categoria fecha e reabre a consulta). | LCL/FPC (redefinição de método herdado) |
 | `TCardDataLink.Create` | P | Liga o elo de dados à grade que ele avisa. | `Create` |
 | `TCardDataLink.DataSetChanged` | P | Avisa a grade que os dados mudaram. | LCL/FPC (redefinição de método herdado) |
 | `TCardDataLink.DataSetScrolled` | P | Avisa a grade que o registro corrente mudou. | LCL/FPC (redefinição de método herdado) |

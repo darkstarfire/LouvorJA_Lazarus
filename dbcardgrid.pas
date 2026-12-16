@@ -41,6 +41,7 @@ type
     procedure DataSetChanged; override;
     procedure DataSetScrolled(Distance: Integer); override;
     procedure LayoutChanged; override;
+    procedure ActiveChanged; override;
   public
     constructor Create(AGrid: TDBCardGrid);
   end;
@@ -56,6 +57,7 @@ type
     FUltimoRecNo: Integer;   { ultimo registro visto: so ele reposiciona a grade }
     FUltimoTotal: Integer;
     FPintando: Boolean;      { True enquanto Paint move o RecNo para desenhar cada celula }
+    FMoldurasSemDados: Boolean;
     { Clique por icone: DesenhaModelo em modo "achar" so calcula onde cada filho
       do modelo cai no cartao e guarda o que contem FPonto, sem desenhar. }
     FAcharPonto: Boolean;
@@ -78,6 +80,7 @@ type
     function CelulaLargura: Integer;
     function CelulaAltura: Integer;
     function LinhasVisiveis: Integer;
+    procedure DesenhaMoldurasVazias;
     function DataSetAtivo: Boolean;
     procedure AtualizaScroll;
     procedure GarantirVisivel;
@@ -110,6 +113,9 @@ type
     property RowCount: Integer read FRowCount write SetRowCount default 0;
     property VScrollBar: TScrollBar read FVScrollBar write SetVScrollBar;
     property OnPaintPanel: TDBCardPaintEvent read FOnPaintPanel write FOnPaintPanel;
+    { sem registros (ou antes da primeira busca), desenha as molduras vazias
+      das celulas, como o DBCtrlGrid do Delphi na Busca Biblica }
+    property MoldurasSemDados: Boolean read FMoldurasSemDados write FMoldurasSemDados default False;
     property Align;
     property Anchors;
     { Opcoes > Monitores: o AlignWithMargins do Delphi }
@@ -194,6 +200,16 @@ procedure TCardDataLink.LayoutChanged;
 begin
   inherited LayoutChanged;
   if Assigned(FGrid) then FGrid.DataChanged;
+end;
+
+{ Dataset fechado e reaberto (ex.: Doxologia ao trocar de categoria: Close,
+  novo parametro, Open). Sem este aviso a grade so mudava quando algo a
+  repintava por outro motivo. }
+procedure TCardDataLink.ActiveChanged;
+begin
+  inherited ActiveChanged;
+  if Assigned(FGrid) and not (csDestroying in FGrid.ComponentState) then
+    FGrid.DataChanged;
 end;
 
 { TDBCardGrid }
@@ -720,6 +736,17 @@ begin
   end;
 end;
 
+procedure TDBCardGrid.DesenhaMoldurasVazias;
+var
+  r, c: Integer;
+begin
+  Canvas.Brush.Color := TColor($ABABAB);
+  for r := 0 to LinhasVisiveis - 1 do
+    for c := 0 to ColunasVisiveis - 1 do
+      Canvas.FrameRect(Rect(c * CelulaLargura, MargemTopo + r * CelulaAltura,
+        c * CelulaLargura + CelulaLargura, MargemTopo + r * CelulaAltura + CelulaAltura));
+end;
+
 procedure TDBCardGrid.Paint;
 var
   cols, rows, r, c, rec, salvo: Integer;
@@ -730,10 +757,14 @@ begin
   Canvas.Brush.Style := bsSolid;
   Canvas.Brush.Color := Color;
   Canvas.FillRect(ClientRect);
-  if not DataSetAtivo then Exit;
+  if not DataSetAtivo or (DataSource.DataSet.RecordCount <= 0) then
+  begin
+    if FMoldurasSemDados then
+      DesenhaMoldurasVazias;
+    Exit;
+  end;
 
   ds := DataSource.DataSet;
-  if ds.RecordCount <= 0 then Exit;
   Modelo := Template;
   cols := ColunasVisiveis;
   rows := LinhasVisiveis;
@@ -759,9 +790,12 @@ begin
         DesenhaModelo(Cartao, Modelo);
       end;
   finally
-    FPintando := False;
+    { o registro original volta ainda com FPintando ligado: devolve-lo depois
+      disparava DataChanged -> Invalidate, e a grade se repintava sem parar
+      (CPU em ~90% na Busca Biblica depois de uma busca) }
     if (salvo >= 1) and (salvo <= ds.RecordCount) then
       ds.RecNo := salvo;
+    FPintando := False;
   end;
 end;
 

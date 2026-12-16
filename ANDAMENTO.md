@@ -2749,3 +2749,63 @@ blocos (mesma base do roteiro); `lazbuild -B --ws=qt6` rc=0 com 60 avisos.
 
 Roteiro para o KDE: abra algumas abas e depois a Busca Bíblica, de modo que
 a aba dela fique sobre a área preta; ela deve continuar clara.
+
+## 2026-12-16 10:05 — Busca Bíblica: barra "Livros", grade vazia e laço de repintura
+
+O que havia no código: a barra "Livros" e a grade já existiam no port, mas
+o painel `bsSkinExPanel9` era um `TPanel` comum (sem a barra de título do
+`TbsSkinExPanel`; o "Livros" do Caption não aparecia), o `TDBCardGrid.Paint`
+não desenhava nada sem registros (no Delphi o `TDBCtrlGrid` mostra as
+células vazias) e a grade não tinha barra de rolagem.
+
+Alterações:
+- `fmMenu.lfm`/`fmMenu.pas`: `bsSkinExPanel9` passa a `TfmPainelFormatar`
+  (o mesmo dos painéis Livros/Capítulos/Versículos da Bíblia), com Tahoma 8;
+  `CriaBarraGrade(DBCtrlGridBibliaBusca)` na primeira abertura.
+- `dbcardgrid.pas`: propriedade `MoldurasSemDados` (padrão desligada; só a
+  grade da Busca liga) e `DesenhaMoldurasVazias`.
+- `dbcardgrid.pas`, `Paint`: o registro original era devolvido depois de
+  desligar `FPintando`; o aviso de dados pedia nova pintura e a grade se
+  repintava sem parar (achado com gdb: `Paint` → `SetRecNo` → `DataChanged`
+  → `Invalidate`). Com uma busca feita, o programa ficava em ~92% de CPU
+  (medido só no processo, igual com o código anterior). Agora a devolução
+  acontece com a guarda ligada. Vale para todas as grades de cartões.
+
+Validação (Xvfb 1600x900):
+- Abertura igual ao Delphi: barra "Livros", molduras vazias e barra de
+  rolagem; busca por "amor", rolagem, clique (cartão branco e texto na
+  projeção), janela restaurada e maximizada; Bíblia (livro, capítulo,
+  versículo) com destaques normais.
+- CPU do processo em 5 s depois da busca: 460 ticks antes, 26 agora (o
+  mesmo da página aberta sem busca).
+- heaptrc rc=0 com 1989 blocos (mesma base do roteiro);
+  `lazbuild -B --ws=qt6` rc=0 com 60 avisos.
+
+Roteiro para o KDE:
+1. Bíblia > Busca Bíblica: barra "Livros" no alto do painel da esquerda,
+   células vazias e barra de rolagem antes de buscar.
+2. Busque uma palavra, role a lista e clique num resultado: cartão branco e
+   texto na área preta.
+3. Com o resultado na tela, deixe o programa parado e confira no monitor do
+   sistema que o LouvorJA não fica consumindo CPU.
+4. Na Bíblia, escolha livro, capítulo e versículo: destaques normais.
+
+### 2026-12-16 10:20 — Doxologia: grade não mudava ao trocar de categoria
+
+Visto pelo usuário no KDE depois da correção do laço de repintura: ao
+clicar em outra categoria da Doxologia, o título e a imagem mudavam, mas a
+grade de músicas continuava a da primeira; só mudava ao fechar e reabrir a
+aba. A troca de categoria fecha e reabre o `qrMUSICAS`, e o `TCardDataLink`
+não tratava `ActiveChanged` (o aviso de abrir/fechar dataset). Antes, a
+repintura sem fim escondia isso. Agora `ActiveChanged` chama
+`DataChanged` (fora da destruição da grade). Vale para todas as grades de
+cartões.
+
+Validação (Xvfb): Doxologia trocando entre Oração Intercessora e Dízimos e
+Ofertas, grade correta em cada uma; Busca Bíblica (busca, clique,
+projeção), Bíblia (livro, capítulo, versículo) e Músicas Infantis sem
+regressão; CPU parada 27 ticks em 5 s; heaptrc rc=0 com 1989 blocos;
+`lazbuild -B --ws=qt6` rc=0 com 60 avisos.
+
+Roteiro para o KDE: Doxologia, clique em cada categoria: a grade de
+músicas muda junto com o título.
