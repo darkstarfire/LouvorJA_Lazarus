@@ -125,7 +125,7 @@ O detalhamento, com o motivo de cada adaptação, está em
 - **Bibliotecas:** `libbass.so`/`libbassopus.so` vêm no repositório; a
   `libQt6Pas` precisa ser da mesma versão das units qt6 do Lazarus e vai no
   pacote do `install.sh` junto com as dependências do Qt6 e, se instalado, o
-  Kvantum; `libsqlite3`, OpenSSL 3, `mpv` e `yt-dlp` vêm do sistema (o
+  Kvantum e a `libsqlite3`; OpenSSL 3, `mpv` e `yt-dlp` vêm do sistema (o
   `yt-dlp` também pode ser baixado pelo programa).
 - **Wayland:** o programa roda pelo XWayland, porque no Wayland nativo não
   pode posicionar as janelas de projeção.

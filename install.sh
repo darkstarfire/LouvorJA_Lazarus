@@ -12,6 +12,9 @@ FONTS_DIR="fontes"
 # oficial; o programa as serve a partir de config/server.
 SERVER_DIR="server"
 BG_IMAGE="fundo_letra.png"
+# O SQLite é aberto em tempo de execução pelo nome "libsqlite3.so" (SQLdb do
+# FPC): o ldd não o mostra e só o .so.0 não basta. Vai ao lado do executável.
+SQLITE_LIB="/usr/lib64/libsqlite3.so"
 DIST_DIR="${APP_TITLE}-${VERSION}-linux-x86_64"
 QT6_PLUGINS="/usr/lib64/qt6/plugins"
 # Traduções do próprio Qt (textos dos diálogos de arquivo/cor desenhados pelo
@@ -37,6 +40,11 @@ for dir in "$DATA_DIR" "$FONTS_DIR" "$SERVER_DIR"; do
     fi
 done
 
+if [ ! -f "$SQLITE_LIB" ]; then
+    echo "ERRO: Biblioteca '$SQLITE_LIB' não encontrada neste sistema."
+    exit 1
+fi
+
 echo "2. Limpando e criando estrutura de diretórios..."
 rm -rf "$DIST_DIR" "${DIST_DIR}.tar.gz"
 mkdir -p "$DIST_DIR/lib" \
@@ -47,18 +55,25 @@ mkdir -p "$DIST_DIR/lib" \
          "$DIST_DIR/plugins/styles" \
          "$DIST_DIR/translations"
 
-echo "3. Copiando executável, bibliotecas BASS, recursos e libQt6Pas..."
+echo "3. Copiando executável, bibliotecas BASS e SQLite, recursos e libQt6Pas..."
 cp "$EXEC_NAME" "$DIST_DIR/"
 strip --strip-unneeded "$DIST_DIR/$EXEC_NAME"
 
 # Copia libbass e libbassopus para a raiz e garante permissão de execução
 cp -L "libbass.so" "$DIST_DIR/"
 cp -L "libbassopus.so" "$DIST_DIR/"
+# SQLite com os dois nomes: o que o programa abre e o que outras bibliotecas pedem
+cp -L "$SQLITE_LIB" "$DIST_DIR/libsqlite3.so"
+ln -s libsqlite3.so "$DIST_DIR/libsqlite3.so.0"
 chmod +x "$DIST_DIR/"*.so
 
 # Copia a imagem de fundo e as pastas de dados e fontes preservando permissões
 cp -a "$BG_IMAGE" "$DIST_DIR/"
-cp -a "$DATA_DIR" "$DIST_DIR/"
+# Da pasta de dados ficam de fora as músicas (config/musicas): o programa as
+# baixa quando o usuário pede. A pasta vai vazia.
+mkdir -p "$DIST_DIR/$DATA_DIR"
+tar -C "$DATA_DIR" --exclude=./musicas -cf - . | tar -C "$DIST_DIR/$DATA_DIR" -xpf -
+mkdir -p "$DIST_DIR/$DATA_DIR/musicas"
 cp -a "$FONTS_DIR" "$DIST_DIR/"
 
 # Páginas do servidor: as versionadas substituem as da pasta de dados (são
@@ -108,7 +123,7 @@ collect_deps() {
         case "$base" in
             libc.so*|libm.so*|libdl.so*|librt.so*|libpthread.so*|ld-linux*|\
             libGL*.so*|libEGL*.so*|libdrm.so*|libX11.so*|libxcb.so*|libwayland-client.so*|\
-            libasound.so*|libpulse*.so*|libbass*.so)
+            libasound.so*|libpulse*.so*|libbass*.so|libsqlite3.so*)
                 continue
                 ;;
         esac
@@ -123,6 +138,7 @@ collect_deps "$DIST_DIR/$EXEC_NAME"
 collect_deps "$DIST_DIR/lib/libQt6Pas.so.6"
 collect_deps "$DIST_DIR/libbass.so"
 collect_deps "$DIST_DIR/libbassopus.so"
+collect_deps "$DIST_DIR/libsqlite3.so"
 
 for plugin in "$DIST_DIR/plugins/platforms/"*.so \
               "$DIST_DIR/plugins/imageformats/"*.so \
@@ -147,7 +163,8 @@ if command -v patchelf >/dev/null 2>&1; then
     patchelf --set-rpath '$ORIGIN:$ORIGIN/lib' "$DIST_DIR/$EXEC_NAME"
     patchelf --set-rpath '$ORIGIN' "$DIST_DIR/libbass.so"
     patchelf --set-rpath '$ORIGIN' "$DIST_DIR/libbassopus.so"
-    patchelf --set-rpath '$ORIGIN' "$DIST_DIR/lib/"*.so*
+    patchelf --set-rpath '$ORIGIN:$ORIGIN/lib' "$DIST_DIR/libsqlite3.so"
+    patchelf --set-rpath '$ORIGIN:$ORIGIN/..' "$DIST_DIR/lib/"*.so*
     patchelf --set-rpath '$ORIGIN/../../lib' "$DIST_DIR/plugins/platforms/"*.so
     patchelf --set-rpath '$ORIGIN/../../lib' "$DIST_DIR/plugins/xcbglintegrations/"*.so 2>/dev/null || true
     patchelf --set-rpath '$ORIGIN/../../lib' "$DIST_DIR/plugins/imageformats/"*.so 2>/dev/null || true

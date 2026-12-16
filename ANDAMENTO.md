@@ -3010,3 +3010,19 @@ Roteiro para o KDE:
    conteúdo dela.
 4. Fechar até caber numa linha; redimensionar pela borda e maximizar.
 5. Menu "Abas": escolher uma, "Fechar aba atual", Ctrl+W, "Fechar todas".
+
+## 2026-12-16 16:55 — `install.sh`: SQLite ao lado do executável
+
+Conferido pelo usuário com o pacote gerado (16/12).
+
+Em teste do usuário, o pacote não achava o SQLite deixado em `lib/`. O SQLdb
+abre `libsqlite3.so` em tempo de execução, pelo nome: o `ldd` não mostra a
+biblioteca e o que chegava a `lib/`, por outra dependência, era só o `.so.0`.
+O pacote agora leva `libsqlite3.so` e o link `libsqlite3.so.0` ao lado do
+`LouvorJA` (origem em `SQLITE_LIB`), sem cópia em `lib/`. A pedido do
+usuário, `config/musicas` também deixou de ser empacotada (vai vazia).
+
+Validação: pacote gerado numa cópia mínima (config e fontes vazias, mais o
+banco) e aberto no Xvfb; `/proc/<pid>/maps` e `LD_DEBUG=libs` mostram a
+`libsqlite3.so` do próprio pacote.
+

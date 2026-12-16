@@ -188,18 +188,20 @@ manualmente: `QT_QPA_PLATFORM=xcb ./LouvorJA` (X11/XWayland) ou
 
 ## 6. Gerar o pacote para distribuir
 
-`install.sh` monta um `.tar.gz` com o executável, BASS, `libQt6Pas`, os
+`install.sh` monta um `.tar.gz` com o executável, BASS, SQLite (`libsqlite3.so`
+e `libsqlite3.so.0` ao lado do executável), `libQt6Pas`, os
 plugins do Qt6 e as bibliotecas dependentes, ajustando o `rpath` com
 `patchelf`. Rode na raiz do projeto depois de compilar (de preferência com
-`--bm=Release`), com `config/`, `fontes/` e `server/` presentes:
+`--bm=Release`), com `config/`, `fontes/` e `server/` presentes. A pasta
+`config/musicas` não entra no pacote (vai vazia; o programa baixa as músicas):
 
 ```bash
-./install.sh
+bash install.sh
 ```
 
 O script usa caminhos do Slackware (`/usr/lib64/qt6/plugins`,
 `/usr/lib64/libQt6Pas.so.6`). Em outra distribuição, ajuste `QT6_PLUGINS`
-e o caminho da `libQt6Pas` no começo do script.
+o caminho da `libQt6Pas` e, no começo do script, `SQLITE_LIB`.
 
 ## 7. Problemas comuns
 
