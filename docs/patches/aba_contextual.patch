@@ -1,0 +1,118 @@
+Aba contextual na barra de titulo (como o Delphi) - NAO APLICADO
+
+Decisao do usuario em 2026-12-16: fica de fora por deixar a barra poluida.
+Gerado sobre o commit 07a87b1. Para aplicar: git apply docs/patches/aba_contextual.patch
+Pendente se for aplicado: com aba de conteudo aberta e outra aba do ribbon
+na frente (ex.: Coletaneas), a aba Configurar... some no port, mas o bloco
+continuaria; no Delphi a aba contextual fica visivel ao lado das outras.
+
+--- a/fmMenu.pas
++++ b/fmMenu.pas
+@@ -1995,6 +1995,7 @@
+       Shift: TShiftState; X, Y: Integer);
+     procedure pnlfmBarraTituloFormDblClick(Sender: TObject);
+     procedure pnlTitFormPaint(Sender: TObject);
++    procedure AbaContextualRibbonChange(Sender: TObject);
+     procedure DefineTituloBarra(const s: string);
+     procedure pnlTitFormResize(Sender: TObject);
+     procedure focoAplicacao(acao: Boolean);
+@@ -7962,6 +7963,7 @@
+     { a troca por codigo nao dispara OnChange: repinta a barra de abas aqui
+       para a aba ativa (ex.: Coletaneas) aparecer destacada }
+     if FAbaBarra <> nil then FAbaBarra.Invalidate;
++    pnlTitForm.Invalidate; { aba contextual na barra de titulo }
+     { grupos da Biblia: reajusta ao exibir a pagina (titulos embaixo) }
+     RotulosDosGrupos(bsRibbon1);
+   end;
+@@ -8021,6 +8023,13 @@
+   Antes o painel trocava de alinhamento: na tela inicial centralizava so na
+   area a esquerda dos botoes e, com aba aberta, encolhia sobre as abas fixas
+   e alinhava o texto colado na borda esquerda. }
++{ Aba contextual (como o Delphi): a troca de aba do ribbon repinta a barra
++  de titulo, para o bloco aparecer ou sumir }
++procedure TfmIndex.AbaContextualRibbonChange(Sender: TObject);
++begin
++  pnlTitForm.Invalidate;
++end;
++
+ procedure TfmIndex.pnlTitFormPaint(Sender: TObject);
+ const
+   FOLGA = 12;
+@@ -8028,8 +8037,55 @@
+   ini, fim, tw, x: Integer;
+   r: TRect;
+   ts: TTextStyle;
++  i, ax, aw, ctxIni, ctxFim: Integer;
++  pg: TTabSheet;
++  p: TPoint;
++  ctxTxt: string;
+ begin
+   if FTituloBarra = '' then Exit;
++  { Aba contextual (como o Delphi): com aba de conteudo aberta e a pagina
++    "Configurar..." do ribbon na frente, bloco azul escuro sobre essa aba com
++    o nome da aba de conteudo. As abas sao medidas como no TfmFaixaAbas
++    (Tahoma 9, 40 px de inicio, texto + 30). }
++  ctxIni := -1; ctxFim := -1; ctxTxt := '';
++  if (FAbaBarra <> nil) and (bsRibbon1.ActivePage <> nil) and
++     not bsRibbon1.ActivePage.TabVisible and PageControl1.Visible and
++     (PageControl1.ActivePage <> nil) then
++  begin
++    FAbaBarra.Canvas.Font.Name := 'Tahoma';
++    FAbaBarra.Canvas.Font.Size := 9;
++    ax := 40;
++    for i := 0 to bsRibbon1.PageCount - 1 do
++    begin
++      pg := bsRibbon1.Pages[i];
++      if not (pg.TabVisible or (pg = bsRibbon1.ActivePage)) then Continue;
++      aw := FAbaBarra.Canvas.TextWidth(pg.Caption) + 30;
++      if pg = bsRibbon1.ActivePage then
++      begin
++        p := pnlTitForm.ScreenToClient(FAbaBarra.ClientToScreen(Point(ax, 0)));
++        ctxIni := p.X;
++        ctxFim := p.X + aw;
++        Break;
++      end;
++      ax := ax + aw;
++    end;
++    ctxTxt := PageControl1.ActivePage.Caption;
++  end;
++  if ctxIni >= 0 then
++  begin
++    { cores medidas no print do Delphi }
++    pnlTitForm.Canvas.Brush.Style := bsSolid;
++    pnlTitForm.Canvas.Brush.Color := RGB($1E, $46, $7B);
++    pnlTitForm.Canvas.FillRect(ctxIni, 0, ctxFim, pnlTitForm.ClientHeight);
++    pnlTitForm.Canvas.Font.Name := 'Tahoma';
++    pnlTitForm.Canvas.Font.Size := 8;
++    pnlTitForm.Canvas.Font.Style := [];
++    pnlTitForm.Canvas.Font.Color := RGB($A5, $B9, $D2);
++    pnlTitForm.Canvas.Brush.Style := bsClear;
++    tw := pnlTitForm.Canvas.TextWidth(ctxTxt);
++    pnlTitForm.Canvas.TextOut(ctxIni + (ctxFim - ctxIni - tw) div 2,
++      (pnlTitForm.ClientHeight - pnlTitForm.Canvas.TextHeight(ctxTxt)) div 2, ctxTxt);
++  end;
+   pnlTitForm.Canvas.Font.Assign(pnlTitForm.Font);
+   tw := pnlTitForm.Canvas.TextWidth(FTituloBarra);
+   { coordenadas do proprio pnlTitForm (as do Canvas); o meio da janela vem
+@@ -8039,6 +8095,12 @@
+     ini := Max(ini, btAppMenu.Left + btAppMenu.Width + FOLGA);
+   fim := pnlTitForm.ClientWidth - FOLGA;
+   x := pnlfmBarraTituloForm.ClientWidth div 2 - pnlTitForm.Left - tw div 2;
++  { com o bloco, o titulo centraliza no espaco a esquerda dele (Delphi) }
++  if ctxIni > ini then
++  begin
++    fim := ctxIni - FOLGA;
++    x := (ini + fim - tw) div 2;
++  end;
+   if tw <= fim - ini then
+     x := EnsureRange(x, ini, fim - tw)
+   else
+@@ -15608,6 +15670,8 @@
+   FAbaBarra.Parent := bsRibbon1.Parent;
+   FAbaBarra.Align := alTop;
+   { abas depois do botao do menu (40 px) }
++  { aba contextual: clicar numa aba do ribbon repinta a barra de titulo }
++  bsRibbon1.OnChange := @AbaContextualRibbonChange;
+   FAbaBarra.Liga(bsRibbon1, 40);
+   { ordem do fluxo alTop: titulo, faixa de abas, ribbon (o conteudo vem depois) }
+   FAbaBarra.Top := pnlfmBarraTituloForm.Top + pnlfmBarraTituloForm.Height;

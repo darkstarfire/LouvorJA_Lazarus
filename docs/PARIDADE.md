@@ -172,17 +172,27 @@ Em ordem de impacto para o usuário:
     escondia outro defeito: a grade não era avisada quando o dataset era
     fechado e reaberto (Doxologia: a grade não mudava ao trocar de
     categoria); corrigido com `TCardDataLink.ActiveChanged`.
-11. Opções, diferenças pequenas que ficam (2026-12-15): o campo "Imagem" tem o
+11. Aba contextual na barra de título (2026-12-16, decisão: não
+    implementar por enquanto). No Delphi, com aba de conteúdo aberta, a barra
+    de título mostra um bloco azul escuro com o nome dessa aba sobre a aba
+    "Configurar..." do ribbon, e o título da janela vai para a esquerda dele.
+    Testado no port e mostrado ao usuário, que preferiu não ter o bloco (barra
+    poluída). A implementação está guardada em
+    [`docs/patches/aba_contextual.patch`](patches/aba_contextual.patch)
+    (`git apply`; compila com os 60 avisos sobre `07a87b1`). Se for aplicada,
+    falta decidir o caso de outra aba do ribbon na frente: no port a aba
+    "Configurar..." some, no Delphi continua visível.
+12. Opções, diferenças pequenas que ficam (2026-12-15): o campo "Imagem" tem o
     botão do arquivo fora da caixa (no Delphi, dentro); "Posição" não mostra
     o ícone de cada posição e usa fonte maior que a do Delphi; os textos
     longos ("Abrir Tela do Operador | Abrir no monitor:") cabem numa linha,
     enquanto no WINE quebram em duas.
-12. "Reproduzir Todas" (`98742cc`): sem teste a fila de coletânea
+13. "Reproduzir Todas" (`98742cc`): sem teste a fila de coletânea
    personalizada (`acaoArquivo`, mesma correção) e a troca de música pelas
    setas do operador.
-13. Abas unificadas (`8b5663e`): o Kvantum não foi conferido no Xvfb (o
+14. Abas unificadas (`8b5663e`): o Kvantum não foi conferido no Xvfb (o
     plugin não está na máquina de testes).
-14. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
+15. Windows: o código está preparado por `{$IFDEF}`, mas não foi compilado nem
     testado nessa plataforma.
 
 ## Estilos Fusion, Kvantum e Breeze (2026-12-07 e 08)

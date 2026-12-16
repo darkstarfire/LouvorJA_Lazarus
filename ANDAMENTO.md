@@ -2809,3 +2809,21 @@ regressão; CPU parada 27 ticks em 5 s; heaptrc rc=0 com 1989 blocos;
 
 Roteiro para o KDE: Doxologia, clique em cada categoria: a grade de
 músicas muda junto com o título.
+
+## 2026-12-16 11:00 — Aba contextual na barra de título: guardada, não aplicada
+
+Diferença B da comparação com o Delphi: com aba de conteúdo aberta, o
+Delphi mostra na barra de título um bloco azul escuro (#1E467B, texto
+#A5B9D2) com o nome da aba, sobre a aba "Configurar..." do ribbon, e o
+título da janela fica à esquerda do bloco. Foi implementada em teste (cópia
+fora do repositório) e mostrada ao usuário com capturas de Hinário,
+Liturgia, Sorteio e Busca Bíblica. Decisão do usuário: não implementar por
+enquanto (barra poluída); era o que já tinha sido decidido no início do port.
+
+A implementação fica em `docs/patches/aba_contextual.patch` (só
+`fmMenu.pas`: `pnlTitFormPaint`, `PaginaMenuAtiva` e o novo
+`AbaContextualRibbonChange` ligado ao `OnChange` do ribbon). Conferido:
+`git apply --check` sobre `07a87b1` e `lazbuild -B --ws=qt6` rc=0 com 60
+avisos. Pendente se um dia for aplicada: com outra aba do ribbon na frente
+(ex.: Coletâneas), a aba "Configurar..." some no port e o bloco ficaria
+sozinho; no Delphi a aba contextual continua visível.
