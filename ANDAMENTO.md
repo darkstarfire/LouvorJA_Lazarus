@@ -3026,3 +3026,66 @@ Validação: pacote gerado numa cópia mínima (config e fontes vazias, mais o
 banco) e aberto no Xvfb; `/proc/<pid>/maps` e `LD_DEBUG=libs` mostram a
 `libsqlite3.so` do próprio pacote.
 
+
+## 2026-12-17 — Build em chroot Debian 11 (glibc 2.31) e pacote para sistemas antigos
+
+Objetivo: gerar um executável que rode em sistemas com glibc mais antiga que o
+Slackware current. O build foi feito num chroot Debian 11 (bullseye amd64,
+glibc 2.31) fora deste repositório; os scripts ficam no workspace de
+ferramentas, não aqui.
+
+Ambiente do chroot:
+
+- Qt 6.4.2 do bullseye-backports (`qt6-base-dev`, `qmake6`).
+- FPC 3.2.2 compilado do fonte, com o `fp-compiler-3.2.2` do backports como bootstrap.
+- Lazarus 4.8 (fonte, tag `lazarus_4_8`) com `LCL_PLATFORM=qt6`, compilado em série
+  (com `-j` o `lazutils` não fica pronto a tempo da LCL).
+- `libQt6Pas` 6.2.10, compilada de `lcl/interfaces/qt6/cbindings` com `qmake6`.
+- Indy 10 (`IndySockets/Indy`, `indylaz.lpk`) registrado no Lazarus.
+- fpcupdeluxe v2.4.0l não serviu: o binário oficial exige `GLIBC_2.34`.
+
+Build do LouvorJA (modo Release, `--ws=qt6`): `lazbuild -B --ws=qt6 --bm=Release
+--opt=-k-rpath=$ORIGIN LouvorJA.lpi`, rc=0, 62 avisos: os 60 conhecidos (mesma
+distribuição por código de `docs/COMPILACAO.md`) mais 2 de link, `9034`
+(`crtbeginS.o` e `crtendS.o` não encontrados pelo linker do FPC). O link saiu.
+
+Achado para o projeto: o `-k-rpath=$ORIGIN` está só no modo **Default** do
+`LouvorJA.lpi` (linha de `CompilerOptions` da raiz). O modo **Release** tem o
+próprio bloco de opções e não herda essa linha. Sem ela, o executável em Release
+não acha `libbass.so` na pasta. Por enquanto a opção foi passada pela linha do
+`lazbuild`; a correção definitiva é pôr `-k-rpath=$ORIGIN` no bloco do Release
+do `.lpi`. Ainda não foi alterado.
+
+Pacote: o `install.sh` do projeto foi executado dentro do chroot, sem alteração
+no arquivo do repositório. Uma cópia temporária troca `/usr/lib64/` pelos
+caminhos do Debian (`/usr/lib/x86_64-linux-gnu/`), porque só esses caminhos
+mudam entre as duas distribuições. O pacote saiu com 81 MB e 205 entradas:
+
+- Sem nenhuma libc (`libc`, `libm`, `libpthread`, `libdl`, `librt`, `ld-linux`).
+- `LouvorJA` exige no máximo `GLIBC_2.17`, com `RUNPATH=$ORIGIN:$ORIGIN/lib`.
+- Dependências do próprio pacote: `libQt6Pas.so.6`, Qt6 (Core, Gui, Widgets),
+  `libicuuc.so.67`, `libsqlite3.so`/`.so.0`, `libbass.so` e `libbassopus.so`.
+- Dependências do sistema, não empacotadas: `libX11` e as demais de
+  `install.sh` (`libGL`, `libxcb`, `libasound`, `libpulse`, ...).
+- Fora do pacote: `mpv` e `yt-dlp`. O programa usa os do sistema onde roda
+  (ou baixa o `yt-dlp` mais atual pelo próprio programa).
+
+Validação:
+
+- Build Release no chroot: rc=0, 62 avisos (60 conhecidos + 2 de link).
+- Janela Qt6 do LouvorJA aberta no chroot (X11, 45 s) sem erro no log.
+- `mpv` 0.32.0 do bullseye tocou o vídeo de teste (`lavfi`) com janela no chroot.
+- Conferido pelo usuário no Slackware, com o pacote extraído em
+  `~/tmp/LouvorJA-27.2.188-linux-x86_64/`: o programa abriu e o vídeo do
+  YouTube tocou (`yt-dlp` e `mpv` do sistema).
+
+Não testado ainda, no pacote: o banco de dados `config/database.db` (SQLite
+do pacote) e o HTTPS (o chroot tem OpenSSL 1.1; o pacote não leva libssl e
+usa a do sistema onde roda).
+
+Pendências:
+
+1. Pôr `-k-rpath=$ORIGIN` no bloco do modo Release do `LouvorJA.lpi`.
+2. Conferir o banco e o HTTPS no pacote em uso real.
+3. Os 2 avisos de link `9034` (`crtbeginS.o`/`crtendS.o`) só existem no build
+   do chroot. Não afetam o executável gerado.
