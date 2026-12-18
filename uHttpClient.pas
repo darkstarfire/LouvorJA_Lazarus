@@ -28,6 +28,10 @@ function HttpGet(const url: string; const apiToken: string = '';
   tentativas: Integer = 2): string;
 function HttpPostForm(const url: string; formData: TStrings;
   const apiToken: string = ''; tentativas: Integer = 2): string;
+{ GET unica, sem nova tentativa, com limite de tempo (conexao e leitura).
+  Serve a consultas que nao podem prender o programa (ex.: versao publicada
+  no GitHub). Se a rede travar, levanta excecao depois de timeoutMs. }
+function HttpGetLimite(const url, apiToken: string; timeoutMs: Integer): string;
 
 implementation
 
@@ -50,6 +54,7 @@ type
     Url, Token: string;
     Form: TStrings;
     Tentativas: Integer;
+    TimeoutMs: Integer; { 0 = padrao do TFPHTTPClient (sem limite) }
     Resposta: string;
     Erro: string;
     Falhou: Boolean;
@@ -89,6 +94,11 @@ begin
   resp := TStringStream.Create('');
   try
     AplicaToken(http, Token);
+    if (TimeoutMs > 0) then
+    begin
+      http.ConnectTimeout := TimeoutMs;
+      http.IOTimeout := TimeoutMs;
+    end;
     http.OnDataReceived := @Recebendo;
     for i := 1 to Tentativas do
     begin
@@ -140,7 +150,7 @@ end;
   ela terminar. O erro volta como excecao na thread principal, com a mesma
   mensagem, para os "except" de quem chamou continuarem iguais. }
 function Requisita(const url, apiToken: string; formData: TStrings;
-  tentativas: Integer): string;
+  tentativas, timeoutMs: Integer): string;
 var
   req: TRequisicao;
   th: TRequisicaoThread;
@@ -151,6 +161,7 @@ begin
     req.Token := apiToken;
     req.Form := formData;
     req.Tentativas := tentativas;
+    req.TimeoutMs := timeoutMs;
     req.Total := -1;
 
     if Assigned(HttpEsperando) and (GetCurrentThreadId = MainThreadID) then
@@ -182,13 +193,18 @@ end;
 function HttpGet(const url: string; const apiToken: string;
   tentativas: Integer): string;
 begin
-  Result := Requisita(url, apiToken, nil, tentativas);
+  Result := Requisita(url, apiToken, nil, tentativas, 0);
 end;
 
 function HttpPostForm(const url: string; formData: TStrings;
   const apiToken: string; tentativas: Integer): string;
 begin
-  Result := Requisita(url, apiToken, formData, tentativas);
+  Result := Requisita(url, apiToken, formData, tentativas, 0);
+end;
+
+function HttpGetLimite(const url, apiToken: string; timeoutMs: Integer): string;
+begin
+  Result := Requisita(url, apiToken, nil, 1, timeoutMs);
 end;
 
 end.

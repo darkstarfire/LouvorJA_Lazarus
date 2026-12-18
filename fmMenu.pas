@@ -1702,6 +1702,7 @@ TfmIndex = class(TForm)
     procedure txtBuscaKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
     procedure SorteioContador();
+    procedure ConsultaVersaoLinux;
     function verVersao(checaAtualizacoes: Boolean = True):Boolean;
     function bancoTemColunaDownload: Boolean;
     //Abre uma nova copia do programa (relancamento apos baixar o banco).
@@ -2700,6 +2701,10 @@ var
     Quando o port estiver validado, trocar para True. }
   VerificaNovaVersaoNoInicio: Boolean = False;
 
+  { Port Linux: versao publicada nos Releases do GitHub (uVersaoPublicada),
+    preenchida por ConsultaVersaoLinux. Ficam vazias no Windows e em falha. }
+  fRelVersao, fRelUrl, fRelErro: string;
+
 { Descarta uma janela de projecao da musica (fMusica, fMusicaOperador,
   fMusicaRetorno) que acabou de ser fechada, liberando-a. Essas janelas so
   se escondem ao fechar (caHide) e cada abertura cria janelas novas: antes
@@ -2730,7 +2735,7 @@ implementation
 
 
 uses
-  StrUtils, Math, LCLType, LazUTF8, LConvEncoding, uApagaPasta, WSComCtrls, RegExpr, Process, uTema, uHttpClient, uMensagens, uArquivosWeb, uContraste, uCamposEstilo, uRibbonRolagem,
+  StrUtils, Math, LCLType, LazUTF8, LConvEncoding, uApagaPasta, WSComCtrls, RegExpr, Process, uTema, uHttpClient{$IFNDEF MSWINDOWS}, uVersaoPublicada{$ENDIF}, uMensagens, uArquivosWeb, uContraste, uCamposEstilo, uRibbonRolagem,
   fmStubs, uInstanciaUnica, dmComponentes, fmTransmitir, fmIniciando, uTextoRico, URIParser,
   fmFavoritos, fmArquivosFalta, fmAtualiza, fmBuscaMusica, fmNovaVersao,
   fmMusica, fmMusicaOperador, fmMusicaRetorno, fmLetra, fmListaMusica,
@@ -9223,11 +9228,35 @@ begin
   end;
 end;
 
+{ Port Linux: consulta a ultima release publicada no GitHub (ver
+  uVersaoPublicada). Chamada com a janela de progresso aberta, como o
+  carregaParams: a rede roda na thread auxiliar do uHttpClient e a interface
+  continua pintando. Nunca levanta excecao; em falha deixa fRelErro. No
+  Windows nao faz nada (a versao vem do parametro do servidor). }
+procedure TfmIndex.ConsultaVersaoLinux;
+{$IFNDEF MSWINDOWS}
+var
+  info: TVersaoPublicada;
+{$ENDIF}
+begin
+  fRelVersao := '';
+  fRelUrl := '';
+  fRelErro := '';
+{$IFNDEF MSWINDOWS}
+  if ConsultaUltimaRelease(8000, info, fRelErro) then
+  begin
+    fRelVersao := info.Versao;
+    fRelUrl := info.Url;
+  end;
+{$ENDIF}
+end;
+
 function TfmIndex.verVersao(checaAtualizacoes: Boolean):Boolean;
 var
   versao_atu: TStringList;
   versao_new: TStringList;
   param_versao: String;
+  versaoPublicada: String;
   lista: TStringList;
   Flags: Cardinal;
   faltaColuna: Boolean;
@@ -9300,12 +9329,19 @@ begin
     esta parte NAO pode pular a checagem do banco logo abaixo: antes o Exit
     aqui fazia o arranque nunca oferecer banco novo. }
   param_versao := LowerCase(fIniciando.LANG)+'_version';
+  { Windows: versao do parametro do servidor (upstream). Linux: release do
+    GitHub consultado em ConsultaVersaoLinux (vazia se a consulta falhou). }
+  {$IFDEF MSWINDOWS}
+  versaoPublicada := param.Strings.Values[param_versao];
+  {$ELSE}
+  versaoPublicada := fRelVersao;
+  {$ENDIF}
 
-  if checaAtualizacoes and (Trim(param.Strings.Values[param_versao]) <> '') then
+  if checaAtualizacoes and (Trim(versaoPublicada) <> '') then
   begin
   versao_new := TStringList.Create;
   versao_new.Delimiter := '.';
-  versao_new.DelimitedText := param.Strings.Values[param_versao];
+  versao_new.DelimitedText := versaoPublicada;
 
   if (StrToInt(trim(versao_atu[0])) < StrToInt(trim(versao_new[0]))) or
      (
@@ -9338,6 +9374,9 @@ begin
     fIniciando.AppCreateForm(TfNovaVersao, fNovaVersao);
     fNovaVersao.lblVAtu.Caption := versao_atu[0]+'.'+versao_atu[1];
     fNovaVersao.lblVNova.Caption := versao_new[0]+'.'+versao_new[1];
+    {$IFNDEF MSWINDOWS}
+    fNovaVersao.urlPagina := fRelUrl;
+    {$ENDIF}
     { Dialogo transitorio (so aparece se houver versao nova): o handle nasce
       no ShowModal e e recriado por ele, entao o icone nao cola aqui - fica
       registrado no ANDAMENTO como pendencia cosmética. }
@@ -13329,6 +13368,10 @@ begin
 
     gravaParam('Config', 'UltimaConexao', '-');
     carregaParams;
+    { Port Linux: a versao do programa vem dos Releases do GitHub (no Windows
+      o procedimento nao faz nada). Fica dentro da janela de progresso, assim
+      a espera da rede nao trava a interface. }
+    ConsultaVersaoLinux;
 
     DM.progressDialog.MaxValue := 1;
     DM.progressDialog.Value := DM.progressDialog.MaxValue;
@@ -13338,7 +13381,12 @@ begin
   end;
 
   if verVersao() = false then
-    application.messagebox(PChar('Não foram encontradas novas versões do programa!'), fmIndex.TITULO, MB_OK + mb_iconinformation);
+  begin
+    if fRelErro <> '' then
+      application.messagebox(PChar('Não foi possível verificar as novas versões do programa no GitHub. Verifique sua conexão e tente novamente.'), fmIndex.TITULO, MB_OK + mb_iconwarning)
+    else
+      application.messagebox(PChar('Não foram encontradas novas versões do programa!'), fmIndex.TITULO, MB_OK + mb_iconinformation);
+  end;
 
 
 end;
@@ -13931,6 +13979,7 @@ begin
     fHelp.tabPage := PageControl1.ActivePage.Name
   else
     fHelp.tabPage := '';
+  fHelp.Recarregar;
   fHelp.ShowModal;
 end;
 

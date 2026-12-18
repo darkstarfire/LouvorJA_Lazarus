@@ -45,7 +45,7 @@
   [docs/PARIDADE.md](docs/PARIDADE.md#pendências-registradas)): testes
   manuais do Editor de Slides e troca de `.slja` com o Delphi no Windows;
   restante do roteiro de conferência visual no KDE real; conferir no KDE a
-  etapa de 16/12 à tarde (roteiro na seção dela); nova versão baixa o instalador do Windows;
+  etapa de 16/12 à tarde (roteiro na seção dela); nova versão no Linux pelos Releases do GitHub (conferir no KDE, seção de 2026-12-18);
   diferenças visuais pequenas (textos longos das Opções numa linha, ícone
   do grupo Favoritos); aba contextual adiada por decisão do usuário.
 - Referência de memória: `heaptrc` na saída com 1990 blocos (1.212.433
@@ -3089,3 +3089,108 @@ Pendências:
 2. Conferir o banco e o HTTPS no pacote em uso real.
 3. Os 2 avisos de link `9034` (`crtbeginS.o`/`crtendS.o`) só existem no build
    do chroot. Não afetam o executável gerado.
+
+## 2026-12-18 — Nova versão no Linux: Releases do GitHub
+
+Objetivo: no Linux, a checagem de nova versão não aponta mais para o instalador
+`.exe` do upstream. Consulta os Releases do próprio repositório e abre a página
+do release no navegador.
+
+Arquivos:
+
+- `uVersaoPublicada.pas` (NOVO): `ConsultaUltimaRelease`, `ExtraiRelease`,
+  `NormalizaVersaoTag`. Não levanta exceção para quem chama. Tag `v27.2.0-beta.1`
+  vira `27.2.0.0` (formato do `VersaoExe`).
+- `uHttpClient.pas`: `HttpGetLimite(url, apiToken, timeoutMs)`, GET única com timeout de
+  conexão e de leitura. `Requisita` ganhou o parâmetro `timeoutMs` (0 = como antes;
+  `HttpGet` e `HttpPostForm` passam 0, sem mudança de comportamento).
+- `fmMenu.pas`: `ConsultaVersaoLinux` (chamada dentro do `progressDialog` de
+  "Procurar Atualizações", logo após o `carregaParams`); `verVersao` lê
+  `fRelVersao` no Linux e `param[<lang>_version]` no Windows (sem mudança);
+  mensagem própria quando a consulta falha. Variáveis `fRelVersao`, `fRelUrl`,
+  `fRelErro` ficam na seção `var` da interface (a classe `TfmIndex` está em
+  `published`, onde campos depois de métodos não compilam).
+- `fmNovaVersao.pas`: `urlPagina` (público). No Linux, o botão "Abrir página"
+  chama `OpenURL(urlPagina)` e fecha; o `Timer1`/download do `.exe` ficou só no
+  Windows.
+
+Decisões:
+
+- `/releases/latest` responde 404 hoje: ele ignora pré-releases e o único
+  release publicado é `v27.2.0-beta.1`. Por isso a consulta usa `/releases?per_page=5`
+  e pega o primeiro que não é rascunho. Quando houver uma versão estável
+  publicada, a lista continua funcionando.
+- Pré-release com o mesmo número (`27.2.0-beta.1` contra `27.2.0.0`) não gera
+  aviso. A comparação continua só por maior e menor (`major.minor`), como no Delphi.
+- O aviso abre a página do release, não o asset: os assets são `.tar.gz`
+  (`LouvorJA-27.2.188-linux-x86_64.tar.gz` e `-debian11-`), e escolher um deles
+  pediria uma regra extra de seleção.
+- Consulta feita só no menu "Procurar Atualizações" (como antes) e reusada pelo
+  botão da barra de título, que só aparece depois de um aviso. Nada na rede no arranque
+  (`VerificaNovaVersaoNoInicio` segue False).
+
+Validação:
+
+- Teste da unit (`/tmp/claude-1000/s/881279775244/scratchpad/test_versao.pas`,
+  fora do repositório): tags, JSON real da API, rascunho, lista vazia, HTML/
+  resposta inválida, consulta real (488 ms) e host inalcançável com timeout de 2 s
+  (exceção tratada em 2002 ms). Todos OK. Compilado com `-gh`, sem saída de
+  heaptrc (nenhum bloco não liberado).
+- `lazbuild -B --ws=qt6`: rc=0, 60 avisos, a mesma lista de avisos da base
+  (`git archive HEAD`, sem número de linha).
+- heaptrc do programa, em build com `--opt=-gh`, rodado no Xvfb (não no `:0`), com
+  `LOUVORJA_AUTOEXIT=1` e pastas de dados isoladas: 1984 blocos (1.212.120 bytes),
+  igual à base do `HEAD` nas mesmas condições. O diário cita 1983 da etapa da tarde;
+  a diferença de 1 vem da cópia de dados, não desta mudança. Build normal restaurado depois.
+- NÃO exercitado nesta sessão: o clique em "Procurar Atualizações" e o diálogo
+  "Nova versão" (o release publicado não é mais novo que 27.2.0.0). Só o KDE
+  confirma isso.
+
+Não commitado (pedido do usuário). `uVersaoPublicada.pas` é novo e precisa entrar no commit.
+
+Roteiro no KDE:
+
+1. Sem internet (desligar o Wi-Fi), "Procurar Atualizações": aparece a janela
+   "Procurando atualizações...", termina em poucos segundos e mostra "Não foi
+   possível verificar as novas versões do programa no GitHub...". A interface
+   responde durante a espera.
+2. Com internet, sem release mais novo: "Não foram encontradas novas versões do
+   programa!" (comportamento de hoje, com 27.2.0-beta.1).
+3. Para ver o diálogo: é preciso um release estável com número maior que 27.2
+   publicado no repositório. Esse teste altera o repositório público e fica com
+   o usuário decidir. Depois, o botão "Abrir página" deve abrir a página do
+   release no navegador e fechar a janela, sem tentar baixar nada.
+4. Confirmar que o Windows continua com o `.exe` (não testado aqui).
+
+### Correção: "O que há de novo?" sem conexão (18/12, tarde)
+
+Relato do usuário após validar no KDE: com a internet desligada, o botão de
+ajuda azul (`btRibHelp`) não mostrava as novidades da versão, que antes apareciam.
+
+- Causa: `TfHelp.tmrCarregaTimer` buscava `version_log` com `HttpGet` síncrono,
+  sem limite de tempo, na thread da interface. Sem conexão não havia nada salvo
+  para mostrar. Não consegui reproduzir "janela sem nada": nos testes ela
+  aparecia com a mensagem de falha, mas a busca não tinha limite de tempo.
+- Correção em `fmHelp.pas`: a busca roda com a janela de progresso aberta
+  (`DM.progressDialog`, como em "Procurar Atualizações"), com limite de 8 s
+  (`HttpGetLimite`). A última resposta válida é gravada em
+  `dir_dados/novidades_<lang>_<versao>.html`. Sem conexão, mostra essa cópia com o
+  aviso "Sem conexão agora: mostrando as novidades salvas nesta máquina."; sem
+  cópia, mostra "Não foi possível conectar à internet para obter dados da versão!".
+- `uHttpClient.HttpGetLimite` recebe o token da API (como `HttpGet`) e
+  `uVersaoPublicada` passa `''`, porque o GitHub não usa token.
+- Validado no Xvfb: online gera a cópia (`novidades_pt_27.2.188.html`); com
+  `unshare -rn` (sem rede) mostra a cópia com o aviso; sem cópia mostra a mensagem
+  de falha. Build: rc=0, 60 avisos, nenhum nos arquivos alterados.
+- Esta correção vale também no Windows, porque `fmHelp` é compartilhado; a
+  consulta e o cache são os mesmos. Não validado no Windows.
+- Segundo problema (relato: após religar a internet a janela não abria mais,
+  só voltava após reiniciar): `AppCreateForm` cria o `TfHelp` uma vez e o
+  reaproveita; `FCarregado` ficava True para sempre, então a busca não se repetia
+  e a janela mostrava o resultado da primeira abertura (a falha sem conexão).
+  Correção: `TfHelp.Recarregar` (chamado em `bsRibbon1Buttons5Click` antes de
+  `ShowModal`) zera `FCarregado` e volta o texto para "Carregando...". Validado no
+  Xvfb: falha offline, fechar, reabrir → a busca roda de novo (janela de progresso).
+- Limite conhecido: o timeout de 8 s cobre conexão e leitura, mas não a resolução
+  de nome (DNS). Offline, sem resolvedor, a janela de progresso ficou de 15 a 25 s
+  no teste. A interface segue respondendo, mas a espera pode ser longa.

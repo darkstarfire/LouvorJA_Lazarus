@@ -47,6 +47,11 @@ type
     FCarregado: Boolean;
   public
     tabPage: string;
+    { Chamado antes de cada abertura: o formulario e criado uma vez e fica
+      reaproveitado (AppCreateForm), entao sem isto a busca nao se repete e a
+      janela mostra o resultado da abertura anterior (ex.: a falha sem
+      conexao) ate o programa ser reiniciado. }
+    procedure Recarregar;
   end;
 
 var
@@ -57,7 +62,7 @@ implementation
 {$R *.lfm}
 
 uses
-  LCLIntf, StrUtils, fmMenu, fmIniciando, uHttpClient;
+  LCLIntf, StrUtils, fmMenu, fmIniciando, uHttpClient, dmComponentes;
 
 function RemoveBloco(const s, abre, fecha: string): string;
 var
@@ -218,31 +223,88 @@ begin
     OpenURL(url);
 end;
 
+procedure TfHelp.Recarregar;
+begin
+  FCarregado := False;
+  wbNew.Text := 'Carregando...';
+end;
+
+{ Busca com limite de tempo (8 s) e com a janela de progresso aberta, como
+  as demais buscas do programa: a rede roda na thread auxiliar do uHttpClient
+  e a janela continua pintando. A ultima resposta valida fica salva na pasta
+  de dados (novidades_<lang>_<versao>.html), e e ela que aparece quando nao ha
+  conexao. }
 procedure TfHelp.tmrCarregaTimer(Sender: TObject);
 var
-  url, html: string;
+  url, html, arq, texto: string;
+  lista: TStringList;
+  buscou, conectou: Boolean;
 begin
   tmrCarrega.Enabled := False;
 
   url := fmIndex.param.Strings.Values['version_log'];
-  if (url = '') then
+  arq := fmIndex.dir_dados + 'novidades_' + LowerCase(fIniciando.LANG) + '_' +
+    fmIndex.lblVersao.Caption + '.html';
+  html := '';
+  conectou := False;
+  buscou := url <> '';
+
+  if buscou then
   begin
-    wbNew.Text := 'Não foi possível obter os dados da versão.';
-    Exit;
+    url := url + '?lang=' + fIniciando.LANG + '&version=' +
+      fmIndex.lblVersao.Caption;
+    DM.progressDialog.Caption := 'Coletânea JA';
+    DM.progressDialog.LabelCaption := 'Buscando as novidades da versão... aguarde...';
+    DM.progressDialog.Value := 0;
+    DM.progressDialog.MaxValue := 1;
+    DM.progressDialog.Execute;
+    try
+      try
+        html := HttpGetLimite(url, fmIndex.api_token, 8000);
+        conectou := True;
+      except
+        on E: Exception do
+          html := '';
+      end;
+    finally
+      DM.progressDialog.Close;
+    end;
   end;
 
-  url := url + '?lang=' + fIniciando.LANG + '&version=' +
-    fmIndex.lblVersao.Caption;
-  try
-    html := HttpGet(url, fmIndex.api_token, 1);
-    if (Trim(html) = '') then
-      wbNew.Text := 'Não foi possível obter os dados da versão.'
-    else
-      wbNew.Text := HtmlParaTexto(html);
-  except
-    wbNew.Text :=
-      'Não foi possível conectar à internet para obter dados da versão!';
-  end;
+  if conectou and (Trim(html) <> '') then
+  begin
+    { Guarda a resposta para a proxima vez que nao houver conexao. Falha ao
+      gravar nao atrapalha a exibicao. }
+    lista := TStringList.Create;
+    try
+      try
+        lista.Text := html;
+        lista.SaveToFile(arq);
+      except
+        on E: Exception do ;
+      end;
+    finally
+      lista.Free;
+    end;
+    texto := HtmlParaTexto(html);
+  end
+  else if FileExists(arq) then
+  begin
+    lista := TStringList.Create;
+    try
+      lista.LoadFromFile(arq);
+      texto := 'Sem conexão agora: mostrando as novidades salvas nesta máquina.' +
+        LineEnding + LineEnding + HtmlParaTexto(lista.Text);
+    finally
+      lista.Free;
+    end;
+  end
+  else if conectou or not buscou then
+    texto := 'Não foi possível obter os dados da versão.'
+  else
+    texto := 'Não foi possível conectar à internet para obter dados da versão!';
+
+  wbNew.Text := texto;
   wbNew.SelStart := 0;
   wbNew.SelLength := 0;
 end;

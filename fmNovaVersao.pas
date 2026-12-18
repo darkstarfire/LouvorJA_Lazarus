@@ -66,6 +66,10 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormActivate(Sender: TObject);
     procedure Timer1Timer(Sender: TObject);
+  public
+    { Linux: pagina do release (GitHub), aberta no navegador no lugar do
+      instalador .exe, que so existe no Windows. Preenchida por TfmIndex. }
+    urlPagina: string;
   private
     setup_dir: string;
   end;
@@ -78,7 +82,7 @@ implementation
 {$R *.lfm}
 
 uses
-  LCLType, fmMenu, fmIniciando, dmComponentes;
+  LCLType, LCLIntf, fmMenu, fmIniciando, dmComponentes;
 
 {$IFNDEF MSWINDOWS}
 function InternetGetConnectedState(lpdwFlags: Pointer;
@@ -97,6 +101,14 @@ procedure TfNovaVersao.bsSkinButton3Click(Sender: TObject);
 var
   Flags: Cardinal;
 begin
+{$IFNDEF MSWINDOWS}
+  { Linux: nao ha instalador .exe para baixar. Abre a pagina do release no
+    navegador padrao e fecha o dialogo. }
+  if (urlPagina <> '') then
+    OpenURL(urlPagina);
+  close;
+  Exit;
+{$ENDIF}
   if not (InternetGetConnectedState(@Flags, 0)) then
   begin
     Application.MessageBox(
@@ -137,6 +149,11 @@ begin
   finally
     bmp.Free;
   end;
+
+{$IFNDEF MSWINDOWS}
+  { Linux: o botao abre a pagina do release, nao baixa o instalador. }
+  bsSkinButton3.Caption := ' Abrir página';
+{$ENDIF}
 
   if (DirectoryExists(ExtractFilePath(application.ExeName) + 'setup\Output'))
   then

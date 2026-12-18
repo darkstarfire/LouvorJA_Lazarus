@@ -71,7 +71,7 @@ diferença está escrita na linha do módulo.
 | Abas de conteúdo abertas | em paridade | 16/12 16:41, conferido pelo usuário no KDE | quando não cabem numa linha quebram em fileiras como no Delphi, repartidas entre elas, a da ativa junto da página; fechar aba (também por "Fechar aba atual" e Ctrl+W) não troca mais a ativa nem mostra o conteúdo de outra página; fileira de 28 px (no Delphi, cerca de 22) |
 | Barra de título | em paridade, com diferença deliberada | `fc93264`, `3217f37` | título sempre centralizado no meio da janela, no mesmo ponto em todas as abas (o Delphi mudava a posição com aba de ferramentas aberta); o rótulo de aba contextual não é exibido, por decisão do usuário, porque repetia o nome que já está no título; a implementação do rótulo ficou guardada em [`patches/aba_contextual.patch`](patches/aba_contextual.patch) (decisão de 2026-12-16) |
 | Procurar Atualizações ("Atualizar Coletânea", menu do programa) | em paridade | 16/12 12:25 | a janela de andamento do skin (`progressDialog`) era vazia: agora mostra "Procurando atualizações... aguarde..." e a barra com porcentagem, que anda pelos bytes recebidos; a busca na rede roda numa thread auxiliar e a interface continua pintando, sem aceitar clique no meio; a janela fecha (também em erro) antes das perguntas de nova versão. O `verVersao` deixou de vazar 10 blocos a cada busca e 6 no arranque |
-| Nova versão (`fmNovaVersao`) | em paridade, com ressalva | — | a checagem de conexão dessa janela sempre responde "conectado" (`TODO UNIX`) e o download é o instalador do Windows (ver pendências) |
+| Nova versão (`fmNovaVersao`) | em paridade, com ressalva | — | no Linux, a versão publicada vem dos Releases do GitHub (`uVersaoPublicada`) e o botão abre a página do release no navegador, sem baixar instalador; no Windows, segue o parâmetro do servidor e o `.exe`. A checagem de conexão dessa janela ainda responde "conectado" (`TODO UNIX`) (ver pendências) |
 
 O `fmFormatacao` do Delphi não foi portado: ele está no `.dpr`, mas nenhuma
 outra unit do original o usa.
@@ -152,9 +152,13 @@ Em ordem de impacto para o usuário:
 4. Calendário da Liturgia sem os dias com eventos em negrito (o `TCalendar`
    do LCL não tem `BoldDays`).
 5. `install.sh`: registrar o tipo `.llja` (MIME e abrir com o LouvorJA).
-6. Verificação de nova versão: o `fmNovaVersao` monta o caminho do instalador
-   com `\` e baixa o instalador do Windows (`setup_name`). Não há instalador
-   para Linux nesse fluxo; no Linux, atualize pelo pacote do `install.sh`.
+6. Verificação de nova versão no Linux: a consulta passou a ser feita nos
+   Releases do GitHub (`darkstarfire/LouvorJA_Lazarus`, via `/releases`, com
+   limite de 8 s e sem travar a janela de progresso). Em vez do instalador, o
+   aviso abre a página do release no navegador. Falta conferir no KDE com um
+   release mais novo publicado: hoje o único release é o pré-release
+   `v27.2.0-beta.1`, que não gera aviso para 27.2.0.0. No Windows, o fluxo do
+   instalador (`setup_name`) não mudou.
 7. Diferenças visuais pequenas que ficam:
    - Opções: os textos longos ("Abrir Tela do Operador | Abrir no
      monitor:") cabem numa linha, enquanto no WINE quebram em duas.
