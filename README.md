@@ -5,7 +5,7 @@
 <h1 align="center">LouvorJA</h1>
 
 <p align="center">
-  Port do <a href="https://louvorja.com.br/">LouvorJA</a> feito em Lazarus.<br>
+  Port para Linux do <a href="https://louvorja.com.br/">LouvorJA</a> feito em Lazarus.<br>
   Programa para culto e louvor: hinários, músicas, Bíblia, liturgia e projeção de slides.
 </p>
 
