@@ -15514,7 +15514,8 @@ end;
   Favoritos"), e e feita DEPOIS da traducao (fIniciando chama logo apos criar
   o form): a traducao procura pelo texto inteiro da legenda. A largura dos
   botoes e dos grupos nao muda; o TSpeedButton do LCL ja desenha as duas
-  linhas e centraliza icone e texto na altura. }
+  linhas; o icone fica na altura dos vizinhos (TSpeedButton de
+  uControlesDelphi), sem centralizar o conjunto e cortar o topo. }
 procedure TfmIndex.QuebraLegendasRibbon;
 const
   BOTOES: array[0..8] of string = ('btAbreHinos', 'bsSkinSpeedButton14',

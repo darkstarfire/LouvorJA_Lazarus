@@ -3194,3 +3194,26 @@ ajuda azul (`btRibHelp`) não mostrava as novidades da versão, que antes aparec
 - Limite conhecido: o timeout de 8 s cobre conexão e leitura, mas não a resolução
   de nome (DNS). Offline, sem resolvedor, a janela de progresso ficou de 15 a 25 s
   no teste. A interface segue respondendo, mas a espera pode ser longa.
+
+## 2026-12-21 11:45 — Ribbon: ícone cortado nos botões de legenda em duas linhas
+
+Relato do usuário (print de 21/12): o topo do ícone de "Hinário Adventista" e
+da lupa de "Localizar Músicas" saía cortado; em algumas resoluções, mais.
+
+- Causa: `4b0f57a` quebrou em duas linhas a legenda de 9 botões grandes
+  (`QuebraLegendasRibbon`). O `TSpeedButton` do LCL centraliza ícone + texto
+  na altura; 40 px de ícone + 1 + duas linhas da fonte do Qt somam 65 px num
+  botão de 62, e o ícone começava acima do topo.
+- Correção em `uControlesDelphi.pas` (`TSpeedButton.PintaVariasLinhas`):
+  botões planos com ícone em cima e legenda com quebra de linha são desenhados
+  pelo port. O ícone fica na altura dos botões de uma linha ao lado, sobe só o
+  que faltar e nunca passa do topo; as linhas vêm logo abaixo e, sem espaço,
+  ficam até 3 px mais juntas (a Tahoma 8 do Delphi tinha ~13 px por linha).
+  Realce, botão apertado e desativado seguem como antes.
+- Verificação dos demais (build de diagnóstico, só numa cópia): 88 botões
+  visíveis medidos em todas as abas do ribbon, inclusive as contextuais.
+  Só os 9 de duas linhas ficariam cortados (1 px); os de uma linha precisam
+  de 53 px dos 62, e os pequenos com ícone à esquerda têm folga.
+- Validação: Xvfb 1280×720 com `kwin_x11` e cópia dos dados; ícones e duas
+  linhas inteiros, também com `QT_FONT_DPI` 120 e 144. `lazbuild -B --ws=qt6`:
+  rc=0, 60 avisos.

@@ -101,6 +101,7 @@ type
   TSpeedButton = class(Buttons.TSpeedButton)
   private
     FPlano: Boolean;
+    function PintaVariasLinhas: Boolean;
   protected
     procedure Paint; override;
     procedure PaintBackground(var PaintRect: TRect); override;
@@ -454,6 +455,58 @@ end;
 
 { TSpeedButton }
 
+{ Botao do ribbon com a legenda em duas linhas (QuebraLegendasRibbon). O LCL
+  centraliza icone + texto na altura; icone de 40 px e duas linhas da fonte do
+  Qt passam da altura do botao e o icone comecava acima do topo, cortado
+  ("Hinario Adventista", "Localizar Musicas"; pior em algumas resolucoes).
+  Como no Delphi: o icone na altura dos botoes de uma linha ao lado (ou mais
+  acima, o quanto faltar) e as linhas logo abaixo; sem espaco, as linhas ficam
+  ate 3 px mais juntas (a Tahoma 8 do skin tinha ~13 px por linha). }
+function TSpeedButton.PintaVariasLinhas: Boolean;
+var
+  linhas: TStringList;
+  r: TRect;
+  g: TSize;
+  i, s, alt, passo, disp, topo, y: Integer;
+begin
+  Result := False;
+  if not FPlano or (Layout <> blGlyphTop) or not ShowCaption or
+     (Pos(#10, Caption) = 0) then
+    Exit;
+  r := ClientRect;
+  g := GetGlyphSize(True, r);
+  if g.cy <= 0 then
+    Exit;
+  Result := True;
+  UpdateState(False);
+  linhas := TStringList.Create;
+  try
+    linhas.Text := Caption;
+    Canvas.Font := Font;
+    alt := Canvas.TextHeight('Ág');
+    s := Max(Spacing, 0);
+    disp := Height - g.cy - s;
+    passo := alt;
+    if linhas.Count * alt > disp then
+      passo := Max(disp div linhas.Count, alt - 3);
+    { topo do icone num botao de uma linha }
+    topo := (Height - (g.cy + s + alt)) div 2;
+    topo := Max(0, Min(topo, Height - (g.cy + s + (linhas.Count - 1) * passo + alt)));
+    PaintBackground(r);
+    DrawGlyph(Canvas, ClientRect, Point((Width - g.cx) div 2, topo), FState,
+      Transparent, 0);
+    Canvas.Brush.Style := bsClear;
+    y := topo + g.cy + s;
+    for i := 0 to linhas.Count - 1 do
+    begin
+      Canvas.TextOut((Width - Canvas.TextWidth(linhas[i])) div 2, y, linhas[i]);
+      y := y + passo;
+    end;
+  finally
+    linhas.Free;
+  end;
+end;
+
 procedure TSpeedButton.Paint;
 {$IFNDEF MSWINDOWS}
 var
@@ -465,12 +518,14 @@ begin
   begin
     p := TQtDeviceContext(Canvas.Handle).Widget;
     QPainter_setOpacity(p, 0.45);
-    inherited Paint;
+    if not PintaVariasLinhas then
+      inherited Paint;
     QPainter_setOpacity(p, 1);
     Exit;
   end;
   {$ENDIF}
-  inherited Paint;
+  if not PintaVariasLinhas then
+    inherited Paint;
 end;
 
 procedure TSpeedButton.PaintBackground(var PaintRect: TRect);
