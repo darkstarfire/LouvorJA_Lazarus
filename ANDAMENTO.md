@@ -3237,3 +3237,15 @@ das 11:45 o ícone saía inteiro, mas a segunda linha ("Adventista", "Músicas",
   nas 21 abas. Programa de teste só com os botões: Noto Sans 8, 9 e 10, Noto
   Sans 10 a 120 DPI, Liberation Sans e DejaVu Sans 10. `lazbuild -B --ws=qt6`:
   rc=0, mesma lista de avisos da base.
+
+## 2026-12-22 00:14 — Ribbon: 6 px a mais de altura
+
+O usuário conferiu no Mint: as legendas em duas linhas não cortam mais, mas
+ficavam no limite. A pedido dele, o corpo do ribbon passou de 86 para 92 px
+(`ALT_RIBBON` em `TfmIndex.CriaAbasRibbon`, `fmMenu.pas`).
+
+- Validação: Xvfb 1366×768 com `kwin_x11`, antes e depois nas 21 abas, com Noto
+  Sans e com a fonte local: legendas com folga e grupos, campos e grades
+  acompanhando a altura.
+- Já existia antes e continua: com Noto Sans, "Sorteados: 0" (aba Sorteio) sai
+  cortado embaixo e "Remover dos Favoritos" perde a última letra à direita.

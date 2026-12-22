@@ -15728,6 +15728,9 @@ end;
 
 procedure TfmIndex.CriaAbasRibbon;
 const
+  { 86 no Delphi; 6 px a mais para as legendas em duas linhas nao ficarem
+    encostadas no icone com fontes de linha alta (Noto Sans do Mint) }
+  ALT_RIBBON = 92;
   { controles que tem um TbsRibbonDivider antes deles no .dfm }
   SEPARADORES: array[0..20] of string = ('btAltColPerso', 'bsSkinSpeedButton46',
     'bsSkinSpeedButton64', 'bsSkinSpeedButton2', 'bsSkinSpeedButton63',
@@ -15749,7 +15752,7 @@ begin
   FAbaBarra.Top := pnlfmBarraTituloForm.Top + pnlfmBarraTituloForm.Height;
   bsRibbon1.Top := FAbaBarra.Top + FAbaBarra.Height;
   bsRibbon1.Parent.Realign;
-  bsRibbon1.Height := 86;
+  bsRibbon1.Height := ALT_RIBBON;
   FLinhaRibbon := LinhaRibbon(bsRibbon1);
   {$IFNDEF MSWINDOWS}
   { No Delphi (TbsRibbon, skin 'officetab') a aba ativa sai da faixa azul e
