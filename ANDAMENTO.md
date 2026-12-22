@@ -3249,3 +3249,20 @@ ficavam no limite. A pedido dele, o corpo do ribbon passou de 86 para 92 px
   acompanhando a altura.
 - Já existia antes e continua: com Noto Sans, "Sorteados: 0" (aba Sorteio) sai
   cortado embaixo e "Remover dos Favoritos" perde a última letra à direita.
+
+## 2026-12-22 00:45 — Vídeos On-line: até 720p em processador antigo
+
+Pedido do usuário: evitar engasgos em máquina antiga (Core 2 Duo T8100) sem
+mudar nada nas demais. Falta a validação dele no KDE e no T8100.
+
+- `fmVideoOn.pas`: `ComputadorAntigo` lê `/proc/cpuinfo` uma vez por sessão:
+  x86, até 2 núcleos, sem SSE4.2 e fora de máquina virtual. Na dúvida, fica o
+  1080p. RAM e GPU não entram (há computador atual com pouca RAM).
+- `FormatoYt` escolhe entre `FORMATO_YT` (1080p, sem mudança) e
+  `FORMATO_YT_LEVE` (720p, até 30 quadros/s, H.264, com reservas). Vale na
+  resolução do link, na pré-carga e no caminho reserva do `mpv`.
+- Troca manual em `config<idioma>.ja`: `[Videos Online]`, `Qualidade=1080` ou
+  `720`. A decisão e o motivo vão para o `louvorja.log`.
+- Validação: detector com 9 processadores simulados (`LOUVORJA_CPUINFO`);
+  vídeo real do YouTube no Xvfb antes/depois, T8100 simulado e troca manual;
+  `-gh`: rc=0, 1985 blocos (1.216.720 bytes), igual à base.

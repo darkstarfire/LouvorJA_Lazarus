@@ -620,6 +620,13 @@ const
     'bestvideo[height<=1080][vcodec^=vp09][protocol=https]+bestaudio[protocol=https]/' +
     'bestvideo[height<=1080][protocol=https]+bestaudio[protocol=https]/' +
     'bestvideo[height<=1080]+bestaudio/best[height<=1080]/best';
+  { Computador antigo (ver ComputadorAntigo): ate 720p e 30 quadros/s, em
+    H.264. Se o video nao tiver nada ate 720p, vale o formato normal. }
+  FORMATO_YT_LEVE =
+    'bestvideo[height<=720][fps<=30][vcodec^=avc1][protocol=https]+bestaudio[protocol=https]/' +
+    'bestvideo[height<=720][vcodec^=avc1][protocol=https]+bestaudio[protocol=https]/' +
+    'bestvideo[height<=720][fps<=30]+bestaudio/bestvideo[height<=720]+bestaudio/' +
+    'best[height<=720]/' + FORMATO_YT;
   VALIDADE_CACHE = 50 * 60;          //segundos
   MARGEM_EXPIRA = 5 * 60;            //nao usa link a menos de 5 min de expirar
   LIMITE_RESOLUCAO_MS = 45000;
@@ -633,6 +640,7 @@ type
     FVideoID: string;
     FUrl: string;
     FYtDlp: string;
+    FFormato: string;
     FConcluido: LongInt;
   protected
     procedure Execute; override;
@@ -658,8 +666,85 @@ var
   gResolvedorDoPlayer: Boolean = False;  //o player esta esperando por ele
   gCache: TStringList = nil;
 
+var
+  gFormato: string = '';  //decidido uma vez por sessao, na thread principal
+
+{ Processador antigo, que engasga em 1080p: x86 com ate 2 nucleos e sem
+  SSE4.2 (ex.: Core 2 Duo). Os Intel Core desde 2008 e os AMD desde 2011 (FX,
+  Ryzen) tem SSE4.2. Na duvida (arquivo ausente, outra arquitetura, maquina
+  virtual, que pode esconder as extensoes) responde False: fica o 1080p.
+  Memoria e placa de video nao entram: ha computador atual com pouca RAM.
+  Teste: LOUVORJA_CPUINFO aponta para outro arquivo no mesmo formato. }
+function ComputadorAntigo: Boolean;
+var
+  f: TextFile;
+  arq, l, flags: string;
+  nucleos: Integer;
+begin
+  Result := False;
+  arq := GetEnvironmentVariable('LOUVORJA_CPUINFO');
+  if arq = '' then
+    arq := '/proc/cpuinfo';
+  flags := '';
+  nucleos := 0;
+  try
+    AssignFile(f, arq);
+    Reset(f);
+    try
+      while not Eof(f) do
+      begin
+        ReadLn(f, l);
+        if Pos('processor', l) = 1 then
+          Inc(nucleos)
+        else if (flags = '') and (Pos('flags', l) = 1) then
+          flags := StringReplace(l, #9, ' ', [rfReplaceAll]) + ' ';
+      end;
+    finally
+      CloseFile(f);
+    end;
+  except
+    Exit;
+  end;
+  Result := (nucleos in [1..2]) and (Pos(' sse2 ', flags) > 0) and
+    (Pos(' sse4_2 ', flags) = 0) and (Pos(' hypervisor ', flags) = 0);
+end;
+
+{ Formato pedido ao yt-dlp. O automatico pode ser trocado no config.ja:
+  [Videos Online] Qualidade=1080 ou 720. So na thread principal. }
+function FormatoYt: string;
+var
+  q, motivo: string;
+  leve: Boolean;
+begin
+  if gFormato = '' then
+  begin
+    q := Trim(fmMenu.fmIndex.lerParam('Videos Online', 'Qualidade', ''));
+    motivo := 'config.ja';
+    if q = '720' then
+      leve := True
+    else if q = '1080' then
+      leve := False
+    else
+    begin
+      leve := ComputadorAntigo;
+      if leve then
+        motivo := 'automático: processador antigo, até 2 núcleos e sem SSE4.2'
+      else
+        motivo := 'automático';
+    end;
+    if leve then
+      gFormato := FORMATO_YT_LEVE
+    else
+      gFormato := FORMATO_YT;
+    fmMenu.fmIndex.gravaLog('Vídeos On-line: qualidade até ' +
+      BoolToStr(leve, '720p', '1080p') + ' (' + motivo + ')');
+  end;
+  Result := gFormato;
+end;
+
 constructor TResolvedorYt.Create(const aVideoID, aUrl, aYtDlp: string);
 begin
+  FFormato := FormatoYt;
   FVideoID := aVideoID;
   FUrl := aUrl;
   FYtDlp := aYtDlp;
@@ -710,7 +795,7 @@ begin
       p.Parameters.Add('--no-warnings');
       p.Parameters.Add('--no-progress');
       p.Parameters.Add('-f');
-      p.Parameters.Add(FORMATO_YT);
+      p.Parameters.Add(FFormato);
       p.Parameters.Add('-g');
       p.Parameters.Add('--');      //IDs podem comecar com "-"
       p.Parameters.Add(FUrl);
@@ -1522,7 +1607,7 @@ begin
   end
   else
   begin
-    FProc.Parameters.Add('--ytdl-format=' + FORMATO_YT);
+    FProc.Parameters.Add('--ytdl-format=' + FormatoYt);
     //yt-dlp pelo caminho completo: funciona mesmo fora do PATH do mpv
     FProc.Parameters.Add('--script-opts=ytdl_hook-ytdl_path=' + FCaminhoYtDlp);
   end;
