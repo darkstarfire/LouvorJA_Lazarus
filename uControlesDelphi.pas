@@ -457,17 +457,66 @@ end;
 
 { Botao do ribbon com a legenda em duas linhas (QuebraLegendasRibbon). O LCL
   centraliza icone + texto na altura; icone de 40 px e duas linhas da fonte do
-  Qt passam da altura do botao e o icone comecava acima do topo, cortado
-  ("Hinario Adventista", "Localizar Musicas"; pior em algumas resolucoes).
-  Como no Delphi: o icone na altura dos botoes de uma linha ao lado (ou mais
-  acima, o quanto faltar) e as linhas logo abaixo; sem espaco, as linhas ficam
-  ate 3 px mais juntas (a Tahoma 8 do skin tinha ~13 px por linha). }
+  Qt passam da altura do botao e o icone comecava acima do topo, cortado.
+  A altura da linha muda muito com a fonte do sistema (a Noto Sans do Mint tem
+  bem mais espaco vazio em cima e embaixo das letras), entao a conta usa o
+  desenho das letras de cada linha, nao a altura da fonte. O que faltar sai,
+  nesta ordem: do icone, que sobe ate o topo; do vao entre as linhas; do vao
+  entre o icone e o texto; e, so se ainda faltar, do tamanho da letra. }
 function TSpeedButton.PintaVariasLinhas: Boolean;
+{$IFNDEF MSWINDOWS}
+const
+  LETRA_MIN = 8; { px }
+{$ENDIF}
 var
   linhas: TStringList;
   r: TRect;
   g: TSize;
-  i, s, alt, passo, disp, topo, y: Integer;
+  i, s, alt, altNormal, passo, passoMin, sobe, falta, topo, y: Integer;
+  {$IFNDEF MSWINDOWS}
+  letra: Integer;
+  {$ENDIF}
+  cima, baixo: array of Integer; { desenho de cada linha, a partir do topo dela }
+
+  procedure Mede;
+  var
+    j: Integer;
+    {$IFNDEF MSWINDOWS}
+    dc: TQtDeviceContext;
+    w: WideString;
+    t: TRect;
+    {$ENDIF}
+  begin
+    alt := Canvas.TextHeight('Ág');
+    for j := 0 to linhas.Count - 1 do
+    begin
+      cima[j] := 0;
+      baixo[j] := alt;
+      {$IFNDEF MSWINDOWS}
+      dc := TQtDeviceContext(Canvas.Handle);
+      w := UTF8Decode(linhas[j]);
+      t := Rect(0, 0, 0, 0);
+      QFontMetrics_tightBoundingRect(dc.font.Metrics.FHandle, @t, @w);
+      if t.Bottom > t.Top then
+      begin
+        cima[j] := Max(0, dc.font.Metrics.ascent + t.Top);
+        baixo[j] := dc.font.Metrics.ascent + t.Bottom;
+      end;
+      {$ENDIF}
+    end;
+    passoMin := 1;
+    for j := 1 to linhas.Count - 1 do
+      passoMin := Max(passoMin, baixo[j - 1] - cima[j] + 1);
+    passoMin := Min(passoMin, alt);
+  end;
+
+  { Quanto passa da altura do botao com o icone no topo e tudo encostado }
+  function Excesso: Integer;
+  begin
+    Result := g.cy + s - cima[0] + (linhas.Count - 1) * passoMin +
+      baixo[linhas.Count - 1] - Height;
+  end;
+
 begin
   Result := False;
   if not FPlano or (Layout <> blGlyphTop) or not ShowCaption or
@@ -482,21 +531,52 @@ begin
   linhas := TStringList.Create;
   try
     linhas.Text := Caption;
+    SetLength(cima, linhas.Count);
+    SetLength(baixo, linhas.Count);
     Canvas.Font := Font;
-    alt := Canvas.TextHeight('Ág');
     s := Max(Spacing, 0);
-    disp := Height - g.cy - s;
-    passo := alt;
-    if linhas.Count * alt > disp then
-      passo := Max(disp div linhas.Count, alt - 3);
+    Mede;
+    altNormal := alt;
+    {$IFNDEF MSWINDOWS}
+    if Excesso > 0 then
+    begin
+      { Font.Height e 0 na fonte padrao: o tamanho vem do Qt }
+      letra := 0;
+      if TQtDeviceContext(Canvas.Handle).font.FontInfo <> nil then
+        letra := TQtDeviceContext(Canvas.Handle).font.FontInfo.PixelSize;
+      while (Excesso > 0) and (letra > LETRA_MIN) do
+      begin
+        Dec(letra);
+        Canvas.Font.Height := -letra;
+        Mede;
+      end;
+    end;
+    {$ENDIF}
     { topo do icone num botao de uma linha }
-    topo := (Height - (g.cy + s + alt)) div 2;
-    topo := Max(0, Min(topo, Height - (g.cy + s + (linhas.Count - 1) * passo + alt)));
+    topo := Max(0, (Height - (g.cy + s + altNormal)) div 2);
+    passo := alt;
+    sobe := 0;
+    falta := topo + g.cy + s + (linhas.Count - 1) * passo +
+      baixo[linhas.Count - 1] - Height;
+    if falta > 0 then
+    begin
+      i := Min(falta, topo);
+      Dec(topo, i);
+      Dec(falta, i);
+    end;
+    if (falta > 0) and (linhas.Count > 1) then
+    begin
+      i := Min((falta + linhas.Count - 2) div (linhas.Count - 1), passo - passoMin);
+      Dec(passo, i);
+      Dec(falta, i * (linhas.Count - 1));
+    end;
+    if falta > 0 then
+      sobe := Min(falta, cima[0]);
     PaintBackground(r);
     DrawGlyph(Canvas, ClientRect, Point((Width - g.cx) div 2, topo), FState,
       Transparent, 0);
     Canvas.Brush.Style := bsClear;
-    y := topo + g.cy + s;
+    y := topo + g.cy + s - sobe;
     for i := 0 to linhas.Count - 1 do
     begin
       Canvas.TextOut((Width - Canvas.TextWidth(linhas[i])) div 2, y, linhas[i]);

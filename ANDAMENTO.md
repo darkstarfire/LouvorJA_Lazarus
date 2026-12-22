@@ -3217,3 +3217,23 @@ da lupa de "Localizar Músicas" saía cortado; em algumas resoluções, mais.
 - Validação: Xvfb 1280×720 com `kwin_x11` e cópia dos dados; ícones e duas
   linhas inteiros, também com `QT_FONT_DPI` 120 e 144. `lazbuild -B --ws=qt6`:
   rc=0, 60 avisos.
+
+## 2026-12-21 23:55 — Ribbon: segunda linha da legenda cortada com a fonte do Mint
+
+Relato do usuário (prints do Linux Mint/Cinnamon, 1366×768): depois da correção
+das 11:45 o ícone saía inteiro, mas a segunda linha ("Adventista", "Músicas",
+"Personalizados"...) aparecia cortada embaixo.
+
+- Causa: a conta usava a altura da linha da fonte e aproximava as linhas no
+  máximo 3 px. A Noto Sans tem linha de 15 a 18 px (8 a 10 pt), com muito vão
+  acima e abaixo das letras, e as duas linhas não cabiam nos 21 px abaixo do
+  ícone. Depende da fonte do sistema, não da resolução.
+- Correção em `uControlesDelphi.pas` (`TSpeedButton.PintaVariasLinhas`): mede o
+  desenho real das letras (`QFontMetrics_tightBoundingRect`). O que faltar sai
+  do ícone (sobe até o topo), do vão entre as linhas, do vão entre ícone e
+  texto e, só em último caso, do tamanho da letra (mínimo de 8 px).
+- Validação: Xvfb 1366×768 com `kwin_x11`. Com Noto Sans pelo fontconfig, a
+  versão anterior repete o corte do print e a nova mostra os 9 botões inteiros
+  nas 21 abas. Programa de teste só com os botões: Noto Sans 8, 9 e 10, Noto
+  Sans 10 a 120 DPI, Liberation Sans e DejaVu Sans 10. `lazbuild -B --ws=qt6`:
+  rc=0, mesma lista de avisos da base.
