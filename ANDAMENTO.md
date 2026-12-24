@@ -3293,4 +3293,4 @@ o segundo monitor só mostrava o papel de parede. Com
 - `lazbuild -B --ws=qt6`: rc=0, 56 avisos, lista idêntica à do `HEAD` compilado
   do mesmo modo (a documentação falava em 60). `-gh`: rc=0, 1985 blocos
   (1.216.800 bytes), igual à base.
-- Commit liberado pelo usuário em 23/12.
+- Conferido pelo usuário no KDE em 23/12 (`a21f477`).
