@@ -460,15 +460,17 @@ A classe `TAutoExit` reúne os ganchos de teste. Todos dependem de uma variável
 
 ### 4.2 `uPlataformaQt`
 
-Sem interface pública: a lógica está na seção `initialization`. Se
-`QT_QPA_PLATFORM` não estiver definida, a sessão for Wayland
-(`WAYLAND_DISPLAY`) e houver XWayland (`DISPLAY`), define
-`QT_QPA_PLATFORM=xcb`. Precisa rodar antes de o LCL criar o `QApplication`.
+Sem interface pública: a lógica está na seção `initialization`. Se houver
+servidor X (`DISPLAY`: X11 ou XWayland) e `QT_QPA_PLATFORM` estiver vazia ou
+começar com `wayland` (valor que a própria sessão pode exportar), define
+`QT_QPA_PLATFORM=xcb`. Outros valores são respeitados, e `LOUVORJA_WAYLAND=1`
+mantém o Wayland nativo. Precisa rodar antes de o LCL criar o `QApplication`.
 
 | Rotina | Tipo | Motivo | O que faz | Onde é usada |
 |---|---|---|---|---|
 | `setenv`, `getenv` | funções externas (libc) | Linux/Qt6 | acesso direto ao ambiente do processo, sem depender do LCL | interna |
 | `Definida(nome): Boolean` | função | Linux/Qt6 | variável de ambiente definida e não vazia | `initialization` |
+| `PlataformaTrocavel: Boolean` | função | Linux/Qt6 | `QT_QPA_PLATFORM` vazia ou pedindo o Wayland | `initialization` |
 
 ### 4.3 `uTraducaoLCL`
 
@@ -1137,7 +1139,8 @@ com cópia dos dados) e não fazem nada se não estiverem definidas.
 |---|---|---|
 | `LOUVORJA_TEMA` | `uTema` | `sistema`, `padrao` ou `kvantum`, por cima da opção salva |
 | `LOUVORJA_DIR_DADOS`, `LOUVORJA_DIR_TEMP`, `LOUVORJA_DIR_CONFIG`, `LOUVORJA_DIR` | `fmIniciando`, `uTema`, `fmStubs` | trocam as pastas de dados, temporária e de configuração (testes isolados usam cópias) |
-| `QT_QPA_PLATFORM` | `uPlataformaQt` | se definida, é respeitada (ex.: `wayland` para testar o modo nativo) |
+| `QT_QPA_PLATFORM` | `uPlataformaQt` | vazia ou `wayland...` vira `xcb` quando há `DISPLAY`; outros valores são respeitados |
+| `LOUVORJA_WAYLAND` | `uPlataformaQt` | `1` mantém o Wayland nativo (teste) |
 
 **Testes e diagnóstico:**
 
@@ -1273,7 +1276,7 @@ com cópia dos dados) e não fazem nada se não estiverem definidas.
 - **`BASS_Free`** nunca deve ser chamado por uma tela: o BASS é um só para o
   programa inteiro.
 - **Wayland nativo:** o programa não escolhe a posição das janelas.
-  `uPlataformaQt` força o XWayland, e quem definir `QT_QPA_PLATFORM` manda.
+  `uPlataformaQt` força o XWayland; `LOUVORJA_WAYLAND=1` mantém o nativo.
 - **Medição de memória:** use o heap do FPC (`GetFPCHeapStatus`) em séries de
   ciclos, comparando a segunda metade. O RSS não é confiável com swap.
 - **`xdotool`/XTEST** não entregam clique sintético aos botões do Qt6 no Xvfb.

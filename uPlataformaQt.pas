@@ -11,10 +11,14 @@ unit uPlataformaQt;
   uma em cada). GNOME, KDE e os demais ambientes Wayland trazem o XWayland.
 
   Regras:
-  - so age se QT_QPA_PLATFORM nao estiver definida (quem definir manda, por
-    exemplo QT_QPA_PLATFORM=wayland para testar o modo nativo);
-  - so em sessao Wayland (WAYLAND_DISPLAY) com XWayland disponivel
-    (DISPLAY); sem XWayland o Qt segue no Wayland nativo.
+  - so age com um servidor X disponivel (DISPLAY: X11 ou XWayland); sem ele
+    o Qt segue no Wayland nativo;
+  - QT_QPA_PLATFORM vazia ou "wayland..." vira xcb. O valor "wayland" costuma
+    vir da sessao e nao de uma escolha do usuario: a "Plasma (Full Wayland)"
+    o exporta para todos os programas, e a projecao abria no monitor do
+    operador;
+  - qualquer outro valor (xcb, offscreen, vnc...) e respeitado;
+  - LOUVORJA_WAYLAND=1 mantem o Wayland nativo, para teste.
 
   Precisa rodar antes de o Qt ser iniciado: o widgetset do LCL cria o
   QApplication na inicializacao da unit Interfaces. Por isso esta unit nao
@@ -41,10 +45,18 @@ begin
   Result := (v <> nil) and (v^ <> #0);
 end;
 
+{ QT_QPA_PLATFORM vazia ou pedindo o Wayland ("wayland", "wayland-egl",
+  "wayland;xcb") }
+function PlataformaTrocavel: Boolean;
+begin
+  Result := (not Definida('QT_QPA_PLATFORM')) or
+    (Pos('wayland', string(getenv('QT_QPA_PLATFORM'))) = 1);
+end;
+
 initialization
-  if (not Definida('QT_QPA_PLATFORM')) and Definida('WAYLAND_DISPLAY') and
-     Definida('DISPLAY') then
-    setenv('QT_QPA_PLATFORM', 'xcb', 0);
+  if Definida('DISPLAY') and PlataformaTrocavel and
+     (string(getenv('LOUVORJA_WAYLAND')) <> '1') then
+    setenv('QT_QPA_PLATFORM', 'xcb', 1);
 {$ENDIF}
 
 end.

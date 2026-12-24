@@ -519,12 +519,13 @@ Carrega as fontes D-DIN da pasta `fontes/` e troca as fontes do Windows que não
 
 #### uPlataformaQt
 
-Na sessão Wayland, escolhe o XWayland antes de o Qt iniciar. O Wayland nativo não deixa o programa posicionar as janelas de projeção. Quem define `QT_QPA_PLATFORM` continua mandando.
+Na sessão Wayland, escolhe o XWayland antes de o Qt iniciar. O Wayland nativo não deixa o programa posicionar as janelas de projeção. O valor `wayland` herdado da sessão também é trocado; outros valores de `QT_QPA_PLATFORM` são respeitados, e `LOUVORJA_WAYLAND=1` mantém o Wayland nativo.
 
 | Rotina | Origem | O que faz e por quê | Onde é usada |
 |---|---|---|---|
 | `Definida` | P | Diz se uma variável de ambiente existe e não está vazia. | (inicialização da unit) |
 | `getenv` | P | Lê variável de ambiente pela `libc`, antes de o LCL existir. | `Definida` |
+| `PlataformaTrocavel` | P | Diz se `QT_QPA_PLATFORM` está vazia ou pede o Wayland. | (inicialização da unit) |
 | `setenv` | P | Define `QT_QPA_PLATFORM=xcb` pela `libc`, para o Qt enxergar. | (inicialização da unit) |
 
 #### uAbasSemJanela

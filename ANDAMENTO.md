@@ -3266,3 +3266,31 @@ mudar nada nas demais. Falta a validação dele no KDE e no T8100.
 - Validação: detector com 9 processadores simulados (`LOUVORJA_CPUINFO`);
   vídeo real do YouTube no Xvfb antes/depois, T8100 simulado e troca manual;
   `-gh`: rc=0, 1985 blocos (1.216.720 bytes), igual à base.
+
+## 2026-12-23 23:30 — Projeção no monitor errado na sessão "Plasma (Full Wayland)"
+
+Relato do usuário (prints de 23/12, 23:12 e 23:13): executado direto, o programa
+abria a projeção da música no monitor do operador, atrás da Tela de Operador, e
+o segundo monitor só mostrava o papel de parede. Com
+`env QT_QPA_PLATFORM=xcb`, a projeção ocupava o segundo monitor.
+
+- Causa: a sessão `z_plasmafullwayland.desktop` inicia o Plasma com
+  `QT_QPA_PLATFORM=wayland`, e todos os programas herdam o valor.
+  `uPlataformaQt` só trocava para `xcb` com a variável vazia, então o Qt subia
+  no Wayland nativo, em que o programa não escolhe a posição das janelas.
+- Correção em `uPlataformaQt.pas`: havendo `DISPLAY` (X11 ou XWayland),
+  `QT_QPA_PLATFORM` vazia ou começando com `wayland` vira `xcb`. Outros valores
+  são respeitados; sem `DISPLAY` segue o Wayland nativo. Para testar o modo
+  nativo: `LOUVORJA_WAYLAND=1`.
+- Fica na unit, e não antes de `Application.Initialize`: o LCL cria o
+  `QApplication` na inicialização da unit `Interfaces`, antes do `begin` do
+  `.lpr`. `install.sh` não gera launcher e não precisou mudar.
+- Validação (KWin Wayland virtual, 2 monitores de 1600×900, cópia dos dados,
+  música "A Esperança é Jesus"): com `QT_QPA_PLATFORM=wayland`, a base abre a
+  projeção no monitor 1 e a nova no monitor 2; sem a variável, monitor 2;
+  `LOUVORJA_WAYLAND=1` mantém o nativo. X11 puro (Xvfb) usa `xcb`; `offscreen`
+  é respeitado.
+- `lazbuild -B --ws=qt6`: rc=0, 56 avisos, lista idêntica à do `HEAD` compilado
+  do mesmo modo (a documentação falava em 60). `-gh`: rc=0, 1985 blocos
+  (1.216.800 bytes), igual à base.
+- Commit liberado pelo usuário em 23/12.

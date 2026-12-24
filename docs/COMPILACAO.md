@@ -173,8 +173,10 @@ Funciona em X11 e em Wayland. Numa sessão Wayland o programa usa o XWayland
 (plataforma `xcb`) sempre que ele estiver disponível: no Wayland nativo o programa
 não escolhe em qual monitor cada janela abre, e as telas de projeção (letra,
 retorno, Bíblia, vídeo...) iriam todas para o mesmo monitor. Para escolher
-manualmente: `QT_QPA_PLATFORM=xcb ./LouvorJA` (X11/XWayland) ou
-`QT_QPA_PLATFORM=wayland ./LouvorJA` (nativo, sem escolha de monitor).
+o modo nativo, sem escolha de monitor, só para teste:
+`LOUVORJA_WAYLAND=1 QT_QPA_PLATFORM=wayland ./LouvorJA`. O valor `wayland`
+sozinho não basta, porque há sessões que o exportam para todos os programas
+(caso da "Plasma (Full Wayland)").
 
 ### Variáveis de ambiente úteis
 
@@ -183,6 +185,7 @@ manualmente: `QT_QPA_PLATFORM=xcb ./LouvorJA` (X11/XWayland) ou
 | `LOUVORJA_DIR_CONFIG` | usa outra pasta no lugar de `config/` |
 | `LOUVORJA_DIR_DADOS` | usa outra pasta de dados do usuário (bom para testar sem mexer na sua configuração) |
 | `LOUVORJA_DIR_TEMP` | pasta temporária |
+| `LOUVORJA_WAYLAND=1` | não troca o Wayland nativo pelo XWayland (só para teste: a projeção não escolhe o monitor) |
 | `LOUVORJA_TEMA=sistema` | segue o tema do desktop (o mesmo que "Tema do sistema" em Opções), com prioridade sobre o `interface.ja`; aceita também `padrao`, `kvantum` e `escuro` (Fusion com paleta escura, só para testes) |
 | `LOUVORJA_OPEN=<tela>` | ganchos de teste: abre uma tela direto ao iniciar (ver `fmIniciando.pas`) |
 
